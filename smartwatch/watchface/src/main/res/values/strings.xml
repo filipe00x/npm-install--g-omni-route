@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Gerado por tools/gerar_mostrador.py -->
+<resources>
+    <string name="app_name" translatable="false">Meridiano</string>
+    <string name="cfg_tema">Cor</string>
+    <string name="tema_oceano">Oceano</string>
+    <string name="tema_ambar">Âmbar</string>
+    <string name="tema_sinal">Sinal</string>
+    <string name="tema_esmeralda">Esmeralda</string>
+    <string name="tema_coral">Coral</string>
+    <string name="tema_lavanda">Lavanda</string>
+    <string name="tema_ouro">Ouro</string>
+    <string name="tema_gelo">Gelo</string>
+    <string name="cfg_estilo_hora">Estilo da hora</string>
+    <string name="estilo_bicolor">Bicolor</string>
+    <string name="estilo_branco">Branco</string>
+    <string name="estilo_destaque">Destaque</string>
+    <string name="cfg_segundos">Anel de segundos</string>
+    <string name="slot_esquerda">Esquerda</string>
+    <string name="slot_centro">Centro</string>
+    <string name="slot_direita">Direita</string>
+    <string name="slot_inferior">Inferior</string>
+</resources>

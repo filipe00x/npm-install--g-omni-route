@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Gerado por tools/gerar_mostrador.py -->
+<resources>
+    <string name="cfg_tema">Color</string>
+    <string name="tema_oceano">Ocean</string>
+    <string name="tema_ambar">Amber</string>
+    <string name="tema_sinal">Signal</string>
+    <string name="tema_esmeralda">Emerald</string>
+    <string name="tema_coral">Coral</string>
+    <string name="tema_lavanda">Lavender</string>
+    <string name="tema_ouro">Gold</string>
+    <string name="tema_gelo">Ice</string>
+    <string name="cfg_estilo_hora">Time style</string>
+    <string name="estilo_bicolor">Two-tone</string>
+    <string name="estilo_branco">White</string>
+    <string name="estilo_destaque">Accent</string>
+    <string name="cfg_segundos">Seconds ring</string>
+    <string name="slot_esquerda">Left</string>
+    <string name="slot_centro">Center</string>
+    <string name="slot_direita">Right</string>
+    <string name="slot_inferior">Bottom</string>
+</resources>

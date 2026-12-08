@@ -32,3 +32,9 @@ google-services.json
 
 # Android Profiling
 *.hprof
+
+# APK pronto do mostrador Meridiano (para instalar sem compilar)
+!smartwatch/dist/*.apk
+
+# Python
+__pycache__/

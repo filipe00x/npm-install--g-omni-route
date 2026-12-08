@@ -55,17 +55,21 @@ No relógio, toque e segure o mostrador e escolha **Personalizar** (ou **Editar*
 
 O arquivo para instalar é [`dist/meridiano-1.0.0.apk`](dist/meridiano-1.0.0.apk) (77 KB, SHA-256 `d1789bf18fc562d23391ccae0ee62931d9f13eb10de6d3b5c1a02c13acff3dea`). Mostradores instalados fora da Play Store vão por ADB, o canal de depuração do Android. Dá para fazer tudo pelo celular.
 
+O APK não tem código executável, não pede nenhuma permissão e não acessa a internet: são só o desenho em XML, quatro fontes e uma imagem de prévia. O único atalho próprio dele é tocar na data para abrir a agenda do relógio. Tocar numa complicação abre o app que fornece o dado, como em qualquer mostrador.
+
 ### Pelo celular Android (sem computador)
 
 1. **Ative as opções do desenvolvedor no relógio.** Em Configurações › Sistema › Sobre › Versões, toque 7 vezes em **Número da versão**. No Galaxy Watch, o caminho é Configurações › Sobre o relógio › Informações do software, tocando 7 vezes em **Versão do software**.
 2. **Ligue a depuração.** Em Configurações › Opções do desenvolvedor, ative **Depuração ADB** e **Depuração por Wi-Fi**. Relógio e celular precisam estar no mesmo Wi-Fi.
 3. **Baixe o APK no celular.** No GitHub, abra `smartwatch/dist/meridiano-1.0.0.apk` e toque em *Download raw*. O arquivo não é instalado no celular, só enviado ao relógio.
-4. **Instale com um app de ADB.** Use, por exemplo, o **Bugjaeger** ou o **Wear Installer 2**, ambos na Play Store. No relógio, em Depuração por Wi-Fi, toque em **Parear novo dispositivo**. Digite no app do celular o IP, a porta e o código de pareamento que o relógio mostrar, conecte e instale o `meridiano-1.0.0.apk`.
+4. **Instale com um app de ADB.** Use, por exemplo, o **Bugjaeger** ou o **Wear Installer 2**, ambos na Play Store. São apps de outros desenvolvedores, não do Google, e servem só de ponte para o ADB. Se preferir não instalar apps de terceiros, use o caminho pelo computador. No relógio, em Depuração por Wi-Fi, toque em **Parear novo dispositivo**. Digite no app do celular o IP, a porta e o código de pareamento que o relógio mostrar, conecte e instale o `meridiano-1.0.0.apk`.
 5. **Ative o mostrador.** No relógio, toque e segure o mostrador atual, deslize até o fim e toque em **Adicionar** (+). Escolha **Meridiano**, que às vezes aparece em *Baixados*.
 
-Depois de instalar, desligue a **Depuração por Wi-Fi**: ela gasta bateria e deixa o relógio aceitando conexões.
+Depois de instalar, desligue a **Depuração ADB** e a **Depuração por Wi-Fi**: elas gastam bateria e deixam o relógio aceitando conexões. O app de ADB pode ser desinstalado do celular.
 
 ### Pelo computador
+
+Use o `adb` oficial do Google, que vem no [SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools). Antes de instalar, confira se o arquivo é o mesmo deste repositório: o resultado de `sha256sum dist/meridiano-1.0.0.apk` (no macOS, `shasum -a 256`; no Windows, `certutil -hashfile dist\meridiano-1.0.0.apk SHA256`) tem que ser igual ao SHA-256 informado acima.
 
 ```sh
 adb pair IP:PORTA_DE_PAREAMENTO      # código de "Parear novo dispositivo"

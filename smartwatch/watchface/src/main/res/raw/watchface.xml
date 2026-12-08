@@ -1,0 +1,1414 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Meridiano: mostrador digital para Wear OS (Watch Face Format v2).
+  ARQUIVO GERADO por tools/gerar_mostrador.py. Edite o gerador, nao este arquivo.
+-->
+<WatchFace width="450" height="450">
+    <Metadata key="CLOCK_TYPE" value="DIGITAL"/>
+    <Metadata key="PREVIEW_TIME" value="10:08:32"/>
+    <UserConfigurations>
+        <ColorConfiguration id="tema" displayName="cfg_tema" defaultValue="0">
+            <ColorOption id="0" displayName="tema_oceano" colors="#4FD8EB #163C42 #3797A4"/>
+            <ColorOption id="1" displayName="tema_ambar" colors="#FFB547 #473314 #B27F32"/>
+            <ColorOption id="2" displayName="tema_sinal" colors="#FF6B35 #471E0F #B24B25"/>
+            <ColorOption id="3" displayName="tema_esmeralda" colors="#3DDC97 #113E2A #2B9A6A"/>
+            <ColorOption id="4" displayName="tema_coral" colors="#FF5A6E #47191F #B23F4D"/>
+            <ColorOption id="5" displayName="tema_lavanda" colors="#A78BFA #2F2746 #7561AF"/>
+            <ColorOption id="6" displayName="tema_ouro" colors="#D9B26F #3D321F #987D4E"/>
+            <ColorOption id="7" displayName="tema_gelo" colors="#DDE6EE #3E4043 #9BA1A7"/>
+        </ColorConfiguration>
+        <ListConfiguration id="estilo_hora" displayName="cfg_estilo_hora" defaultValue="0">
+            <ListOption id="0" displayName="estilo_bicolor"/>
+            <ListOption id="1" displayName="estilo_branco"/>
+            <ListOption id="2" displayName="estilo_destaque"/>
+        </ListConfiguration>
+        <BooleanConfiguration id="segundos" displayName="cfg_segundos" defaultValue="TRUE"/>
+    </UserConfigurations>
+    <Scene backgroundColor="#FF000000">
+        <Group name="anel" x="0" y="0" width="450" height="450">
+            <PartDraw name="anel_segundos_trilha" x="0" y="0" width="450" height="450">
+                <Line startX="225" startY="13" endX="225" endY="4">
+                    <Stroke color="#2A3037" thickness="2" cap="BUTT"/>
+                </Line>
+                <Line startX="247.16" startY="14.16" endX="248.1" endY="5.21">
+                    <Stroke color="#2A3037" thickness="2" cap="BUTT"/>
+                </Line>
+                <Line startX="269.08" startY="17.63" endX="270.95" endY="8.83">
+                    <Stroke color="#2A3037" thickness="2" cap="BUTT"/>
+                </Line>
+                <Line startX="290.51" startY="23.38" endX="293.29" endY="14.82">
+                    <Stroke color="#2A3037" thickness="2" cap="BUTT"/>
+                </Line>
+                <Line startX="311.23" startY="31.33" endX="314.89" endY="23.11">
+                    <Stroke color="#2A3037" thickness="2" cap="BUTT"/>
+                </Line>
+                <Line startX="331" startY="41.4" endX="335.5" endY="33.61">
+                    <Stroke color="#2A3037" thickness="2" cap="BUTT"/>
+                </Line>
+                <Line startX="349.61" startY="53.49" endX="354.9" endY="46.21">
+                    <Stroke color="#2A3037" thickness="2" cap="BUTT"/>
+                </Line>
+                <Line startX="366.86" startY="67.45" endX="372.88" endY="60.76">
+                    <Stroke color="#2A3037" thickness="2" cap="BUTT"/>
+                </Line>
+                <Line startX="382.55" startY="83.14" endX="389.24" endY="77.12">
+                    <Stroke color="#2A3037" thickness="2" cap="BUTT"/>
+                </Line>
+                <Line startX="396.51" startY="100.39" endX="403.79" endY="95.1">
+                    <Stroke color="#2A3037" thickness="2" cap="BUTT"/>
+                </Line>
+                <Line startX="408.6" startY="119" endX="416.39" endY="114.5">
+                    <Stroke color="#2A3037" thickness="2" cap="BUTT"/>
+                </Line>
+                <Line startX="418.67" startY="138.77" endX="426.89" endY="135.11">
+                    <Stroke color="#2A3037" thickness="2" cap="BUTT"/>
+                </Line>
+                <Line startX="426.62" startY="159.49" endX="435.18" endY="156.71">
+                    <Stroke color="#2A3037" thickness="2" cap="BUTT"/>
+                </Line>
+                <Line startX="432.37" startY="180.92" endX="441.17" endY="179.05">
+                    <Stroke color="#2A3037" thickness="2" cap="BUTT"/>
+                </Line>
+                <Line startX="435.84" startY="202.84" endX="444.79" endY="201.9">
+                    <Stroke color="#2A3037" thickness="2" cap="BUTT"/>
+                </Line>
+                <Line startX="437" startY="225" endX="446" endY="225">
+                    <Stroke color="#2A3037" thickness="2" cap="BUTT"/>
+                </Line>
+                <Line startX="435.84" startY="247.16" endX="444.79" endY="248.1">
+                    <Stroke color="#2A3037" thickness="2" cap="BUTT"/>
+                </Line>
+                <Line startX="432.37" startY="269.08" endX="441.17" endY="270.95">
+                    <Stroke color="#2A3037" thickness="2" cap="BUTT"/>
+                </Line>
+                <Line startX="426.62" startY="290.51" endX="435.18" endY="293.29">
+                    <Stroke color="#2A3037" thickness="2" cap="BUTT"/>
+                </Line>
+                <Line startX="418.67" startY="311.23" endX="426.89" endY="314.89">
+                    <Stroke color="#2A3037" thickness="2" cap="BUTT"/>
+                </Line>
+                <Line startX="408.6" startY="331" endX="416.39" endY="335.5">
+                    <Stroke color="#2A3037" thickness="2" cap="BUTT"/>
+                </Line>
+                <Line startX="396.51" startY="349.61" endX="403.79" endY="354.9">
+                    <Stroke color="#2A3037" thickness="2" cap="BUTT"/>
+                </Line>
+                <Line startX="382.55" startY="366.86" endX="389.24" endY="372.88">
+                    <Stroke color="#2A3037" thickness="2" cap="BUTT"/>
+                </Line>
+                <Line startX="366.86" startY="382.55" endX="372.88" endY="389.24">
+                    <Stroke color="#2A3037" thickness="2" cap="BUTT"/>
+                </Line>
+                <Line startX="349.61" startY="396.51" endX="354.9" endY="403.79">
+                    <Stroke color="#2A3037" thickness="2" cap="BUTT"/>
+                </Line>
+                <Line startX="331" startY="408.6" endX="335.5" endY="416.39">
+                    <Stroke color="#2A3037" thickness="2" cap="BUTT"/>
+                </Line>
+                <Line startX="311.23" startY="418.67" endX="314.89" endY="426.89">
+                    <Stroke color="#2A3037" thickness="2" cap="BUTT"/>
+                </Line>
+                <Line startX="290.51" startY="426.62" endX="293.29" endY="435.18">
+                    <Stroke color="#2A3037" thickness="2" cap="BUTT"/>
+                </Line>
+                <Line startX="269.08" startY="432.37" endX="270.95" endY="441.17">
+                    <Stroke color="#2A3037" thickness="2" cap="BUTT"/>
+                </Line>
+                <Line startX="247.16" startY="435.84" endX="248.1" endY="444.79">
+                    <Stroke color="#2A3037" thickness="2" cap="BUTT"/>
+                </Line>
+                <Line startX="225" startY="437" endX="225" endY="446">
+                    <Stroke color="#2A3037" thickness="2" cap="BUTT"/>
+                </Line>
+                <Line startX="202.84" startY="435.84" endX="201.9" endY="444.79">
+                    <Stroke color="#2A3037" thickness="2" cap="BUTT"/>
+                </Line>
+                <Line startX="180.92" startY="432.37" endX="179.05" endY="441.17">
+                    <Stroke color="#2A3037" thickness="2" cap="BUTT"/>
+                </Line>
+                <Line startX="159.49" startY="426.62" endX="156.71" endY="435.18">
+                    <Stroke color="#2A3037" thickness="2" cap="BUTT"/>
+                </Line>
+                <Line startX="138.77" startY="418.67" endX="135.11" endY="426.89">
+                    <Stroke color="#2A3037" thickness="2" cap="BUTT"/>
+                </Line>
+                <Line startX="119" startY="408.6" endX="114.5" endY="416.39">
+                    <Stroke color="#2A3037" thickness="2" cap="BUTT"/>
+                </Line>
+                <Line startX="100.39" startY="396.51" endX="95.1" endY="403.79">
+                    <Stroke color="#2A3037" thickness="2" cap="BUTT"/>
+                </Line>
+                <Line startX="83.14" startY="382.55" endX="77.12" endY="389.24">
+                    <Stroke color="#2A3037" thickness="2" cap="BUTT"/>
+                </Line>
+                <Line startX="67.45" startY="366.86" endX="60.76" endY="372.88">
+                    <Stroke color="#2A3037" thickness="2" cap="BUTT"/>
+                </Line>
+                <Line startX="53.49" startY="349.61" endX="46.21" endY="354.9">
+                    <Stroke color="#2A3037" thickness="2" cap="BUTT"/>
+                </Line>
+                <Line startX="41.4" startY="331" endX="33.61" endY="335.5">
+                    <Stroke color="#2A3037" thickness="2" cap="BUTT"/>
+                </Line>
+                <Line startX="31.33" startY="311.23" endX="23.11" endY="314.89">
+                    <Stroke color="#2A3037" thickness="2" cap="BUTT"/>
+                </Line>
+                <Line startX="23.38" startY="290.51" endX="14.82" endY="293.29">
+                    <Stroke color="#2A3037" thickness="2" cap="BUTT"/>
+                </Line>
+                <Line startX="17.63" startY="269.08" endX="8.83" endY="270.95">
+                    <Stroke color="#2A3037" thickness="2" cap="BUTT"/>
+                </Line>
+                <Line startX="14.16" startY="247.16" endX="5.21" endY="248.1">
+                    <Stroke color="#2A3037" thickness="2" cap="BUTT"/>
+                </Line>
+                <Line startX="13" startY="225" endX="4" endY="225">
+                    <Stroke color="#2A3037" thickness="2" cap="BUTT"/>
+                </Line>
+                <Line startX="14.16" startY="202.84" endX="5.21" endY="201.9">
+                    <Stroke color="#2A3037" thickness="2" cap="BUTT"/>
+                </Line>
+                <Line startX="17.63" startY="180.92" endX="8.83" endY="179.05">
+                    <Stroke color="#2A3037" thickness="2" cap="BUTT"/>
+                </Line>
+                <Line startX="23.38" startY="159.49" endX="14.82" endY="156.71">
+                    <Stroke color="#2A3037" thickness="2" cap="BUTT"/>
+                </Line>
+                <Line startX="31.33" startY="138.77" endX="23.11" endY="135.11">
+                    <Stroke color="#2A3037" thickness="2" cap="BUTT"/>
+                </Line>
+                <Line startX="41.4" startY="119" endX="33.61" endY="114.5">
+                    <Stroke color="#2A3037" thickness="2" cap="BUTT"/>
+                </Line>
+                <Line startX="53.49" startY="100.39" endX="46.21" endY="95.1">
+                    <Stroke color="#2A3037" thickness="2" cap="BUTT"/>
+                </Line>
+                <Line startX="67.45" startY="83.14" endX="60.76" endY="77.12">
+                    <Stroke color="#2A3037" thickness="2" cap="BUTT"/>
+                </Line>
+                <Line startX="83.14" startY="67.45" endX="77.12" endY="60.76">
+                    <Stroke color="#2A3037" thickness="2" cap="BUTT"/>
+                </Line>
+                <Line startX="100.39" startY="53.49" endX="95.1" endY="46.21">
+                    <Stroke color="#2A3037" thickness="2" cap="BUTT"/>
+                </Line>
+                <Line startX="119" startY="41.4" endX="114.5" endY="33.61">
+                    <Stroke color="#2A3037" thickness="2" cap="BUTT"/>
+                </Line>
+                <Line startX="138.77" startY="31.33" endX="135.11" endY="23.11">
+                    <Stroke color="#2A3037" thickness="2" cap="BUTT"/>
+                </Line>
+                <Line startX="159.49" startY="23.38" endX="156.71" endY="14.82">
+                    <Stroke color="#2A3037" thickness="2" cap="BUTT"/>
+                </Line>
+                <Line startX="180.92" startY="17.63" endX="179.05" endY="8.83">
+                    <Stroke color="#2A3037" thickness="2" cap="BUTT"/>
+                </Line>
+                <Line startX="202.84" startY="14.16" endX="201.9" endY="5.21">
+                    <Stroke color="#2A3037" thickness="2" cap="BUTT"/>
+                </Line>
+                <Variant mode="AMBIENT" target="alpha" value="0"/>
+            </PartDraw>
+            <PartDraw name="indices_hora" x="0" y="0" width="450" height="450">
+                <Line startX="325" startY="51.79" endX="329" endY="44.87">
+                    <Stroke color="#66707B" thickness="3" cap="BUTT"/>
+                </Line>
+                <Line startX="398.21" startY="125" endX="405.13" endY="121">
+                    <Stroke color="#66707B" thickness="3" cap="BUTT"/>
+                </Line>
+                <Line startX="422" startY="225" endX="433" endY="225">
+                    <Stroke color="#A9B2BC" thickness="4" cap="BUTT"/>
+                </Line>
+                <Line startX="398.21" startY="325" endX="405.13" endY="329">
+                    <Stroke color="#66707B" thickness="3" cap="BUTT"/>
+                </Line>
+                <Line startX="325" startY="398.21" endX="329" endY="405.13">
+                    <Stroke color="#66707B" thickness="3" cap="BUTT"/>
+                </Line>
+                <Line startX="225" startY="422" endX="225" endY="433">
+                    <Stroke color="#A9B2BC" thickness="4" cap="BUTT"/>
+                </Line>
+                <Line startX="125" startY="398.21" endX="121" endY="405.13">
+                    <Stroke color="#66707B" thickness="3" cap="BUTT"/>
+                </Line>
+                <Line startX="51.79" startY="325" endX="44.87" endY="329">
+                    <Stroke color="#66707B" thickness="3" cap="BUTT"/>
+                </Line>
+                <Line startX="28" startY="225" endX="17" endY="225">
+                    <Stroke color="#A9B2BC" thickness="4" cap="BUTT"/>
+                </Line>
+                <Line startX="51.79" startY="125" endX="44.87" endY="121">
+                    <Stroke color="#66707B" thickness="3" cap="BUTT"/>
+                </Line>
+                <Line startX="125" startY="51.79" endX="121" endY="44.87">
+                    <Stroke color="#66707B" thickness="3" cap="BUTT"/>
+                </Line>
+                <Variant mode="AMBIENT" target="alpha" value="110"/>
+            </PartDraw>
+        </Group>
+        <BooleanConfiguration id="segundos">
+            <BooleanOption id="TRUE">
+                <Group name="segundos" x="0" y="0" width="450" height="450">
+                    <Variant mode="AMBIENT" target="alpha" value="0"/>
+                    <PartDraw name="anel_segundos" x="0" y="0" width="450" height="450">
+                        <Arc centerX="225" centerY="225" width="433" height="433" startAngle="-0.37" endAngle="-0.37">
+                            <Transform target="endAngle" value="[SECOND] * 6 + 0.42"/>
+                            <Stroke color="[CONFIGURATION.tema.0]" thickness="9" dashIntervals="2.8 19.87" cap="BUTT"/>
+                        </Arc>
+                    </PartDraw>
+                    <Group name="segundo_atual" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
+                        <Transform target="angle" value="[SECOND] * 6"/>
+                        <PartDraw x="222" y="3" width="6" height="15">
+                            <Line startX="3" startY="1" endX="3" endY="14">
+                                <Stroke color="#F2F5F7" thickness="3" cap="BUTT"/>
+                            </Line>
+                        </PartDraw>
+                    </Group>
+                </Group>
+            </BooleanOption>
+            <BooleanOption id="FALSE">
+                <Group name="segundos_desligados" x="0" y="0" width="1" height="1">
+                    <PartDraw x="0" y="0" width="1" height="1">
+                        <Rectangle x="0" y="0" width="1" height="1">
+                            <Fill color="#00000000"/>
+                        </Rectangle>
+                    </PartDraw>
+                </Group>
+            </BooleanOption>
+        </BooleanConfiguration>
+        <Condition>
+            <Expressions>
+                <Expression name="bateria_fraca"><![CDATA[[BATTERY_IS_LOW]]]></Expression>
+            </Expressions>
+            <Compare expression="bateria_fraca">
+                <PartDraw name="marca_12" x="221" y="15" width="8" height="24">
+                    <RoundRectangle x="0" y="0" width="8" height="24" cornerRadiusX="4" cornerRadiusY="4">
+                        <Fill color="#FF4D4F"/>
+                    </RoundRectangle>
+                    <Variant mode="AMBIENT" target="alpha" value="150"/>
+                </PartDraw>
+            </Compare>
+            <Default>
+                <PartDraw name="marca_12" x="221" y="15" width="8" height="24">
+                    <RoundRectangle x="0" y="0" width="8" height="24" cornerRadiusX="4" cornerRadiusY="4">
+                        <Fill color="[CONFIGURATION.tema.0]"/>
+                    </RoundRectangle>
+                    <Variant mode="AMBIENT" target="alpha" value="150"/>
+                </PartDraw>
+            </Default>
+        </Condition>
+        <PartText name="data" x="85" y="96" width="280" height="30">
+            <Text align="CENTER">
+                <Font family="meridiano_texto" size="25" color="#8B95A1" letterSpacing="0.14">
+                    <Upper>
+                        <Template><![CDATA[%s %s %s]]>
+                            <Parameter expression="subText([DAY_OF_WEEK_S], 0, 3)"/>
+                            <Parameter expression="[DAY_Z]"/>
+                            <Parameter expression="subText([MONTH_S], 0, 3)"/>
+                        </Template>
+                    </Upper>
+                </Font>
+            </Text>
+            <Launch target="CALENDAR"/>
+        </PartText>
+        <ListConfiguration id="estilo_hora">
+            <ListOption id="0">
+                <Group name="hora_0" x="0" y="0" width="450" height="450">
+                    <Transform target="x" value="[IS_24_HOUR_MODE] || [HOUR_1_12] &gt;= 10 ? 0 : -34"/>
+                    <Variant mode="AMBIENT" target="alpha" value="0"/>
+                    <Condition>
+                        <Expressions>
+                            <Expression name="formato_24h"><![CDATA[[IS_24_HOUR_MODE]]]></Expression>
+                        </Expressions>
+                        <Compare expression="formato_24h">
+                            <DigitalClock x="77" y="108" width="138" height="163">
+                                <TimeText format="hh" hourFormat="SYNC_TO_DEVICE" align="END" x="0" y="0" width="138" height="163">
+                                    <Font family="meridiano_hora_forte" size="136" color="#F2F5F7"/>
+                                </TimeText>
+                            </DigitalClock>
+                        </Compare>
+                        <Default>
+                            <DigitalClock x="77" y="108" width="138" height="163">
+                                <TimeText format="h" hourFormat="SYNC_TO_DEVICE" align="END" x="0" y="0" width="138" height="163">
+                                    <Font family="meridiano_hora_forte" size="136" color="#F2F5F7"/>
+                                </TimeText>
+                            </DigitalClock>
+                        </Default>
+                    </Condition>
+                    <PartDraw name="dois_pontos_0" x="222" y="167" width="16" height="58">
+                        <Ellipse x="2.5" y="2.5" width="11" height="11">
+                            <Fill color="[CONFIGURATION.tema.0]"/>
+                        </Ellipse>
+                        <Ellipse x="2.5" y="44.5" width="11" height="11">
+                            <Fill color="[CONFIGURATION.tema.0]"/>
+                        </Ellipse>
+                    </PartDraw>
+                    <DigitalClock x="245" y="108" width="128" height="163">
+                        <TimeText format="mm" align="START" x="0" y="0" width="128" height="163">
+                            <Font family="meridiano_hora_leve" size="136" color="[CONFIGURATION.tema.0]"/>
+                        </TimeText>
+                    </DigitalClock>
+                    <Condition>
+                        <Expressions>
+                            <Expression name="formato_12h"><![CDATA[![IS_24_HOUR_MODE]]]></Expression>
+                        </Expressions>
+                        <Compare expression="formato_12h">
+                            <PartText name="ampm_0" x="377" y="143" width="40" height="20">
+                                <Text align="START">
+                                    <Font family="meridiano_texto" size="17" color="#8B95A1">
+                                        <Template><![CDATA[%s]]>
+                                            <Parameter expression="[AMPM_STRING]"/>
+                                        </Template>
+                                    </Font>
+                                </Text>
+                            </PartText>
+                        </Compare>
+                    </Condition>
+                </Group>
+            </ListOption>
+            <ListOption id="1">
+                <Group name="hora_1" x="0" y="0" width="450" height="450">
+                    <Transform target="x" value="[IS_24_HOUR_MODE] || [HOUR_1_12] &gt;= 10 ? 0 : -34"/>
+                    <Variant mode="AMBIENT" target="alpha" value="0"/>
+                    <Condition>
+                        <Expressions>
+                            <Expression name="formato_24h"><![CDATA[[IS_24_HOUR_MODE]]]></Expression>
+                        </Expressions>
+                        <Compare expression="formato_24h">
+                            <DigitalClock x="77" y="108" width="138" height="163">
+                                <TimeText format="hh" hourFormat="SYNC_TO_DEVICE" align="END" x="0" y="0" width="138" height="163">
+                                    <Font family="meridiano_hora_forte" size="136" color="#F2F5F7"/>
+                                </TimeText>
+                            </DigitalClock>
+                        </Compare>
+                        <Default>
+                            <DigitalClock x="77" y="108" width="138" height="163">
+                                <TimeText format="h" hourFormat="SYNC_TO_DEVICE" align="END" x="0" y="0" width="138" height="163">
+                                    <Font family="meridiano_hora_forte" size="136" color="#F2F5F7"/>
+                                </TimeText>
+                            </DigitalClock>
+                        </Default>
+                    </Condition>
+                    <PartDraw name="dois_pontos_1" x="222" y="167" width="16" height="58">
+                        <Ellipse x="2.5" y="2.5" width="11" height="11">
+                            <Fill color="[CONFIGURATION.tema.0]"/>
+                        </Ellipse>
+                        <Ellipse x="2.5" y="44.5" width="11" height="11">
+                            <Fill color="[CONFIGURATION.tema.0]"/>
+                        </Ellipse>
+                    </PartDraw>
+                    <DigitalClock x="245" y="108" width="128" height="163">
+                        <TimeText format="mm" align="START" x="0" y="0" width="128" height="163">
+                            <Font family="meridiano_hora_leve" size="136" color="#F2F5F7"/>
+                        </TimeText>
+                    </DigitalClock>
+                    <Condition>
+                        <Expressions>
+                            <Expression name="formato_12h"><![CDATA[![IS_24_HOUR_MODE]]]></Expression>
+                        </Expressions>
+                        <Compare expression="formato_12h">
+                            <PartText name="ampm_1" x="377" y="143" width="40" height="20">
+                                <Text align="START">
+                                    <Font family="meridiano_texto" size="17" color="#8B95A1">
+                                        <Template><![CDATA[%s]]>
+                                            <Parameter expression="[AMPM_STRING]"/>
+                                        </Template>
+                                    </Font>
+                                </Text>
+                            </PartText>
+                        </Compare>
+                    </Condition>
+                </Group>
+            </ListOption>
+            <ListOption id="2">
+                <Group name="hora_2" x="0" y="0" width="450" height="450">
+                    <Transform target="x" value="[IS_24_HOUR_MODE] || [HOUR_1_12] &gt;= 10 ? 0 : -34"/>
+                    <Variant mode="AMBIENT" target="alpha" value="0"/>
+                    <Condition>
+                        <Expressions>
+                            <Expression name="formato_24h"><![CDATA[[IS_24_HOUR_MODE]]]></Expression>
+                        </Expressions>
+                        <Compare expression="formato_24h">
+                            <DigitalClock x="77" y="108" width="138" height="163">
+                                <TimeText format="hh" hourFormat="SYNC_TO_DEVICE" align="END" x="0" y="0" width="138" height="163">
+                                    <Font family="meridiano_hora_forte" size="136" color="[CONFIGURATION.tema.0]"/>
+                                </TimeText>
+                            </DigitalClock>
+                        </Compare>
+                        <Default>
+                            <DigitalClock x="77" y="108" width="138" height="163">
+                                <TimeText format="h" hourFormat="SYNC_TO_DEVICE" align="END" x="0" y="0" width="138" height="163">
+                                    <Font family="meridiano_hora_forte" size="136" color="[CONFIGURATION.tema.0]"/>
+                                </TimeText>
+                            </DigitalClock>
+                        </Default>
+                    </Condition>
+                    <PartDraw name="dois_pontos_2" x="222" y="167" width="16" height="58">
+                        <Ellipse x="2.5" y="2.5" width="11" height="11">
+                            <Fill color="[CONFIGURATION.tema.0]"/>
+                        </Ellipse>
+                        <Ellipse x="2.5" y="44.5" width="11" height="11">
+                            <Fill color="[CONFIGURATION.tema.0]"/>
+                        </Ellipse>
+                    </PartDraw>
+                    <DigitalClock x="245" y="108" width="128" height="163">
+                        <TimeText format="mm" align="START" x="0" y="0" width="128" height="163">
+                            <Font family="meridiano_hora_leve" size="136" color="#F2F5F7"/>
+                        </TimeText>
+                    </DigitalClock>
+                    <Condition>
+                        <Expressions>
+                            <Expression name="formato_12h"><![CDATA[![IS_24_HOUR_MODE]]]></Expression>
+                        </Expressions>
+                        <Compare expression="formato_12h">
+                            <PartText name="ampm_2" x="377" y="143" width="40" height="20">
+                                <Text align="START">
+                                    <Font family="meridiano_texto" size="17" color="#8B95A1">
+                                        <Template><![CDATA[%s]]>
+                                            <Parameter expression="[AMPM_STRING]"/>
+                                        </Template>
+                                    </Font>
+                                </Text>
+                            </PartText>
+                        </Compare>
+                    </Condition>
+                </Group>
+            </ListOption>
+        </ListConfiguration>
+        <ListConfiguration id="estilo_hora">
+            <ListOption id="0">
+                <Group name="hora_ambiente_0" x="0" y="0" width="450" height="450" alpha="0">
+                    <Transform target="x" value="[IS_24_HOUR_MODE] || [HOUR_1_12] &gt;= 10 ? 0 : -31"/>
+                    <Variant mode="AMBIENT" target="alpha" value="255"/>
+                    <Condition>
+                        <Expressions>
+                            <Expression name="formato_24h"><![CDATA[[IS_24_HOUR_MODE]]]></Expression>
+                        </Expressions>
+                        <Compare expression="formato_24h">
+                            <DigitalClock x="77" y="108" width="138" height="163">
+                                <TimeText format="hh" hourFormat="SYNC_TO_DEVICE" align="END" x="0" y="0" width="138" height="163">
+                                    <Font family="meridiano_hora_fina" size="136" color="#C9D0D6"/>
+                                </TimeText>
+                            </DigitalClock>
+                        </Compare>
+                        <Default>
+                            <DigitalClock x="77" y="108" width="138" height="163">
+                                <TimeText format="h" hourFormat="SYNC_TO_DEVICE" align="END" x="0" y="0" width="138" height="163">
+                                    <Font family="meridiano_hora_fina" size="136" color="#C9D0D6"/>
+                                </TimeText>
+                            </DigitalClock>
+                        </Default>
+                    </Condition>
+                    <PartDraw name="dois_pontos_ambiente_0" x="222" y="167" width="16" height="58">
+                        <Ellipse x="3.5" y="3.5" width="9" height="9">
+                            <Fill color="[CONFIGURATION.tema.2]"/>
+                        </Ellipse>
+                        <Ellipse x="3.5" y="45.5" width="9" height="9">
+                            <Fill color="[CONFIGURATION.tema.2]"/>
+                        </Ellipse>
+                    </PartDraw>
+                    <DigitalClock x="245" y="108" width="128" height="163">
+                        <TimeText format="mm" align="START" x="0" y="0" width="128" height="163">
+                            <Font family="meridiano_hora_fina" size="136" color="[CONFIGURATION.tema.2]"/>
+                        </TimeText>
+                    </DigitalClock>
+                    <Condition>
+                        <Expressions>
+                            <Expression name="formato_12h"><![CDATA[![IS_24_HOUR_MODE]]]></Expression>
+                        </Expressions>
+                        <Compare expression="formato_12h">
+                            <PartText name="ampm_ambiente_0" x="377" y="143" width="40" height="20">
+                                <Text align="START">
+                                    <Font family="meridiano_texto" size="17" color="#8B95A1">
+                                        <Template><![CDATA[%s]]>
+                                            <Parameter expression="[AMPM_STRING]"/>
+                                        </Template>
+                                    </Font>
+                                </Text>
+                            </PartText>
+                        </Compare>
+                    </Condition>
+                </Group>
+            </ListOption>
+            <ListOption id="1">
+                <Group name="hora_ambiente_1" x="0" y="0" width="450" height="450" alpha="0">
+                    <Transform target="x" value="[IS_24_HOUR_MODE] || [HOUR_1_12] &gt;= 10 ? 0 : -31"/>
+                    <Variant mode="AMBIENT" target="alpha" value="255"/>
+                    <Condition>
+                        <Expressions>
+                            <Expression name="formato_24h"><![CDATA[[IS_24_HOUR_MODE]]]></Expression>
+                        </Expressions>
+                        <Compare expression="formato_24h">
+                            <DigitalClock x="77" y="108" width="138" height="163">
+                                <TimeText format="hh" hourFormat="SYNC_TO_DEVICE" align="END" x="0" y="0" width="138" height="163">
+                                    <Font family="meridiano_hora_fina" size="136" color="#C9D0D6"/>
+                                </TimeText>
+                            </DigitalClock>
+                        </Compare>
+                        <Default>
+                            <DigitalClock x="77" y="108" width="138" height="163">
+                                <TimeText format="h" hourFormat="SYNC_TO_DEVICE" align="END" x="0" y="0" width="138" height="163">
+                                    <Font family="meridiano_hora_fina" size="136" color="#C9D0D6"/>
+                                </TimeText>
+                            </DigitalClock>
+                        </Default>
+                    </Condition>
+                    <PartDraw name="dois_pontos_ambiente_1" x="222" y="167" width="16" height="58">
+                        <Ellipse x="3.5" y="3.5" width="9" height="9">
+                            <Fill color="[CONFIGURATION.tema.2]"/>
+                        </Ellipse>
+                        <Ellipse x="3.5" y="45.5" width="9" height="9">
+                            <Fill color="[CONFIGURATION.tema.2]"/>
+                        </Ellipse>
+                    </PartDraw>
+                    <DigitalClock x="245" y="108" width="128" height="163">
+                        <TimeText format="mm" align="START" x="0" y="0" width="128" height="163">
+                            <Font family="meridiano_hora_fina" size="136" color="#C9D0D6"/>
+                        </TimeText>
+                    </DigitalClock>
+                    <Condition>
+                        <Expressions>
+                            <Expression name="formato_12h"><![CDATA[![IS_24_HOUR_MODE]]]></Expression>
+                        </Expressions>
+                        <Compare expression="formato_12h">
+                            <PartText name="ampm_ambiente_1" x="377" y="143" width="40" height="20">
+                                <Text align="START">
+                                    <Font family="meridiano_texto" size="17" color="#8B95A1">
+                                        <Template><![CDATA[%s]]>
+                                            <Parameter expression="[AMPM_STRING]"/>
+                                        </Template>
+                                    </Font>
+                                </Text>
+                            </PartText>
+                        </Compare>
+                    </Condition>
+                </Group>
+            </ListOption>
+            <ListOption id="2">
+                <Group name="hora_ambiente_2" x="0" y="0" width="450" height="450" alpha="0">
+                    <Transform target="x" value="[IS_24_HOUR_MODE] || [HOUR_1_12] &gt;= 10 ? 0 : -31"/>
+                    <Variant mode="AMBIENT" target="alpha" value="255"/>
+                    <Condition>
+                        <Expressions>
+                            <Expression name="formato_24h"><![CDATA[[IS_24_HOUR_MODE]]]></Expression>
+                        </Expressions>
+                        <Compare expression="formato_24h">
+                            <DigitalClock x="77" y="108" width="138" height="163">
+                                <TimeText format="hh" hourFormat="SYNC_TO_DEVICE" align="END" x="0" y="0" width="138" height="163">
+                                    <Font family="meridiano_hora_fina" size="136" color="[CONFIGURATION.tema.2]"/>
+                                </TimeText>
+                            </DigitalClock>
+                        </Compare>
+                        <Default>
+                            <DigitalClock x="77" y="108" width="138" height="163">
+                                <TimeText format="h" hourFormat="SYNC_TO_DEVICE" align="END" x="0" y="0" width="138" height="163">
+                                    <Font family="meridiano_hora_fina" size="136" color="[CONFIGURATION.tema.2]"/>
+                                </TimeText>
+                            </DigitalClock>
+                        </Default>
+                    </Condition>
+                    <PartDraw name="dois_pontos_ambiente_2" x="222" y="167" width="16" height="58">
+                        <Ellipse x="3.5" y="3.5" width="9" height="9">
+                            <Fill color="[CONFIGURATION.tema.2]"/>
+                        </Ellipse>
+                        <Ellipse x="3.5" y="45.5" width="9" height="9">
+                            <Fill color="[CONFIGURATION.tema.2]"/>
+                        </Ellipse>
+                    </PartDraw>
+                    <DigitalClock x="245" y="108" width="128" height="163">
+                        <TimeText format="mm" align="START" x="0" y="0" width="128" height="163">
+                            <Font family="meridiano_hora_fina" size="136" color="#C9D0D6"/>
+                        </TimeText>
+                    </DigitalClock>
+                    <Condition>
+                        <Expressions>
+                            <Expression name="formato_12h"><![CDATA[![IS_24_HOUR_MODE]]]></Expression>
+                        </Expressions>
+                        <Compare expression="formato_12h">
+                            <PartText name="ampm_ambiente_2" x="377" y="143" width="40" height="20">
+                                <Text align="START">
+                                    <Font family="meridiano_texto" size="17" color="#8B95A1">
+                                        <Template><![CDATA[%s]]>
+                                            <Parameter expression="[AMPM_STRING]"/>
+                                        </Template>
+                                    </Font>
+                                </Text>
+                            </PartText>
+                        </Compare>
+                    </Condition>
+                </Group>
+            </ListOption>
+        </ListConfiguration>
+        <ComplicationSlot slotId="1" displayName="slot_esquerda" supportedTypes="RANGED_VALUE GOAL_PROGRESS SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE EMPTY" x="93" y="260" width="80" height="80">
+            <DefaultProviderPolicy defaultSystemProvider="WATCH_BATTERY" defaultSystemProviderType="RANGED_VALUE"/>
+            <BoundingOval x="0" y="0" width="80" height="80"/>
+            <Complication type="RANGED_VALUE">
+                <PartDraw x="0" y="0" width="80" height="80">
+                    <Arc centerX="40" centerY="40" width="72" height="72" startAngle="-135" endAngle="135">
+                        <Stroke color="[CONFIGURATION.tema.1]" thickness="4" cap="ROUND"/>
+                    </Arc>
+                    <Arc centerX="40" centerY="40" width="72" height="72" startAngle="-135" endAngle="-135">
+                        <Transform target="endAngle" value="-135 + 270 * clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]), 0, 1)"/>
+                        <Stroke color="[CONFIGURATION.tema.0]" thickness="4" cap="ROUND"/>
+                    </Arc>
+                </PartDraw>
+                <Condition>
+                    <Expressions>
+                        <Expression name="s1_rv_icone"><![CDATA[[COMPLICATION.MONOCHROMATIC_IMAGE] != null]]></Expression>
+                        <Expression name="s1_rv_titulo"><![CDATA[[COMPLICATION.TITLE] != null]]></Expression>
+                    </Expressions>
+                    <Compare expression="s1_rv_icone">
+                        <PartImage x="30" y="15" width="20" height="20" tintColor="[CONFIGURATION.tema.0]">
+                            <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+                        </PartImage>
+                        <PartText x="4" y="34" width="72" height="25">
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="meridiano_texto" size="21" color="#F2F5F7">
+                                    <Template><![CDATA[%s]]>
+                                        <Parameter expression="[COMPLICATION.TEXT]"/>
+                                    </Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                    </Compare>
+                    <Compare expression="s1_rv_titulo">
+                        <PartText x="4" y="21" width="72" height="25">
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="meridiano_texto" size="21" color="#F2F5F7">
+                                    <Template><![CDATA[%s]]>
+                                        <Parameter expression="[COMPLICATION.TEXT]"/>
+                                    </Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                        <PartText x="10" y="47" width="60" height="14">
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="meridiano_texto" size="12" color="#8B95A1" letterSpacing="0.06">
+                                    <Upper>
+                                        <Template><![CDATA[%s]]>
+                                            <Parameter expression="[COMPLICATION.TITLE]"/>
+                                        </Template>
+                                    </Upper>
+                                </Font>
+                            </Text>
+                        </PartText>
+                    </Compare>
+                    <Default>
+                        <PartText x="4" y="26" width="72" height="25">
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="meridiano_texto" size="21" color="#F2F5F7">
+                                    <Template><![CDATA[%s]]>
+                                        <Parameter expression="[COMPLICATION.TEXT]"/>
+                                    </Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                    </Default>
+                </Condition>
+            </Complication>
+            <Complication type="GOAL_PROGRESS">
+                <PartDraw x="0" y="0" width="80" height="80">
+                    <Arc centerX="40" centerY="40" width="72" height="72" startAngle="-135" endAngle="135">
+                        <Stroke color="[CONFIGURATION.tema.1]" thickness="4" cap="ROUND"/>
+                    </Arc>
+                    <Arc centerX="40" centerY="40" width="72" height="72" startAngle="-135" endAngle="-135">
+                        <Transform target="endAngle" value="-135 + 270 * clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / [COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0, 1)"/>
+                        <Stroke color="[CONFIGURATION.tema.0]" thickness="4" cap="ROUND"/>
+                    </Arc>
+                </PartDraw>
+                <Condition>
+                    <Expressions>
+                        <Expression name="s1_gp_icone"><![CDATA[[COMPLICATION.MONOCHROMATIC_IMAGE] != null]]></Expression>
+                        <Expression name="s1_gp_titulo"><![CDATA[[COMPLICATION.TITLE] != null]]></Expression>
+                    </Expressions>
+                    <Compare expression="s1_gp_icone">
+                        <PartImage x="30" y="15" width="20" height="20" tintColor="[CONFIGURATION.tema.0]">
+                            <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+                        </PartImage>
+                        <PartText x="4" y="34" width="72" height="25">
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="meridiano_texto" size="21" color="#F2F5F7">
+                                    <Template><![CDATA[%s]]>
+                                        <Parameter expression="[COMPLICATION.TEXT]"/>
+                                    </Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                    </Compare>
+                    <Compare expression="s1_gp_titulo">
+                        <PartText x="4" y="21" width="72" height="25">
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="meridiano_texto" size="21" color="#F2F5F7">
+                                    <Template><![CDATA[%s]]>
+                                        <Parameter expression="[COMPLICATION.TEXT]"/>
+                                    </Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                        <PartText x="10" y="47" width="60" height="14">
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="meridiano_texto" size="12" color="#8B95A1" letterSpacing="0.06">
+                                    <Upper>
+                                        <Template><![CDATA[%s]]>
+                                            <Parameter expression="[COMPLICATION.TITLE]"/>
+                                        </Template>
+                                    </Upper>
+                                </Font>
+                            </Text>
+                        </PartText>
+                    </Compare>
+                    <Default>
+                        <PartText x="4" y="26" width="72" height="25">
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="meridiano_texto" size="21" color="#F2F5F7">
+                                    <Template><![CDATA[%s]]>
+                                        <Parameter expression="[COMPLICATION.TEXT]"/>
+                                    </Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                    </Default>
+                </Condition>
+            </Complication>
+            <Complication type="SHORT_TEXT">
+                <PartDraw x="0" y="0" width="80" height="80">
+                    <Ellipse x="4" y="4" width="72" height="72">
+                        <Stroke color="#1C2127" thickness="3"/>
+                    </Ellipse>
+                </PartDraw>
+                <Condition>
+                    <Expressions>
+                        <Expression name="s1_st_icone"><![CDATA[[COMPLICATION.MONOCHROMATIC_IMAGE] != null]]></Expression>
+                        <Expression name="s1_st_titulo"><![CDATA[[COMPLICATION.TITLE] != null]]></Expression>
+                    </Expressions>
+                    <Compare expression="s1_st_icone">
+                        <PartImage x="30" y="15" width="20" height="20" tintColor="[CONFIGURATION.tema.0]">
+                            <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+                        </PartImage>
+                        <PartText x="4" y="34" width="72" height="25">
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="meridiano_texto" size="21" color="#F2F5F7">
+                                    <Template><![CDATA[%s]]>
+                                        <Parameter expression="[COMPLICATION.TEXT]"/>
+                                    </Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                    </Compare>
+                    <Compare expression="s1_st_titulo">
+                        <PartText x="4" y="21" width="72" height="25">
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="meridiano_texto" size="21" color="#F2F5F7">
+                                    <Template><![CDATA[%s]]>
+                                        <Parameter expression="[COMPLICATION.TEXT]"/>
+                                    </Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                        <PartText x="10" y="47" width="60" height="14">
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="meridiano_texto" size="12" color="#8B95A1" letterSpacing="0.06">
+                                    <Upper>
+                                        <Template><![CDATA[%s]]>
+                                            <Parameter expression="[COMPLICATION.TITLE]"/>
+                                        </Template>
+                                    </Upper>
+                                </Font>
+                            </Text>
+                        </PartText>
+                    </Compare>
+                    <Default>
+                        <PartText x="4" y="26" width="72" height="25">
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="meridiano_texto" size="21" color="#F2F5F7">
+                                    <Template><![CDATA[%s]]>
+                                        <Parameter expression="[COMPLICATION.TEXT]"/>
+                                    </Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                    </Default>
+                </Condition>
+            </Complication>
+            <Complication type="MONOCHROMATIC_IMAGE">
+                <PartDraw x="0" y="0" width="80" height="80">
+                    <Ellipse x="4" y="4" width="72" height="72">
+                        <Stroke color="#1C2127" thickness="3"/>
+                    </Ellipse>
+                </PartDraw>
+                <PartImage x="25" y="25" width="30" height="30" tintColor="[CONFIGURATION.tema.0]">
+                    <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+                </PartImage>
+            </Complication>
+            <Complication type="SMALL_IMAGE">
+                <PartDraw x="0" y="0" width="80" height="80">
+                    <Ellipse x="4" y="4" width="72" height="72">
+                        <Stroke color="#1C2127" thickness="3"/>
+                    </Ellipse>
+                </PartDraw>
+                <PartImage x="18" y="18" width="44" height="44">
+                    <Image resource="[COMPLICATION.SMALL_IMAGE]"/>
+                </PartImage>
+            </Complication>
+            <Variant mode="AMBIENT" target="alpha" value="0"/>
+        </ComplicationSlot>
+        <ComplicationSlot slotId="2" displayName="slot_centro" supportedTypes="RANGED_VALUE GOAL_PROGRESS SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE EMPTY" x="185" y="260" width="80" height="80">
+            <DefaultProviderPolicy defaultSystemProvider="HEART_RATE" defaultSystemProviderType="SHORT_TEXT"/>
+            <BoundingOval x="0" y="0" width="80" height="80"/>
+            <Complication type="RANGED_VALUE">
+                <PartDraw x="0" y="0" width="80" height="80">
+                    <Arc centerX="40" centerY="40" width="72" height="72" startAngle="-135" endAngle="135">
+                        <Stroke color="[CONFIGURATION.tema.1]" thickness="4" cap="ROUND"/>
+                    </Arc>
+                    <Arc centerX="40" centerY="40" width="72" height="72" startAngle="-135" endAngle="-135">
+                        <Transform target="endAngle" value="-135 + 270 * clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]), 0, 1)"/>
+                        <Stroke color="[CONFIGURATION.tema.0]" thickness="4" cap="ROUND"/>
+                    </Arc>
+                </PartDraw>
+                <Condition>
+                    <Expressions>
+                        <Expression name="s2_rv_icone"><![CDATA[[COMPLICATION.MONOCHROMATIC_IMAGE] != null]]></Expression>
+                        <Expression name="s2_rv_titulo"><![CDATA[[COMPLICATION.TITLE] != null]]></Expression>
+                    </Expressions>
+                    <Compare expression="s2_rv_icone">
+                        <PartImage x="30" y="15" width="20" height="20" tintColor="[CONFIGURATION.tema.0]">
+                            <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+                        </PartImage>
+                        <PartText x="4" y="34" width="72" height="25">
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="meridiano_texto" size="21" color="#F2F5F7">
+                                    <Template><![CDATA[%s]]>
+                                        <Parameter expression="[COMPLICATION.TEXT]"/>
+                                    </Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                    </Compare>
+                    <Compare expression="s2_rv_titulo">
+                        <PartText x="4" y="21" width="72" height="25">
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="meridiano_texto" size="21" color="#F2F5F7">
+                                    <Template><![CDATA[%s]]>
+                                        <Parameter expression="[COMPLICATION.TEXT]"/>
+                                    </Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                        <PartText x="10" y="47" width="60" height="14">
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="meridiano_texto" size="12" color="#8B95A1" letterSpacing="0.06">
+                                    <Upper>
+                                        <Template><![CDATA[%s]]>
+                                            <Parameter expression="[COMPLICATION.TITLE]"/>
+                                        </Template>
+                                    </Upper>
+                                </Font>
+                            </Text>
+                        </PartText>
+                    </Compare>
+                    <Default>
+                        <PartText x="4" y="26" width="72" height="25">
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="meridiano_texto" size="21" color="#F2F5F7">
+                                    <Template><![CDATA[%s]]>
+                                        <Parameter expression="[COMPLICATION.TEXT]"/>
+                                    </Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                    </Default>
+                </Condition>
+            </Complication>
+            <Complication type="GOAL_PROGRESS">
+                <PartDraw x="0" y="0" width="80" height="80">
+                    <Arc centerX="40" centerY="40" width="72" height="72" startAngle="-135" endAngle="135">
+                        <Stroke color="[CONFIGURATION.tema.1]" thickness="4" cap="ROUND"/>
+                    </Arc>
+                    <Arc centerX="40" centerY="40" width="72" height="72" startAngle="-135" endAngle="-135">
+                        <Transform target="endAngle" value="-135 + 270 * clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / [COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0, 1)"/>
+                        <Stroke color="[CONFIGURATION.tema.0]" thickness="4" cap="ROUND"/>
+                    </Arc>
+                </PartDraw>
+                <Condition>
+                    <Expressions>
+                        <Expression name="s2_gp_icone"><![CDATA[[COMPLICATION.MONOCHROMATIC_IMAGE] != null]]></Expression>
+                        <Expression name="s2_gp_titulo"><![CDATA[[COMPLICATION.TITLE] != null]]></Expression>
+                    </Expressions>
+                    <Compare expression="s2_gp_icone">
+                        <PartImage x="30" y="15" width="20" height="20" tintColor="[CONFIGURATION.tema.0]">
+                            <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+                        </PartImage>
+                        <PartText x="4" y="34" width="72" height="25">
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="meridiano_texto" size="21" color="#F2F5F7">
+                                    <Template><![CDATA[%s]]>
+                                        <Parameter expression="[COMPLICATION.TEXT]"/>
+                                    </Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                    </Compare>
+                    <Compare expression="s2_gp_titulo">
+                        <PartText x="4" y="21" width="72" height="25">
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="meridiano_texto" size="21" color="#F2F5F7">
+                                    <Template><![CDATA[%s]]>
+                                        <Parameter expression="[COMPLICATION.TEXT]"/>
+                                    </Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                        <PartText x="10" y="47" width="60" height="14">
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="meridiano_texto" size="12" color="#8B95A1" letterSpacing="0.06">
+                                    <Upper>
+                                        <Template><![CDATA[%s]]>
+                                            <Parameter expression="[COMPLICATION.TITLE]"/>
+                                        </Template>
+                                    </Upper>
+                                </Font>
+                            </Text>
+                        </PartText>
+                    </Compare>
+                    <Default>
+                        <PartText x="4" y="26" width="72" height="25">
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="meridiano_texto" size="21" color="#F2F5F7">
+                                    <Template><![CDATA[%s]]>
+                                        <Parameter expression="[COMPLICATION.TEXT]"/>
+                                    </Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                    </Default>
+                </Condition>
+            </Complication>
+            <Complication type="SHORT_TEXT">
+                <PartDraw x="0" y="0" width="80" height="80">
+                    <Ellipse x="4" y="4" width="72" height="72">
+                        <Stroke color="#1C2127" thickness="3"/>
+                    </Ellipse>
+                </PartDraw>
+                <Condition>
+                    <Expressions>
+                        <Expression name="s2_st_icone"><![CDATA[[COMPLICATION.MONOCHROMATIC_IMAGE] != null]]></Expression>
+                        <Expression name="s2_st_titulo"><![CDATA[[COMPLICATION.TITLE] != null]]></Expression>
+                    </Expressions>
+                    <Compare expression="s2_st_icone">
+                        <PartImage x="30" y="15" width="20" height="20" tintColor="[CONFIGURATION.tema.0]">
+                            <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+                        </PartImage>
+                        <PartText x="4" y="34" width="72" height="25">
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="meridiano_texto" size="21" color="#F2F5F7">
+                                    <Template><![CDATA[%s]]>
+                                        <Parameter expression="[COMPLICATION.TEXT]"/>
+                                    </Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                    </Compare>
+                    <Compare expression="s2_st_titulo">
+                        <PartText x="4" y="21" width="72" height="25">
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="meridiano_texto" size="21" color="#F2F5F7">
+                                    <Template><![CDATA[%s]]>
+                                        <Parameter expression="[COMPLICATION.TEXT]"/>
+                                    </Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                        <PartText x="10" y="47" width="60" height="14">
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="meridiano_texto" size="12" color="#8B95A1" letterSpacing="0.06">
+                                    <Upper>
+                                        <Template><![CDATA[%s]]>
+                                            <Parameter expression="[COMPLICATION.TITLE]"/>
+                                        </Template>
+                                    </Upper>
+                                </Font>
+                            </Text>
+                        </PartText>
+                    </Compare>
+                    <Default>
+                        <PartText x="4" y="26" width="72" height="25">
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="meridiano_texto" size="21" color="#F2F5F7">
+                                    <Template><![CDATA[%s]]>
+                                        <Parameter expression="[COMPLICATION.TEXT]"/>
+                                    </Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                    </Default>
+                </Condition>
+            </Complication>
+            <Complication type="MONOCHROMATIC_IMAGE">
+                <PartDraw x="0" y="0" width="80" height="80">
+                    <Ellipse x="4" y="4" width="72" height="72">
+                        <Stroke color="#1C2127" thickness="3"/>
+                    </Ellipse>
+                </PartDraw>
+                <PartImage x="25" y="25" width="30" height="30" tintColor="[CONFIGURATION.tema.0]">
+                    <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+                </PartImage>
+            </Complication>
+            <Complication type="SMALL_IMAGE">
+                <PartDraw x="0" y="0" width="80" height="80">
+                    <Ellipse x="4" y="4" width="72" height="72">
+                        <Stroke color="#1C2127" thickness="3"/>
+                    </Ellipse>
+                </PartDraw>
+                <PartImage x="18" y="18" width="44" height="44">
+                    <Image resource="[COMPLICATION.SMALL_IMAGE]"/>
+                </PartImage>
+            </Complication>
+            <Variant mode="AMBIENT" target="alpha" value="0"/>
+        </ComplicationSlot>
+        <ComplicationSlot slotId="3" displayName="slot_direita" supportedTypes="RANGED_VALUE GOAL_PROGRESS SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE EMPTY" x="277" y="260" width="80" height="80">
+            <DefaultProviderPolicy defaultSystemProvider="STEP_COUNT" defaultSystemProviderType="SHORT_TEXT"/>
+            <BoundingOval x="0" y="0" width="80" height="80"/>
+            <Complication type="RANGED_VALUE">
+                <PartDraw x="0" y="0" width="80" height="80">
+                    <Arc centerX="40" centerY="40" width="72" height="72" startAngle="-135" endAngle="135">
+                        <Stroke color="[CONFIGURATION.tema.1]" thickness="4" cap="ROUND"/>
+                    </Arc>
+                    <Arc centerX="40" centerY="40" width="72" height="72" startAngle="-135" endAngle="-135">
+                        <Transform target="endAngle" value="-135 + 270 * clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]), 0, 1)"/>
+                        <Stroke color="[CONFIGURATION.tema.0]" thickness="4" cap="ROUND"/>
+                    </Arc>
+                </PartDraw>
+                <Condition>
+                    <Expressions>
+                        <Expression name="s3_rv_icone"><![CDATA[[COMPLICATION.MONOCHROMATIC_IMAGE] != null]]></Expression>
+                        <Expression name="s3_rv_titulo"><![CDATA[[COMPLICATION.TITLE] != null]]></Expression>
+                    </Expressions>
+                    <Compare expression="s3_rv_icone">
+                        <PartImage x="30" y="15" width="20" height="20" tintColor="[CONFIGURATION.tema.0]">
+                            <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+                        </PartImage>
+                        <PartText x="4" y="34" width="72" height="25">
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="meridiano_texto" size="21" color="#F2F5F7">
+                                    <Template><![CDATA[%s]]>
+                                        <Parameter expression="[COMPLICATION.TEXT]"/>
+                                    </Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                    </Compare>
+                    <Compare expression="s3_rv_titulo">
+                        <PartText x="4" y="21" width="72" height="25">
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="meridiano_texto" size="21" color="#F2F5F7">
+                                    <Template><![CDATA[%s]]>
+                                        <Parameter expression="[COMPLICATION.TEXT]"/>
+                                    </Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                        <PartText x="10" y="47" width="60" height="14">
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="meridiano_texto" size="12" color="#8B95A1" letterSpacing="0.06">
+                                    <Upper>
+                                        <Template><![CDATA[%s]]>
+                                            <Parameter expression="[COMPLICATION.TITLE]"/>
+                                        </Template>
+                                    </Upper>
+                                </Font>
+                            </Text>
+                        </PartText>
+                    </Compare>
+                    <Default>
+                        <PartText x="4" y="26" width="72" height="25">
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="meridiano_texto" size="21" color="#F2F5F7">
+                                    <Template><![CDATA[%s]]>
+                                        <Parameter expression="[COMPLICATION.TEXT]"/>
+                                    </Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                    </Default>
+                </Condition>
+            </Complication>
+            <Complication type="GOAL_PROGRESS">
+                <PartDraw x="0" y="0" width="80" height="80">
+                    <Arc centerX="40" centerY="40" width="72" height="72" startAngle="-135" endAngle="135">
+                        <Stroke color="[CONFIGURATION.tema.1]" thickness="4" cap="ROUND"/>
+                    </Arc>
+                    <Arc centerX="40" centerY="40" width="72" height="72" startAngle="-135" endAngle="-135">
+                        <Transform target="endAngle" value="-135 + 270 * clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / [COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0, 1)"/>
+                        <Stroke color="[CONFIGURATION.tema.0]" thickness="4" cap="ROUND"/>
+                    </Arc>
+                </PartDraw>
+                <Condition>
+                    <Expressions>
+                        <Expression name="s3_gp_icone"><![CDATA[[COMPLICATION.MONOCHROMATIC_IMAGE] != null]]></Expression>
+                        <Expression name="s3_gp_titulo"><![CDATA[[COMPLICATION.TITLE] != null]]></Expression>
+                    </Expressions>
+                    <Compare expression="s3_gp_icone">
+                        <PartImage x="30" y="15" width="20" height="20" tintColor="[CONFIGURATION.tema.0]">
+                            <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+                        </PartImage>
+                        <PartText x="4" y="34" width="72" height="25">
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="meridiano_texto" size="21" color="#F2F5F7">
+                                    <Template><![CDATA[%s]]>
+                                        <Parameter expression="[COMPLICATION.TEXT]"/>
+                                    </Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                    </Compare>
+                    <Compare expression="s3_gp_titulo">
+                        <PartText x="4" y="21" width="72" height="25">
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="meridiano_texto" size="21" color="#F2F5F7">
+                                    <Template><![CDATA[%s]]>
+                                        <Parameter expression="[COMPLICATION.TEXT]"/>
+                                    </Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                        <PartText x="10" y="47" width="60" height="14">
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="meridiano_texto" size="12" color="#8B95A1" letterSpacing="0.06">
+                                    <Upper>
+                                        <Template><![CDATA[%s]]>
+                                            <Parameter expression="[COMPLICATION.TITLE]"/>
+                                        </Template>
+                                    </Upper>
+                                </Font>
+                            </Text>
+                        </PartText>
+                    </Compare>
+                    <Default>
+                        <PartText x="4" y="26" width="72" height="25">
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="meridiano_texto" size="21" color="#F2F5F7">
+                                    <Template><![CDATA[%s]]>
+                                        <Parameter expression="[COMPLICATION.TEXT]"/>
+                                    </Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                    </Default>
+                </Condition>
+            </Complication>
+            <Complication type="SHORT_TEXT">
+                <PartDraw x="0" y="0" width="80" height="80">
+                    <Ellipse x="4" y="4" width="72" height="72">
+                        <Stroke color="#1C2127" thickness="3"/>
+                    </Ellipse>
+                </PartDraw>
+                <Condition>
+                    <Expressions>
+                        <Expression name="s3_st_icone"><![CDATA[[COMPLICATION.MONOCHROMATIC_IMAGE] != null]]></Expression>
+                        <Expression name="s3_st_titulo"><![CDATA[[COMPLICATION.TITLE] != null]]></Expression>
+                    </Expressions>
+                    <Compare expression="s3_st_icone">
+                        <PartImage x="30" y="15" width="20" height="20" tintColor="[CONFIGURATION.tema.0]">
+                            <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+                        </PartImage>
+                        <PartText x="4" y="34" width="72" height="25">
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="meridiano_texto" size="21" color="#F2F5F7">
+                                    <Template><![CDATA[%s]]>
+                                        <Parameter expression="[COMPLICATION.TEXT]"/>
+                                    </Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                    </Compare>
+                    <Compare expression="s3_st_titulo">
+                        <PartText x="4" y="21" width="72" height="25">
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="meridiano_texto" size="21" color="#F2F5F7">
+                                    <Template><![CDATA[%s]]>
+                                        <Parameter expression="[COMPLICATION.TEXT]"/>
+                                    </Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                        <PartText x="10" y="47" width="60" height="14">
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="meridiano_texto" size="12" color="#8B95A1" letterSpacing="0.06">
+                                    <Upper>
+                                        <Template><![CDATA[%s]]>
+                                            <Parameter expression="[COMPLICATION.TITLE]"/>
+                                        </Template>
+                                    </Upper>
+                                </Font>
+                            </Text>
+                        </PartText>
+                    </Compare>
+                    <Default>
+                        <PartText x="4" y="26" width="72" height="25">
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="meridiano_texto" size="21" color="#F2F5F7">
+                                    <Template><![CDATA[%s]]>
+                                        <Parameter expression="[COMPLICATION.TEXT]"/>
+                                    </Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                    </Default>
+                </Condition>
+            </Complication>
+            <Complication type="MONOCHROMATIC_IMAGE">
+                <PartDraw x="0" y="0" width="80" height="80">
+                    <Ellipse x="4" y="4" width="72" height="72">
+                        <Stroke color="#1C2127" thickness="3"/>
+                    </Ellipse>
+                </PartDraw>
+                <PartImage x="25" y="25" width="30" height="30" tintColor="[CONFIGURATION.tema.0]">
+                    <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+                </PartImage>
+            </Complication>
+            <Complication type="SMALL_IMAGE">
+                <PartDraw x="0" y="0" width="80" height="80">
+                    <Ellipse x="4" y="4" width="72" height="72">
+                        <Stroke color="#1C2127" thickness="3"/>
+                    </Ellipse>
+                </PartDraw>
+                <PartImage x="18" y="18" width="44" height="44">
+                    <Image resource="[COMPLICATION.SMALL_IMAGE]"/>
+                </PartImage>
+            </Complication>
+            <Variant mode="AMBIENT" target="alpha" value="0"/>
+        </ComplicationSlot>
+        <ComplicationSlot slotId="4" displayName="slot_inferior" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE EMPTY" x="130" y="356" width="190" height="50">
+            <DefaultProviderPolicy defaultSystemProvider="SUNRISE_SUNSET" defaultSystemProviderType="SHORT_TEXT"/>
+            <BoundingBox x="0" y="0" width="190" height="50"/>
+            <Complication type="SHORT_TEXT">
+                <Condition>
+                    <Expressions>
+                        <Expression name="s4_st_icone_titulo"><![CDATA[[COMPLICATION.MONOCHROMATIC_IMAGE] != null && [COMPLICATION.TITLE] != null]]></Expression>
+                        <Expression name="s4_st_icone"><![CDATA[[COMPLICATION.MONOCHROMATIC_IMAGE] != null]]></Expression>
+                        <Expression name="s4_st_titulo"><![CDATA[[COMPLICATION.TITLE] != null]]></Expression>
+                    </Expressions>
+                    <Compare expression="s4_st_icone_titulo">
+                        <PartImage x="86" y="2" width="18" height="18" tintColor="[CONFIGURATION.tema.0]">
+                            <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+                        </PartImage>
+                        <PartText x="0" y="24" width="190" height="23">
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="meridiano_texto" size="19" color="#F2F5F7">
+                                    <Template><![CDATA[%s  %s]]>
+                                        <Parameter expression="[COMPLICATION.TITLE]"/>
+                                        <Parameter expression="[COMPLICATION.TEXT]"/>
+                                    </Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                    </Compare>
+                    <Compare expression="s4_st_icone">
+                        <PartImage x="86" y="2" width="18" height="18" tintColor="[CONFIGURATION.tema.0]">
+                            <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+                        </PartImage>
+                        <PartText x="0" y="24" width="190" height="23">
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="meridiano_texto" size="19" color="#F2F5F7">
+                                    <Template><![CDATA[%s]]>
+                                        <Parameter expression="[COMPLICATION.TEXT]"/>
+                                    </Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                    </Compare>
+                    <Compare expression="s4_st_titulo">
+                        <PartText x="0" y="13" width="190" height="23">
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="meridiano_texto" size="19" color="#F2F5F7">
+                                    <Template><![CDATA[%s  %s]]>
+                                        <Parameter expression="[COMPLICATION.TITLE]"/>
+                                        <Parameter expression="[COMPLICATION.TEXT]"/>
+                                    </Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                    </Compare>
+                    <Default>
+                        <PartText x="0" y="13" width="190" height="23">
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="meridiano_texto" size="19" color="#F2F5F7">
+                                    <Template><![CDATA[%s]]>
+                                        <Parameter expression="[COMPLICATION.TEXT]"/>
+                                    </Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                    </Default>
+                </Condition>
+            </Complication>
+            <Complication type="LONG_TEXT">
+                <Condition>
+                    <Expressions>
+                        <Expression name="s4_lt_icone_titulo"><![CDATA[[COMPLICATION.MONOCHROMATIC_IMAGE] != null && [COMPLICATION.TITLE] != null]]></Expression>
+                        <Expression name="s4_lt_icone"><![CDATA[[COMPLICATION.MONOCHROMATIC_IMAGE] != null]]></Expression>
+                        <Expression name="s4_lt_titulo"><![CDATA[[COMPLICATION.TITLE] != null]]></Expression>
+                    </Expressions>
+                    <Compare expression="s4_lt_icone_titulo">
+                        <PartImage x="86" y="2" width="18" height="18" tintColor="[CONFIGURATION.tema.0]">
+                            <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+                        </PartImage>
+                        <PartText x="0" y="24" width="190" height="23">
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="meridiano_texto" size="19" color="#F2F5F7">
+                                    <Template><![CDATA[%s  %s]]>
+                                        <Parameter expression="[COMPLICATION.TITLE]"/>
+                                        <Parameter expression="[COMPLICATION.TEXT]"/>
+                                    </Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                    </Compare>
+                    <Compare expression="s4_lt_icone">
+                        <PartImage x="86" y="2" width="18" height="18" tintColor="[CONFIGURATION.tema.0]">
+                            <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+                        </PartImage>
+                        <PartText x="0" y="24" width="190" height="23">
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="meridiano_texto" size="19" color="#F2F5F7">
+                                    <Template><![CDATA[%s]]>
+                                        <Parameter expression="[COMPLICATION.TEXT]"/>
+                                    </Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                    </Compare>
+                    <Compare expression="s4_lt_titulo">
+                        <PartText x="0" y="13" width="190" height="23">
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="meridiano_texto" size="19" color="#F2F5F7">
+                                    <Template><![CDATA[%s  %s]]>
+                                        <Parameter expression="[COMPLICATION.TITLE]"/>
+                                        <Parameter expression="[COMPLICATION.TEXT]"/>
+                                    </Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                    </Compare>
+                    <Default>
+                        <PartText x="0" y="13" width="190" height="23">
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="meridiano_texto" size="19" color="#F2F5F7">
+                                    <Template><![CDATA[%s]]>
+                                        <Parameter expression="[COMPLICATION.TEXT]"/>
+                                    </Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                    </Default>
+                </Condition>
+            </Complication>
+            <Complication type="MONOCHROMATIC_IMAGE">
+                <PartImage x="82" y="12" width="26" height="26" tintColor="[CONFIGURATION.tema.0]">
+                    <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+                </PartImage>
+            </Complication>
+            <Variant mode="AMBIENT" target="alpha" value="0"/>
+        </ComplicationSlot>
+    </Scene>
+</WatchFace>

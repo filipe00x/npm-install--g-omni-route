@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prévia do Meridiano</title>
+<meta name="claude:search" content="Prévia interativa do Meridiano, um mostrador digital para relógios Wear OS feito em Watch Face Format. Mostra o relógio desenhado a partir do próprio arquivo do mostrador, com hora ao vivo, oito cores, três estilos de hora, anel de segundos e modo ambiente, além do percentual de pixels acesos e da ficha técnica. Parece a página de produto de um relógio, com a caixa e a pulseira desenhadas.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@500;600&display=swap">
+<style>
+/* VOICE everyday product page: a working preview, calm and exact
+   IDEA the catalogue page of a watchmaker: the real watch, then its settings and spec sheet
+   PICTURE the watch drawn as an object (case, crown, strap) with the live dial rendered from watchface.xml
+   COLOUR white or near-black ground, graphite case, ink text; the selected dial colour is the only accent
+   TYPE Barlow Semi Condensed (the dial's own lettering) for display, Barlow for text
+   LAYOUT laptop: watch left, sticky, settings and spec sheet right; phone: title, watch, settings, specs */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c0e11);--ink:light-dark(#11151a,#eef1f4);--muted:light-dark(#5b6570,#9aa4af);--line:light-dark(#e3e6ea,#23282e);--panel:light-dark(#f4f6f8,#15191e);--accent:#4fd8eb}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2{font-family:"Barlow Semi Condensed",Barlow,system-ui,sans-serif;font-weight:600;letter-spacing:-.02em;line-height:1.05;margin:0}
+h1{font-size:clamp(40px,6vw,56px)}
+h2{font-size:24px;margin-bottom:12px}
+p{margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(24px,4vw,56px) max(4vw,16px)}
+.first{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);grid-template-areas:"watch intro" "watch ctrls";grid-template-rows:auto 1fr;column-gap:clamp(24px,4vw,64px);align-items:start}
+.stage{grid-area:watch;position:sticky;top:24px;display:grid;justify-items:center;gap:12px}
+.ctrls{grid-area:ctrls}
+.watch{position:relative;width:min(100%,520px);aspect-ratio:400/560}
+.watch svg{position:absolute;inset:0;width:100%;height:100%}
+.watch canvas{position:absolute;left:10%;top:21.4286%;width:80%;height:57.1429%;border-radius:50%}
+.status{font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+.intro{grid-area:intro;display:grid;gap:14px;margin-bottom:28px}
+.lede{font-size:17px;color:var(--muted);max-width:60ch}
+.group{border-top:1px solid var(--line);padding:18px 0;display:grid;gap:12px}
+.label{font-weight:600;font-size:15px}
+.swatches{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.sw{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:12px;background:none;color:inherit;font:inherit;font-size:15px;cursor:pointer;text-align:left}
+.sw i{flex:none;width:22px;height:22px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1px rgb(0 0 0/.15)}
+.sw[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:999px;background:none;color:inherit;font:inherit;font-size:15px;cursor:pointer}
+.seg .sep{flex:none;width:1px;margin:8px 6px;background:var(--line)}
+.seg button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+button:focus-visible{outline:3px solid color-mix(in oklab,var(--accent) 70%,var(--ink));outline-offset:2px}
+.sw:hover,.seg button:hover{border-color:var(--muted)}
+.meter{display:grid;grid-template-columns:7.5em minmax(0,1fr) auto;align-items:center;gap:12px;font-size:15px}
+.bar{position:relative;height:10px;border-radius:5px;background:var(--panel);overflow:hidden}
+.bar b{position:absolute;inset:0 auto 0 0;width:0;background:color-mix(in oklab,var(--accent) 80%,var(--ink));border-radius:5px;transition:width .4s}
+.bar s{position:absolute;top:-3px;bottom:-3px;left:calc(var(--lim)*1%);width:2px;background:var(--ink);text-decoration:none}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right;min-width:3.5em}
+.note{font-size:13px;color:var(--muted)}
+.specs{margin-top:clamp(28px,4vw,48px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,64px)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:9px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--muted);width:46%;padding-right:12px}
+td{font-variant-numeric:tabular-nums}
+ol{margin:0;padding-left:1.2em;display:grid;gap:8px}
+code{font-size:14px;overflow-wrap:anywhere;background:var(--panel);padding:1px 5px;border-radius:5px}
+.err{display:none;padding:12px 14px;border:1px solid #d33;border-radius:10px;color:inherit}
+@media(max-width:900px){.first,.specs{grid-template-columns:minmax(0,1fr)}.first{grid-template-areas:"intro" "watch" "ctrls";grid-template-rows:auto}.stage{position:static;margin-bottom:12px}.watch{width:min(100%,420px)}}
+@media(max-width:600px){.swatches{grid-template-columns:repeat(2,minmax(0,1fr))}.meter{grid-template-columns:6.5em minmax(0,1fr) auto}}
+@media(prefers-reduced-motion:reduce){.bar b{transition:none}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="first">
+    <div class="intro">
+      <h1>Meridiano</h1>
+      <p class="lede">Mostrador digital para relógios Wear OS. Esta prévia desenha o próprio arquivo do mostrador (<code>watchface.xml</code>), com os mesmos ajustes que aparecem no relógio.</p>
+    </div>
+
+    <section class="stage" aria-label="Relógio">
+      <div class="watch">
+        <svg viewBox="0 0 400 560" aria-hidden="true">
+          <defs>
+            <linearGradient id="pulseira" x1="0" x2="1"><stop offset="0" stop-color="#15181c"/><stop offset=".5" stop-color="#262b31"/><stop offset="1" stop-color="#121519"/></linearGradient>
+            <linearGradient id="caixa" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7d868f"/><stop offset=".45" stop-color="#2b3036"/><stop offset="1" stop-color="#4a525a"/></linearGradient>
+            <radialGradient id="brilho" cx=".3" cy=".25" r=".9"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></radialGradient>
+          </defs>
+          <ellipse cx="206" cy="292" rx="172" ry="170" fill="#000" opacity=".12"/>
+          <path d="M118 0h164l-6 132H124z" fill="url(#pulseira)"/>
+          <path d="M124 428h152l6 132H118z" fill="url(#pulseira)"/>
+          <g fill="#000" opacity=".25"><rect x="140" y="20" width="120" height="3" rx="1.5"/><rect x="140" y="40" width="120" height="3" rx="1.5"/><rect x="140" y="60" width="120" height="3" rx="1.5"/><rect x="140" y="497" width="120" height="3" rx="1.5"/><rect x="140" y="517" width="120" height="3" rx="1.5"/><rect x="140" y="537" width="120" height="3" rx="1.5"/></g>
+          <rect x="358" y="250" width="22" height="60" rx="7" fill="url(#caixa)"/>
+          <rect x="363" y="250" width="2" height="60" fill="#000" opacity=".3"/><rect x="369" y="250" width="2" height="60" fill="#000" opacity=".3"/>
+          <circle cx="200" cy="280" r="178" fill="url(#caixa)"/>
+          <circle cx="200" cy="280" r="166" fill="#0a0c0e"/>
+          <circle cx="200" cy="280" r="160" fill="#000"/>
+          <circle cx="200" cy="280" r="178" fill="url(#brilho)"/>
+        </svg>
+        <canvas id="tela" role="img" aria-label="Mostrador Meridiano"></canvas>
+      </div>
+      <p class="status" id="status">Carregando o mostrador…</p>
+      <p class="err" id="erro" role="alert"></p>
+    </section>
+
+    <section class="ctrls" aria-label="Ajustes">
+      <div class="group">
+        <span class="label" id="l-cor">Cor</span>
+        <div class="swatches" id="cores" role="group" aria-labelledby="l-cor"></div>
+      </div>
+      <div class="group">
+        <span class="label" id="l-estilo">Estilo da hora</span>
+        <div class="seg" id="estilo" role="group" aria-labelledby="l-estilo"></div>
+      </div>
+      <div class="group">
+        <span class="label" id="l-tela">Tela</span>
+        <div class="seg" role="group" aria-labelledby="l-tela">
+          <button id="b-ativo" type="button">Interativa</button>
+          <button id="b-ambiente" type="button">Sempre ligada</button>
+        </div>
+      </div>
+      <div class="group">
+        <span class="label" id="l-hora">Hora</span>
+        <div class="seg" role="group" aria-labelledby="l-hora">
+          <button id="b-vivo" type="button">Agora</button>
+          <button id="b-1008" type="button">10:08</button>
+          <span class="sep" aria-hidden="true"></span>
+          <button id="b-24" type="button">24 h</button>
+          <button id="b-12" type="button">12 h</button>
+        </div>
+      </div>
+      <div class="group">
+        <span class="label" id="l-extra">Detalhes</span>
+        <div class="seg" role="group" aria-labelledby="l-extra">
+          <button id="b-segundos" type="button">Anel de segundos</button>
+          <button id="b-bateria" type="button">Simular bateria fraca</button>
+        </div>
+      </div>
+      <div class="group">
+        <span class="label">Pixels acesos nesta combinação</span>
+        <div class="meter"><span>Sempre ligada</span><span class="bar" style="--lim:50"><b id="m-amb"></b><s title="Limite recomendado: 15%"></s></span><span class="num" id="n-amb">–</span></div>
+        <div class="meter"><span>Interativa</span><span class="bar" style="--lim:50"><b id="m-ativo"></b><s title="Limite recomendado: 15%"></s></span><span class="num" id="n-ativo">–</span></div>
+        <p class="note">A barra vai até 30%; o traço marca 15%, o máximo que o Google recomenda para a tela sempre ligada. Em telas AMOLED, pixel preto fica apagado e não gasta bateria.</p>
+      </div>
+    </section>
+  </div>
+
+  <div class="specs">
+    <section>
+      <h2>Ficha técnica</h2>
+      <table>
+        <tbody>
+          <tr><th>Formato</th><td>Watch Face Format v2, sem código</td></tr>
+          <tr><th>Relógios</th><td>Wear OS 5 ou mais novo (API 34+)</td></tr>
+          <tr><th>Tamanho do APK</th><td>77 KB</td></tr>
+          <tr><th>Fontes</th><td>48 KB, Barlow Semi Condensed recortada só com os caracteres usados</td></tr>
+          <tr><th>Imagens bitmap</th><td>Nenhuma: tudo é desenho vetorial</td></tr>
+          <tr><th>Memória, tela sempre ligada</th><td>cerca de 2,8 MB de 10 MB permitidos (estimativa)</td></tr>
+          <tr><th>Complicações</th><td>4: bateria, batimentos, passos e nascer/pôr do sol (trocáveis)</td></tr>
+          <tr><th>Personalização</th><td>8 cores, 3 estilos de hora, anel de segundos liga/desliga</td></tr>
+          <tr><th>Idiomas</th><td>Português e inglês, data no idioma do relógio</td></tr>
+        </tbody>
+      </table>
+    </section>
+    <section>
+      <h2>Como instalar no relógio</h2>
+      <ol>
+        <li>No relógio, ative as opções do desenvolvedor e a depuração por Wi-Fi (Configurações › Sistema › Sobre › toque 7 vezes no número da versão).</li>
+        <li>No celular, abra um app de ADB pela rede, como o Bugjaeger ou o Wear Installer 2, conecte ao relógio e instale o arquivo <code>meridiano-1.0.0.apk</code>.</li>
+        <li>No relógio, toque e segure o mostrador atual, deslize até o fim, toque em adicionar e escolha Meridiano. Toque em Personalizar para trocar cor, estilo e complicações.</li>
+      </ol>
+      <p class="note" style="margin-top:14px">Bateria 76%, 72 bpm, 6.412 passos e pôr do sol às 18:42 são dados de exemplo; no relógio aparecem os seus.</p>
+    </section>
+  </div>
+</main>
+
+<script src="wff-preview.js"></script>
+<script src="dados-exemplo.js"></script>
+<script>
+{
+  const NOMES = { tema_oceano: "Oceano", tema_ambar: "Âmbar", tema_sinal: "Sinal", tema_esmeralda: "Esmeralda",
+    tema_coral: "Coral", tema_lavanda: "Lavanda", tema_ouro: "Ouro", tema_gelo: "Gelo",
+    estilo_bicolor: "Bicolor", estilo_branco: "Branco", estilo_destaque: "Destaque" };
+  // Publicado: recursos/ ao lado da pagina. No repositorio: a pasta res do app.
+  const BASES = ["recursos/", "../watchface/src/main/res/"];
+  const FONTES = ["meridiano_hora_forte", "meridiano_hora_leve", "meridiano_hora_fina", "meridiano_texto"];
+  const CHAVE = "meridiano-previa-v1";
+  const padrao = { tema: "0", estilo: "0", segundos: true, ambiente: false, aoVivo: true, h24: true, bateria: false };
+  let estado = { ...padrao };
+  try { Object.assign(estado, JSON.parse(localStorage.getItem(CHAVE) || "{}")); } catch (e) { /* sem armazenamento */ }
+
+  const $ = (id) => document.getElementById(id);
+  const tela = $("tela");
+  let renderizador = null, imagens = {}, temas = [];
+
+  async function carregarXml() {
+    for (const base of BASES) {
+      try {
+        const r = await fetch(base + "raw/watchface.xml");
+        if (r.ok) return { base, xml: await r.text() };
+      } catch (e) { /* tenta a proxima */ }
+    }
+    throw new Error("Não encontrei o watchface.xml. No repositório, abra esta página por um servidor local (python3 -m http.server na pasta smartwatch).");
+  }
+
+  function salvar() { try { localStorage.setItem(CHAVE, JSON.stringify(estado)); } catch (e) { /* ok */ } }
+
+  function opcoesDoRenderizador(ambiente) {
+    const agora = estado.aoVivo ? new Date() : new Date(2026, 11, 8, 10, 8, 32);
+    return {
+      agora, ambiente, formato24: estado.h24, idioma: "pt-BR",
+      config: { tema: estado.tema, estilo_hora: estado.estilo, segundos: estado.segundos ? "TRUE" : "FALSE" },
+      dados: { BATTERY_IS_LOW: estado.bateria },
+      complicacoes: MeridianoExemplo.complicacoes(imagens),
+    };
+  }
+
+  function pixelsAcesos(ctx, lado) {
+    const d = ctx.getImageData(0, 0, lado, lado).data, c = lado / 2;
+    let acesos = 0, total = 0;
+    for (let y = 0; y < lado; y++) for (let x = 0; x < lado; x++) {
+      const dx = x + .5 - c, dy = y + .5 - c;
+      if (dx * dx + dy * dy > c * c) continue;
+      total++;
+      const i = (y * lado + x) * 4;
+      if ((.2126 * d[i] + .7152 * d[i + 1] + .0722 * d[i + 2]) / 255 > .05) acesos++;
+    }
+    return 100 * acesos / total;
+  }
+
+  const medida = document.createElement("canvas");
+  medida.width = medida.height = 450;
+  function medir() {
+    const ctx = medida.getContext("2d", { willReadFrequently: true });
+    const mostrar = (id, valor) => {
+      $("m-" + id).style.width = Math.min(100, valor / 30 * 100) + "%";
+      $("n-" + id).textContent = valor.toFixed(1).replace(".", ",") + "%";
+    };
+    renderizador.desenhar(ctx, 450, opcoesDoRenderizador(true));
+    mostrar("amb", pixelsAcesos(ctx, 450));
+    renderizador.desenhar(ctx, 450, opcoesDoRenderizador(false));
+    mostrar("ativo", pixelsAcesos(ctx, 450));
+  }
+
+  function desenhar() {
+    if (!renderizador) return;
+    const lado = Math.max(1, Math.round(tela.clientWidth * (window.devicePixelRatio || 1)));
+    if (tela.width !== lado) tela.width = tela.height = lado;
+    renderizador.desenhar(tela.getContext("2d"), lado, opcoesDoRenderizador(estado.ambiente));
+    const hora = estado.aoVivo ? "hora atual" : "10:08:32, hora da imagem oficial";
+    $("status").textContent = (estado.ambiente ? "Tela sempre ligada" : "Tela interativa") + " · " + hora;
+  }
+
+  function marcar() {
+    for (const b of document.querySelectorAll("#cores .sw")) b.setAttribute("aria-pressed", String(b.dataset.id === estado.tema));
+    for (const b of document.querySelectorAll("#estilo button")) b.setAttribute("aria-pressed", String(b.dataset.id === estado.estilo));
+    const pares = { "b-ativo": !estado.ambiente, "b-ambiente": estado.ambiente, "b-segundos": estado.segundos,
+      "b-vivo": estado.aoVivo, "b-1008": !estado.aoVivo, "b-24": estado.h24, "b-12": !estado.h24, "b-bateria": estado.bateria };
+    for (const [id, ligado] of Object.entries(pares)) $(id).setAttribute("aria-pressed", String(ligado));
+    const tema = temas.find((t) => t.id === estado.tema);
+    if (tema) document.documentElement.style.setProperty("--accent", tema.cor);
+  }
+
+  function atualizar() { salvar(); marcar(); desenhar(); medir(); }
+
+  function montarControles(doc) {
+    temas = Array.from(doc.querySelectorAll("ColorConfiguration[id=tema] > ColorOption")).map((o) => ({
+      id: o.getAttribute("id"), nome: NOMES[o.getAttribute("displayName")] || o.getAttribute("id"),
+      cor: o.getAttribute("colors").split(/\s+/)[0] }));
+    $("cores").replaceChildren(...temas.map((t) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "sw"; b.dataset.id = t.id;
+      const bola = document.createElement("i"); bola.style.setProperty("--c", t.cor);
+      b.append(bola, document.createTextNode(t.nome));
+      b.addEventListener("click", () => { estado.tema = t.id; atualizar(); });
+      return b;
+    }));
+    const estilos = Array.from(doc.querySelectorAll("UserConfigurations > ListConfiguration[id=estilo_hora] > ListOption"));
+    $("estilo").replaceChildren(...estilos.map((o) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.dataset.id = o.getAttribute("id");
+      b.textContent = NOMES[o.getAttribute("displayName")] || o.getAttribute("id");
+      b.addEventListener("click", () => { estado.estilo = b.dataset.id; atualizar(); });
+      return b;
+    }));
+    const acao = (id, f) => $(id).addEventListener("click", () => { f(); atualizar(); });
+    acao("b-ativo", () => { estado.ambiente = false; });
+    acao("b-ambiente", () => { estado.ambiente = true; });
+    acao("b-segundos", () => { estado.segundos = !estado.segundos; });
+    acao("b-vivo", () => { estado.aoVivo = true; });
+    acao("b-1008", () => { estado.aoVivo = false; });
+    acao("b-24", () => { estado.h24 = true; });
+    acao("b-12", () => { estado.h24 = false; });
+    acao("b-bateria", () => { estado.bateria = !estado.bateria; });
+  }
+
+  async function iniciar() {
+    try {
+      const { base, xml } = await carregarXml();
+      const fontes = {};
+      for (const f of FONTES) fontes[f] = base + "font/" + f + ".ttf";
+      await WffPreview.carregarFontes(fontes);
+      for (const [k, v] of Object.entries(MeridianoExemplo.ICONES)) imagens[k] = await WffPreview.carregarImagem(v);
+      renderizador = new WffPreview.Renderizador(xml);
+      montarControles(renderizador.doc);
+      if (!temas.some((t) => t.id === estado.tema)) estado = { ...padrao };
+      atualizar();
+      const observador = new ResizeObserver(desenhar);
+      observador.observe(tela);
+      const tique = () => {
+        if (estado.aoVivo) desenhar();
+        setTimeout(tique, 1000 - (Date.now() % 1000) + 5);
+      };
+      tique();
+      setInterval(() => { if (estado.aoVivo) medir(); }, 60000);
+    } catch (erro) {
+      $("status").textContent = "";
+      $("erro").style.display = "block";
+      $("erro").textContent = erro.message;
+    }
+  }
+  iniciar();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,319 @@
+package io.github.filipe00x.rpg.telas
+
+import io.github.filipe00x.rpg.arte.Interface
+import io.github.filipe00x.rpg.arte.Paleta
+import io.github.filipe00x.rpg.arte.Personagens
+import io.github.filipe00x.rpg.arte.TILE
+import io.github.filipe00x.rpg.arte.esfera
+import io.github.filipe00x.rpg.arte.limiarBayer
+import io.github.filipe00x.rpg.arte.ruido
+import io.github.filipe00x.rpg.arte.tomDaRampa
+import io.github.filipe00x.rpg.gfx.Cor
+import io.github.filipe00x.rpg.gfx.Pincel
+import io.github.filipe00x.rpg.gfx.Sprite
+import io.github.filipe00x.rpg.mundo.Lugar
+import io.github.filipe00x.rpg.mundo.MapaRegiao
+import io.github.filipe00x.rpg.mundo.TipoLugar
+import kotlin.math.abs
+import kotlin.math.sin
+
+/** Posição do herói no mapa, em tiles, e o desenho dele (que muda com a aparência e o equipamento). */
+class HeroiNoMapa(val coluna: Int, val linha: Int, val sprite: Sprite = Personagens.HEROI_MAPA) {
+    /** Centro dos pés, em pixels do mapa. */
+    val pesX get() = coluna * TILE + TILE / 2
+    val pesY get() = (linha + 1) * TILE - 2
+}
+
+/** Canto de cima à esquerda da parte do mapa que aparece. */
+class Camera(val esquerda: Int, val topo: Int) {
+    companion object {
+        /**
+         * Câmera que põe o ponto ([focoX], [focoY]) do mapa na posição ([telaX], [telaY]) da
+         * área de [largura]×[altura], sem mostrar nada além das bordas do mapa.
+         */
+        fun focada(mapa: MapaRegiao, focoX: Int, focoY: Int, largura: Int, altura: Int, telaX: Int, telaY: Int): Camera {
+            val maxX = (mapa.chao.largura - largura).coerceAtLeast(0)
+            val maxY = (mapa.chao.altura - altura).coerceAtLeast(0)
+            return Camera((focoX - telaX).coerceIn(0, maxX), (focoY - telaY).coerceIn(0, maxY))
+        }
+    }
+}
+
+/** Desenho do mapa de uma região, visto por uma [Camera]. */
+object VistaDoMapa {
+
+    /**
+     * Desenha chão, objetos e herói na área ([x], [y], [largura], [altura]). Quem está mais
+     * embaixo na tela é desenhado por último, para ficar na frente. [porCima] desenha em
+     * coordenadas do mapa depois de tudo (marcadores, efeitos).
+     */
+    fun desenhar(
+        p: Pincel, mapa: MapaRegiao, x: Int, y: Int, largura: Int, altura: Int,
+        camera: Camera, heroi: HeroiNoMapa?, porCima: (Pincel) -> Unit = {},
+    ) {
+        p.recortado(x, y, largura, altura) {
+            p.deslocado(x - camera.esquerda, y - camera.topo) {
+                p.imagem(mapa.chao, 0, 0)
+                val itens = mapa.objetos.map { Triple(it.baseY, 0) { p.sprite(it.sprite, it.x, it.y) } }.toMutableList()
+                if (heroi != null) {
+                    itens += Triple(heroi.pesY + 2, 1) { desenharHeroi(p, heroi) }
+                }
+                itens.sortWith(compareBy({ it.first }, { it.second }))
+                for ((_, _, desenho) in itens) desenho()
+                porCima(p)
+            }
+        }
+    }
+
+    /** O herói com a sombra, em coordenadas do mapa. */
+    fun desenharHeroi(p: Pincel, h: HeroiNoMapa) {
+        val sombra = Cor.comAlfa(Paleta.PRETO, 70)
+        p.elipseCheia(h.pesX, h.pesY, 6, 2, sombra)
+        val s = h.sprite
+        p.sprite(s, h.pesX - s.largura / 2, h.pesY + 1 - s.altura)
+    }
+
+    /** Ícone que representa cada tipo de lugar. */
+    fun iconeDo(lugar: Lugar): Sprite = when (lugar.tipo) {
+        TipoLugar.VILA -> Interface.CASA
+        TipoLugar.MISSOES -> Interface.ALERTA
+        TipoLugar.SAIDA -> Interface.SETA_DIREITA
+    }
+
+    /**
+     * Balão com o ícone do lugar, flutuando sobre ele (em coordenadas do mapa). O lugar
+     * escolhido ganha borda dourada e uma seta por cima.
+     */
+    fun marcador(p: Pincel, lugar: Lugar, selecionado: Boolean) {
+        val icone = iconeDo(lugar)
+        val cx = lugar.marcadorColuna * TILE + TILE / 2
+        val ponta = (lugar.marcadorLinha + 1) * TILE - 5
+        val lado = 13
+        val bx = cx - lado / 2
+        val by = ponta - 3 - lado
+        Interface.janela(p, bx, by, lado, lado, destaque = selecionado)
+        // Rabicho do balão apontando para o lugar.
+        val borda = if (selecionado) Paleta.DESTAQUE else Paleta.JANELA_BORDA
+        p.linhaH(cx - 1, by + lado, 3, borda)
+        p.ponto(cx, by + lado + 1, borda)
+        p.ponto(cx - 2, by + lado, Paleta.PRETO)
+        p.ponto(cx + 2, by + lado, Paleta.PRETO)
+        p.ponto(cx - 1, by + lado + 1, Paleta.PRETO)
+        p.ponto(cx + 1, by + lado + 1, Paleta.PRETO)
+        p.ponto(cx, by + lado + 2, Paleta.PRETO)
+        p.sprite(icone, cx - icone.largura / 2, by + (lado - icone.altura) / 2)
+        if (selecionado) {
+            val seta = Interface.SETA_BAIXO
+            p.sprite(seta, cx - seta.largura / 2, by - seta.altura - 2, tinta = null)
+        }
+    }
+}
+
+/** Fundo das batalhas no Vale do Trigo: céu, nuvens, montanhas, árvores ao longe e o trigal. */
+object CenarioBatalha {
+
+    private val CEU = listOf(Paleta.CEU0, Paleta.CEU1, Paleta.CEU2)
+    private val MONTANHA_LONGE = Cor.misturar(Paleta.CEU0, Paleta.ARDOSIA2, 0.45f)
+    private val MONTANHA_LONGE_LUZ = Cor.misturar(Paleta.CEU1, Paleta.ARDOSIA3, 0.35f)
+    private val COLINA = Cor.misturar(Paleta.GRAMA2, Paleta.CEU1, 0.45f)
+    private val COLINA_LUZ = Cor.misturar(Paleta.GRAMA3, Paleta.CEU2, 0.4f)
+    private val FOLHAGEM = listOf(Paleta.FOLHA1, Paleta.FOLHA2, Paleta.FOLHA3, Paleta.FOLHA4)
+
+    /**
+     * Desenha o fundo na área dada. [horizonte] é a altura (a partir de [y]) em que o céu
+     * encontra o campo.
+     */
+    fun desenhar(p: Pincel, x: Int, y: Int, largura: Int, altura: Int, horizonte: Int) {
+        p.recortado(x, y, largura, altura) {
+            p.deslocado(x, y) {
+                ceu(p, largura, horizonte)
+                nuvens(p, largura, horizonte)
+                montanhas(p, largura, horizonte)
+                arvoresAoLonge(p, largura, horizonte)
+                campo(p, largura, altura, horizonte)
+            }
+        }
+    }
+
+    private fun ceu(p: Pincel, largura: Int, horizonte: Int) {
+        for (yy in 0 until horizonte) {
+            val v = yy.toFloat() / horizonte
+            for (xx in 0 until largura) p.ponto(xx, yy, tomDaRampa(CEU, v * 1.05f, xx, yy))
+        }
+    }
+
+    private fun nuvens(p: Pincel, largura: Int, horizonte: Int) {
+        // Cada nuvem é um punhado de elipses com a base cortada reta. A camada branca fica
+        // um pouco acima e à esquerda da sombreada, que aparece embaixo e à direita.
+        fun nuvem(cx: Int, base: Int, t: Int) {
+            val bolhas = listOf(
+                intArrayOf(-2 * t, t * 6 / 5, t * 9 / 10),
+                intArrayOf(-t * 3 / 5, t * 13 / 10, t * 3 / 2),
+                intArrayOf(t * 9 / 10, t * 6 / 5, t * 11 / 10),
+                intArrayOf(t * 11 / 5, t * 9 / 10, t * 7 / 10),
+            )
+            val esquerda = cx - 4 * t
+            val topo = base - 3 * t
+            p.recortado(esquerda, topo, 8 * t, base - topo) {
+                for (b in bolhas) p.elipseCheia(cx + b[0], base, b[1], b[2], Paleta.NUVEM_SOMBRA)
+            }
+            p.recortado(esquerda, topo, 8 * t, base - 2 - topo) {
+                for (b in bolhas) p.elipseCheia(cx + b[0] - 1, base - 2, b[1], b[2], Paleta.NUVEM)
+            }
+        }
+        nuvem(largura * 17 / 100, horizonte * 62 / 100, 4)
+        nuvem(largura * 80 / 100, horizonte * 48 / 100, 5)
+        nuvem(largura * 52 / 100, horizonte * 80 / 100, 2)
+    }
+
+    private fun montanhas(p: Pincel, largura: Int, horizonte: Int) {
+        // Cordilheira ao longe: soma de senos, com o lado esquerdo dos picos iluminado.
+        fun altura(xx: Int) = horizonte * (0.3f + 0.1f * sin(xx * 0.08f + 1f) + 0.05f * sin(xx * 0.21f + 2f)) +
+            1.5f * abs(sin(xx * 0.45f))
+        for (xx in 0 until largura) {
+            val topo = (horizonte - altura(xx)).toInt()
+            val subindo = altura(xx + 1) > altura(xx - 1)
+            for (yy in topo until horizonte) {
+                val luz = subindo && yy < topo + 3 + (xx % 2)
+                p.ponto(xx, yy, if (luz) MONTANHA_LONGE_LUZ else MONTANHA_LONGE)
+            }
+        }
+        // Colinas verdes mais perto.
+        for (xx in 0 until largura) {
+            val h = horizonte * (0.14f + 0.06f * sin(xx * 0.045f + 4f) + 0.025f * sin(xx * 0.12f))
+            val topo = (horizonte - h).toInt()
+            for (yy in topo until horizonte) {
+                val borda = yy < topo + 2
+                p.ponto(xx, yy, if (borda) COLINA_LUZ else COLINA)
+            }
+        }
+    }
+
+    private fun arvoresAoLonge(p: Pincel, largura: Int, horizonte: Int) {
+        var xx = -4
+        var i = 0
+        while (xx < largura + 6) {
+            val r = 3 + ruido(i, 1, 9) % 3
+            if (ruido(i, 2, 9) % 4 != 0) {
+                p.esfera(xx.toFloat(), horizonte - r * 0.6f, r.toFloat(), r * 0.9f, FOLHAGEM, brilho = -0.15f)
+            }
+            xx += r + 2 + ruido(i, 3, 9) % 3
+            i++
+        }
+    }
+
+    private fun campo(p: Pincel, largura: Int, altura: Int, horizonte: Int) {
+        val faixaTrigo = ((altura - horizonte) * 0.3f).toInt().coerceAtLeast(6)
+        val inicioGrama = horizonte + faixaTrigo
+        // Fileiras de trigo cada vez mais largas para a frente, dando a ideia de perspectiva.
+        var topoFileira = horizonte
+        var passo = 2
+        var fileira = 0
+        while (topoFileira < inicioGrama) {
+            for (yy in topoFileira until minOf(topoFileira + passo, inicioGrama)) {
+                val dentro = yy - topoFileira
+                for (xx in 0 until largura) {
+                    val coluna = (xx + fileira * 2) % 3
+                    val cor = when {
+                        dentro == 0 -> if (coluna == 0) Paleta.TRIGO3 else Paleta.TRIGO2
+                        dentro == 1 && passo > 3 -> if (coluna == 2) Paleta.TRIGO1 else Paleta.TRIGO2
+                        coluna == 2 -> Paleta.TRIGO0
+                        else -> Paleta.TRIGO1
+                    }
+                    p.ponto(xx, yy, cor)
+                }
+            }
+            topoFileira += passo
+            passo++
+            fileira++
+        }
+        for (yy in inicioGrama until altura) {
+            val v = (yy - inicioGrama).toFloat() / (altura - inicioGrama).coerceAtLeast(1)
+            for (xx in 0 until largura) {
+                p.ponto(xx, yy, tomDaRampa(listOf(Paleta.GRAMA2, Paleta.GRAMA3), 0.62f - v * 0.6f, xx, yy))
+            }
+        }
+        // Beirada de grama escura logo abaixo do trigal e tufos espalhados.
+        for (xx in 0 until largura) {
+            p.ponto(xx, inicioGrama, Paleta.GRAMA1)
+            if (ruido(xx, 0, 4) % 3 == 0) p.ponto(xx, inicioGrama - 1, Paleta.GRAMA1)
+        }
+        for (yy in inicioGrama + 2 until altura) {
+            for (xx in 0 until largura) {
+                val r = ruido(xx, yy, 21) % 1000
+                if (r < 14) {
+                    p.ponto(xx, yy, Paleta.GRAMA1)
+                    p.ponto(xx + 2, yy, Paleta.GRAMA1)
+                    p.ponto(xx + 1, yy + 1, Paleta.GRAMA1)
+                } else if (r < 22) {
+                    p.ponto(xx, yy, Paleta.GRAMA4)
+                }
+            }
+        }
+    }
+
+    /** Clareira de terra batida onde cada lutador pisa (centro em [cx], [cy]). */
+    fun clareira(p: Pincel, cx: Int, cy: Int, rx: Int, ry: Int) {
+        p.elipseCheia(cx, cy, rx + 1, ry + 1, Paleta.GRAMA1)
+        for (yy in cy - ry..cy + ry) {
+            for (xx in cx - rx..cx + rx) {
+                val nx = (xx - cx).toFloat() / rx
+                val ny = (yy - cy).toFloat() / ry
+                val d = nx * nx + ny * ny
+                if (d > 1f) continue
+                val cor = when {
+                    d > 0.72f -> if (limiarBayer(xx, yy) < 0.5f) Paleta.TERRA1 else Paleta.GRAMA2
+                    ny < -0.2f && d < 0.4f -> Paleta.TERRA3
+                    else -> if (ruido(xx, yy, 31) % 9 == 0) Paleta.TERRA1 else Paleta.TERRA2
+                }
+                p.ponto(xx, yy, cor)
+            }
+        }
+    }
+}
+
+/** Efeitos de luz usados no prólogo. */
+object Efeitos {
+
+    /** Escurece a área como no fim da tarde, puxando as cores para o roxo. */
+    fun entardecer(p: Pincel, x: Int, y: Int, largura: Int, altura: Int) {
+        p.filtrar(x, y, largura, altura) { cor, _, _ ->
+            val r = Cor.vermelho(cor) * 150 / 255
+            val g = Cor.verde(cor) * 118 / 255
+            val b = Cor.azul(cor) * 178 / 255
+            Cor.rgb((r shl 16) or (g shl 8) or b)
+        }
+    }
+
+    /**
+     * Coluna de luz dourada descendo do céu até ([cx], [baseY]), com [largura] pixels.
+     * O centro é mais forte e as bordas se desfazem em pontilhado.
+     */
+    fun feixeDeLuz(p: Pincel, cx: Int, topo: Int, baseY: Int, largura: Int) {
+        val meia = largura / 2f
+        p.filtrar(cx - largura / 2 - 1, topo, largura + 3, baseY - topo + 1) { cor, px, py ->
+            val d = abs(px + 0.5f - cx) / meia
+            if (d >= 1f) return@filtrar cor
+            val forca = (1f - d * d) * 0.85f
+            if (d > 0.7f && limiarBayer(px, py) > (1f - d) / 0.3f) return@filtrar cor
+            Cor.misturar(cor, if (d < 0.3f) Paleta.BRANCO else Paleta.OURO3, forca)
+        }
+        // Anel brilhante no chão e faíscas subindo.
+        p.elipseCheia(cx, baseY, largura / 2 + 3, 3, Cor.comAlfa(Paleta.OURO3, 140))
+        p.elipseCheia(cx, baseY, largura / 2 - 1, 2, Cor.comAlfa(Paleta.BRANCO, 170))
+        for (k in 0 until 7) {
+            val fx = cx - largura / 2 - 3 + ruido(k, 5, 77) % (largura + 6)
+            val fy = topo + 6 + ruido(k, 6, 77) % (baseY - topo - 8).coerceAtLeast(1)
+            faisca(p, fx, fy, if (k % 3 == 0) Paleta.BRANCO else Paleta.OURO3)
+        }
+    }
+
+    /** Faísca em cruz de 3×3. */
+    fun faisca(p: Pincel, x: Int, y: Int, cor: Int) {
+        p.ponto(x, y, cor)
+        p.ponto(x - 1, y, Cor.comAlfa(cor, 150))
+        p.ponto(x + 1, y, Cor.comAlfa(cor, 150))
+        p.ponto(x, y - 1, Cor.comAlfa(cor, 150))
+        p.ponto(x, y + 1, Cor.comAlfa(cor, 150))
+    }
+}

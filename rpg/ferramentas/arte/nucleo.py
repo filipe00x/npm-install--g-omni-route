@@ -36,6 +36,25 @@ RAMPAS = {
     'linho':     [0x5A5870, 0x9294AC, 0xC4C8DA, 0xEEF0FA, 0xFCFCFF],
     'cristal':   [0x0E3A5A, 0x1E7AAE, 0x48BEE8, 0xA8ECFF, 0xFFFFFF],
     'corda':     [0x6A5434, 0xA88E5E, 0xD8C694, 0xF4EAC8],
+    # Rampas das armaduras novas (uma ou mais por conjunto).
+    'gambao':    [0x46301A, 0x6E4E2A, 0x987040, 0xC09A5E, 0xE2C488],
+    'prata':     [0x262C44, 0x48546E, 0x7686A6, 0xB2C0DC, 0xEEF4FE],
+    'noite':     [0x0A0E24, 0x161E44, 0x24326A, 0x384E92, 0x5670BA],
+    'luar':      [0x6A6650, 0xB0AA86, 0xE4DEB8, 0xFFFAE2],
+    'alvo':      [0x6C6878, 0xA8A6B4, 0xD6D4DE, 0xF2F0F6, 0xFFFFFE],
+    'dragao':    [0x180A0E, 0x341218, 0x5A1C22, 0x88302C, 0xB84E38],
+    'osso':      [0x584C38, 0x968A6A, 0xCCC09E, 0xF0E8D0],
+    'brasa':     [0x862808, 0xDA5E18, 0xFFAE3E, 0xFFEE9E],
+    'cru':       [0x56422E, 0x866A4A, 0xB29266, 0xD8BC92, 0xF2DEBA],
+    'lobo':      [0x1C1E26, 0x363A46, 0x585C6A, 0x888C98, 0xBEC2CA],
+    'serpe':     [0x082224, 0x103C3C, 0x1C5C58, 0x328278, 0x5AAC9A],
+    'membrana':  [0x180E2E, 0x2C1A4C, 0x46306C, 0x664A8E, 0x8E6EB2],
+    'carvao':    [0x0E0C10, 0x1E1A20, 0x302A32, 0x463E48, 0x605662],
+    'aniagem':   [0x4C402E, 0x7C6A4C, 0xAC9872, 0xD2C09A, 0xECDEBE],
+    'anil':      [0x0E1636, 0x1A2A5C, 0x2A4288, 0x4260B2, 0x6A88D6],
+    'feltro':    [0x22160E, 0x3C281A, 0x5A3E2E, 0x7A5842, 0x9E7C60],
+    'celeste':   [0x2A486C, 0x4C7CA8, 0x82B2D8, 0xBCDAF0, 0xECF6FE],
+    'estelar':   [0x0A0818, 0x161230, 0x241E4A, 0x363068, 0x504890],
 }
 
 class Material:
@@ -121,6 +140,15 @@ def sombrear(m):
             if t == 'pregas' and x % 3 == 0 and i >= mt.base: i -= 1
             if t == 'pelo' and _ruido(x, y) < 90: i += (1 if _ruido(y, x) < 128 else -1)
             if t == 'fios' and y % 2 == 0 and i >= mt.base: i -= 1
+            if t == 'escamas':
+                k = (x + 2 * ((y // 2) % 2)) % 4
+                if y % 2 == 1 and k == 0: i -= 1
+                elif y % 2 == 0 and k == 1 and i <= mt.base: i += 1
+            if t == 'acolchoado' and ((x + y) % 4 == 0 or (x - y) % 4 == 0) and i >= mt.base: i -= 1
+            if t == 'estrelas':
+                r = _ruido(x * 3 + 1, y * 5 + 2)
+                if r < 10: i = n - 1
+                elif r < 22: i = max(i, mt.base + 1)
             def toca(o):
                 if o is None or o == v: return False
                 if mt.contato == '*': return True

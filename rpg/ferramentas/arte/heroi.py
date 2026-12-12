@@ -74,11 +74,20 @@ TOM = {'q': ('pele', 0), 'r': ('pele', 1), 's': ('pele', 2), 't': ('pele', 3),
 CLARAS = [(17, 3), (18, 3), (16, 4), (17, 4), (15, 5), (16, 5), (15, 6), (21, 2), (22, 3), (19, 5), (20, 4), (26, 3), (27, 2)]
 ESCURAS = [(24, 5), (25, 6), (26, 7), (27, 8), (22, 6), (23, 7), (24, 8), (25, 9), (19, 7), (20, 8), (28, 9), (28, 10), (27, 11)]
 
-def retocar(sombra):
+def retocar(sombra, mechas=True):
+    """Tons do rosto e das mechas da franja. Só pinta onde o tom é da mesma rampa (pele sobre pele,
+    cabelo sobre cabelo; olhos sobre pele): elmos, franjas e penteados por cima ficam como estão.
+    mechas=False deixa de fora o brilho e as sombras do cabelo espetado (os outros penteados têm os seus)."""
     for y, linha in ROSTO.items():
         for x, ch in linha.items():
             X, Y = x + 3, y + 4
-            if sombra.g[Y][X] is not None: sombra.g[Y][X] = TOM[ch]
+            v = sombra.g[Y][X]
+            if v is None: continue
+            alvo = TOM[ch]
+            pode = v[0] == alvo[0] or (alvo[0] in ('olho', 'branco') and v[0] in ('pele', 'olho', 'branco'))
+            if alvo[0] == 'cabelo' and not mechas: pode = False
+            if pode: sombra.g[Y][X] = alvo
+    if not mechas: return
     for x, y in CLARAS:
         X, Y = x + 3, y + 4
         v = sombra.g[Y][X]

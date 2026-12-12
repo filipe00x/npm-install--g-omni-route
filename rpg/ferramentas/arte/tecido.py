@@ -390,7 +390,7 @@ ORACULO_CAPA = grade(LO, """
 45|...........................KKKKKKKKKKKKKKKKKk
 46|...........................OO*OO*OO*OO*OO*OOO
 """)
-ORACULO = Conjunto('tecido4', 'Oráculo Celeste', 'tecido', 4, ORACULO_CABECA, ORACULO_TRONCO, None,
+ORACULO = Conjunto('oraculo', 'Oráculo Celeste', 'tecido', 4, ORACULO_CABECA, ORACULO_TRONCO, None,
                    sapatos('t4_sapato', 't4_sapato2', ('alvo', 0)), None, ORACULO_BOTAS, ORACULO_CAPA,
                    nomes={'cabeca': 'Véu do oráculo', 'peito': 'Túnica celeste', 'botas': 'Sandálias de ouro',
                           'capa': 'Manto do céu'})
@@ -492,7 +492,7 @@ ARQUIMAGO_CAPA = grade(LE, """
 45|...........................KKKKKKKKKKKKKKKKKKk
 46|...........................OOOOOOOOOOOOOOOOOOO
 """)
-ARQUIMAGO = Conjunto('tecido5', 'Arquimago Estelar', 'tecido', 5, ARQUIMAGO_CABECA, ARQUIMAGO_TRONCO, None,
+ARQUIMAGO = Conjunto('arquimago', 'Arquimago Estelar', 'tecido', 5, ARQUIMAGO_CABECA, ARQUIMAGO_TRONCO, None,
                      sapatos('t5_sapato', 't5_sapato2', ('estelar', 0)), None, ARQUIMAGO_BOTAS, ARQUIMAGO_CAPA,
                      esconde_ate=0,
                      nomes={'cabeca': 'Coroa de estrelas', 'peito': 'Manto estelar', 'botas': 'Sapatilhas estelares',

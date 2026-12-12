@@ -135,7 +135,7 @@ VANGUARDA = Conjunto('vanguarda', 'Vanguarda', 'placas', 1, VANGUARDA_CABECA, VA
 # =================================================================================================
 # II · Cavaleiro (aço): o conjunto que já existia
 # =================================================================================================
-CAVALEIRO = Conjunto('placas2', 'Cavaleiro', 'placas', 2, cj.CABECAS['guardiao'].camada, cj.GUARDIAO.tronco,
+CAVALEIRO = Conjunto('cavaleiro', 'Cavaleiro', 'placas', 2, cj.CABECAS['guardiao'].camada, cj.GUARDIAO.tronco,
                      cj.GUARDIAO.pernas, cj.GUARDIAO.pes, cj.GUARDIAO.luva, cj.PES['guardiao'], cj.CAPAS['guardiao'],
                      nomes={'cabeca': 'Elmo com penacho', 'peito': 'Armadura do cavaleiro', 'botas': 'Escarpes de aço',
                             'capa': 'Capa vermelha'})
@@ -258,7 +258,7 @@ LUNAR_CAPA = grade(L3, """
 43|..............................FFFKKKKKFFF
 44|................................FFFFFFF
 """)
-LUNAR = Conjunto('placas3', 'Guarda Lunar', 'placas', 3, LUNAR_CABECA, LUNAR_TRONCO, LUNAR_PERNAS,
+LUNAR = Conjunto('lunar', 'Guarda Lunar', 'placas', 3, LUNAR_CABECA, LUNAR_TRONCO, LUNAR_PERNAS,
                  sapatos('p3_lam', 'p3_tras', ('prata', 0)), LUNAR_LUVA, LUNAR_BOTAS, LUNAR_CAPA,
                  nomes={'cabeca': 'Celada da lua', 'peito': 'Couraça lunar', 'botas': 'Escarpes de prata',
                         'capa': 'Capa da noite'})
@@ -387,7 +387,7 @@ SOLAR_CAPA = grade(L4, """
 45|...........................KKKKKKKKKKKKKKk
 46|...........................FFFFFFFFFFFFFFF
 """)
-SOLAR = Conjunto('placas4', 'Paladino Solar', 'placas', 4, SOLAR_CABECA, SOLAR_TRONCO, SOLAR_PERNAS,
+SOLAR = Conjunto('solar', 'Paladino Solar', 'placas', 4, SOLAR_CABECA, SOLAR_TRONCO, SOLAR_PERNAS,
                  sapatos('p4_lam', 'p4_tras', ('ouro', 0)), SOLAR_LUVA, SOLAR_BOTAS, SOLAR_CAPA,
                  nomes={'cabeca': 'Elmo da coroa solar', 'peito': 'Couraça do sol', 'botas': 'Escarpes de ouro',
                         'capa': 'Manto do alvorecer'})
@@ -511,7 +511,7 @@ DRAGAO_CAPA = grade(L5, """
 40|.............................KK.KK
 41|.............................K...K
 """)
-DRAGAO = Conjunto('placas5', 'Dragonário', 'placas', 5, DRAGAO_CABECA, DRAGAO_TRONCO, DRAGAO_PERNAS,
+DRAGAO = Conjunto('dragonario', 'Dragonário', 'placas', 5, DRAGAO_CABECA, DRAGAO_TRONCO, DRAGAO_PERNAS,
                   sapatos('p5_lam', 'p5_tras', ('dragao', 0)), DRAGAO_LUVA, DRAGAO_BOTAS, DRAGAO_CAPA,
                   nomes={'cabeca': 'Crânio de dragão', 'peito': 'Couraça de escamas', 'botas': 'Garras de dragão',
                          'capa': 'Asas rasgadas'})

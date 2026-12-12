@@ -125,7 +125,7 @@ BATEDOR = Conjunto('batedor', 'Batedor', 'couro', 1, BATEDOR_CABECA, BATEDOR_TRO
 # =================================================================================================
 # II · Rastreador (couro curtido): o conjunto que já existia
 # =================================================================================================
-RASTREADOR = Conjunto('couro2', 'Rastreador', 'couro', 2, cj.CABECAS['cacador'].camada, cj.CACADOR.tronco,
+RASTREADOR = Conjunto('rastreador', 'Rastreador', 'couro', 2, cj.CABECAS['cacador'].camada, cj.CACADOR.tronco,
                       cj.CACADOR.pernas, cj.CACADOR.pes, cj.CACADOR.luva, cj.PES['cacador'], cj.CAPAS['cacador'],
                       nomes={'cabeca': 'Capuz do rastreador', 'peito': 'Gibão de placas de couro',
                              'botas': 'Botas dobradas', 'capa': 'Capa verde'})
@@ -245,7 +245,7 @@ LOBO_CAPA = grade(LL, """
 41|.....................................kkKKk
 42|.......................................kk
 """)
-LOBO = Conjunto('couro3', 'Lobo Sombrio', 'couro', 3, LOBO_CABECA, LOBO_TRONCO, LOBO_PERNAS,
+LOBO = Conjunto('lobo', 'Lobo Sombrio', 'couro', 3, LOBO_CABECA, LOBO_TRONCO, LOBO_PERNAS,
                 sapatos('c3_bota', 'c3_bota2'), LOBO_LUVA, LOBO_BOTAS, LOBO_CAPA,
                 nomes={'cabeca': 'Capuz de lobo', 'peito': 'Manto de pele de lobo', 'botas': 'Botas de pele',
                        'capa': 'Pele do lobo sombrio'})
@@ -358,7 +358,7 @@ SERPE_CAPA = grade(L4, """
 33|...............................mMM.mBm
 34|...............................m....m
 """)
-SERPE = Conjunto('couro4', 'Serpe Alada', 'couro', 4, SERPE_CABECA, SERPE_TRONCO, SERPE_PERNAS,
+SERPE = Conjunto('serpe', 'Serpe Alada', 'couro', 4, SERPE_CABECA, SERPE_TRONCO, SERPE_PERNAS,
                  sapatos('c4_bota', 'c4_bota2'), SERPE_LUVA, SERPE_BOTAS, SERPE_CAPA,
                  nomes={'cabeca': 'Gorro de crista', 'peito': 'Gibão de escamas de serpe', 'botas': 'Botas altas de fivela',
                         'capa': 'Capa de membrana'})
@@ -485,7 +485,7 @@ CACADOR_CAPA = grade(L5, """
 42|.............................eEeEeEeEeEeEe
 43|..............................e.e.e.e.e.e
 """)
-CACADOR = Conjunto('couro5', 'Caçador de Dragões', 'couro', 5, CACADOR_CABECA, CACADOR_TRONCO, CACADOR_PERNAS,
+CACADOR = Conjunto('cacador', 'Caçador de Dragões', 'couro', 5, CACADOR_CABECA, CACADOR_TRONCO, CACADOR_PERNAS,
                    sapatos('c5_couro', 'c5_couro2', ('carvao', 0)), CACADOR_LUVA, CACADOR_BOTAS, CACADOR_CAPA,
                    nomes={'cabeca': 'Capuz com chifres', 'peito': 'Casaco de escamas de dragão',
                           'botas': 'Botas com garras', 'capa': 'Capa de escamas'})

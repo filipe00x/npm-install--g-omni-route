@@ -62,6 +62,8 @@ RAMPAS = {
     'acafrao':   [0x5A2406, 0x96420C, 0xD06A16, 0xF09A36, 0xFFCC6E],
     'coral':     [0x5C1A24, 0x9A2E38, 0xD25048, 0xF2866A, 0xFFC4A2],
     'vinho':     [0x2A0A14, 0x4A1424, 0x6E2034, 0x983048, 0xC45064],
+    # Marcadora da gema de tier: o jogo troca estas cores pelas do tier da peça (gemas.py).
+    'tier':      [0x3D0A3E, 0x7A1A7C, 0xC040C2, 0xF4A0F6],
 }
 
 class Material:

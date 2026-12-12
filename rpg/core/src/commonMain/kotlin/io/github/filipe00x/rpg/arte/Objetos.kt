@@ -191,6 +191,42 @@ object Objetos {
         return Sprite.de(img)
     }
 
+    /**
+     * Ponte de tábuas sobre o rio, 56×18: atravessa 3 tiles de água e passa 4 pixels de cada lado,
+     * para cobrir a margem. As tábuas vão de cima a baixo, com um corrimão em cada beirada.
+     */
+    val PONTE: Sprite by lazy {
+        val img = Imagem(56, 18)
+        val p = Pincel(img)
+        // Sombra da ponte na água, embaixo.
+        p.retangulo(3, 15, 50, 2, Cor.comAlfa(Paleta.AGUA0, 150))
+        // Tábuas, cada uma com um tom, e os pregos.
+        for (x in 1 until 55 step 4) {
+            val tom = when (ruido(x, 3, 17) % 3) {
+                0 -> Paleta.MADEIRA2
+                1 -> Paleta.MADEIRA3
+                else -> Cor.misturar(Paleta.MADEIRA2, Paleta.MADEIRA3, 0.5f)
+            }
+            p.retangulo(x, 3, 3, 11, tom)
+            p.linhaV(x, 3, 11, Cor.misturar(tom, Paleta.BRANCO, 0.18f))
+            p.linhaV(x + 3, 3, 11, Paleta.MADEIRA1)
+            p.ponto(x + 1, 5, Paleta.MADEIRA0)
+            p.ponto(x + 1, 11, Paleta.MADEIRA0)
+        }
+        p.linhaH(1, 14, 54, Paleta.MADEIRA0)
+        // Corrimões: a viga e os postes.
+        for (y in listOf(1, 13)) {
+            p.retangulo(0, y, 56, 2, Paleta.MADEIRA1)
+            p.linhaH(0, y, 56, Paleta.MADEIRA3)
+            for (x in listOf(2, 18, 35, 51)) {
+                p.retangulo(x, y - 1, 3, 4, Paleta.MADEIRA2)
+                p.linhaH(x, y - 1, 3, Paleta.MADEIRA3)
+            }
+        }
+        contornar(img, Paleta.MADEIRA0)
+        Sprite.de(img)
+    }
+
     val CASA_VERMELHA: Sprite by lazy { casa(vermelha = true) }
     val CASA_AZUL: Sprite by lazy { casa(vermelha = false) }
 }

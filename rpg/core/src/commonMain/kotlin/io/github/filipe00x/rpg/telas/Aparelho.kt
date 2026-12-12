@@ -6,10 +6,17 @@ import kotlin.math.sqrt
  * A tela em que o jogo roda. O jogo desenha em [largura]×[altura] pixels "lógicos" e a
  * plataforma amplia cada um em [escala]×[escala] pixels reais, sem suavizar. Sobra de
  * divisão (quando a tela não é múltipla da escala) vira uma borda preta em volta.
+ *
+ * A luta tem duas camadas: o **mundo** (o mapa, os monstros e os efeitos), desenhado com os pixels
+ * menores, ampliados só [escalaDoMundo] vezes, para a câmera mostrar mais terreno; e a **interface**
+ * por cima, transparente, na [escala] de sempre.
  */
 class Aparelho private constructor(
     val nome: String,
     val redondo: Boolean,
+    /** O tamanho da tela em pixels reais. */
+    val larguraPx: Int,
+    val alturaPx: Int,
     val largura: Int,
     val altura: Int,
     val escala: Int,
@@ -20,6 +27,29 @@ class Aparelho private constructor(
 ) {
     val centroX get() = largura / 2
     val centroY get() = altura / 2
+
+    /** A borda preta da sobra, em pixels reais, à esquerda e em cima. */
+    val sobraX get() = (larguraPx - largura * escala) / 2
+    val sobraY get() = (alturaPx - altura * escala) / 2
+
+    /**
+     * Quantas vezes o mundo da luta é ampliado: uma a menos que a interface. No relógio de 44 mm, o
+     * mundo tem 240×240 pixels (15 tiles de lado), em vez dos 160 da interface; no celular de 1080 px de
+     * largura, 270 pixels de largura em vez de 216.
+     */
+    val escalaDoMundo get() = maxOf(1, escala - 1)
+
+    /** O mundo cobre a tela inteira, a partir do canto de cima à esquerda (o último pixel pode sobrar). */
+    val larguraDoMundo get() = (larguraPx + escalaDoMundo - 1) / escalaDoMundo
+    val alturaDoMundo get() = (alturaPx + escalaDoMundo - 1) / escalaDoMundo
+
+    /** Converte uma coordenada da interface para o mundo (o pixel do mundo embaixo do começo dela). */
+    fun xNoMundo(x: Int) = (sobraX + x * escala).floorDiv(escalaDoMundo)
+    fun yNoMundo(y: Int) = (sobraY + y * escala).floorDiv(escalaDoMundo)
+
+    /** Converte uma coordenada do mundo para a interface. */
+    fun xNaTela(xMundo: Int) = (xMundo * escalaDoMundo - sobraX).floorDiv(escala)
+    fun yNaTela(yMundo: Int) = (yMundo * escalaDoMundo - sobraY).floorDiv(escala)
 
     /**
      * Metade da largura que aparece na linha de pixels [y]. Na tela redonda é a distância
@@ -66,7 +96,7 @@ class Aparelho private constructor(
         fun relogio(diametroPx: Int, nome: String = "Relógio $diametroPx px"): Aparelho {
             val escala = maxOf(1, diametroPx / 128)
             val lado = diametroPx / escala
-            return Aparelho(nome, redondo = true, lado, lado, escala, margemTopo = 0, margemBase = 0)
+            return Aparelho(nome, redondo = true, diametroPx, diametroPx, lado, lado, escala, margemTopo = 0, margemBase = 0)
         }
 
         /**
@@ -83,7 +113,7 @@ class Aparelho private constructor(
             val escala = maxOf(1, larguraPx / 200)
             fun emLogicos(px: Int) = (px + escala - 1) / escala
             return Aparelho(
-                nome, redondo = false, larguraPx / escala, alturaPx / escala, escala,
+                nome, redondo = false, larguraPx, alturaPx, larguraPx / escala, alturaPx / escala, escala,
                 margemTopo = emLogicos(barraDeStatusPx), margemBase = emLogicos(barraDeGestosPx),
             )
         }

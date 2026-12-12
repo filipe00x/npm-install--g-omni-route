@@ -8,7 +8,6 @@ import io.github.filipe00x.rpg.arte.Empunhada
 import io.github.filipe00x.rpg.arte.Equipamento
 import io.github.filipe00x.rpg.arte.Genero
 import io.github.filipe00x.rpg.arte.Heroi
-import io.github.filipe00x.rpg.arte.Interface
 import io.github.filipe00x.rpg.arte.LinhaDeArmadura
 import io.github.filipe00x.rpg.arte.Paleta
 import io.github.filipe00x.rpg.arte.Penteado
@@ -25,33 +24,25 @@ import io.github.filipe00x.rpg.gfx.Fontes
 import io.github.filipe00x.rpg.gfx.Imagem
 import io.github.filipe00x.rpg.gfx.Pincel
 import io.github.filipe00x.rpg.gfx.Sprite
-import io.github.filipe00x.rpg.itens.Efeitos
 import io.github.filipe00x.rpg.itens.Loja
 import io.github.filipe00x.rpg.mundo.Regiao
 import io.github.filipe00x.rpg.mundo.ValeDoTrigo
 import io.github.filipe00x.rpg.telas.Aparelho
-import io.github.filipe00x.rpg.telas.Aviso
-import io.github.filipe00x.rpg.telas.BotaoDaUlt
-import io.github.filipe00x.rpg.telas.BotaoDeHabilidade
 import io.github.filipe00x.rpg.telas.CampoDaCriacao
-import io.github.filipe00x.rpg.telas.CenaDaArena
 import io.github.filipe00x.rpg.telas.EspacoDaMontagem
 import io.github.filipe00x.rpg.telas.Ficha
 import io.github.filipe00x.rpg.telas.HeroiNoMapa
-import io.github.filipe00x.rpg.telas.IconesDasHabilidades
-import io.github.filipe00x.rpg.telas.MonstroNaArena
-import io.github.filipe00x.rpg.telas.NumeroDeDano
-import io.github.filipe00x.rpg.telas.Projetil
 import io.github.filipe00x.rpg.telas.SecaoDaLoja
-import io.github.filipe00x.rpg.telas.TelaArena
 import io.github.filipe00x.rpg.telas.TelaCriacao
 import io.github.filipe00x.rpg.telas.TelaDialogo
 import io.github.filipe00x.rpg.telas.TelaHabilidades
+import io.github.filipe00x.rpg.telas.TelaLuta
 import io.github.filipe00x.rpg.telas.TelaLoja
 import io.github.filipe00x.rpg.telas.TelaMapa
 import java.awt.BasicStroke
 import java.awt.Color
 import java.awt.GradientPaint
+import java.awt.Image
 import java.awt.RenderingHints
 import java.awt.geom.Ellipse2D
 import java.awt.geom.RoundRectangle2D
@@ -78,56 +69,25 @@ private const val FALA_DA_DEUSA =
     "Camponês do Vale do Trigo... ouça a minha voz. O Rei Demônio despertou, e os demônios " +
         "dele já chegaram à sua vila. Aceite a minha bênção e lute!"
 
-/** A luta de exemplo: o herói golpeia um diabrete, outro joga uma bola de fogo e o terceiro marca o chão. */
-private fun cenaDaArena(): CenaDaArena {
-    fun diabrete(x: Int, y: Int, vida: Int) = MonstroNaArena(
-        "Diabrete", 2, Personagens.DIABRETE, Personagens.PES_DIABRETE_X, Personagens.PES_DIABRETE_Y, x, y, vida, 22,
-    )
-    return CenaDaArena(
-        chao = ValeDoTrigo.arena,
-        heroi = Heroi.naArena(APARENCIA),
-        // O herói golpeia o alvo, à direita; um diabrete atrás dele chega perto e o da
-        // esquerda atira uma bola de fogo. O aviso vermelho embaixo do herói é a magia que vem.
-        heroiX = 133, heroiY = 178,
-        monstros = listOf(diabrete(163, 166, 9), diabrete(101, 158, 22), diabrete(129, 147, 16)),
-        alvo = 0,
-        avisos = listOf(Aviso.Circulo(135, 182, 21, 12, carga = 0.6f)),
-        projeteis = listOf(Projetil(120f, 149f, 28f, 34f)),
-        danos = listOf(NumeroDeDano(178, 128, "12")),
-        golpeando = true,
-        focoX = 136, focoY = 150,
-    )
-}
+/**
+ * A luta de exemplo (veja [LutaDeExemplo]) parada no instante [segundos]. A tela não muda depois de
+ * pronta, então cada instante é rodado uma vez só e serve para todos os aparelhos.
+ */
+private val lutas = HashMap<Float, TelaLuta>()
+
+private fun luta(segundos: Float): TelaLuta = lutas.getOrPut(segundos) { LutaDeExemplo.rodar(APARENCIA, ate = segundos) }
 
 /**
- * A luta de exemplo: o Espadachim leva a primeira simples e a primeira forte da classe, a ult da
- * espada longa (com a barra enchendo, ou já cheia em [ultPronta]) e a habilidade do peito do
- * cavaleiro.
+ * Uma tela de exemplo. As que só existem no relógio (como a página da habilidade na loja) não vão para o
+ * celular. A da luta ([luta]) tem duas camadas, o mundo e a interface, em escalas diferentes: ela sai
+ * pronta no tamanho real da tela.
  */
-private fun arena(ultPronta: Boolean = false): TelaArena {
-    val tipo = TipoDeArma.ESPADA
-    val montagem = Montagem.inicial(tipo)
-    val ult = Habilidades.ultDa(Arma.ESPADA_LONGA)
-    val peito = Efeitos.doConjunto(Conjunto.CAVALEIRO).peito
-    return TelaArena(
-        cena = cenaDaArena(),
-        ficha = HEROI,
-        classe = tipo.classe,
-        simples = montagem.simples.let { BotaoDeHabilidade(it.nome, IconesDasHabilidades.de(it), it.recarga) },
-        forte = montagem.forte.let { BotaoDeHabilidade(it.nome, IconesDasHabilidades.de(it), it.recarga, falta = 3.4f) },
-        ult = BotaoDaUlt(ult.nome, IconesDasHabilidades.de(ult), energia = if (ultPronta) 1f else 0.65f),
-        esquiva = BotaoDeHabilidade("Esquiva", Interface.ESQUIVA, recarga = 3),
-        pocoes = 3,
-        armadura = BotaoDeHabilidade(peito.nome, Interface.ARMADURA, peito.recarga),
-    )
-}
-
-/** Uma tela de exemplo. As que só existem no relógio (como a página da habilidade na loja) não vão para o celular. */
 private class Amostra(
     val nome: String,
     val titulo: String,
     val soRelogio: Boolean = false,
-    val desenhar: (Pincel, Aparelho) -> Unit,
+    val luta: (() -> TelaLuta)? = null,
+    val desenhar: (Pincel, Aparelho) -> Unit = { _, _ -> },
 )
 
 /**
@@ -178,8 +138,10 @@ private val AMOSTRAS = listOf(
     Amostra("mapa", "Mapa da região") { p, ap ->
         TelaMapa(ValeDoTrigo.mapa, POSICAO_HEROI, HEROI, selecionado = 1).desenhar(p, ap)
     },
-    Amostra("arena", "Batalha na arena") { p, ap -> arena().desenhar(p, ap) },
-    Amostra("arena-ult", "A ult pronta") { p, ap -> arena(ultPronta = true).desenhar(p, ap) },
+    Amostra("luta", "Luta: javali tonto", luta = { luta(1.97f) }),
+    Amostra("luta-emboscada", "Emboscada no trigo", luta = { luta(5.63f) }),
+    Amostra("luta-fogo", "Trigo em chamas", luta = { luta(9.27f) }),
+    Amostra("luta-ult", "Ult e vitória", luta = { luta(10.3f) }),
     Amostra("dialogo", "Diálogo") { p, ap ->
         TelaDialogo(ValeDoTrigo.mapa, POSICAO_HEROI, "Deusa", Personagens.RETRATO_DEUSA, FALA_DA_DEUSA, "Prólogo")
             .desenhar(p, ap)
@@ -206,15 +168,15 @@ fun main(args: Array<String>) {
         1080, 2400,
     )
 
-    val relogios = AMOSTRAS.map { a -> a to renderizar(a, relogio44) }
-    val celulares = AMOSTRAS.filter { !it.soRelogio }.map { a -> a to renderizar(a, celular) }
+    val doCelular = AMOSTRAS.filter { !it.soRelogio }
 
-    for ((a, img) in relogios) salvar(ampliar(img, relogio44), File(pasta, "relogio-44mm-${a.nome}.png"))
-    for (a in AMOSTRAS) salvar(ampliar(renderizar(a, relogio40), relogio40), File(pasta, "relogio-40mm-${a.nome}.png"))
-    for ((a, img) in celulares) salvar(ampliar(img, celular), File(pasta, "celular-${a.nome}.png"))
+    for (a in AMOSTRAS) salvar(fisica(a, relogio44), File(pasta, "relogio-44mm-${a.nome}.png"))
+    for (a in AMOSTRAS) salvar(fisica(a, relogio40), File(pasta, "relogio-40mm-${a.nome}.png"))
+    for (a in doCelular) salvar(fisica(a, celular), File(pasta, "celular-${a.nome}.png"))
 
-    salvar(folhaDosRelogios(relogios, relogio44), File(pasta, "resumo-relogio.png"))
-    salvar(folhaDosCelulares(celulares, celular), File(pasta, "resumo-celular.png"))
+    salvar(folhaDosRelogios(AMOSTRAS, relogio44), File(pasta, "resumo-relogio.png"))
+    salvar(folhaDosCelulares(doCelular, celular), File(pasta, "resumo-celular.png"))
+    gifDaLuta(relogio44, File(pasta, "luta-relogio.gif"))
     salvar(catalogo("Aparência: herói e heroína", fileirasDaAparencia()), File(pasta, "catalogo-aparencia.png"))
     salvar(catalogo("Os 21 conjuntos de armadura (tier 4)", fileirasDasArmaduras()), File(pasta, "catalogo-armaduras.png"))
     salvar(catalogo("Tiers 1 a 8: a gema muda de cor e brilha no 7 e no 8", fileirasDosTiers()), File(pasta, "catalogo-tiers.png"))
@@ -230,6 +192,40 @@ fun main(args: Array<String>) {
     println("Documento do equipamento: ${documento.path}")
     println("Documento das habilidades: ${habilidades.path}")
     for (t in listOf(relogio44, relogio40, celular)) println("  ${t.aparelho}")
+}
+
+/** A amostra no tamanho real da tela. No relógio, o que fica fora do círculo é preto (ou transparente). */
+private fun fisica(amostra: Amostra, tela: Tela, foraTransparente: Boolean = false): BufferedImage {
+    val luta = amostra.luta ?: return ampliar(renderizar(amostra, tela), tela, foraTransparente = foraTransparente)
+    return daLuta(luta(), tela, foraTransparente)
+}
+
+/** A luta com as duas camadas juntas, no tamanho real da tela. */
+private fun daLuta(luta: TelaLuta, tela: Tela, foraTransparente: Boolean = false): BufferedImage {
+    val img = luta.compor(tela.aparelho)
+    val saida = BufferedImage(img.largura, img.altura, BufferedImage.TYPE_INT_ARGB)
+    saida.setRGB(0, 0, img.largura, img.altura, img.pixels, 0, img.largura)
+    if (tela.aparelho.redondo) mascaraRedonda(saida, foraTransparente)
+    return saida
+}
+
+/**
+ * O GIF da luta de exemplo inteira, no relógio, a 15 quadros por segundo (um de cada dois passos da
+ * simulação).
+ */
+private fun gifDaLuta(tela: Tela, arquivo: File) {
+    val quadros = mutableListOf<IntArray>()
+    var passo = 0
+    LutaDeExemplo.rodar(APARENCIA) { luta ->
+        if (passo++ % 2 == 0) {
+            val img = daLuta(luta, tela)
+            quadros += img.getRGB(0, 0, img.width, img.height, null, 0, img.width)
+        }
+    }
+    // 15 por segundo: dois quadros de 7 centésimos e um de 6.
+    val tempos = List(quadros.size) { if (it % 3 == 2) 6 else 7 }
+    Gif.gravar(quadros, tela.larguraPx, tela.alturaPx, tempos, arquivo)
+    println("  ${arquivo.name} (${tela.larguraPx}×${tela.alturaPx}, ${quadros.size} quadros, ${arquivo.length() / 1024} KB)")
 }
 
 /** Desenha a amostra na resolução lógica do aparelho. */
@@ -319,8 +315,8 @@ private fun novaFolha(largura: Int, altura: Int): Pair<BufferedImage, java.awt.G
     return folha to g
 }
 
-/** As três telas do relógio de 44 mm em tamanho real, com uma moldura de relógio. */
-private fun folhaDosRelogios(telas: List<Pair<Amostra, Imagem>>, tela: Tela): BufferedImage {
+/** As telas do relógio de 44 mm em tamanho real, com uma moldura de relógio. */
+private fun folhaDosRelogios(telas: List<Amostra>, tela: Tela): BufferedImage {
     val d = tela.larguraPx
     val aro = 26
     val vao = 48
@@ -328,8 +324,7 @@ private fun folhaDosRelogios(telas: List<Pair<Amostra, Imagem>>, tela: Tela): Bu
     val altura = 150 + d + 2 * aro + 90
     val (folha, g) = novaFolha(largura, altura)
     g.drawImage(rotulo("Relógio: ${tela.aparelho.nome}, ${tela.larguraPx} px", Paleta.TEXTO, 3), vao, 40, null)
-    for ((i, par) in telas.withIndex()) {
-        val (amostra, img) = par
+    for ((i, amostra) in telas.withIndex()) {
         val x = vao + i * (d + 2 * aro + vao)
         val y = 150
         // Aro do relógio: anel escuro com um brilho fino.
@@ -337,7 +332,7 @@ private fun folhaDosRelogios(telas: List<Pair<Amostra, Imagem>>, tela: Tela): Bu
         g.fill(Ellipse2D.Double(x.toDouble(), y.toDouble(), (d + 2 * aro).toDouble(), (d + 2 * aro).toDouble()))
         g.color = Color(0x0A, 0x0B, 0x0E)
         g.fill(Ellipse2D.Double(x + aro - 6.0, y + aro - 6.0, d + 12.0, d + 12.0))
-        g.drawImage(ampliar(img, tela, foraTransparente = true), x + aro, y + aro, null)
+        g.drawImage(fisica(amostra, tela, foraTransparente = true), x + aro, y + aro, null)
         g.stroke = BasicStroke(1.5f)
         g.color = Color(0x6A, 0x70, 0x7C)
         g.draw(Ellipse2D.Double(x + 1.0, y + 1.0, d + 2.0 * aro - 2, d + 2.0 * aro - 2))
@@ -348,8 +343,8 @@ private fun folhaDosRelogios(telas: List<Pair<Amostra, Imagem>>, tela: Tela): Bu
     return folha
 }
 
-/** As três telas do celular, com o dobro da resolução lógica, dentro de uma moldura de celular. */
-private fun folhaDosCelulares(telas: List<Pair<Amostra, Imagem>>, tela: Tela): BufferedImage {
+/** As telas do celular, com o dobro da resolução lógica, dentro de uma moldura de celular. */
+private fun folhaDosCelulares(telas: List<Amostra>, tela: Tela): BufferedImage {
     val escala = 2
     val ap = tela.aparelho
     val lt = ap.largura * escala
@@ -360,8 +355,7 @@ private fun folhaDosCelulares(telas: List<Pair<Amostra, Imagem>>, tela: Tela): B
     val altura = 120 + at + 2 * borda + 80
     val (folha, g) = novaFolha(largura, altura)
     g.drawImage(rotulo("Celular: ${tela.larguraPx}×${tela.alturaPx} px (imagem reduzida)", Paleta.TEXTO, 2), vao, 36, null)
-    for ((i, par) in telas.withIndex()) {
-        val (amostra, img) = par
+    for ((i, amostra) in telas.withIndex()) {
         val x = vao + i * (lt + 2 * borda + vao)
         val y = 110
         g.color = Color(0x2A, 0x2E, 0x36)
@@ -370,7 +364,7 @@ private fun folhaDosCelulares(telas: List<Pair<Amostra, Imagem>>, tela: Tela): B
         g.fill(RoundRectangle2D.Double(x + 6.0, y + 6.0, lt + 2.0 * borda - 12, at + 2.0 * borda - 12, 60.0, 60.0))
         val clipAntes = g.clip
         g.clip(RoundRectangle2D.Double(x + borda.toDouble(), y + borda.toDouble(), lt.toDouble(), at.toDouble(), 44.0, 44.0))
-        g.drawImage(ampliar(img, tela, escala), x + borda, y + borda, null)
+        g.drawImage(reduzida(amostra, tela, escala), x + borda, y + borda, null)
         g.clip = clipAntes
         // Câmera frontal no meio da barra de status.
         g.color = Color(0x05, 0x05, 0x07)
@@ -380,6 +374,21 @@ private fun folhaDosCelulares(telas: List<Pair<Amostra, Imagem>>, tela: Tela): B
     }
     g.dispose()
     return folha
+}
+
+/**
+ * A amostra com [escala] vezes a resolução lógica. A da luta, que já sai no tamanho real (com o mundo em
+ * pixels menores), é reduzida pela média.
+ */
+private fun reduzida(amostra: Amostra, tela: Tela, escala: Int): BufferedImage {
+    if (amostra.luta == null) return ampliar(renderizar(amostra, tela), tela, escala)
+    val ap = tela.aparelho
+    val grande = fisica(amostra, tela)
+    val saida = BufferedImage(ap.largura * escala, ap.altura * escala, BufferedImage.TYPE_INT_ARGB)
+    val g = saida.createGraphics()
+    g.drawImage(grande.getScaledInstance(saida.width, saida.height, Image.SCALE_AREA_AVERAGING), 0, 0, null)
+    g.dispose()
+    return saida
 }
 
 // ---- Catálogo de aparência e equipamento ------------------------------------------------
@@ -437,11 +446,15 @@ private fun fileirasDaAparencia(): List<Fileira> {
             ),
         ),
         Fileira(
-            "Arena, mapa e diálogo",
+            "Luta no terreno, mapa e diálogo",
             listOf(
-                Quadro(Heroi.naArena(APARENCIA), "Herói na arena", "Visto de lado"),
+                Quadro(Heroi.naLuta(APARENCIA, LutaDeExemplo.EQUIPAMENTO).sprite, "Herói na luta", "Em guarda"),
+                Quadro(Heroi.naLuta(APARENCIA, LutaDeExemplo.EQUIPAMENTO, golpe = true).sprite, "Golpeando", "A arma na frente"),
                 Quadro(Heroi.noMapa(APARENCIA, Equipamento(arma = Empunhada(Arma.ESPADA_LONGA))), "Herói no mapa", "Espada nas costas"),
-                Quadro(Personagens.DIABRETE, "Diabrete", "Monstro da arena"),
+                Quadro(Personagens.JAVALI.sprite, "Javali", "Investe em linha"),
+                Quadro(Personagens.ESPANTALHO.sprite, "Espantalho", "Dorme no trigo"),
+                Quadro(Personagens.CORVO.sprite, "Corvo", "Mergulha"),
+                Quadro(Personagens.DIABRETE, "Diabrete", "Bola de fogo"),
                 Quadro(Personagens.RETRATO_DEUSA, "Paimon", "Retrato do diálogo", fundoProprio = true),
             ),
         ),

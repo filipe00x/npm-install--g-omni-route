@@ -25,5 +25,6 @@ application {
 tasks.named<JavaExec>("run") {
     // Os prints vão para rpg/docs/prova-visual, a partir da raiz do projeto.
     workingDir = rootProject.projectDir
-    jvmArgs("-Dstdout.encoding=UTF-8", "-Djava.awt.headless=true")
+    // Os quadros do GIF da luta ficam na memória até a paleta sair: uns 200 MB.
+    jvmArgs("-Dstdout.encoding=UTF-8", "-Djava.awt.headless=true", "-Xmx1g")
 }

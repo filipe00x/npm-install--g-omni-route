@@ -3,8 +3,14 @@ package io.github.filipe00x.rpg.gfx
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
-/** Ferramentas de desenho sobre uma [Imagem], com recorte e deslocamento. */
-class Pincel(val alvo: Imagem) {
+/**
+ * Ferramentas de desenho sobre uma [Imagem], com recorte e deslocamento.
+ *
+ * Com [camada], a imagem é uma camada transparente que vai por cima de outra (a interface da luta, por
+ * cima do mundo): o que se desenha translúcido sobre o vazio continua translúcido. Sem ela, o vazio
+ * conta como preto, como sempre foi nas telas de uma camada só.
+ */
+class Pincel(val alvo: Imagem, val camada: Boolean = false) {
     private var recX0 = 0
     private var recY0 = 0
     private var recX1 = alvo.largura
@@ -71,8 +77,12 @@ class Pincel(val alvo: Imagem) {
         val a = cor ushr 24
         if (a == 0) return
         val i = ay * alvo.largura + ax
-        alvo.pixels[i] = if (a == 0xFF) cor else Cor.misturar(alvo.pixels[i], cor, a / 255f)
+        alvo.pixels[i] = if (a == 0xFF) cor else misturar(alvo.pixels[i], cor, a)
     }
+
+    /** A [cor] translúcida, de opacidade [a], por cima do [fundo]. */
+    private fun misturar(fundo: Int, cor: Int, a: Int): Int =
+        if (camada && fundo ushr 24 != 0xFF) Cor.sobre(fundo, cor) else Cor.misturar(fundo, cor, a / 255f)
 
     /** Lê a cor já desenhada (com o deslocamento aplicado). Fora da imagem, devolve transparente. */
     fun ler(x: Int, y: Int): Int {
@@ -92,8 +102,7 @@ class Pincel(val alvo: Imagem) {
         for (yy in y0 until y1) {
             val base = yy * alvo.largura
             for (xx in x0 until x1) {
-                alvo.pixels[base + xx] =
-                    if (a == 0xFF) cor else Cor.misturar(alvo.pixels[base + xx], cor, a / 255f)
+                alvo.pixels[base + xx] = if (a == 0xFF) cor else misturar(alvo.pixels[base + xx], cor, a)
             }
         }
     }
@@ -169,7 +178,7 @@ class Pincel(val alvo: Imagem) {
                 if (a == 0xFF) {
                     alvo.pixels[destino + xx] = c
                 } else if (a != 0) {
-                    alvo.pixels[destino + xx] = Cor.misturar(alvo.pixels[destino + xx], c, a / 255f)
+                    alvo.pixels[destino + xx] = misturar(alvo.pixels[destino + xx], c, a)
                 }
             }
         }

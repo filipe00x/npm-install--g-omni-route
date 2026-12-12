@@ -147,7 +147,7 @@ object Habilidades {
         )
         TipoDeArma.LANCA -> Seis(
             h("Estocada", 4, "140% em linha reta, ignorando toda a defesa."),
-            m("Salto", 12, "Pula até um ponto da arena sem poder ser atingido no ar e cai com 200% em volta."),
+            m("Salto", 12, "Pula até um ponto do campo sem poder ser atingido no ar e cai com 200% em volta."),
             h("Perfurar Fileira", 6, "100% em todos os inimigos numa linha longa."),
             h("Muralha de Lanças", 14, "Por 3 s, revida com 80% cada golpe de perto e não pode ser empurrado."),
             h("Quebra-Guarda", 6, "100% e reduz a defesa do alvo em 30% por 6 s."),
@@ -240,11 +240,11 @@ object Habilidades {
 
         // Lanceiro
         Arma.LANCA_DE_JAVALI -> u("Carga do Javali", "Corre em linha reta atravessando os inimigos, com 250%, e empurra todos.")
-        Arma.LANCA_DE_GUERRA -> u("Lança Celeste", "Uma lança de luz atravessa a arena, com 400% no primeiro inimigo e 200% nos outros.")
+        Arma.LANCA_DE_GUERRA -> u("Lança Celeste", "Uma lança de luz atravessa o campo, com 400% no primeiro inimigo e 200% nos outros.")
         Arma.GLAIVE_LUNAR -> u("Roda da Lua", "Gira a glaive por 3 s, com 90% por giro em volta, puxando os inimigos para perto.")
         Arma.LANCA_DOS_RAIOS -> u("Lança do Trovão", "Arremessa a lança, que cai como um raio: 300% em área e atordoa por 2 s.")
         Arma.LANCA_DRAGAO -> u("Mergulho do Dragão", "Salta bem alto e cai com a lança: 350% numa área e queimadura.")
-        Arma.TRIDENTE_DAS_MARES -> u("Maremoto", "Uma onda atravessa a arena: 250%, empurra e causa lentidão por 4 s.")
+        Arma.TRIDENTE_DAS_MARES -> u("Maremoto", "Uma onda atravessa o campo: 250%, empurra e causa lentidão por 4 s.")
         Arma.ALABARDA -> u("Ceifa Tripla", "3 golpes largos em volta, com 150% cada. O último derruba e atordoa por 1,5 s.")
 
         // Guerreiro
@@ -267,11 +267,11 @@ object Habilidades {
 
         // Arqueiro
         Arma.ARCO_DE_CACA -> u("Abate", "3 flechas pesadas no alvo, com 200% cada, uma a cada 0,3 s.")
-        Arma.ARCO_RECURVO -> u("Tiro Distante", "Uma flecha que cruza a arena e causa mais dano quanto mais longe vai, até 500%.")
+        Arma.ARCO_RECURVO -> u("Tiro Distante", "Uma flecha que cruza o campo e causa mais dano quanto mais longe vai, até 500%.")
         Arma.ARCO_CRESCENTE -> u("Leque de Luar", "5 flechas de luar em leque, com 150% cada, que atravessam os inimigos.")
         Arma.ARCO_DOS_RAIOS -> u("Flecha Trovejante", "Uma flecha que vira raio e salta por até 8 inimigos, com 200% em cada.")
         Arma.ARCO_DE_OSSO_DE_DRAGAO -> u("Mira do Dragão", "Por 6 s, todos os tiros são críticos e causam 30% a mais.")
-        Arma.ARCO_ELFICO -> u("Flecha Estelar", "Carrega por 1 s e atira uma flecha que atravessa a arena, com 350% em todos na linha.")
+        Arma.ARCO_ELFICO -> u("Flecha Estelar", "Carrega por 1 s e atira uma flecha que atravessa o campo, com 350% em todos na linha.")
         Arma.ARCO_DE_CHIFRE -> u("Estouro da Manada", "Uma flecha que explode em ondas: 250% em área, jogando os inimigos para longe.")
 
         // Caçador
@@ -295,7 +295,7 @@ object Habilidades {
         // Mago Elemental
         Arma.CAJADO_DE_GALHO_VIVO -> u("Bosque de Espinhos", "Espinhos saem do chão numa área grande: 250%, e os inimigos ficam presos por 2 s.")
         Arma.CAJADO_DOS_ELEMENTOS -> u("Tríade Elemental", "Fogo, gelo e raio caem juntos numa área, com 120% cada e os 3 efeitos.")
-        Arma.CAJADO_DA_LUA -> u("Inverno Eterno", "Congela todos os inimigos da arena por 2 s e causa 150% de gelo.")
+        Arma.CAJADO_DA_LUA -> u("Inverno Eterno", "Congela todos os inimigos da luta por 2 s e causa 150% de gelo.")
         Arma.CAJADO_DO_SOL -> u("Supernova", "Depois de 1 s, uma explosão de fogo em volta do herói, com 350%.")
         Arma.CAJADO_DO_DRAGAO -> u("Labareda do Dragão", "Um cone de fogo enorme na frente, com 100% por segundo durante 3 s.")
         Arma.CAJADO_DE_CORAL -> u("Redemoinho", "Um redemoinho de água puxa os inimigos para o meio por 3 s, com 80% por segundo.")
@@ -306,7 +306,7 @@ object Habilidades {
         Arma.CETRO_DO_SOL_NASCENTE -> u("Raiar do Sol", "Uma onda de Luz sai do herói: 250% em volta e cura 25% da vida.")
         Arma.CETRO_DA_PEROLA -> u("Pérola Guardiã", "Por 8 s, uma pérola gira em volta do herói: 60% de Luz por segundo e cura 3% por segundo.")
         Arma.CETRO_DA_ESTRELA -> u("Estrela Cadente", "Uma estrela cai no alvo: 400% de Luz, e ele fica atordoado por 2 s.")
-        Arma.CETRO_DAS_ASAS -> u("Voo Sagrado", "Voa até um ponto da arena sem poder ser atingido, cura 30% da vida e causa 150% de Luz onde pousa.")
+        Arma.CETRO_DAS_ASAS -> u("Voo Sagrado", "Voa até um ponto do campo sem poder ser atingido, cura 30% da vida e causa 150% de Luz onde pousa.")
         Arma.LANTERNA_SAGRADA -> u("Farol Sagrado", "A lanterna brilha forte: demônios em volta ficam atordoados por 2 s e recebem 50% a mais por 6 s.")
         Arma.CETRO_DO_LOTUS -> u("Milagre", "Recupera toda a vida e, se o herói cair nos 30 s seguintes, ele volta com metade da vida.")
 

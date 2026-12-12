@@ -6,7 +6,7 @@ import io.github.filipe00x.rpg.combate.Energia
 import io.github.filipe00x.rpg.combate.Habilidades
 
 /**
- * Escreve o docs/HABILIDADES.md a partir dos dados do jogo: como funcionam os botões da arena e a
+ * Escreve o docs/HABILIDADES.md a partir dos dados do jogo: como funcionam os botões da luta e a
  * energia, as 6 habilidades de cada classe e a ult de cada arma. Assim o documento nunca fica
  * diferente do jogo.
  */
@@ -27,7 +27,7 @@ fun documentoDasHabilidades(): String = buildString {
     linha()
     linha("## Como funciona")
     linha()
-    linha("Na arena, o herói ataca tocando nos monstros e tem 6 botões:")
+    linha("Na luta, você leva o herói pelo terreno e ele ataca sozinho o monstro mais perto. Além disso, ele tem 6 botões:")
     linha()
     tabela(
         listOf("Botão", "De onde vem", "Como volta"),
@@ -43,7 +43,7 @@ fun documentoDasHabilidades(): String = buildString {
     linha()
     linha("- **Proficiência.** As 6 habilidades de cada classe se liberam com a proficiência com o tipo da arma: ${juntarNumeros(profs)}, alternando simples e forte. A proficiência sobe usando a arma.")
     linha("- **A montagem.** Antes da luta, no campo de treino do Piaro, o herói escolhe 1 simples e 1 forte entre as que já liberou. Durante a luta não dá para trocar.")
-    linha("- **Movimento.** Cada classe tem uma forte que também leva o herói pela arena (uma investida, um salto, um teleporte), marcada com ➜ nas tabelas. Ela serve também para escapar dos ataques marcados no chão.")
+    linha("- **Movimento.** Cada classe tem uma forte que também leva o herói pelo campo (uma investida, um salto, um teleporte), marcada com ➜ nas tabelas. Ela serve também para escapar dos ataques marcados no chão.")
     linha("- **A ult.** Cada uma das $armas armas tem a sua ult, e o forcado também: trocar de arma troca a ult. Ela não tem recarga: gasta a barra de energia inteira.")
     linha("- **A energia.** A barra vai de 0 a ${Energia.MAXIMA} e enche com o que o herói faz na luta. Cheia, o botão da ult acende. A energia que sobra fica para a próxima luta, então dá para guardar a ult para um chefe.")
     linha()

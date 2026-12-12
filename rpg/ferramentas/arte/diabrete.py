@@ -1,4 +1,4 @@
-"""Diabrete da arena (de frente, 27x30): magro, chifres, olhos acesos, boca com presas, asas rasgadas."""
+"""Diabrete da luta (de frente, 27x30): magro, chifres, olhos acesos, boca com presas, asas rasgadas."""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from previas import caminho_previa

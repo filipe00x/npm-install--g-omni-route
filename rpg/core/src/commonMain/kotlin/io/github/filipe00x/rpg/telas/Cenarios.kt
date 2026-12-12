@@ -24,6 +24,9 @@ class HeroiNoMapa(val coluna: Int, val linha: Int, val sprite: Sprite = Personag
     val pesY get() = (linha + 1) * TILE - 2
 }
 
+/** Algo que se mexe no mapa, desenhado na ordem de quem está mais na frente: [baseY] é a linha do chão em que pisa. */
+class Ator(val baseY: Int, val desenho: () -> Unit)
+
 /** Canto de cima à esquerda da parte do mapa que aparece. */
 class Camera(val esquerda: Int, val topo: Int) {
     companion object {
@@ -50,14 +53,29 @@ object VistaDoMapa {
     fun desenhar(
         p: Pincel, mapa: MapaRegiao, x: Int, y: Int, largura: Int, altura: Int,
         camera: Camera, heroi: HeroiNoMapa?, porCima: (Pincel) -> Unit = {},
+    ) = desenhar(p, mapa, x, y, largura, altura, camera, heroi, noChao = {}, atores = emptyList(), porCima = porCima)
+
+    /**
+     * Como o outro [desenhar], com mais duas camadas, nas coordenadas do mapa: [noChao] vem logo
+     * depois do chão (marcas, avisos, fogo rasteiro) e os [atores] entram na fila de quem está mais
+     * na frente, junto com os objetos (cada um com a linha do chão em que pisa).
+     */
+    fun desenhar(
+        p: Pincel, mapa: MapaRegiao, x: Int, y: Int, largura: Int, altura: Int,
+        camera: Camera, heroi: HeroiNoMapa?, noChao: (Pincel) -> Unit, atores: List<Ator>,
+        porCima: (Pincel) -> Unit = {},
     ) {
         p.recortado(x, y, largura, altura) {
             p.deslocado(x - camera.esquerda, y - camera.topo) {
                 p.imagem(mapa.chao, 0, 0)
-                val itens = mapa.objetos.map { Triple(it.baseY, 0) { p.sprite(it.sprite, it.x, it.y) } }.toMutableList()
+                for (o in mapa.objetos) if (o.noChao) p.sprite(o.sprite, o.x, o.y)
+                noChao(p)
+                val itens = mapa.objetos.filter { !it.noChao }
+                    .map { Triple(it.baseY, 0) { p.sprite(it.sprite, it.x, it.y) } }.toMutableList()
                 if (heroi != null) {
                     itens += Triple(heroi.pesY + 2, 1) { desenharHeroi(p, heroi) }
                 }
+                for (a in atores) itens += Triple(a.baseY, 1, a.desenho)
                 itens.sortWith(compareBy({ it.first }, { it.second }))
                 for ((_, _, desenho) in itens) desenho()
                 porCima(p)

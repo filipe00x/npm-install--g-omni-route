@@ -5,7 +5,7 @@
 
 ## Como funciona
 
-Na arena, o herói ataca tocando nos monstros e tem 6 botões:
+Na luta, você leva o herói pelo terreno e ele ataca sozinho o monstro mais perto. Além disso, ele tem 6 botões:
 
 | Botão | De onde vem | Como volta |
 | --- | --- | --- |
@@ -18,7 +18,7 @@ Na arena, o herói ataca tocando nos monstros e tem 6 botões:
 
 - **Proficiência.** As 6 habilidades de cada classe se liberam com a proficiência com o tipo da arma: 1, 2, 4, 6, 8 e 10, alternando simples e forte. A proficiência sobe usando a arma.
 - **A montagem.** Antes da luta, no campo de treino do Piaro, o herói escolhe 1 simples e 1 forte entre as que já liberou. Durante a luta não dá para trocar.
-- **Movimento.** Cada classe tem uma forte que também leva o herói pela arena (uma investida, um salto, um teleporte), marcada com ➜ nas tabelas. Ela serve também para escapar dos ataques marcados no chão.
+- **Movimento.** Cada classe tem uma forte que também leva o herói pelo campo (uma investida, um salto, um teleporte), marcada com ➜ nas tabelas. Ela serve também para escapar dos ataques marcados no chão.
 - **A ult.** Cada uma das 70 armas tem a sua ult, e o forcado também: trocar de arma troca a ult. Ela não tem recarga: gasta a barra de energia inteira.
 - **A energia.** A barra vai de 0 a 100 e enche com o que o herói faz na luta. Cheia, o botão da ult acende. A energia que sobra fica para a próxima luta, então dá para guardar a ult para um chefe.
 
@@ -51,7 +51,7 @@ Em ordem de proficiência. ➜ move o herói.
 | Prof. | Espaço | Habilidade | Recarga | O que faz |
 | --- | --- | --- | --- | --- |
 | 1 | Simples | **Estocada** | 4 s | 140% em linha reta, ignorando toda a defesa. |
-| 2 | Forte | **Salto** ➜ | 12 s | Pula até um ponto da arena sem poder ser atingido no ar e cai com 200% em volta. |
+| 2 | Forte | **Salto** ➜ | 12 s | Pula até um ponto do campo sem poder ser atingido no ar e cai com 200% em volta. |
 | 4 | Simples | **Perfurar Fileira** | 6 s | 100% em todos os inimigos numa linha longa. |
 | 6 | Forte | **Muralha de Lanças** | 14 s | Por 3 s, revida com 80% cada golpe de perto e não pode ser empurrado. |
 | 8 | Simples | **Quebra-Guarda** | 6 s | 100% e reduz a defesa do alvo em 30% por 6 s. |
@@ -166,11 +166,11 @@ Uma por arma. A do forcado, a arma do camponês no começo da jornada, é **Revi
 | Arma | Ult | O que faz |
 | --- | --- | --- |
 | Lança de javali | **Carga do Javali** | Corre em linha reta atravessando os inimigos, com 250%, e empurra todos. |
-| Lança de guerra | **Lança Celeste** | Uma lança de luz atravessa a arena, com 400% no primeiro inimigo e 200% nos outros. |
+| Lança de guerra | **Lança Celeste** | Uma lança de luz atravessa o campo, com 400% no primeiro inimigo e 200% nos outros. |
 | Glaive lunar | **Roda da Lua** | Gira a glaive por 3 s, com 90% por giro em volta, puxando os inimigos para perto. |
 | Lança dos raios | **Lança do Trovão** | Arremessa a lança, que cai como um raio: 300% em área e atordoa por 2 s. |
 | Lança-dragão | **Mergulho do Dragão** | Salta bem alto e cai com a lança: 350% numa área e queimadura. |
-| Tridente das marés | **Maremoto** | Uma onda atravessa a arena: 250%, empurra e causa lentidão por 4 s. |
+| Tridente das marés | **Maremoto** | Uma onda atravessa o campo: 250%, empurra e causa lentidão por 4 s. |
 | Alabarda | **Ceifa Tripla** | 3 golpes largos em volta, com 150% cada. O último derruba e atordoa por 1,5 s. |
 
 ### Guerreiro (machado)
@@ -202,11 +202,11 @@ Uma por arma. A do forcado, a arma do camponês no começo da jornada, é **Revi
 | Arma | Ult | O que faz |
 | --- | --- | --- |
 | Arco de caça | **Abate** | 3 flechas pesadas no alvo, com 200% cada, uma a cada 0,3 s. |
-| Arco recurvo | **Tiro Distante** | Uma flecha que cruza a arena e causa mais dano quanto mais longe vai, até 500%. |
+| Arco recurvo | **Tiro Distante** | Uma flecha que cruza o campo e causa mais dano quanto mais longe vai, até 500%. |
 | Arco crescente | **Leque de Luar** | 5 flechas de luar em leque, com 150% cada, que atravessam os inimigos. |
 | Arco dos raios | **Flecha Trovejante** | Uma flecha que vira raio e salta por até 8 inimigos, com 200% em cada. |
 | Arco de osso de dragão | **Mira do Dragão** | Por 6 s, todos os tiros são críticos e causam 30% a mais. |
-| Arco élfico | **Flecha Estelar** | Carrega por 1 s e atira uma flecha que atravessa a arena, com 350% em todos na linha. |
+| Arco élfico | **Flecha Estelar** | Carrega por 1 s e atira uma flecha que atravessa o campo, com 350% em todos na linha. |
 | Arco de chifre | **Estouro da Manada** | Uma flecha que explode em ondas: 250% em área, jogando os inimigos para longe. |
 
 ### Caçador (besta)
@@ -239,7 +239,7 @@ Uma por arma. A do forcado, a arma do camponês no começo da jornada, é **Revi
 | --- | --- | --- |
 | Cajado de galho vivo | **Bosque de Espinhos** | Espinhos saem do chão numa área grande: 250%, e os inimigos ficam presos por 2 s. |
 | Cajado dos elementos | **Tríade Elemental** | Fogo, gelo e raio caem juntos numa área, com 120% cada e os 3 efeitos. |
-| Cajado da lua | **Inverno Eterno** | Congela todos os inimigos da arena por 2 s e causa 150% de gelo. |
+| Cajado da lua | **Inverno Eterno** | Congela todos os inimigos da luta por 2 s e causa 150% de gelo. |
 | Cajado do sol | **Supernova** | Depois de 1 s, uma explosão de fogo em volta do herói, com 350%. |
 | Cajado do dragão | **Labareda do Dragão** | Um cone de fogo enorme na frente, com 100% por segundo durante 3 s. |
 | Cajado de coral | **Redemoinho** | Um redemoinho de água puxa os inimigos para o meio por 3 s, com 80% por segundo. |
@@ -253,7 +253,7 @@ Uma por arma. A do forcado, a arma do camponês no começo da jornada, é **Revi
 | Cetro do sol nascente | **Raiar do Sol** | Uma onda de Luz sai do herói: 250% em volta e cura 25% da vida. |
 | Cetro da pérola | **Pérola Guardiã** | Por 8 s, uma pérola gira em volta do herói: 60% de Luz por segundo e cura 3% por segundo. |
 | Cetro da estrela | **Estrela Cadente** | Uma estrela cai no alvo: 400% de Luz, e ele fica atordoado por 2 s. |
-| Cetro das asas | **Voo Sagrado** | Voa até um ponto da arena sem poder ser atingido, cura 30% da vida e causa 150% de Luz onde pousa. |
+| Cetro das asas | **Voo Sagrado** | Voa até um ponto do campo sem poder ser atingido, cura 30% da vida e causa 150% de Luz onde pousa. |
 | Lanterna sagrada | **Farol Sagrado** | A lanterna brilha forte: demônios em volta ficam atordoados por 2 s e recebem 50% a mais por 6 s. |
 | Cetro do lótus | **Milagre** | Recupera toda a vida e, se o herói cair nos 30 s seguintes, ele volta com metade da vida. |
 

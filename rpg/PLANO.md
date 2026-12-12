@@ -6,7 +6,7 @@
 
 | | |
 | --- | --- |
-| Gênero | RPG de ação com história, em fantasia clássica. As batalhas são em tempo real, numa arena, contra vários monstros ao mesmo tempo, como no Albion |
+| Gênero | RPG de ação com história, em fantasia clássica. As lutas são em tempo real, no próprio terreno do mapa, contra vários monstros ao mesmo tempo, como no Albion |
 | Aparelhos | Galaxy Watch 8 (Wear OS 6), nas telas de 438 e 480 px, e celulares Android. O progresso é o mesmo jogo nos dois, com telas próprias para cada um |
 | Visual | Pixel art no estilo da era GBA (referência: Pokémon Emerald e Unbound), com arte própria |
 | Controle | Toque no chão para andar e desviar, e em botões grandes para as habilidades. No relógio, a bezel troca o alvo. Os golpes fortes dos monstros avisam antes, com uma área vermelha no chão |
@@ -142,7 +142,7 @@ A deusa é **Paimon** e o mestre é **Piaro**. Os outros nomes são *sugestões*
 - **Cada tipo de arma tem a sua proficiência**, de 1 a 10. Ela sobe quando o herói luta com aquela arma, e os níveis de proficiência liberam as habilidades da classe. A proficiência de uma arma não se perde quando o herói troca de arma.
 - **6 habilidades por classe:** 3 simples e 3 fortes, que chegam nas proficiências 1, 2, 4, 6, 8 e 10, alternando simples e forte. As simples voltam rápido (recarga de 4 a 6 s); as fortes batem mais, mas demoram mais (8 a 18 s).
 - **Na batalha, o herói leva 3 habilidades de arma:** 1 simples e 1 forte, escolhidas antes da luta entre as que a proficiência já liberou, como na montagem de builds do Albion, e a **ult**, que vem da arma. Além delas, a peça de peito dá a habilidade ativa.
-- **A ult é da arma, não da classe.** Cada uma das 70 armas tem a sua, e o forcado também: trocar a espada longa pelo sabre crescente troca a ult. Ela não tem recarga: enche com uma barra de energia (veja [Batalha na arena](#batalha-na-arena)).
+- **A ult é da arma, não da classe.** Cada uma das 70 armas tem a sua, e o forcado também: trocar a espada longa pelo sabre crescente troca a ult. Ela não tem recarga: enche com uma barra de energia (veja [Luta no terreno](#luta-no-terreno)).
 - Armas de tier mais alto pedem mais proficiência: o número do tier. Uma espada T4, por exemplo, pede proficiência 4 com espadas.
 - *Sugestão:* a proficiência sobe mais rápido contra inimigos do nível do herói ou acima, para não compensar ficar batendo em inimigos fracos.
 
@@ -227,7 +227,7 @@ Os números completos, com os atributos de cada tier, os preços, todas as habil
   - **Couro**, com vida e defesa médias, crítico, esquiva e velocidade: Batedor, Rastreador, Lobo Sombrio, Serpe Alada, Caçador de Dragões, Corsário e Nômade das Dunas.
   - **Tecido**, com magia, poder mágico e resistência mágica: Alquimista, Viajante Arcano, Sábio, Oráculo Celeste, Arquimago Estelar, Vigia do Crepúsculo e Monge Peregrino.
 - **As peças são equivalentes.** No mesmo tier, as peças de uma linha num mesmo espaço têm os mesmos atributos, e as armas de uma classe também. O que muda de uma para outra é a habilidade:
-  - o **peito** dá uma habilidade **ativa**, que vira um botão a mais na arena, com recarga;
+  - o **peito** dá uma habilidade **ativa**, que vira um botão a mais na luta, com recarga;
   - a **cabeça**, os **pés** e a **capa** dão uma **passiva** cada;
   - cada **arma** tem um **benefício** próprio.
 
@@ -286,7 +286,7 @@ A aparência vale para todas as telas: mapa, batalha e diálogos. O equipamento 
 
 ### Controles
 
-- Você **toca** em botões grandes e no chão do mapa ou da arena.
+- Você **toca** em botões grandes e no chão do mapa e da luta.
 - A **bezel** rola as listas e, na batalha, troca o alvo. No Watch 8 Classic ela é giratória; no Watch 8 comum, funciona a bezel por toque.
 - No relógio, **deslizar para a direita** volta para a tela anterior, como em todo o Wear OS; na batalha, o gesto abre a pausa. No celular, o gesto ou o botão de voltar faz o mesmo.
 - O relógio e o celular **vibram** quando o herói leva um golpe forte, quando sobe de nível e quando aparece um chefe.
@@ -300,31 +300,51 @@ A aparência vale para todas as telas: mapa, batalha e diálogos. O equipamento 
 3. **Mapa do mundo:** as regiões ligadas por estradas. Toque numa região para entrar nela.
 4. **Região:** um mapa em pixel art com 3 a 6 pontos, como vila, missões, castelo e covil. Toque num ponto e o herói vai até ele.
 5. **Vila:** estalagem (para curar), loja de equipamento (veja [Lojas](#lojas)), quadro de missões e templo da Deusa.
-6. **Batalha:** a arena, com o herói e os monstros se movendo em tempo real. No relógio, a vida e a magia acompanham a borda redonda da tela, e os botões de habilidade ficam embaixo.
+6. **Luta:** no próprio mapa da região, com a câmera afastada, o herói e os monstros se movendo em tempo real. No relógio, a vida e a magia acompanham a borda redonda da tela, e os botões de habilidade ficam embaixo.
 7. **Diálogos:** caixa de texto com o retrato do personagem em pixel art. Toque para avançar.
 8. **Menu:** status, equipamento (com o herói grande, mostrando cada peça), classes e proficiências, habilidades (a montagem da luta, no campo de treino), itens, selos e opções.
 
-### Batalha na arena
+### Luta no terreno
 
-A batalha é em **tempo real**, como no Albion, com o visual da era GBA. Não é por turnos.
+A luta é em **tempo real**, como no Albion, com o visual da era GBA. Não é por turnos, e não existe uma tela de batalha separada: os monstros andam pelo mapa da região, e a luta começa ali mesmo, no terreno onde o herói está. Árvores, pedras, trigo, água e fogo mudam a luta.
+
+A luta de exemplo, jogada do começo à vitória, está em movimento em [`docs/prova-visual/luta-relogio.gif`](docs/prova-visual/luta-relogio.gif).
 
 - **Antes da luta:** no campo de treino do Piaro (no menu, em Habilidades), o herói monta a luta, de frente para um boneco de palha: escolhe a simples e a forte entre as 3 de cada e vê a ult da arma e a ativa do peito. As que a proficiência ainda não liberou aparecem com cadeado. No relógio, a bezel troca a opção e um toque mostra o texto inteiro.
-- **A arena:** quando a luta começa, abre uma arena com o terreno de onde o herói está. No Vale do Trigo é um campo com trigo e cercas; no Bosque dos Sussurros, uma clareira entre árvores; num castelo, um salão de pedra. No relógio, a arena é redonda e ocupa a tela inteira.
-- **Mover:** toque no chão, e o herói anda até lá. No celular, também dá para usar um direcional na parte de baixo da tela.
-- **Atacar:** toque num monstro para escolhê-lo como alvo. O herói chega perto, ou fica à distância com arco, besta e magias, e ataca sozinho.
-- **Habilidades de arma:** 3 botões. A **simples** e a **forte** são as que o herói escolheu antes da luta, cada uma com o seu tempo de recarga, e miram no alvo escolhido. O terceiro é a **ult** da arma.
-- **A ult e a energia:** a ult não tem recarga. A borda do botão dela é uma barra de energia, de 0 a 100, que enche no sentido do relógio: +1 por golpe que acerta, +4 por habilidade que acerta, +6 por ataque marcado no chão de que o herói escapa e +1 a cada 2% da vida que ele perde. Cheia, a borda acende e o botão brilha. A energia que sobra fica para a próxima luta, então dá para guardar a ult para um chefe. A conta dá mais ou menos uma ult por luta comum.
-- **Armadura:** a peça de peito dá uma habilidade ativa, num botão a mais, com recarga própria.
-- **Esquiva:** outro botão faz o herói rolar alguns passos sem levar dano. Não gasta magia e recarrega em 3 s.
-- **Desviar:** antes de um golpe forte, o monstro marca no chão, em vermelho, a área que vai acertar: um círculo, um cone ou uma linha. Dá tempo de sair dali ou de usar a esquiva. Projéteis, como bolas de fogo, também podem ser desviados.
-- **Poções:** um botão pequeno usa a poção escolhida, com tempo de recarga.
+- **A câmera:** na luta, ela se afasta para mostrar o terreno em volta: 15 tiles de lado no relógio de 44 mm, quase 14 no de 40 mm e 17 de largura no celular. Ela segue o herói com folga e só anda quando ele se afasta do meio, então o chão fica parado enquanto ele luta num lugar só. No relógio, perto da borda do mapa, ela passa um pouco da borda (ali aparece a mata fechada), para o herói não ficar atrás dos botões.
+- **A zona da luta:** um círculo tracejado no chão. Perto da borda dele, o círculo fica vermelho; sair dele é fugir.
+- **Mover:** no celular, com o direcional embaixo; no relógio, tocando no chão.
+- **Atacar:** o herói ataca sozinho o monstro mais perto. Tocando num monstro, ele vira o alvo, e o herói vai até ele. Arco, besta, cajado, cetro e grimório atacam de longe, mas árvores, pedras e casas seguram os tiros; cercas e arbustos, não.
+- **O combo:** o ataque normal vem em sequências de 3 golpes, e o terceiro **empurra** o monstro. Empurrado contra uma árvore, pedra, cerca ou casa, ele fica tonto. A cada 10 golpes seguidos sem levar dano, o dano sobe 5%, até +25%.
+- **O terreno:**
+  - **o trigo e os arbustos escondem:** parado lá dentro, o herói some para os monstros depois de 1 s (para você, ele continua à vista, apagado e com um contorno claro). O primeiro golpe de dentro do esconderijo é uma **emboscada**: +50% de dano, e crítico se o monstro estava acordado.
+  - **o trigo pega fogo:** a bola de fogo do diabrete incendeia o trigo, e o fogo se espalha pelo campo e deixa cinzas. Quem pisa nas chamas queima. Na grama, no caminho e na água, o fogo para.
+  - **a água rasa** deixa todo mundo mais lento e apaga o fogo; a funda não dá para atravessar, só pela ponte.
+  - **o caminho** é mais rápido.
+- **Habilidades de arma:** 3 botões. A **simples** e a **forte** são as que o herói escolheu antes da luta, cada uma com o seu tempo de recarga. O terceiro é a **ult** da arma. *Por enquanto, na luta de teste, a simples é um golpe forte no alvo, a forte acerta em volta do herói e a ult é uma explosão grande, que deixa o tempo lento; os efeitos próprios de cada habilidade (veja `docs/HABILIDADES.md`) entram depois.*
+- **A ult e a energia:** a ult não tem recarga. A borda do botão dela é uma barra de energia, de 0 a 100, que enche no sentido do relógio: +1 por golpe que acerta, +4 por habilidade que acerta, +6 por ataque marcado no chão de que o herói escapa (+12 com a esquiva perfeita) e +1 a cada 2% da vida que ele perde. Cheia, a borda acende e o botão brilha. A energia que sobra fica para a próxima luta, então dá para guardar a ult para um chefe. A conta dá mais ou menos uma ult por luta comum.
+- **Armadura:** a peça de peito dá uma habilidade ativa, num botão a mais, com recarga própria (na luta de teste, um escudo que segura 12 de dano).
+- **Esquiva:** uma arrancada curta, de 2 tiles e meio, sem levar dano. Atravessa os monstros e para antes de árvores, pedras, cercas e da água funda. Tem 2 cargas, e cada uma volta em 3 s.
+- **Desviar:** antes de um golpe, o monstro marca no chão a área que vai acertar, um círculo ou uma linha, que enche até o golpe sair. A bola de fogo marca onde vai cair; se uma árvore estiver no caminho, ela estoura na árvore.
+- **Esquiva perfeita:** esquivar de dentro de um ataque marcado quando faltam 0,2 s ou menos para o golpe deixa o mundo lento por meio segundo (o herói, não), dá 12 de energia e deixa o próximo golpe crítico.
+- **Poções:** um botão pequeno bebe uma poção, que cura 40% da vida.
+- **Vitória:** as moedas voam dos monstros para o herói, e a janela da vitória mostra o ouro da luta. O fogo que sobrou no trigo só queima o chão.
 - No relógio, os avisos no chão duram um pouco mais, porque a tela é pequena. *Sugestão:* uma opção de dificuldade deixa os avisos ainda mais longos.
-- Cada luta tem de 1 a 5 monstros comuns, ou um chefe com ajudantes. Os chefes têm várias fases e ataques maiores, como chuvas de fogo e ondas que cobrem metade da arena.
-- **Fugir:** pelo menu de pausa, menos em lutas de chefe.
+- Cada luta tem de 1 a 5 monstros comuns, ou um chefe com ajudantes. Os chefes têm várias fases e ataques maiores, como chuvas de fogo e ondas que cobrem metade da zona da luta.
+- **Fugir:** saindo da zona da luta, ou pelo menu de pausa, menos em lutas de chefe.
 - *Sugestão de elementos:* Luz, Trevas, Fogo, Gelo e Raio. Demônios são fracos contra Luz.
 - Efeitos fáceis de entender, cada um com o seu ícone: veneno, queimadura, sangramento, atordoado, lentidão, marca, maldição e escudo.
 - No Reino dos Mortos e na luta final, o antigo herói luta junto, controlado pelo jogo.
 - Duração: lutas comuns levam de 30 s a 1 min, e chefes de 2 a 4 min.
+
+**Os monstros do Vale do Trigo** usam o terreno de jeitos diferentes:
+
+| Monstro | Como ataca | O terreno |
+| --- | --- | --- |
+| Javali Corrompido (nível 2) | Raspa o casco e investe em linha reta, com a linha marcada no chão | Se a investida bater numa árvore, pedra, cerca ou casa, ele fica tonto por 3 s |
+| Espantalho Possuído (nível 3) | Espera parado no trigo, como um espantalho qualquer, e pula em quem passa perto. Chama corvos | O fogo dobra o dano nele, mas, queimando, ele corre sem rumo e põe fogo no trigo por onde passa |
+| Corvo Agourento (nível 1) | Voa em volta do herói e mergulha em linha reta | Voa por cima de tudo, e as árvores não seguram os tiros contra ele |
+| Diabrete (nível 2) | Fica longe, anda de lado e atira bolas de fogo | As bolas param em árvores, pedras e casas e põem fogo no trigo. Sem ver o herói escondido, atira onde o viu por último |
 
 ### Progressão
 
@@ -364,8 +384,8 @@ Cada missão tem de 2 a 5 passos, como lutas, eventos e baús, e dura de 1 a 3 m
 
 - A pixel art segue o espírito da era GBA: tiles de 16×16, sprites coloridos com contorno, retratos nos diálogos e caixas de texto com moldura.
 - **A arte é própria.** O jogo não copia sprites, interface, fontes nem músicas de Pokémon. Assim ele é 100% seu e pode ir para a Play Store sem problema de direitos autorais.
-- **Nitidez:** cada pixel do jogo vira um bloco de 3×3 pixels da tela, o que dá uma área de 160×160 no Watch 8 de 44 mm e de 146×146 no de 40 mm. Num celular de 1080 px de largura, o bloco é de 5×5 e a área tem 216 pixels de largura. A escala é inteira, então nada fica borrado.
-- Na arena, o herói tem 26×26 pixels, com a arma; os monstros comuns, de 16×16 a 32×32 (o diabrete tem 27×30); e os chefes, de 48×48 a 64×64. Nas telas de criação e de equipamento, o herói aparece grande, com 44×48, para mostrar cada peça. A fonte pixelada também é própria e tem acentos e ç.
+- **Nitidez:** cada pixel do jogo vira um bloco de 3×3 pixels da tela, o que dá uma área de 160×160 no Watch 8 de 44 mm e de 146×146 no de 40 mm. Num celular de 1080 px de largura, o bloco é de 5×5 e a área tem 216 pixels de largura. Na luta, o terreno usa blocos um pouco menores (2×2 no relógio e 4×4 nesse celular), para a câmera mostrar mais chão; a interface por cima continua nos blocos de sempre. A escala é inteira, então nada fica borrado.
+- Na luta, o herói tem o tamanho do mapa, 20×22 pixels, com a arma na mão, em guarda ou golpeando; os monstros comuns, de 16×16 a 32×32 (o diabrete tem 27×30); e os chefes, de 48×48 a 64×64. Nas telas de criação e de equipamento, o herói aparece grande, com 44×48, para mostrar cada peça. A fonte pixelada também é própria e tem acentos e ç.
 - **O herói muda com o equipamento:** ele é montado em camadas (corpo, cabelo, roupa ou armadura, capa, cabeça e arma), e a cor da pele e do cabelo vêm da criação do personagem. No mapa, o herói pequeno, de 20×22, também mostra as peças de cada conjunto e a arma nas costas.
 - Cada região tem a sua paleta (floresta, neve, vulcão...). Alguns inimigos são variações de cor de outros, como nos jogos da época.
 - **Como a arte é feita:** eu desenho os sprites pixel a pixel em scripts, na pasta `ferramentas/arte`. Os scripts sombreiam cada material e geram o código Kotlin com os desenhos; o jogo monta o herói em camadas e troca as cores da pele, do cabelo e do material na hora. *Opcional:* para chefes e retratos, dá para gerar ilustrações com a sua conta Higgsfield (gasta créditos seus) e convertê-las para pixel art.
@@ -448,8 +468,8 @@ Enquanto o teste fechado não termina, o teste interno da Play Store já permite
 
 | Etapa | Entrega |
 | --- | --- |
-| 0. Prova de visual | Prints no tamanho real do relógio e do celular: mapa, arena de batalha, diálogo, criação do personagem, loja e o herói com os equipamentos. Servem para você aprovar o estilo antes de eu produzir o resto da arte |
-| v0.1, a primeira versão jogável | Prólogo com o mestre e a escolha da classe, a batalha na arena, as 10 classes com os bônus, as habilidades até a proficiência 4 e as ults das armas, regiões 1 e 2, missões, loja, um castelo completo (2 Altos Demônios e o Arquidemônio), salvamento e os APKs do relógio e do celular em Releases, com o guia de instalação |
+| 0. Prova de visual | Prints no tamanho real do relógio e do celular: mapa, luta no terreno (com um GIF), diálogo, criação do personagem, loja e o herói com os equipamentos. Servem para você aprovar o estilo antes de eu produzir o resto da arte |
+| v0.1, a primeira versão jogável | Prólogo com o mestre e a escolha da classe, a luta no terreno, as 10 classes com os bônus, as habilidades até a proficiência 4 e as ults das armas, regiões 1 e 2, missões, loja, um castelo completo (2 Altos Demônios e o Arquidemônio), salvamento e os APKs do relógio e do celular em Releases, com o guia de instalação |
 | v0.2 | Regiões 3 a 6, o segundo castelo e as habilidades até a proficiência 8 |
 | v0.3 | Regiões 7 a 10, castelos 3 e 4, os 4 Altos Dragões com as especializações e a proficiência 10 |
 | v0.4 | Castelo do Rei Demônio, a reviravolta, o Reino dos Mortos, o antigo herói, o Altar dos Céus e o final |

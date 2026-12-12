@@ -143,7 +143,7 @@ class TelaHabilidades(
     // ---- Os 4 botões da montagem ----------------------------------------------------------------
 
     /**
-     * Os botões que vão para a arena, em fila, com o nome de cada um. O espaço da aba aberta fica
+     * Os botões que vão para a luta, em fila, com o nome de cada um. O espaço da aba aberta fica
      * dourado; a ult aparece cheia, como fica quando está pronta. No relógio o nome fica numa
      * plaquinha por cima da borda de baixo do botão ([plaquinha]); no celular, embaixo dele.
      */
@@ -346,7 +346,7 @@ class TelaHabilidades(
         val m = Fontes.mini
 
         // A cena na metade da resolução, ampliada 2×, como na criação e na loja. Embaixo dela, por
-        // cima do campo, os 4 botões que vão para a arena.
+        // cima do campo, os 4 botões que vão para a luta.
         val meia = Imagem((w + 1) / 2, (alturaCena + 1) / 2)
         val yFileira = alturaCena - 30
         campoDeTreino(Pincel(meia), meia.largura, meia.altura, pesY = (yFileira - 18) / 2)

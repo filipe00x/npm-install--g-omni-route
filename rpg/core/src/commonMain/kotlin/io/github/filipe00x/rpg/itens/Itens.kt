@@ -36,7 +36,7 @@ class ItemDeArmadura(val conjunto: Conjunto, override val espaco: Espaco, tier: 
 
     override val atributos: Atributos get() = Forca.daArmadura(conjunto.linha, espaco, tier)
 
-    /** A habilidade com botão na arena; só a peça de peito tem. */
+    /** A habilidade com botão na luta; só a peça de peito tem. */
     val ativa: Ativa? get() = if (espaco == Espaco.PEITO) Efeitos.doConjunto(conjunto).peito else null
 
     override val passiva: Passiva? get() = Efeitos.doConjunto(conjunto).passiva(espaco)

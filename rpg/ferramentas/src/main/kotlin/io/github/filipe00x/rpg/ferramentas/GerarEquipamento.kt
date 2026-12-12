@@ -37,7 +37,7 @@ fun documentoDoEquipamento(): String = buildString {
     linha("- **$armas armas**, ${armas / TipoDeArma.entries.size} por classe. O forcado, a arma do camponês no começo, não tem tier nem benefício.")
     linha("- **${tiers.size} tiers**, do T1 ao T8. O desenho da peça é o mesmo em todos: só muda a cor da gema, que brilha no T7 e no T8.")
     linha("- **Peças equivalentes.** No mesmo tier, as peças de uma linha num mesmo espaço do corpo têm os mesmos atributos, e as armas de uma classe também. O que diferencia uma peça da outra é a habilidade.")
-    linha("- **Habilidades.** O peito dá uma habilidade **ativa**: um botão a mais na arena, com recarga. Cabeça, pés e capa dão **passivas**. Cada arma tem um **benefício** próprio e dá a **ult** do herói, que enche com a energia da luta (veja [HABILIDADES.md](HABILIDADES.md)). Os efeitos não mudam com o tier: só os atributos crescem.")
+    linha("- **Habilidades.** O peito dá uma habilidade **ativa**: um botão a mais na luta, com recarga. Cabeça, pés e capa dão **passivas**. Cada arma tem um **benefício** próprio e dá a **ult** do herói, que enche com a energia da luta (veja [HABILIDADES.md](HABILIDADES.md)). Os efeitos não mudam com o tier: só os atributos crescem.")
     linha("- **Lojas.** Cada cidade tem um vendedor de equipamento com as $porLoja peças ($armas armas e $pecas de armadura), todas no tier da cidade.")
     linha()
 

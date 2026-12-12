@@ -11,8 +11,13 @@ import io.github.filipe00x.rpg.arte.Personagens
 import io.github.filipe00x.rpg.arte.Tier
 import io.github.filipe00x.rpg.arte.TipoDeArma
 import io.github.filipe00x.rpg.arte.Vestido
+import io.github.filipe00x.rpg.combate.Batalha
+import io.github.filipe00x.rpg.combate.Especie
 import io.github.filipe00x.rpg.combate.Habilidades
+import io.github.filipe00x.rpg.combate.Inimigo
+import io.github.filipe00x.rpg.combate.Lutador
 import io.github.filipe00x.rpg.combate.Montagem
+import io.github.filipe00x.rpg.combate.Piloto
 import io.github.filipe00x.rpg.gfx.Imagem
 import io.github.filipe00x.rpg.gfx.Pincel
 import io.github.filipe00x.rpg.itens.Loja
@@ -44,38 +49,53 @@ class TelasTest {
         return img
     }
 
-    /** No celular, nada pode ficar sem desenhar: nem um canto da arena fora do chão. */
+    /** No celular, nada pode ficar sem desenhar: nem um canto do campo fora do chão. */
     private fun assertTudoDesenhado(img: Imagem, oQue: String, ap: Aparelho) {
         val vazios = img.pixels.count { it ushr 24 != 0xFF }
         assertTrue(vazios == 0, "$oQue em ${ap.nome}: $vazios pixels sem desenho")
     }
 
-    private fun arena(comArmadura: Boolean = true, energia: Float = 0.4f): TelaArena {
-        fun diabrete(x: Int, y: Int) = MonstroNaArena(
-            "Diabrete", 2, Personagens.DIABRETE, Personagens.PES_DIABRETE_X, Personagens.PES_DIABRETE_Y, x, y, 10, 22,
+    /**
+     * A luta no terreno, jogada pelo piloto do começo à vitória, desenhada a cada meio segundo em todos os
+     * aparelhos: com os avisos no chão, o fogo, os tiros, os números e a janela da vitória. No celular, o
+     * painel de baixo cobre a faixa dele inteira.
+     */
+    @Test
+    fun lutaEmTodosOsAparelhos() {
+        val heroi = Lutador("Teste", 3, TipoDeArma.ESPADA, vidaMax = 40, magiaMax = 15, x = 200f, y = 252f, recargaPeito = 12f)
+        val monstros = listOf(
+            Inimigo(Especie.JAVALI, 200f, 200f),
+            Inimigo(Especie.DIABRETE, 264f, 312f),
+            Inimigo(Especie.ESPANTALHO, 280f, 345.6f, dormindo = true),
         )
-        val cena = CenaDaArena(
-            chao = ValeDoTrigo.arena,
-            heroi = Heroi.naArena(aparencia),
-            heroiX = 133, heroiY = 178,
-            monstros = listOf(diabrete(163, 166), diabrete(101, 158)),
-            alvo = 0,
-            avisos = listOf(Aviso.Circulo(135, 182, 21, 12, 0.5f), Aviso.Linha(40, 40, 120, 90, 10, 0.3f)),
-            projeteis = listOf(Projetil(120f, 149f, 28f, 34f)),
-            danos = listOf(NumeroDeDano(178, 128, "12"), NumeroDeDano(90, 130, "30", critico = true)),
-            golpeando = true,
-            // Foco perto da borda: a câmera tem de parar no fim do chão.
-            focoX = 10, focoY = 300,
-        )
-        return TelaArena(
-            cena, ficha, "Espadachim",
-            simples = BotaoDeHabilidade("A", Interface.CORTE_DUPLO, 4),
-            forte = BotaoDeHabilidade("B", Interface.INVESTIDA, 8, falta = 0.5f),
-            ult = BotaoDaUlt("C", Interface.CORTE_DO_HORIZONTE, energia),
-            esquiva = BotaoDeHabilidade("Esquiva", Interface.ESQUIVA, 3, falta = 1f),
-            pocoes = 3,
-            armadura = if (comArmadura) BotaoDeHabilidade("Escudo de Honra", Interface.ARMADURA, 20, falta = 7f) else null,
-        )
+        val b = Batalha(ValeDoTrigo.mapa, heroi, monstros, zonaX = 236f, zonaY = 292f, semente = 3)
+        val piloto = Piloto(listOf(Piloto.Ordem(0f, especie = Especie.JAVALI), Piloto.Ordem(4f, especie = Especie.ESPANTALHO)))
+        val botao = HabilidadeNoBotao("Teste", Interface.ARMADURA)
+        val tela = TelaLuta(b, aparencia, Equipamento(), "Espadachim", botao, botao, botao, botao)
+        var passo = 0
+        var depois = 0
+        while (depois < 30 && b.tempo < 30f && !b.fugiu && b.heroi.vivo) {
+            b.passo(1f / 30, piloto.comando(b))
+            tela.acompanhar(1f / 30)
+            if (b.vitoria) depois++
+            if (passo++ % 15 != 0) continue
+            for (ap in relogios + celulares) {
+                tela.desenharMundo(Pincel(Imagem(ap.larguraDoMundo, ap.alturaDoMundo)), ap)
+                val interfaceDaLuta = Imagem(ap.largura, ap.altura)
+                tela.desenhar(Pincel(interfaceDaLuta, camada = true), ap)
+                if (!ap.redondo) {
+                    val y0 = ap.altura - ap.margemBase - PAINEL_DA_LUTA
+                    val vazios = (y0 until ap.altura).sumOf { y -> (0 until ap.largura).count { x -> interfaceDaLuta[x, y] ushr 24 != 0xFF } }
+                    assertEquals(0, vazios, "o painel da luta tem buracos em ${ap.nome}")
+                }
+            }
+        }
+        // As duas camadas juntas saem do tamanho físico da tela.
+        for (ap in relogios + celulares) {
+            val img = tela.compor(ap)
+            assertEquals(ap.larguraPx, img.largura)
+            assertEquals(ap.alturaPx, img.altura)
+        }
     }
 
     @Test
@@ -105,16 +125,6 @@ class TelasTest {
         val nomes = TipoDeArma.entries.flatMap { t -> Habilidades.daClasse(t).map { it.nome } } +
             Arma.entries.map { Habilidades.ultDa(it).nome }
         for (n in IconesDasHabilidades.comIconeProprio) assertTrue(n in nomes, "Ícone de uma habilidade que não existe: $n")
-    }
-
-    @Test
-    fun arenaCobreATelaInteira() {
-        for (comArmadura in listOf(true, false)) {
-            for (energia in listOf(0f, 0.4f, 1f)) {
-                val tela = arena(comArmadura, energia)
-                for (ap in relogios + celulares) assertTudoDesenhado(desenhar(ap) { tela.desenhar(it, ap) }, "Arena", ap)
-            }
-        }
     }
 
     /**

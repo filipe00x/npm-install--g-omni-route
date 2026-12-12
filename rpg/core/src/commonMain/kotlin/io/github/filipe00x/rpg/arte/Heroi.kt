@@ -282,13 +282,6 @@ object Heroi {
         if (tier == Tier.T8 && fase and 1 == 0) p.ponto(gx + 3, gy + 2, branco)
     }
 
-    /** O herói na arena, de lado, virado para a direita. Por enquanto só existe o lenhador com espada. */
-    fun naArena(aparencia: Aparencia): Sprite = DesenhosDePersonagens.HEROI_ARENA.sprite.recolorir(aparencia.trocas)
-
-    /** Onde ficam os pés do herói da arena, dentro do sprite. */
-    const val PES_ARENA_X = 11
-    const val PES_ARENA_Y = 25
-
     /**
      * O herói no mapa (20×22, de frente), centrado nos pés. Cada conjunto tem a sua cabeça, o seu
      * peito, as suas botas e a sua capa; a arma vai nas costas (as adagas aparecem sobre os dois
@@ -296,13 +289,20 @@ object Heroi {
      * para a gema.
      */
     fun noMapa(aparencia: Aparencia, eq: Equipamento = Equipamento.INICIAL): Sprite {
+        val img = corpoNoMapa(aparencia, eq, armaNasCostas = true)
+        contornarColorido(img)
+        return Sprite.de(img)
+    }
+
+    /** O corpo do herói do mapa, sem contorno; com [armaNasCostas], a arma vai nas costas. */
+    private fun corpoNoMapa(aparencia: Aparencia, eq: Equipamento, armaNasCostas: Boolean): Imagem {
         val d = DesenhosDoMapa
         val img = Imagem(d.LARGURA, d.ALTURA)
         val p = Pincel(img)
         fun por(peca: Peca?) {
             if (peca != null) p.sprite(peca.sprite, peca.x, peca.y)
         }
-        val arma = eq.arma?.arma?.let { if (it == Arma.FORCADO) d.FORCADO else it.tipo.mapa }
+        val arma = if (!armaNasCostas) null else eq.arma?.arma?.let { if (it == Arma.FORCADO) d.FORCADO else it.tipo.mapa }
         val cabeca = eq.cabeca?.conjunto?.mapa
         val peito = eq.peito?.conjunto?.mapa
         // O chapéu de palha faz parte da roupa do lavrador: some com uma armadura no peito ou na cabeça.
@@ -318,7 +318,106 @@ object Heroi {
         por(cabeca?.cabeca ?: if (chapeu) d.CHAPEU_LAVRADOR else null)
         por(arma?.frente)
         for (i in img.pixels.indices) aparencia.trocas[img.pixels[i]]?.let { img.pixels[i] = it }
+        return img
+    }
+
+    /** A arma que o herói segura na luta: o forcado tem a sua; as outras, uma por tipo. */
+    private fun armaNaMao(eq: Equipamento): ArmaNaMao? {
+        val a = eq.arma?.arma ?: return null
+        val l = DesenhosDaLuta
+        if (a == Arma.FORCADO) return l.FORCADO
+        return when (a.tipo) {
+            TipoDeArma.ESPADA -> l.ESPADA
+            TipoDeArma.LANCA -> l.LANCA
+            TipoDeArma.MACHADO -> l.MACHADO
+            TipoDeArma.MARTELO -> l.MARTELO
+            TipoDeArma.ARCO -> l.ARCO
+            TipoDeArma.BESTA -> l.BESTA
+            TipoDeArma.ADAGAS -> l.ADAGAS
+            TipoDeArma.CAJADO -> l.CAJADO
+            TipoDeArma.CETRO -> l.CETRO
+            TipoDeArma.GRIMORIO -> l.GRIMORIO
+        }
+    }
+
+    // As mãos do herói do mapa (o pixel de cima, de dentro de cada mão), de quem olha para ele.
+    private const val MAO_DIREITA_X = 15
+    private const val MAO_ESQUERDA_X = 4
+    private const val MAO_Y = 16
+
+    /**
+     * O herói na luta: o mesmo do mapa, com a arma na mão em vez de nas costas, virado para a direita
+     * (espelhe a [Figura] para a esquerda). Em guarda ([golpe] false), a arma fica em pé; no golpe, as
+     * armas de bater e as de mirar (a besta, o cajado e o cetro) giram para a frente, e o arco e o
+     * grimório só avançam, com a mão esticada. O escudo do martelo e a segunda adaga vão na outra mão.
+     */
+    fun naLuta(aparencia: Aparencia, eq: Equipamento = Equipamento.INICIAL, golpe: Boolean = false): Figura {
+        val d = DesenhosDoMapa
+        // Uma tela folgada, com o herói no meio; no fim, ela é recortada em volta do desenho.
+        val margem = 16
+        val largura = d.LARGURA + 2 * margem
+        val altura = d.ALTURA + 2 * margem
+        val img = Imagem(largura, altura)
+        val p = Pincel(img)
+        val corpo = corpoNoMapa(aparencia, eq, armaNasCostas = false)
+        p.imagem(corpo, margem, margem)
         contornarColorido(img)
-        return Sprite.de(img)
+
+        val arma = armaNaMao(eq)
+        if (arma != null) {
+            val tipo = eq.arma?.arma?.tipo
+            val gira = golpe && tipo != TipoDeArma.ARCO && tipo != TipoDeArma.GRIMORIO
+            // No golpe, a mão vai para a frente (e um pouco para cima).
+            val avanco = if (golpe) 2 else 0
+            val sobe = if (!golpe) 0 else if (tipo == TipoDeArma.GRIMORIO) 3 else 1
+            val maoX = margem + MAO_DIREITA_X + avanco
+            val maoY = margem + MAO_Y - sobe
+            val camada = Imagem(largura, altura)
+            val c = Pincel(camada)
+            fun por(peca: Peca, gx: Int, gy: Int, mx: Int, my: Int, girar: Boolean) {
+                val s = peca.sprite
+                for (sy in 0 until s.altura) for (sx in 0 until s.largura) {
+                    val cor = s[sx, sy]
+                    if (cor ushr 24 == 0) continue
+                    val dx = peca.x + sx - gx
+                    val dy = peca.y + sy - gy
+                    // Girar 90° no sentido do relógio: a ponta, que estava para cima, aponta para a frente.
+                    if (girar) c.ponto(mx - dy, my + dx, cor) else c.ponto(mx + dx, my + dy, cor)
+                }
+            }
+            por(arma.peca, arma.maoX, arma.maoY, maoX, maoY, gira)
+            arma.outra?.let { por(it, arma.outraX, arma.outraY, margem + MAO_ESQUERDA_X, margem + MAO_Y, girar = false) }
+            contornarColorido(camada)
+            p.imagem(camada, 0, 0)
+            // A mão fecha em volta do cabo: os pixels da mão voltam por cima da arma.
+            fun mao(x: Int, origemX: Int) {
+                for (yy in 0..1) for (xx in -1..0) {
+                    val cor = corpo[origemX + xx, MAO_Y + yy]
+                    if (cor ushr 24 != 0) p.ponto(x + xx, maoY + yy, cor)
+                }
+            }
+            mao(maoX, MAO_DIREITA_X)
+            if (arma.outra != null) {
+                for (yy in 0..1) for (xx in -1..0) {
+                    val cor = corpo[MAO_ESQUERDA_X + 1 + xx, MAO_Y + yy]
+                    if (cor ushr 24 != 0) p.ponto(margem + MAO_ESQUERDA_X + 1 + xx, margem + MAO_Y + yy, cor)
+                }
+            }
+        }
+
+        // Recorta em volta do que foi desenhado e guarda onde ficam os pés.
+        var x0 = largura
+        var y0 = altura
+        var x1 = -1
+        var y1 = -1
+        for (yy in 0 until altura) for (xx in 0 until largura) {
+            if (img[xx, yy] ushr 24 == 0) continue
+            x0 = minOf(x0, xx)
+            y0 = minOf(y0, yy)
+            x1 = maxOf(x1, xx)
+            y1 = maxOf(y1, yy)
+        }
+        val recorte = Sprite.desenhar(x1 - x0 + 1, y1 - y0 + 1) { imagem(img, -x0, -y0) }
+        return Figura(recorte, margem + d.LARGURA / 2 - x0, margem + d.ALTURA - 1 - y0)
     }
 }

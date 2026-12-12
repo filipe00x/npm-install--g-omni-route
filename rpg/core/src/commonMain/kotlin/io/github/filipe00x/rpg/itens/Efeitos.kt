@@ -4,7 +4,7 @@ import io.github.filipe00x.rpg.arte.Arma
 import io.github.filipe00x.rpg.arte.Conjunto
 
 /**
- * A habilidade que a peça de peito dá: ela ganha um botão próprio na arena, ao lado das 3 da
+ * A habilidade que a peça de peito dá: ela ganha um botão próprio na luta, ao lado das 3 da
  * classe. Não gasta magia, só tem recarga, em segundos.
  */
 class Ativa(val nome: String, val descricao: String, val recarga: Int)

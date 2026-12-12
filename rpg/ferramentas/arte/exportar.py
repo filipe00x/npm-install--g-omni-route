@@ -10,7 +10,10 @@ Arquivos gerados (pasta core/.../rpg/arte):
   Catalogo.kt              os conjuntos de armadura e as armas, com nomes e tipos
   DesenhosDasArmaduras.kt  as peças dos 21 conjuntos
   DesenhosDasArmas.kt      as 71 armas (70 de classe e o forcado)
-  DesenhosDePersonagens.kt herói da arena e do mapa, monstros e retratos
+  DesenhosDePersonagens.kt o diabrete e os retratos
+  DesenhosDaLuta.kt        os monstros do Vale do Trigo e as armas na mão do herói, para a luta
+
+Para gerar só alguns arquivos, passe os nomes:  python3 ferramentas/arte/exportar.py DesenhosDaLuta.kt
 """
 import os, re, sys, unicodedata
 AQUI = os.path.dirname(os.path.abspath(__file__))
@@ -26,11 +29,11 @@ from tecido import TECIDO
 import armas_novas as an
 import penteados as pt
 import gemas
-import arena2
 import diabrete
 import deusa
 import heroi_exportar as hx
 import mapa
+import luta
 
 DESTINO = os.path.join(AQUI, '..', '..', 'core', 'src', 'commonMain', 'kotlin', 'io', 'github', 'filipe00x', 'rpg', 'arte')
 SIMBOLOS = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'
@@ -361,7 +364,7 @@ def arquivo_catalogo():
     return '\n'.join(L) + '\n'
 
 
-# ---- Arena, mapa, monstros e retratos ---------------------------------------------------------
+# ---- Luta, mapa, monstros e retratos ----------------------------------------------------------
 
 def pixels_de_camada(c):
     return {(x, y): cor_de(v) for x, y, v in c.pixels()}
@@ -372,14 +375,7 @@ def pixels_de_grade(g, paleta):
 
 
 def arquivo_personagens():
-    from nucleo import contornar
     blocos = []
-    # Herói da arena: lenhador com espada.
-    g = arena2.grade(arena2.CORPO)
-    g2 = arena2.espada([r[:] for r in g])
-    g2[19][19:22] = list('SsS'); g2[20][19:22] = list('ssl')
-    blocos.append(kotlin_peca('HEROI_ARENA', pixels_de_camada(contornar(arena2.camada_de(g2))),
-                              'O herói na arena, de lado, virado para a direita: lenhador com espada. Já tem contorno.'))
     # Diabrete.
     blocos.append(kotlin_peca('DIABRETE', pixels_de_grade(diabrete.diabrete(), diabrete.COR),
                               'Diabrete, de frente, com contorno: magro, chifres, olhos acesos e asas rasgadas.'))
@@ -387,8 +383,49 @@ def arquivo_personagens():
     px = {(x, y): deusa.img[y][x] for y in range(deusa.H) for x in range(deusa.W)}
     blocos.append(kotlin_peca('RETRATO_DEUSA', px, 'Retrato da Deusa, 40×40, com o céu estrelado atrás.'))
     partes = [AVISO, 'package io.github.filipe00x.rpg.arte\n',
-              '/** Desenhos do herói da arena, dos monstros e dos retratos. */',
+              '/** Desenhos dos monstros e dos retratos. */',
               'internal object DesenhosDePersonagens {']
+    partes.append('\n\n'.join(blocos))
+    partes.append('}\n')
+    return '\n'.join(partes)
+
+
+def arquivo_luta():
+    blocos = [
+        kotlin_peca('JAVALI', luta.pixels(luta.javali()),
+                    'O Javali Corrompido, de lado, virado para a esquerda: a crina roxa brilha com a corrupção. Já tem contorno.'),
+        kotlin_peca('CORVO', luta.pixels(luta.corvo()),
+                    'O Corvo Agourento voando, de asas abertas, virado para a direita. Já tem contorno.'),
+        kotlin_peca('ESPANTALHO', luta.pixels(luta.espantalho()),
+                    'O Espantalho Possuído, de frente: chapéu pontudo, saco de estopa com olhos roxos e boca costurada. Já tem contorno.'),
+    ]
+    for chave in luta.ARMAS_NA_MAO:
+        px, (mx, my), outra = luta.arma_na_mao(chave)
+        linhas = [f'    val {chave}: ArmaNaMao by lazy {{', '        ArmaNaMao(',
+                  kotlin_peca('', px, recuo='            ', declaracao=False) + ',',
+                  f'            maoX = {mx}, maoY = {my},']
+        if outra is not None:
+            opx, (ox, oy) = outra
+            linhas.append('            outra =')
+            linhas.append(kotlin_peca('', opx, recuo='                ', declaracao=False) + ',')
+            linhas.append(f'            outraX = {ox}, outraY = {oy},')
+        linhas += ['        )', '    }']
+        blocos.append('\n'.join(linhas))
+    partes = [AVISO, 'package io.github.filipe00x.rpg.arte\n',
+              '/**',
+              ' * Uma arma na mão do herói da luta, em pé, com a ponta para cima e sem contorno. ([maoX], [maoY]) é o',
+              ' * pixel do cabo que fica na mão. [outra] vai na outra mão: o escudo do martelo e a segunda adaga.',
+              ' */',
+              'internal class ArmaNaMao(',
+              '    val peca: Peca,',
+              '    val maoX: Int,',
+              '    val maoY: Int,',
+              '    val outra: Peca? = null,',
+              '    val outraX: Int = 0,',
+              '    val outraY: Int = 0,',
+              ')\n',
+              '/** Os monstros do Vale do Trigo e as armas na mão do herói, para a luta no terreno. */',
+              'internal object DesenhosDaLuta {']
     partes.append('\n\n'.join(blocos))
     partes.append('}\n')
     return '\n'.join(partes)
@@ -440,9 +477,13 @@ def arquivo_mapa():
 
 
 if __name__ == '__main__':
-    for nome, gerar in (('DesenhosDoHeroi.kt', arquivo_heroi), ('Catalogo.kt', arquivo_catalogo),
-                        ('DesenhosDasArmaduras.kt', arquivo_armaduras), ('DesenhosDasArmas.kt', arquivo_armas),
-                        ('DesenhosDePersonagens.kt', arquivo_personagens), ('DesenhosDoMapa.kt', arquivo_mapa)):
+    arquivos = (('DesenhosDoHeroi.kt', arquivo_heroi), ('Catalogo.kt', arquivo_catalogo),
+                ('DesenhosDasArmaduras.kt', arquivo_armaduras), ('DesenhosDasArmas.kt', arquivo_armas),
+                ('DesenhosDePersonagens.kt', arquivo_personagens), ('DesenhosDoMapa.kt', arquivo_mapa),
+                ('DesenhosDaLuta.kt', arquivo_luta))
+    pedidos = set(sys.argv[1:])
+    for nome, gerar in arquivos:
+        if pedidos and nome not in pedidos: continue
         texto = gerar()
         caminho = os.path.normpath(os.path.join(DESTINO, nome))
         with open(caminho, 'w') as f: f.write(texto)

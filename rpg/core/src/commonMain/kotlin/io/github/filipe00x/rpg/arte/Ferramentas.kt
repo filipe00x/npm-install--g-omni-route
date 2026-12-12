@@ -69,6 +69,43 @@ fun contornar(img: Imagem, cor: Int, diagonais: Boolean = false) {
     }
 }
 
+// Vizinhos de um pixel do contorno: (dx, dy, se o contorno fica do lado da luz). Quando a figura está à
+// direita ou embaixo do pixel, ele fica à esquerda ou em cima dela, que é o lado iluminado.
+private val VIZINHOS_DO_CONTORNO = arrayOf(intArrayOf(1, 0, 1), intArrayOf(0, 1, 1), intArrayOf(-1, 0, 0), intArrayOf(0, -1, 0))
+
+/**
+ * Contorno colorido de 1 pixel: cada pixel do contorno pega a cor do vizinho mais escuro, misturada com
+ * [escuro]. Do lado da luz (em cima e à esquerda) a mistura é mais fraca ([luz]); do outro, mais forte
+ * ([sombra]). Fica menos duro que um contorno preto e separa melhor as cores da figura.
+ */
+fun contornarColorido(img: Imagem, escuro: Int = Cor.rgb(0x1A1420), luz: Float = 0.62f, sombra: Float = 0.8f) {
+    val original = img.pixels.copyOf()
+    for (y in 0 until img.altura) {
+        for (x in 0 until img.largura) {
+            if (Cor.alfa(original[y * img.largura + x]) != 0) continue
+            var melhor = 0
+            var menor = Int.MAX_VALUE
+            var algum = false
+            var todosDaLuz = true
+            for (v in VIZINHOS_DO_CONTORNO) {
+                val vx = x + v[0]
+                val vy = y + v[1]
+                if (!img.dentro(vx, vy)) continue
+                val c = original[vy * img.largura + vx]
+                if (Cor.alfa(c) == 0) continue
+                algum = true
+                if (v[2] == 0) todosDaLuz = false
+                val soma = Cor.vermelho(c) + Cor.verde(c) + Cor.azul(c)
+                if (soma < menor) {
+                    menor = soma
+                    melhor = c
+                }
+            }
+            if (algum) img[x, y] = Cor.misturar(melhor, escuro, if (todosDaLuz) luz else sombra)
+        }
+    }
+}
+
 /** Preenche um polígono (lista de vértices x, y) com [cor]. */
 fun Pincel.poligono(vertices: List<Pair<Float, Float>>, cor: (x: Int, y: Int) -> Int) {
     val minY = floor(vertices.minOf { it.second }).toInt()

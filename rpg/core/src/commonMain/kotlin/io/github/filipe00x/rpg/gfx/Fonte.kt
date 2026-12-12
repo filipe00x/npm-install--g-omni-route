@@ -1,6 +1,10 @@
 package io.github.filipe00x.rpg.gfx
 
-class Glifo(val largura: Int, val altura: Int, private val bits: BooleanArray) {
+/**
+ * O desenho de uma letra. [dy] desloca o desenho na vertical: na fonte pequena, os acentos das
+ * maiúsculas ficam acima da célula (dy negativo).
+ */
+class Glifo(val largura: Int, val altura: Int, private val bits: BooleanArray, val dy: Int = 0) {
     fun aceso(x: Int, y: Int) = bits[y * largura + x]
 }
 

@@ -4,12 +4,18 @@ import io.github.filipe00x.rpg.arte.Aparencia
 import io.github.filipe00x.rpg.arte.Arma
 import io.github.filipe00x.rpg.arte.Conjunto
 import io.github.filipe00x.rpg.arte.CorDoCabelo
+import io.github.filipe00x.rpg.arte.Empunhada
 import io.github.filipe00x.rpg.arte.Equipamento
+import io.github.filipe00x.rpg.arte.Genero
 import io.github.filipe00x.rpg.arte.Heroi
 import io.github.filipe00x.rpg.arte.Interface
+import io.github.filipe00x.rpg.arte.LinhaDeArmadura
 import io.github.filipe00x.rpg.arte.Paleta
+import io.github.filipe00x.rpg.arte.Penteado
 import io.github.filipe00x.rpg.arte.Personagens
 import io.github.filipe00x.rpg.arte.RoupaInicial
+import io.github.filipe00x.rpg.arte.Tier
+import io.github.filipe00x.rpg.arte.TipoDeArma
 import io.github.filipe00x.rpg.arte.TomDePele
 import io.github.filipe00x.rpg.arte.Vestido
 import io.github.filipe00x.rpg.gfx.Cor
@@ -131,7 +137,10 @@ fun main(args: Array<String>) {
 
     salvar(folhaDosRelogios(relogios, relogio44), File(pasta, "resumo-relogio.png"))
     salvar(folhaDosCelulares(celulares, celular), File(pasta, "resumo-celular.png"))
-    salvar(catalogo(), File(pasta, "catalogo-aparencia-e-equipamento.png"))
+    salvar(catalogo("Aparência: herói e heroína", fileirasDaAparencia()), File(pasta, "catalogo-aparencia.png"))
+    salvar(catalogo("Os 21 conjuntos de armadura (tier 4)", fileirasDasArmaduras()), File(pasta, "catalogo-armaduras.png"))
+    salvar(catalogo("Tiers 1 a 8: a gema muda de cor e brilha no 7 e no 8", fileirasDosTiers()), File(pasta, "catalogo-tiers.png"))
+    salvar(catalogo("As 70 armas: 7 por classe (tier 5)", fileirasDasArmas()), File(pasta, "catalogo-armas.png"))
     println("Imagens geradas em ${pasta.absolutePath}")
     for (t in listOf(relogio44, relogio40, celular)) println("  ${t.aparelho}")
 }
@@ -293,8 +302,6 @@ private class Quadro(val sprite: Sprite, val nome: String, val detalhe: String =
 
 private class Fileira(val titulo: String, val quadros: List<Quadro>)
 
-private val ROMANOS = listOf("I", "II", "III", "IV", "V")
-
 /** Sprite ampliado [k] vezes, sem suavizar. */
 private fun ampliado(s: Sprite, k: Int): BufferedImage {
     val saida = BufferedImage(s.largura * k, s.altura * k, BufferedImage.TYPE_INT_ARGB)
@@ -302,21 +309,28 @@ private fun ampliado(s: Sprite, k: Int): BufferedImage {
     return saida
 }
 
-private fun fileirasDoCatalogo(): List<Fileira> {
-    val base = Aparencia()
-    fun conjunto(c: Conjunto, arma: Arma) = (1..5).map { n ->
-        Quadro(Heroi.grande(base, Equipamento.completo(c, n, arma)), "Nível ${ROMANOS[n - 1]}", c.linha.materiais[n - 1])
-    }
+private fun fileirasDaAparencia(): List<Fileira> {
     val combinacoes = listOf(
         TomDePele.CLARA to CorDoCabelo.LOIRO, TomDePele.ROSADA to CorDoCabelo.RUIVO,
         TomDePele.DOURADA to CorDoCabelo.CASTANHO, TomDePele.MORENA to CorDoCabelo.PRETO,
         TomDePele.BRONZE to CorDoCabelo.GRISALHO, TomDePele.ESCURA to CorDoCabelo.AZUL_NOITE,
         TomDePele.CLARA to CorDoCabelo.VERMELHO, TomDePele.MORENA to CorDoCabelo.VERDE_MUSGO,
     )
+    val cores = listOf(CorDoCabelo.CASTANHO, CorDoCabelo.PRETO, CorDoCabelo.LOIRO, CorDoCabelo.RUIVO, CorDoCabelo.AZUL_NOITE, CorDoCabelo.GRISALHO)
+    val peles = listOf(TomDePele.DOURADA, TomDePele.MORENA, TomDePele.CLARA, TomDePele.ESCURA, TomDePele.ROSADA, TomDePele.BRONZE)
+    fun penteados(genero: Genero) = Penteado.entries.mapIndexed { i, pt ->
+        Quadro(Heroi.grande(Aparencia(pele = peles[i], cabelo = cores[i], genero = genero, penteado = pt)), pt.nome, genero.nome)
+    }
+    val heroina = { pt: Penteado, cabelo: CorDoCabelo -> Aparencia(genero = Genero.HEROINA, penteado = pt, cabelo = cabelo) }
     return listOf(
+        Fileira("Penteados do herói", penteados(Genero.HEROI)),
+        Fileira("Penteados da heroína (cílios, boca e queixo mais finos)", penteados(Genero.HEROINA)),
         Fileira(
-            "Roupas iniciais (o herói sem armadura)",
-            RoupaInicial.entries.map { Quadro(Heroi.grande(Aparencia(roupa = it)), it.nome, it.descricao) },
+            "Roupas iniciais (sem armadura)",
+            RoupaInicial.entries.map { Quadro(Heroi.grande(Aparencia(roupa = it)), it.nome, it.descricao) } +
+                RoupaInicial.entries.map {
+                    Quadro(Heroi.grande(Aparencia(roupa = it, genero = Genero.HEROINA, penteado = Penteado.LONGO)), it.nome, "Heroína")
+                },
         ),
         Fileira(
             "Cores de pele e de cabelo",
@@ -325,49 +339,129 @@ private fun fileirasDoCatalogo(): List<Fileira> {
             },
         ),
         Fileira(
-            "Conjuntos completos e peças misturadas",
+            "A heroína equipada: o penteado aparece embaixo dos chapéus",
             listOf(
-                Quadro(Heroi.grande(base, Equipamento.completo(Conjunto.CAVALEIRO, 2, Arma.ESPADA)), "Cavaleiro", "Placas, com espada"),
-                Quadro(Heroi.grande(base, Equipamento.completo(Conjunto.RASTREADOR, 2, Arma.ARCO)), "Rastreador", "Couro, com arco"),
-                Quadro(Heroi.grande(base, Equipamento.completo(Conjunto.SABIO, 3, Arma.CAJADO)), "Sábio", "Tecido, com cajado"),
-                Quadro(
-                    Heroi.grande(
-                        Aparencia(roupa = RoupaInicial.ANDARILHO),
-                        Equipamento(cabeca = Vestido(Conjunto.RASTREADOR, 3), pes = Vestido(Conjunto.CAVALEIRO, 2), arma = Arma.ADAGAS),
-                    ),
-                    "Mistura", "Capuz, botas e adagas",
-                ),
-                Quadro(
-                    Heroi.grande(base, Equipamento(cabeca = Vestido(Conjunto.SABIO, 5), capa = Vestido(Conjunto.CAVALEIRO, 4), arma = Arma.GRIMORIO)),
-                    "Mistura", "Chapéu, capa e grimório",
-                ),
-                Quadro(
-                    Heroi.grande(
-                        Aparencia(cabelo = CorDoCabelo.LOIRO),
-                        Equipamento(peito = Vestido(Conjunto.CAVALEIRO, 3), capa = Vestido(Conjunto.RASTREADOR, 5), arma = Arma.MACHADO),
-                    ),
-                    "Mistura", "Peitoral, capa e machado",
-                ),
+                Quadro(Heroi.grande(heroina(Penteado.TRANCA, CorDoCabelo.LOIRO), Equipamento.completo(Conjunto.VANGUARDA, Tier.T2, Arma.ESPADA_DA_VANGUARDA)), "Vanguarda", "Trança"),
+                Quadro(Heroi.grande(heroina(Penteado.LONGO, CorDoCabelo.PRETO), Equipamento.completo(Conjunto.CORSARIO, Tier.T4, Arma.RAPIEIRA_DO_CORSARIO)), "Corsário", "Longo"),
+                Quadro(Heroi.grande(heroina(Penteado.RABO, CorDoCabelo.RUIVO), Equipamento.completo(Conjunto.VIAJANTE, Tier.T3, Arma.CAJADO_DOS_ELEMENTOS)), "Viajante Arcano", "Rabo de cavalo"),
+                Quadro(Heroi.grande(heroina(Penteado.CHANEL, CorDoCabelo.AZUL_NOITE), Equipamento.completo(Conjunto.ARQUIMAGO, Tier.T6, Arma.GRIMORIO_DO_ECLIPSE)), "Arquimago Estelar", "Chanel"),
+                Quadro(Heroi.grande(heroina(Penteado.COQUE, CorDoCabelo.CASTANHO), Equipamento.completo(Conjunto.MONGE, Tier.T5, Arma.BORDAO_DO_PEREGRINO)), "Monge Peregrino", "Coque"),
+                Quadro(Heroi.grande(heroina(Penteado.LONGO, CorDoCabelo.GRISALHO), Equipamento.completo(Conjunto.BATEDOR, Tier.T3, Arma.ARCO_ELFICO)), "Batedor", "Longo"),
             ),
         ),
-        Fileira("Placas: os 5 níveis de material (Cavaleiro)", conjunto(Conjunto.CAVALEIRO, Arma.ESPADA)),
-        Fileira("Couro: os 5 níveis de material (Rastreador)", conjunto(Conjunto.RASTREADOR, Arma.ARCO)),
-        Fileira("Tecido: os 5 níveis de material (Sábio)", conjunto(Conjunto.SABIO, Arma.CAJADO)),
-        Fileira("As 11 armas: a arma define a classe", Arma.entries.map { Quadro(Heroi.grande(base, Equipamento(arma = it)), it.nome, it.classe) }),
         Fileira(
             "Arena, mapa e diálogo",
             listOf(
                 Quadro(Heroi.naArena(APARENCIA), "Herói na arena", "Visto de lado"),
                 Quadro(Heroi.noMapa(APARENCIA), "Herói no mapa", "Espada nas costas"),
                 Quadro(Personagens.DIABRETE, "Diabrete", "Monstro da arena"),
-                Quadro(Personagens.RETRATO_DEUSA, "Deusa", "Retrato do diálogo", fundoProprio = true),
+                Quadro(Personagens.RETRATO_DEUSA, "Paimon", "Retrato do diálogo", fundoProprio = true),
             ),
         ),
     )
 }
 
-/** Folha com as roupas iniciais, as cores, os conjuntos, os níveis de material e as armas. */
-private fun catalogo(): BufferedImage {
+/** Uma arma de cada conjunto, para as fileiras de armaduras. */
+private val ARMA_DO_CONJUNTO = mapOf(
+    Conjunto.VANGUARDA to Arma.ESPADA_DA_VANGUARDA, Conjunto.CAVALEIRO to Arma.MARTELO_E_ESCUDO_PIPA,
+    Conjunto.LUNAR to Arma.GLAIVE_LUNAR, Conjunto.SOLAR to Arma.MALHO_E_ESCUDO_DO_SOL,
+    Conjunto.DRAGONARIO to Arma.LANCA_DRAGAO, Conjunto.BOSQUE to Arma.MACHADO_DO_BOSQUE,
+    Conjunto.OBSIDIANA to Arma.LAMINA_DE_OBSIDIANA, Conjunto.BATEDOR to Arma.ARCO_DE_CACA,
+    Conjunto.RASTREADOR to Arma.BESTA_DE_CACA, Conjunto.LOBO to Arma.ADAGAS_GEMEAS, Conjunto.SERPE to Arma.ARCO_DOS_RAIOS,
+    Conjunto.CACADOR to Arma.BESTA_MANDIBULA, Conjunto.CORSARIO to Arma.RAPIEIRA_DO_CORSARIO,
+    Conjunto.NOMADE to Arma.JAMBIYAS_DO_DESERTO, Conjunto.ALQUIMISTA to Arma.LIVRO_DE_FIVELAS,
+    Conjunto.VIAJANTE to Arma.CAJADO_DOS_ELEMENTOS, Conjunto.SABIO to Arma.CAJADO_DA_LUA,
+    Conjunto.ORACULO to Arma.CETRO_DA_ESTRELA, Conjunto.ARQUIMAGO to Arma.CAJADO_DO_SOL,
+    Conjunto.CREPUSCULO to Arma.GRIMORIO_DO_CORVO, Conjunto.MONGE to Arma.BORDAO_DO_PEREGRINO,
+)
+
+private fun fileirasDasArmaduras(): List<Fileira> {
+    val base = Aparencia()
+    val porLinha = LinhaDeArmadura.entries.map { linha ->
+        Fileira(
+            linha.nome,
+            Conjunto.entries.filter { it.linha == linha }.map { c ->
+                Quadro(Heroi.grande(base, Equipamento.completo(c, Tier.T4, ARMA_DO_CONJUNTO.getValue(c))), c.nome, c.nomeDoPeito)
+            },
+        )
+    }
+    val misturas = Fileira(
+        "As peças se misturam: cada uma pode ser de um conjunto e de um tier",
+        listOf(
+            Quadro(
+                Heroi.grande(
+                    Aparencia(roupa = RoupaInicial.ANDARILHO),
+                    Equipamento(cabeca = Vestido(Conjunto.RASTREADOR, Tier.T3), pes = Vestido(Conjunto.CAVALEIRO, Tier.T2), arma = Empunhada(Arma.ADAGAS_GEMEAS, Tier.T2)),
+                ),
+                "Mistura", "Capuz, botas e adagas",
+            ),
+            Quadro(
+                Heroi.grande(
+                    base,
+                    Equipamento(cabeca = Vestido(Conjunto.SABIO, Tier.T5), capa = Vestido(Conjunto.CAVALEIRO, Tier.T4), arma = Empunhada(Arma.GRIMORIO_DO_OLHO, Tier.T5)),
+                ),
+                "Mistura", "Chapéu, capa e grimório",
+            ),
+            Quadro(
+                Heroi.grande(
+                    Aparencia(cabelo = CorDoCabelo.LOIRO),
+                    Equipamento(peito = Vestido(Conjunto.LOBO, Tier.T3), capa = Vestido(Conjunto.SOLAR, Tier.T6), arma = Empunhada(Arma.MACHADO_DO_SOL, Tier.T6)),
+                ),
+                "Mistura", "Pele de lobo e manto solar",
+            ),
+            Quadro(
+                Heroi.grande(
+                    Aparencia(genero = Genero.HEROINA, penteado = Penteado.TRANCA, cabelo = CorDoCabelo.RUIVO),
+                    Equipamento(
+                        cabeca = Vestido(Conjunto.CORSARIO, Tier.T5), peito = Vestido(Conjunto.SERPE, Tier.T4),
+                        pes = Vestido(Conjunto.NOMADE, Tier.T3), capa = Vestido(Conjunto.CREPUSCULO, Tier.T7),
+                        arma = Empunhada(Arma.BESTA_DE_MAO_DO_CORSARIO, Tier.T5),
+                    ),
+                ),
+                "Mistura", "Quatro conjuntos",
+            ),
+            Quadro(
+                Heroi.grande(
+                    base,
+                    Equipamento(
+                        cabeca = Vestido(Conjunto.OBSIDIANA, Tier.T8), peito = Vestido(Conjunto.DRAGONARIO, Tier.T8),
+                        pes = Vestido(Conjunto.OBSIDIANA, Tier.T8), capa = Vestido(Conjunto.DRAGONARIO, Tier.T8),
+                        arma = Empunhada(Arma.PRESA_DE_DRAGAO, Tier.T8),
+                    ),
+                ),
+                "Mistura", "Obsidiana e dragão, T8",
+            ),
+        ),
+    )
+    return porLinha + misturas
+}
+
+private fun fileirasDosTiers(): List<Fileira> {
+    val base = Aparencia()
+    fun tiers(c: Conjunto, arma: Arma, aparencia: Aparencia = base) = Tier.entries.map { t ->
+        Quadro(Heroi.grande(aparencia, Equipamento.completo(c, t, arma)), t.nome, t.gema)
+    }
+    return listOf(
+        Fileira("Guarda Lunar com glaive lunar", tiers(Conjunto.LUNAR, Arma.GLAIVE_LUNAR)),
+        Fileira("Serpe Alada com arco dos raios", tiers(Conjunto.SERPE, Arma.ARCO_DOS_RAIOS, Aparencia(genero = Genero.HEROINA, penteado = Penteado.RABO))),
+        Fileira("Oráculo Celeste com cetro da estrela", tiers(Conjunto.ORACULO, Arma.CETRO_DA_ESTRELA)),
+    )
+}
+
+private fun fileirasDasArmas(): List<Fileira> {
+    val base = Aparencia()
+    return TipoDeArma.entries.map { tipo ->
+        Fileira(
+            "${tipo.classe}: ${tipo.nome.lowercase()}",
+            Arma.entries.filter { it.tipo == tipo && it.temTier }.map { a ->
+                Quadro(Heroi.grande(base, Equipamento(arma = Empunhada(a, Tier.T5))), a.nome)
+            },
+        )
+    } + Fileira("A arma do camponês (sem tier)", listOf(Quadro(Heroi.grande(base, Equipamento(arma = Empunhada(Arma.FORCADO))), Arma.FORCADO.nome)))
+}
+
+/** Uma folha de catálogo: um título e fileiras de quadros com o desenho, o nome e um detalhe. */
+private fun catalogo(titulo: String, fileiras: List<Fileira>): BufferedImage {
     val k = 3
     val larguraQuadro = Heroi.LARGURA * k + 16
     val alturaQuadro = Heroi.ALTURA * k + 16
@@ -375,7 +469,6 @@ private fun catalogo(): BufferedImage {
     val margem = 40
     val escalaTexto = 2
     val linhaTexto = (Fontes.normal.entrelinha + 1) * escalaTexto
-    val fileiras = fileirasDoCatalogo()
     val maisLarga = fileiras.maxOf { it.quadros.size }
     val largura = 2 * margem + maisLarga * larguraQuadro + (maisLarga - 1) * vao
     val larguraTexto = larguraQuadro / escalaTexto
@@ -384,7 +477,7 @@ private fun catalogo(): BufferedImage {
     val alturas = fileiras.map { f -> linhaTexto + 10 + alturaQuadro + 8 + f.quadros.maxOf { linhas(it) } * linhaTexto + 24 }
     val topo = 110
     val (folha, g) = novaFolha(largura, topo + alturas.sum() + margem)
-    g.drawImage(rotulo("Aparência e equipamento: prova de visual", Paleta.TEXTO, 3), margem, 36, null)
+    g.drawImage(rotulo(titulo, Paleta.TEXTO, 3), margem, 36, null)
 
     val fundoQuadro = Color(0x34, 0x78, 0x40)
     val bordaQuadro = Color(0x24, 0x52, 0x2C)

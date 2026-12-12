@@ -222,7 +222,7 @@ class Pincel(val alvo: Imagem) {
     private fun glifo(g: Glifo, x: Int, y: Int, cor: Int) {
         for (gy in 0 until g.altura) {
             for (gx in 0 until g.largura) {
-                if (g.aceso(gx, gy)) ponto(x + gx, y + gy, cor)
+                if (g.aceso(gx, gy)) ponto(x + gx, y + g.dy + gy, cor)
             }
         }
     }

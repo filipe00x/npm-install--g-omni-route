@@ -144,9 +144,10 @@ PENTEADOS = {
     'chanel': ('Chanel', CHANEL, False),
 }
 
-# Rosto da heroína: cílios, boca mais suave e queixo mais fino (tons por cima do rosto retocado).
-FEMININO = {(18, 15): ('olho', 0), (18, 14): ('olho', 0), (17, 19): ('pele', 1), (18, 19): ('pele', 1),
-            (24, 20): None}
+# Rosto da heroína (tons por cima do rosto retocado): os cílios saem para a frente no alto do olho,
+# a bochecha fica mais cheia e clara, a boca mais suave e o queixo mais fino.
+FEMININO = {(18, 15): ('olho', 0), (18, 16): ('pele', 2), (20, 18): ('pele', 3), (17, 19): ('pele', 1),
+            (18, 19): ('pele', 1), (24, 20): None}
 
 
 def feminizar(sombra):

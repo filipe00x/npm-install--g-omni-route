@@ -2,9 +2,11 @@ package io.github.filipe00x.rpg.telas
 
 import io.github.filipe00x.rpg.arte.Aparencia
 import io.github.filipe00x.rpg.arte.CorDoCabelo
+import io.github.filipe00x.rpg.arte.Genero
 import io.github.filipe00x.rpg.arte.Heroi
 import io.github.filipe00x.rpg.arte.Interface
 import io.github.filipe00x.rpg.arte.Paleta
+import io.github.filipe00x.rpg.arte.Penteado
 import io.github.filipe00x.rpg.arte.RoupaInicial
 import io.github.filipe00x.rpg.arte.TomDePele
 import io.github.filipe00x.rpg.gfx.Cor
@@ -13,11 +15,13 @@ import io.github.filipe00x.rpg.gfx.Imagem
 import io.github.filipe00x.rpg.gfx.Pincel
 
 /** O que se escolhe na criação do personagem. */
-enum class CampoDaCriacao(val rotulo: String) { NOME("NOME"), PELE("PELE"), CABELO("CABELO"), ROUPA("ROUPA") }
+enum class CampoDaCriacao(val rotulo: String) {
+    NOME("NOME"), GENERO("GÊNERO"), PELE("PELE"), CABELO("CABELO"), PENTEADO("PENTEADO"), ROUPA("ROUPA"),
+}
 
 /**
- * Criação do personagem, antes da jornada: nome, cor da pele, cor do cabelo e a roupa
- * inicial (a que o herói usa sem armadura). O herói aparece grande e muda na hora.
+ * Criação do personagem, antes da jornada: nome, herói ou heroína, cor da pele, cor e corte do
+ * cabelo e a roupa inicial (a que o herói usa sem armadura). O herói aparece grande e muda na hora.
  * No relógio, a bezel troca a opção do campo escolhido; no celular, tudo fica no painel.
  */
 class TelaCriacao(
@@ -68,23 +72,34 @@ class TelaCriacao(
         Interface.janela(p, cx - larguraNome / 2, yNome, larguraNome, 15, destaque = campo == CampoDaCriacao.NOME)
         p.textoCentro(nome, cx, yNome + 2, if (campo == CampoDaCriacao.NOME) Paleta.DESTAQUE else Paleta.TEXTO)
 
-        // Painel de baixo: as abas dos campos e a opção escolhida.
+        // Painel de baixo: as abas dos campos e a opção escolhida. As abas giram como um carrossel:
+        // a escolhida fica no meio, com a de antes e a de depois dos lados.
         val yPainel = pesY + 6
         Componentes.painel(p, 0, yPainel, w, ap.altura - yPainel)
         val m = Fontes.mini
         val abas = CampoDaCriacao.entries.filter { it != CampoDaCriacao.NOME }
-        val vao = 6
-        val totalAbas = abas.sumOf { m.largura(it.rotulo) } + vao * (abas.size - 1)
-        var x = cx - totalAbas / 2
+        val atual = abas.indexOf(campo).coerceAtLeast(0)
         val yAbas = yPainel + 5
-        for (a in abas) {
-            val sel = a == campo
-            if (sel) p.linhaH(x - 1, yAbas + m.altura + 1, m.largura(a.rotulo) + 2, Paleta.DESTAQUE)
-            p.texto(a.rotulo, x, yAbas, if (sel) Paleta.DESTAQUE else Paleta.TEXTO_APAGADO, m)
-            x += m.largura(a.rotulo) + vao
+        val vao = 7
+        val meio = abas[atual].rotulo
+        p.texto(meio, cx - m.largura(meio) / 2, yAbas, Paleta.DESTAQUE, m)
+        p.linhaH(cx - m.largura(meio) / 2 - 1, yAbas + m.altura + 1, m.largura(meio) + 2, Paleta.DESTAQUE)
+        if (atual > 0) {
+            val t = abas[atual - 1].rotulo
+            p.texto(t, cx - m.largura(meio) / 2 - vao - m.largura(t), yAbas, Paleta.TEXTO_APAGADO, m)
+        }
+        if (atual < abas.lastIndex) {
+            p.texto(abas[atual + 1].rotulo, cx + (m.largura(meio) + 1) / 2 + vao, yAbas, Paleta.TEXTO_APAGADO, m)
         }
 
         val yValor = yAbas + 11
+        fun girar(nome: String, total: Int, indice: Int) {
+            val largura = fonte.largura(nome) + 16
+            Interface.janela(p, cx - largura / 2, yValor, largura, 15, destaque = true)
+            p.textoCentro(nome, cx, yValor + 2, Paleta.DESTAQUE)
+            Componentes.setasDeGirar(p, cx - largura / 2 - 4, cx + largura / 2 + 3, yValor + 7)
+            Componentes.pontos(p, cx, yValor + 22, total, indice)
+        }
         when (campo) {
             CampoDaCriacao.PELE, CampoDaCriacao.NOME -> linhaDeAmostras(
                 p, cx, yValor, TomDePele.entries.map { it.rampa }, aparencia.pele.ordinal, 12, aparencia.pele.nome,
@@ -92,14 +107,9 @@ class TelaCriacao(
             CampoDaCriacao.CABELO -> linhaDeAmostras(
                 p, cx, yValor, CorDoCabelo.entries.map { it.rampa }, aparencia.cabelo.ordinal, 10, aparencia.cabelo.nome,
             )
-            CampoDaCriacao.ROUPA -> {
-                val r = aparencia.roupa
-                val largura = fonte.largura(r.nome) + 16
-                Interface.janela(p, cx - largura / 2, yValor, largura, 15, destaque = true)
-                p.textoCentro(r.nome, cx, yValor + 2, Paleta.DESTAQUE)
-                Componentes.setasDeGirar(p, cx - largura / 2 - 4, cx + largura / 2 + 3, yValor + 7)
-                Componentes.pontos(p, cx, yValor + 22, RoupaInicial.entries.size, r.ordinal)
-            }
+            CampoDaCriacao.GENERO -> girar(aparencia.genero.nome, Genero.entries.size, aparencia.genero.ordinal)
+            CampoDaCriacao.PENTEADO -> girar(aparencia.penteado.nome, Penteado.entries.size, aparencia.penteado.ordinal)
+            CampoDaCriacao.ROUPA -> girar(aparencia.roupa.nome, RoupaInicial.entries.size, aparencia.roupa.ordinal)
         }
 
         // Botão para começar, o mais embaixo que o círculo deixar.
@@ -149,18 +159,20 @@ class TelaCriacao(
         val base = ap.altura - ap.margemBase - 4
         val alturaComecar = 24
 
-        // Amostras grandes, boas para o dedo: as 8 cores de cabelo enchem a largura.
+        // Amostras grandes, boas para o dedo: as 8 cores de cabelo enchem a largura, se a altura deixar.
         val maisAmostras = CorDoCabelo.entries.size
-        val lado = minOf(22, (w - 12 - (maisAmostras - 1) * 4) / maisAmostras)
+        val fixos = (7 + 17) + (7 + 19) + (7 + 19 + 13)
+        val livre = base - alturaComecar - (yPainel + 6) - fixos - 5 * 4
+        val lado = minOf(22, (w - 12 - (maisAmostras - 1) * 4) / maisAmostras, livre / 2 - 7)
         val passo = lado + 4
         // O espaço que sobra no painel fica dividido entre os campos.
-        val alturaDosCampos = (7 + 17) + 2 * (7 + lado) + (7 + 19 + 13)
-        val vao = ((base - alturaComecar - (yPainel + 6) - alturaDosCampos) / 4).coerceIn(4, 14)
+        val alturaDosCampos = fixos + 2 * (7 + lado)
+        val vao = ((base - alturaComecar - (yPainel + 6) - alturaDosCampos) / 5).coerceIn(4, 14)
         var y = yPainel + 6
 
-        fun rotulo(texto: String, c: CampoDaCriacao) {
-            p.texto(texto, 8, y, if (campo == c) Paleta.DESTAQUE else Paleta.TEXTO_APAGADO, m)
-            y += 7
+        fun rotulo(texto: String, c: CampoDaCriacao, x: Int = 8, avancar: Boolean = true) {
+            p.texto(texto, x, y, if (campo == c) Paleta.DESTAQUE else Paleta.TEXTO_APAGADO, m)
+            if (avancar) y += 7
         }
 
         // Nome.
@@ -170,6 +182,20 @@ class TelaCriacao(
         val dica = "TOQUE PARA ESCREVER"
         p.texto(dica, w - 12 - m.largura(dica), y + 6, Paleta.TEXTO_APAGADO, m)
         y += 17 + vao
+
+        // Herói ou heroína e o penteado, lado a lado, cada um com setas de girar.
+        val meiaLargura = (w - 12 - 6) / 2
+        rotulo("GÊNERO", CampoDaCriacao.GENERO, avancar = false)
+        rotulo("PENTEADO", CampoDaCriacao.PENTEADO, x = 6 + meiaLargura + 6 + 2)
+        val lados = listOf(aparencia.genero.nome to CampoDaCriacao.GENERO, aparencia.penteado.nome to CampoDaCriacao.PENTEADO)
+        for ((i, par) in lados.withIndex()) {
+            val (texto, c) = par
+            val x0 = 6 + i * (meiaLargura + 6) + 6
+            val largura = meiaLargura - 12
+            Interface.botao(p, x0, y, largura, 19, texto, selecionado = campo == c)
+            Componentes.setasDeGirar(p, x0 - 3, x0 + largura + 2, y + 9)
+        }
+        y += 19 + vao
 
         // Pele e cabelo.
         rotulo("PELE: " + aparencia.pele.nome.uppercase(), CampoDaCriacao.PELE)

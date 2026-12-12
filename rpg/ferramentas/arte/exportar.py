@@ -2,18 +2,30 @@
 
 Rode na pasta rpg/:  python3 ferramentas/arte/exportar.py
 
-Cada peça sai já sombreada, recortada no tamanho dela e com a posição na grade. O contorno
-preto e as trocas de cor (pele, cabelo e nível do material) são feitos pelo jogo, na hora.
+Cada peça sai já sombreada, recortada no tamanho dela e com a posição na grade. O contorno e as
+trocas de cor (pele, cabelo e a gema do tier) são feitos pelo jogo, na hora.
+
+Arquivos gerados (pasta core/.../rpg/arte):
+  DesenhosDoHeroi.kt       corpo, rostos, penteados, roupas iniciais e as cores das gemas
+  Catalogo.kt              os conjuntos de armadura e as armas, com nomes e tipos
+  DesenhosDasArmaduras.kt  as peças dos 21 conjuntos
+  DesenhosDasArmas.kt      as 71 armas (70 de classe e o forcado)
+  DesenhosDePersonagens.kt herói da arena e do mapa, monstros e retratos
 """
-import os, sys
+import os, re, sys, unicodedata
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, AQUI)
 
 from nucleo import RAMPAS, Camada, empilhar, sombrear
 import heroi
 import conjuntos as cj
-import armas
-import niveis
+from pecas import Conjunto, montar
+from placas import PLACAS
+from couro import COURO
+from tecido import TECIDO
+import armas_novas as an
+import penteados as pt
+import gemas
 import arena2
 import diabrete
 import deusa
@@ -23,34 +35,50 @@ import heroi_exportar as hx
 DESTINO = os.path.join(AQUI, '..', '..', 'core', 'src', 'commonMain', 'kotlin', 'io', 'github', 'filipe00x', 'rpg', 'arte')
 SIMBOLOS = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'
 AVISO = '// Gerado por ferramentas/arte/exportar.py. Não edite à mão: mude o desenho lá e rode o script de novo.\n'
+W, H = heroi.W, heroi.H
+CONJUNTOS = PLACAS + COURO + TECIDO
+LINHAS = (('placas', 'PLACAS', 'Placas'), ('couro', 'COURO', 'Couro'), ('tecido', 'TECIDO', 'Tecido'))
 
 
-def kotlin_peca(nome, pixels, doc=None, recuo='    '):
-    """pixels: {(x, y): 0xRRGGBB}. Devolve a declaração Kotlin da peça, recortada."""
+def identificador(nome):
+    """'Lança-dragão' vira LANCA_DRAGAO."""
+    s = unicodedata.normalize('NFD', nome)
+    s = ''.join(ch for ch in s if unicodedata.category(ch) != 'Mn')
+    return re.sub(r'[^A-Za-z0-9]+', '_', s).strip('_').upper()
+
+
+def texto_kotlin(s):
+    return '"' + s.replace('\\', '\\\\').replace('"', '\\"').replace('$', '\\$') + '"'
+
+
+def kotlin_peca(nome, pixels, doc=None, recuo='    ', declaracao=True):
+    """pixels: {(x, y): 0xRRGGBB}. Devolve a peça em Kotlin, recortada: a declaração inteira
+    (val NOME: Peca by lazy) ou só a chamada peca(...), com declaracao=False."""
     if not pixels:
         raise ValueError(f'Peça vazia: {nome}')
     xs = [x for x, _ in pixels]; ys = [y for _, y in pixels]
     x0, y0, x1, y1 = min(xs), min(ys), max(xs), max(ys)
-    cores = []
-    for c in sorted(set(pixels.values())):
-        cores.append(c)
+    cores = sorted(set(pixels.values()))
     if len(cores) > len(SIMBOLOS):
         raise ValueError(f'{nome}: {len(cores)} cores, o máximo é {len(SIMBOLOS)}')
     indice = {c: SIMBOLOS[i] for i, c in enumerate(cores)}
     linhas = []
     for y in range(y0, y1 + 1):
         linhas.append(''.join(indice[pixels[(x, y)]] if (x, y) in pixels else '.' for x in range(x0, x1 + 1)))
+    corpo = []
+    corpo.append('peca(')
+    corpo.append(f'    {x0}, {y0},')
+    corpo.append('    "' + ' '.join('%06X' % c for c in cores) + '",')
+    corpo.append('    """')
+    for l in linhas: corpo.append(f'    {l}')
+    corpo.append('    """,')
+    corpo.append(')')
+    if not declaracao:
+        return '\n'.join(recuo + l for l in corpo)
     out = []
     if doc: out.append(f'{recuo}/** {doc} */')
     out.append(f'{recuo}val {nome}: Peca by lazy {{')
-    out.append(f'{recuo}    peca(')
-    out.append(f'{recuo}        {x0}, {y0},')
-    texto_cores = ' '.join('%06X' % c for c in cores)
-    out.append(f'{recuo}        "{texto_cores}",')
-    out.append(f'{recuo}        """')
-    for l in linhas: out.append(f'{recuo}        {l}')
-    out.append(f'{recuo}        """,')
-    out.append(f'{recuo}    )')
+    out.extend(f'{recuo}    {l}' for l in corpo)
     out.append(f'{recuo}}}')
     return '\n'.join(out)
 
@@ -60,18 +88,19 @@ def cor_de(v):
     return RAMPAS[rampa][i]
 
 
-# ---- Herói grande (44x48) -----------------------------------------------------------------
+# ---- Sombreado no contexto ---------------------------------------------------------------------
 
-def sombreado(camadas):
-    s = sombrear(empilhar(camadas, heroi.W, heroi.H))
-    heroi.retocar(s)
+def sombreado(camadas, mechas=True, feminino=False):
+    s = sombrear(empilhar(camadas, W, H))
+    heroi.retocar(s, mechas=mechas)
+    if feminino: pt.feminizar(s)
     return s
 
 
-def pecas_do_contexto(camadas):
-    """Sombreia o conjunto e devolve, para cada camada, os seus pixels já sombreados.
+def pecas_do_contexto(camadas, **kw):
+    """Sombreia as camadas juntas e devolve, para cada uma, os seus pixels já sombreados.
     Onde uma camada fica escondida por outra de cima, usa o sombreado só até ela."""
-    cheio = sombreado(camadas)
+    cheio = sombreado(camadas, **kw)
     topo = {}
     for i, c in enumerate(camadas):
         for x, y, _ in c.pixels(): topo[(x, y)] = i
@@ -83,93 +112,74 @@ def pecas_do_contexto(camadas):
             if topo[(x, y)] == i:
                 v = cheio.g[y][x]
             else:
-                if parcial is None: parcial = sombreado(camadas[:i + 1])
+                if parcial is None: parcial = sombreado(camadas[:i + 1], **kw)
                 v = parcial.g[y][x]
-            px[(x, y)] = cor_de(v)
+            if v is not None: px[(x, y)] = cor_de(v)
         saida.append(px)
     return saida
 
 
-def heroi_grande():
-    rosto, cabelo, mao = heroi.corpo_partes()
-    blocos = []
-    # Corpo e roupas iniciais, cada uma no seu próprio contexto.
-    for nome in ('lenhador', 'lavrador', 'andarilho'):
-        p = cj.PEITOS[nome]
-        r, c, pe, pp, pt, m = pecas_do_contexto([rosto, cabelo, p.pernas, p.pes, p.tronco, mao])
-        if nome == 'lenhador':
-            blocos.append(kotlin_peca('ROSTO', r, 'Rosto, orelha e pescoço.'))
-            blocos.append(kotlin_peca('CABELO', c, 'Cabelo inteiro (o chapéu do Sábio esconde a parte de cima).'))
-            blocos.append(kotlin_peca('MAO', m, 'A mão da frente, por cima da arma.'))
-        N = nome.upper()
-        blocos.append(kotlin_peca(f'{N}_PERNAS', pe))
-        blocos.append(kotlin_peca(f'{N}_PES', pp))
-        blocos.append(kotlin_peca(f'{N}_TRONCO', pt))
-    # Conjuntos de armadura.
-    # Nomes no jogo: o conjunto de placas é o do Cavaleiro e o de couro, o do Rastreador.
-    for nome, N in (('guardiao', 'CAVALEIRO'), ('cacador', 'RASTREADOR'), ('sabio', 'SABIO')):
-        p = cj.PEITOS[nome]
-        cab = cj.CABECAS[nome]
-        cabelo_visivel = Camada(heroi.W, heroi.H)
-        for x, y, v in cabelo.pixels():
-            if y >= cab.esconde_ate: cabelo_visivel.px(x, y, v)
-        capa = cj.CAPAS.get(nome)
-        botas = cj.PES.get(nome)
-        ordem = ([capa] if capa else []) + [rosto]
-        if cab.esconde_ate < heroi.H: ordem.append(cabelo_visivel)
-        ordem += ([p.pernas] if p.pernas else []) + [botas or p.pes, p.tronco, cab.camada, p.luva or mao]
-        res = dict(zip(map(id, ordem), pecas_do_contexto(ordem)))
-        if capa: blocos.append(kotlin_peca(f'{N}_CAPA', res[id(capa)]))
-        if p.pernas: blocos.append(kotlin_peca(f'{N}_PERNAS', res[id(p.pernas)]))
-        if botas: blocos.append(kotlin_peca(f'{N}_BOTAS', res[id(botas)]))
-        blocos.append(kotlin_peca(f'{N}_TRONCO', res[id(p.tronco)]))
-        blocos.append(kotlin_peca(f'{N}_CABECA', res[id(cab.camada)]))
-        if p.luva: blocos.append(kotlin_peca(f'{N}_LUVA', res[id(p.luva)]))
-        # Pés simples, para quando o peito é usado sem as botas.
-        ordem2 = [rosto, cabelo] + ([p.pernas] if p.pernas else []) + [p.pes, p.tronco, p.luva or mao]
-        res2 = dict(zip(map(id, ordem2), pecas_do_contexto(ordem2)))
-        blocos.append(kotlin_peca(f'{N}_PES', res2[id(p.pes)]))
-    # Armas, com o lenhador.
-    p = cj.PEITOS['lenhador']
-    for nome, a in armas.ARMAS.items():
-        ordem = [rosto, cabelo, p.pernas, p.pes, p.tronco, a, mao]
-        res = pecas_do_contexto(ordem)
-        blocos.append(kotlin_peca(f'ARMA_{nome.upper()}', res[5]))
-    return blocos
+def no_contexto(camadas, alvos, **kw):
+    """{id(camada): pixels} das camadas pedidas."""
+    res = dict(zip(map(id, camadas), pecas_do_contexto(camadas, **kw)))
+    return {id(a): res[id(a)] for a in alvos if a is not None}
 
+
+def roupa_inicial(nome):
+    r = cj.ROUPAS[nome]
+    return Conjunto(nome, nome.title(), 'roupa', 0, None, r.tronco, r.pernas, r.pes)
+
+
+# ---- DesenhosDoHeroi.kt: corpo, rostos, penteados e roupas iniciais -----------------------------
 
 def rampa_kotlin(cores):
     return 'intArrayOf(' + ', '.join('0x%06X' % c for c in cores) + ')'
 
 
-def niveis_kotlin(nome, tabela, rampas_usadas):
-    linhas = [f'    /** Trocas de cor de cada nível (I a V) da linha {nome.title()}: cor padrão para a cor do nível. */']
-    linhas.append(f'    val NIVEIS_{nome.upper()}: List<Map<Int, Int>> by lazy {{')
-    linhas.append('        listOf(')
-    for n in range(1, 6):
-        trocas = tabela[n]
-        pares = []
-        for rampa, novas in trocas.items():
-            for i, c in enumerate(RAMPAS[rampa]):
-                pares.append('0x%06X to 0x%06X' % (c, novas[min(i, len(novas) - 1)]))
-        linhas.append(f'            trocas({", ".join(pares)}),' if pares else '            emptyMap(),')
-    linhas.append('        )')
-    linhas.append('    }')
-    return '\n'.join(linhas)
-
-
 def checar_cores_unicas():
-    """As trocas de cor funcionam por cor: a pele e o cabelo não podem repetir cor de outra rampa."""
+    """As trocas de cor funcionam por cor: a pele, o cabelo e a gema marcadora não podem repetir a cor
+    de outra rampa."""
     dono = {}
     for rampa, cores in RAMPAS.items():
         for c in cores:
             dono.setdefault(c, set()).add(rampa)
-    for rampa in ('pele', 'cabelo', 'aco', 'ouro', 'tabardo', 'vermelho', 'couro_esc', 'musgo', 'pelo', 'couro',
-                  'purpura', 'linho'):
+    for rampa in ('pele', 'cabelo', 'tier'):
         for c in RAMPAS[rampa]:
             outros = dono[c] - {rampa}
-            if outros and not (rampa in ('olho', 'contorno')):
+            if outros:
                 raise ValueError(f'A cor {c:06X} da rampa {rampa} também está em {outros}')
+    # As cores dos tiers também não podem cair em cima da pele ou do cabelo.
+    for nome, cores in gemas.TIERS:
+        for c in cores:
+            if c in RAMPAS['pele'] or c in RAMPAS['cabelo']:
+                raise ValueError(f'A cor {c:06X} da gema {nome} é igual a uma cor de pele ou de cabelo')
+
+
+def heroi_grande():
+    rosto, espetado, mao = heroi.corpo_partes()
+    lenhador = roupa_inicial('lenhador')
+    blocos = []
+    base = montar(roupa=lenhador, rosto=rosto, cabelo=espetado, mao=mao)
+    px = no_contexto(base, [rosto, mao])
+    blocos.append(kotlin_peca('ROSTO', px[id(rosto)], 'Rosto, orelha e pescoço do herói.'))
+    px_f = no_contexto(base, [rosto], feminino=True)
+    blocos.append(kotlin_peca('ROSTO_FEMININO', px_f[id(rosto)], 'Rosto da heroína: cílios, boca e queixo mais finos.'))
+    blocos.append(kotlin_peca('MAO', px[id(mao)], 'A mão da frente, por cima da arma.'))
+    # Penteados, cada um com o seu próprio sombreado.
+    for chave, (nome, cabelo, mechas) in pt.PENTEADOS.items():
+        camadas = montar(roupa=lenhador, rosto=rosto, cabelo=cabelo, mao=mao)
+        px = no_contexto(camadas, [cabelo], mechas=mechas)
+        blocos.append(kotlin_peca('CABELO_' + identificador(chave), px[id(cabelo)], f'Penteado: {nome}.'))
+    # Roupas iniciais, cada uma no seu contexto.
+    for nome in ('lenhador', 'lavrador', 'andarilho'):
+        r = roupa_inicial(nome)
+        camadas = montar(roupa=r)
+        px = no_contexto(camadas, [r.pernas, r.pes, r.tronco])
+        N = nome.upper()
+        blocos.append(kotlin_peca(f'{N}_PERNAS', px[id(r.pernas)]))
+        blocos.append(kotlin_peca(f'{N}_PES', px[id(r.pes)]))
+        blocos.append(kotlin_peca(f'{N}_TRONCO', px[id(r.tronco)]))
+    return blocos
 
 
 def arquivo_heroi():
@@ -178,19 +188,164 @@ def arquivo_heroi():
     partes = [AVISO, 'package io.github.filipe00x.rpg.arte\n',
               '/** Peças do herói grande (44×48), virado para a esquerda, para a criação e o equipamento. */',
               'internal object DesenhosDoHeroi {',
-              '    const val LARGURA = %d' % heroi.W,
-              '    const val ALTURA = %d' % heroi.H,
-              '    /** O chapéu do Sábio esconde o cabelo acima desta linha. */',
-              '    const val CHAPEU_ESCONDE_ATE = %d\n' % cj.CABECAS['sabio'].esconde_ate,
+              '    const val LARGURA = %d' % W,
+              '    const val ALTURA = %d\n' % H,
               '    /** Rampas padrão da pele e do cabelo, do escuro ao claro. */',
               '    val PELE_PADRAO = ' + rampa_kotlin(RAMPAS['pele']),
               '    val CABELO_PADRAO = ' + rampa_kotlin(RAMPAS['cabelo']) + '\n',
-              niveis_kotlin('placas', niveis.NIVEIS_PLACAS, None) + '\n',
-              niveis_kotlin('couro', niveis.NIVEIS_COURO, None) + '\n',
-              niveis_kotlin('tecido', niveis.NIVEIS_TECIDO, None) + '\n']
+              '    /** As cores da gema nas peças, do escuro ao claro. O jogo troca estas cores pelas do tier. */',
+              '    val GEMA_MARCADORA = ' + rampa_kotlin(RAMPAS['tier']) + '\n',
+              '    /** Nome da gema e rampa (do escuro ao claro) de cada tier, do T1 ao T8. */',
+              '    val GEMAS_DOS_TIERS: List<Pair<String, IntArray>> = listOf(']
+    for nome, cores in gemas.TIERS:
+        partes.append(f'        {texto_kotlin(nome)} to {rampa_kotlin(cores)},')
+    partes.append('    )\n')
     partes.append('\n\n'.join(blocos))
     partes.append('}\n')
     return '\n'.join(partes)
+
+
+# ---- Catalogo.kt, DesenhosDasArmaduras.kt e DesenhosDasArmas.kt -------------------------------
+
+def pecas_do_conjunto(c):
+    """As peças de um conjunto (já com as gemas), sombreadas no conjunto inteiro."""
+    g = gemas.conjunto_com_gemas(c)
+    vestido = montar(peito=g, cabeca=g, pes=g, capa=g)
+    px = no_contexto(vestido, [g.capa, g.pernas, g.botas, g.tronco, g.cabeca, g.luva])
+    # Os pés simples aparecem quando o peito é usado sem as botas do conjunto.
+    sem_botas = montar(peito=g)
+    px.update(no_contexto(sem_botas, [g.pes]))
+    return g, px
+
+
+def arquivo_armaduras():
+    blocos = []
+    for c in CONJUNTOS:
+        g, px = pecas_do_conjunto(c)
+        nome = identificador(c.chave)
+        def campo(rotulo, camada, recuo='            '):
+            if camada is None: return f'{recuo}{rotulo} = null,'
+            return f'{recuo}{rotulo} =\n' + kotlin_peca(nome, px[id(camada)], recuo=recuo + '    ', declaracao=False) + ','
+        linhas = [f'    /** {c.nome} ({c.linha}). */',
+                  f'    val {nome}: PecasDoConjunto by lazy {{',
+                  '        PecasDoConjunto(',
+                  campo('cabeca', g.cabeca), campo('tronco', g.tronco), campo('pernas', g.pernas),
+                  campo('pesSimples', g.pes), campo('luva', g.luva), campo('botas', g.botas), campo('capa', g.capa),
+                  f'            escondeCabeloAte = {c.esconde_ate},',
+                  '        )',
+                  '    }']
+        blocos.append('\n'.join(linhas))
+    partes = [AVISO, 'package io.github.filipe00x.rpg.arte\n',
+              '/**',
+              ' * As peças de um conjunto de armadura no herói grande. pesSimples são os pés que o peito mostra',
+              ' * quando o herói está sem as botas; escondeCabeloAte diz até que linha a cabeça esconde o cabelo',
+              ' * (0 não esconde nada; a altura do desenho esconde tudo).',
+              ' */',
+              'internal class PecasDoConjunto(',
+              '    val cabeca: Peca,',
+              '    val tronco: Peca,',
+              '    val pernas: Peca?,',
+              '    val pesSimples: Peca,',
+              '    val luva: Peca?,',
+              '    val botas: Peca,',
+              '    val capa: Peca,',
+              '    val escondeCabeloAte: Int,',
+              ')\n',
+              '/** Os 21 conjuntos de armadura, com uma gema marcadora em cada peça. */',
+              'internal object DesenhosDasArmaduras {']
+    partes.append('\n\n'.join(blocos))
+    partes.append('}\n')
+    return '\n'.join(partes)
+
+
+def roupa_das_armas():
+    return roupa_inicial('lenhador')
+
+
+def armas_exportadas():
+    """[(identificador, nome, tipo, camada já com a gema)] — o forcado primeiro, sem gema."""
+    roupa = roupa_das_armas()
+    lista = [('FORCADO', 'Forcado', None, an.FORCADO)]
+    for tipo, classe, nome_tipo, armas in an.CLASSES:
+        for a, nome in armas:
+            pos = gemas.gema_da_arma(a, tipo, roupa, nome)
+            lista.append((identificador(nome), nome, tipo, gemas.com_gema(a, *pos)))
+    return lista
+
+
+def arquivo_armas():
+    roupa = roupa_das_armas()
+    blocos = []
+    for ident, nome, tipo, a in armas_exportadas():
+        camadas = montar(roupa=roupa, arma=a)
+        px = no_contexto(camadas, [a])
+        blocos.append(kotlin_peca(ident, px[id(a)], nome + '.'))
+    partes = [AVISO, 'package io.github.filipe00x.rpg.arte\n',
+              '/** As armas na mão do herói grande, com uma gema marcadora (menos o forcado). */',
+              'internal object DesenhosDasArmas {']
+    partes.append('\n\n'.join(blocos))
+    partes.append('}\n')
+    return '\n'.join(partes)
+
+
+def arquivo_catalogo():
+    L = []
+    L += [AVISO, 'package io.github.filipe00x.rpg.arte\n']
+    L.append('/** As 3 linhas de armadura. Qualquer classe pode vestir qualquer linha. */')
+    L.append('enum class LinhaDeArmadura(val nome: String) {')
+    for chave, ID, nome in LINHAS:
+        L.append(f'    {ID}({texto_kotlin(nome)}),')
+    L.append('}\n')
+    L.append('/**')
+    L.append(' * Os conjuntos de armadura, 7 por linha. Cada um tem cabeça, peito, botas e capa, vendidas em')
+    L.append(' * separado, do tier 1 ao 8. O desenho não muda com o tier: só a cor da gema de cada peça.')
+    L.append(' */')
+    L.append('enum class Conjunto(')
+    L.append('    val nome: String,')
+    L.append('    val linha: LinhaDeArmadura,')
+    L.append('    val nomeDaCabeca: String,')
+    L.append('    val nomeDoPeito: String,')
+    L.append('    val nomeDasBotas: String,')
+    L.append('    val nomeDaCapa: String,')
+    L.append(') {')
+    for c in CONJUNTOS:
+        n = c.nomes
+        linha = dict((k, ID) for k, ID, _ in LINHAS)[c.linha]
+        L.append(f'    {identificador(c.chave)}(')
+        L.append(f'        {texto_kotlin(c.nome)}, LinhaDeArmadura.{linha},')
+        L.append(f'        {texto_kotlin(n["cabeca"])}, {texto_kotlin(n["peito"])}, {texto_kotlin(n["botas"])}, {texto_kotlin(n["capa"])},')
+        L.append('    ),')
+    L.append('    ;\n')
+    L.append('    internal val desenho: PecasDoConjunto')
+    L.append('        get() = when (this) {')
+    for c in CONJUNTOS:
+        i = identificador(c.chave)
+        L.append(f'            {i} -> DesenhosDasArmaduras.{i}')
+    L.append('        }')
+    L.append('}\n')
+    L.append('/** Os 10 tipos de arma. A arma equipada define a classe do herói. */')
+    L.append('enum class TipoDeArma(val nome: String, val classe: String) {')
+    for tipo, classe, nome_tipo, _ in an.CLASSES:
+        L.append(f'    {identificador(tipo)}({texto_kotlin(nome_tipo)}, {texto_kotlin(classe)}),')
+    L.append('}\n')
+    L.append('/**')
+    L.append(' * As armas: o forcado do começo e 7 de cada tipo, do tier 1 ao 8. Como nas armaduras, o desenho não')
+    L.append(' * muda com o tier, só a cor da gema; o forcado não tem gema nem tier.')
+    L.append(' */')
+    L.append('enum class Arma(val nome: String, val tipo: TipoDeArma) {')
+    for ident, nome, tipo, _ in armas_exportadas():
+        t = 'LANCA' if tipo is None else identificador(tipo)
+        L.append(f'    {ident}({texto_kotlin(nome)}, TipoDeArma.{t}),')
+    L.append('    ;\n')
+    L.append('    /** O forcado é a arma do camponês: não tem tier nem gema. */')
+    L.append('    val temTier: Boolean get() = this != FORCADO\n')
+    L.append('    internal val peca: Peca')
+    L.append('        get() = when (this) {')
+    for ident, _, _, _ in armas_exportadas():
+        L.append(f'            {ident} -> DesenhosDasArmas.{ident}')
+    L.append('        }')
+    L.append('}')
+    return '\n'.join(L) + '\n'
 
 
 # ---- Arena, mapa, monstros e retratos ---------------------------------------------------------
@@ -235,7 +390,10 @@ def arquivo_personagens():
 
 
 if __name__ == '__main__':
-    for nome, texto in (('DesenhosDoHeroi.kt', arquivo_heroi()), ('DesenhosDePersonagens.kt', arquivo_personagens())):
+    for nome, gerar in (('DesenhosDoHeroi.kt', arquivo_heroi), ('Catalogo.kt', arquivo_catalogo),
+                        ('DesenhosDasArmaduras.kt', arquivo_armaduras), ('DesenhosDasArmas.kt', arquivo_armas),
+                        ('DesenhosDePersonagens.kt', arquivo_personagens)):
+        texto = gerar()
         caminho = os.path.normpath(os.path.join(DESTINO, nome))
         with open(caminho, 'w') as f: f.write(texto)
         print(f'{caminho}: {texto.count(chr(10))} linhas')

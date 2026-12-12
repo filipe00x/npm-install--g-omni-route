@@ -21,7 +21,7 @@ private class Rascunho(val largura: Int, val linhas: Array<BooleanArray>) {
 
     fun copia() = Rascunho(largura, Array(linhas.size) { linhas[it].copyOf() })
 
-    fun glifo() = Glifo(largura, linhas.size, BooleanArray(largura * linhas.size) { linhas[it / largura][it % largura] })
+    fun glifo(dy: Int = 0) = Glifo(largura, linhas.size, BooleanArray(largura * linhas.size) { linhas[it / largura][it % largura] }, dy)
 }
 
 /** Lê blocos "caractere + linhas de # e ." separados por linha em branco. */
@@ -109,9 +109,23 @@ private fun criarNormal(): Fonte {
 private fun criarMini(): Fonte {
     val glifos = ler(DESENHOS_MINI, alturaCelula = 5, primeiraLinha = 0)
     glifos[' '] = Rascunho(2, Array(5) { BooleanArray(2) })
+    val prontos = glifos.mapValues { it.value.glifo() }.toMutableMap()
+    // A fonte pequena só tem maiúsculas, que enchem a célula: o acento fica nas 2 linhas de cima
+    // dela (dy = -2) e a cedilha, nas 2 de baixo.
+    for ((letra, base) in ACENTUADAS) {
+        val (original, acento) = base
+        val r = glifos[original] ?: continue
+        if (!original.isUpperCase()) continue
+        val novo = Rascunho(r.largura, Array(7) { BooleanArray(r.largura) })
+        val linhaDaLetra = if (acento == Acento.CEDILHA) 0 else 2
+        for (y in 0 until 5) for (x in 0 until r.largura) if (r.linhas[y][x]) novo.acender(x, linhaDaLetra + y)
+        val linhaDoAcento = if (acento == Acento.CEDILHA) 5 else 0
+        for ((x, y) in pixelsDoAcento(acento, r.largura)) novo.acender(x, linhaDoAcento + y)
+        prontos[letra] = novo.glifo(dy = if (acento == Acento.CEDILHA) 0 else -2)
+    }
     return Fonte(
         altura = 5, topoMaiuscula = 0, alturaMaiuscula = 5, entrelinha = 6, espacamento = 1,
-        glifos = glifos.mapValues { it.value.glifo() },
+        glifos = prontos,
     )
 }
 

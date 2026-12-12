@@ -1,0 +1,324 @@
+package io.github.filipe00x.rpg.arte
+
+import io.github.filipe00x.rpg.gfx.Cor
+import io.github.filipe00x.rpg.gfx.Imagem
+import io.github.filipe00x.rpg.gfx.Pincel
+import io.github.filipe00x.rpg.gfx.Sprite
+
+/** Uma peça de um desenho em camadas: o sprite e a posição dele na grade do desenho inteiro. */
+class Peca(val x: Int, val y: Int, val sprite: Sprite) {
+    /** A mesma peça com as cores trocadas. */
+    fun recolorida(trocas: Map<Int, Int>) = if (trocas.isEmpty()) this else Peca(x, y, sprite.recolorir(trocas))
+
+    /** O pixel da gema marcadora mais acima (e mais à esquerda), na grade do desenho inteiro; null se não tem gema. */
+    internal val gema: Pair<Int, Int>? by lazy {
+        val marcas = DesenhosDoHeroi.GEMA_MARCADORA.map { Cor.rgb(it) }.toSet()
+        for (yy in 0 until sprite.altura) {
+            for (xx in 0 until sprite.largura) {
+                if (sprite[xx, yy] in marcas) return@lazy (x + xx) to (y + yy)
+            }
+        }
+        null
+    }
+}
+
+private const val SIMBOLOS = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
+
+/** Lê uma peça exportada: as cores em hexadecimal, separadas por espaço, e o desenho com um símbolo por cor. */
+internal fun peca(x: Int, y: Int, cores: String, desenho: String): Peca {
+    val paleta = HashMap<Char, Int>()
+    for ((i, hex) in cores.split(' ').withIndex()) paleta[SIMBOLOS[i]] = Cor.rgb(hex.toInt(16))
+    return Peca(x, y, Sprite.de(desenho, paleta))
+}
+
+/** Tabela de trocas de cor a partir de pares 0xRRGGBB. */
+internal fun trocas(vararg pares: Pair<Int, Int>): Map<Int, Int> =
+    pares.associate { (de, para) -> Cor.rgb(de) to Cor.rgb(para) }
+
+/** Tons de pele da criação do personagem. Cada rampa vai do tom mais escuro ao mais claro. */
+enum class TomDePele(val nome: String, val rampa: IntArray) {
+    CLARA("Clara", intArrayOf(0x8A5A4A, 0xC8907A, 0xF0C4A8, 0xFFE4D0)),
+    ROSADA("Rosada", intArrayOf(0x8C4A44, 0xC6766A, 0xEAA692, 0xF8CEBC)),
+    DOURADA("Dourada", DesenhosDoHeroi.PELE_PADRAO),
+    MORENA("Morena", intArrayOf(0x55301C, 0x8A5434, 0xB4784C, 0xD69C6C)),
+    BRONZE("Bronze", intArrayOf(0x452614, 0x724022, 0x9A5E36, 0xBE824E)),
+    ESCURA("Escura", intArrayOf(0x2C1912, 0x4C2E1E, 0x6E4630, 0x926446)),
+}
+
+/** Cores de cabelo da criação do personagem. */
+enum class CorDoCabelo(val nome: String, val rampa: IntArray) {
+    CASTANHO("Castanho", DesenhosDoHeroi.CABELO_PADRAO),
+    PRETO("Preto", intArrayOf(0x0E0E16, 0x1E1E2C, 0x34344A, 0x52526C)),
+    LOIRO("Loiro", intArrayOf(0x7A5418, 0xB8862C, 0xE2B848, 0xF8E08A)),
+    RUIVO("Ruivo", intArrayOf(0x5A1A0E, 0x96321A, 0xC85426, 0xEC8040)),
+    GRISALHO("Grisalho", intArrayOf(0x4A4A56, 0x7E7E8C, 0xB2B2BE, 0xE4E4EC)),
+    AZUL_NOITE("Azul-noite", intArrayOf(0x101838, 0x1E2E66, 0x30489A, 0x5070C8)),
+    VERMELHO("Vermelho", intArrayOf(0x4A0A14, 0x861828, 0xC02A3A, 0xE85A60)),
+    VERDE_MUSGO("Verde-musgo", intArrayOf(0x14261A, 0x26422C, 0x3C6440, 0x5A8A58)),
+}
+
+/** Herói ou heroína. Muda o rosto: a heroína tem cílios, a boca e o queixo mais finos. */
+enum class Genero(val nome: String) {
+    HEROI("Herói"),
+    HEROINA("Heroína"),
+}
+
+/** Os penteados da criação do personagem. Chapéus e elmos escondem a parte de cima. */
+enum class Penteado(val nome: String) {
+    ESPETADO("Espetado"),
+    LONGO("Longo"),
+    RABO("Rabo de cavalo"),
+    TRANCA("Trança"),
+    COQUE("Coque"),
+    CHANEL("Chanel"),
+    ;
+
+    internal val peca: Peca get() = when (this) {
+        ESPETADO -> DesenhosDoHeroi.CABELO_ESPETADO
+        LONGO -> DesenhosDoHeroi.CABELO_LONGO
+        RABO -> DesenhosDoHeroi.CABELO_RABO
+        TRANCA -> DesenhosDoHeroi.CABELO_TRANCA
+        COQUE -> DesenhosDoHeroi.CABELO_COQUE
+        CHANEL -> DesenhosDoHeroi.CABELO_CHANEL
+    }
+
+    internal val mapa: Peca get() = when (this) {
+        ESPETADO -> DesenhosDoMapa.CABELO_ESPETADO
+        LONGO -> DesenhosDoMapa.CABELO_LONGO
+        RABO -> DesenhosDoMapa.CABELO_RABO
+        TRANCA -> DesenhosDoMapa.CABELO_TRANCA
+        COQUE -> DesenhosDoMapa.CABELO_COQUE
+        CHANEL -> DesenhosDoMapa.CABELO_CHANEL
+    }
+}
+
+/** A roupa que o herói usa quando está sem armadura no peito. */
+enum class RoupaInicial(val nome: String, val descricao: String) {
+    LENHADOR("Lenhador", "Camisa, colete de couro e lenço vermelho"),
+    LAVRADOR("Lavrador", "Chapéu de palha e túnica azul"),
+    ANDARILHO("Andarilho", "Capa verde e túnica cor de ferrugem"),
+    ;
+
+    internal val tronco: Peca get() = when (this) {
+        LENHADOR -> DesenhosDoHeroi.LENHADOR_TRONCO
+        LAVRADOR -> DesenhosDoHeroi.LAVRADOR_TRONCO
+        ANDARILHO -> DesenhosDoHeroi.ANDARILHO_TRONCO
+    }
+    internal val pernas: Peca get() = when (this) {
+        LENHADOR -> DesenhosDoHeroi.LENHADOR_PERNAS
+        LAVRADOR -> DesenhosDoHeroi.LAVRADOR_PERNAS
+        ANDARILHO -> DesenhosDoHeroi.ANDARILHO_PERNAS
+    }
+    internal val pes: Peca get() = when (this) {
+        LENHADOR -> DesenhosDoHeroi.LENHADOR_PES
+        LAVRADOR -> DesenhosDoHeroi.LAVRADOR_PES
+        ANDARILHO -> DesenhosDoHeroi.ANDARILHO_PES
+    }
+
+    /** A roupa no herói do mapa (sem os pés e sem o chapéu de palha do lavrador). */
+    internal val mapa: Peca get() = when (this) {
+        LENHADOR -> DesenhosDoMapa.ROUPA_LENHADOR
+        LAVRADOR -> DesenhosDoMapa.ROUPA_LAVRADOR
+        ANDARILHO -> DesenhosDoMapa.ROUPA_ANDARILHO
+    }
+}
+
+/** Aparência escolhida antes da jornada. Vale para todas as telas. */
+class Aparencia(
+    val nome: String = "Herói",
+    val pele: TomDePele = TomDePele.DOURADA,
+    val cabelo: CorDoCabelo = CorDoCabelo.CASTANHO,
+    val roupa: RoupaInicial = RoupaInicial.LENHADOR,
+    val genero: Genero = Genero.HEROI,
+    val penteado: Penteado = Penteado.ESPETADO,
+) {
+    /** Os desenhos usam a pele e o cabelo padrão; estas trocas põem as cores escolhidas. */
+    internal val trocas: Map<Int, Int> by lazy {
+        buildMap {
+            for (i in DesenhosDoHeroi.PELE_PADRAO.indices) {
+                put(Cor.rgb(DesenhosDoHeroi.PELE_PADRAO[i]), Cor.rgb(pele.rampa[i]))
+                put(Cor.rgb(DesenhosDoHeroi.CABELO_PADRAO[i]), Cor.rgb(cabelo.rampa[i]))
+            }
+        }
+    }
+}
+
+/**
+ * Os 8 tiers do equipamento. Todas as peças de um mesmo desenho servem do tier 1 ao 8: o que muda é a
+ * força e a cor da gema que cada peça leva. Nos tiers 7 e 8 a gema brilha.
+ */
+enum class Tier {
+    T1, T2, T3, T4, T5, T6, T7, T8;
+
+    val numero: Int get() = ordinal + 1
+    val nome: String get() = "T$numero"
+
+    /** A pedra da gema deste tier (quartzo no T1, diamante no T8). */
+    val gema: String get() = DesenhosDoHeroi.GEMAS_DOS_TIERS[ordinal].first
+
+    /** Os tiers 7 e 8 brilham. */
+    val brilha: Boolean get() = numero >= 7
+
+    internal val rampa: IntArray get() = DesenhosDoHeroi.GEMAS_DOS_TIERS[ordinal].second
+
+    /** Troca as cores da gema marcadora pelas deste tier. */
+    internal val trocas: Map<Int, Int> by lazy {
+        DesenhosDoHeroi.GEMA_MARCADORA.indices.associate { Cor.rgb(DesenhosDoHeroi.GEMA_MARCADORA[it]) to Cor.rgb(rampa[it]) }
+    }
+
+    companion object {
+        fun de(numero: Int): Tier = entries[numero.coerceIn(1, entries.size) - 1]
+    }
+}
+
+/** Uma peça de armadura vestida: de qual conjunto e de qual tier. */
+class Vestido(val conjunto: Conjunto, val tier: Tier = Tier.T1)
+
+/** A arma na mão e o tier dela. O forcado não tem tier. */
+class Empunhada(val arma: Arma, val tier: Tier = Tier.T1)
+
+/** O que o herói tem equipado nos espaços que aparecem no desenho. */
+class Equipamento(
+    val cabeca: Vestido? = null,
+    val peito: Vestido? = null,
+    val pes: Vestido? = null,
+    val capa: Vestido? = null,
+    val arma: Empunhada? = null,
+) {
+    companion object {
+        /** O começo da jornada: o camponês só tem o forcado. */
+        val INICIAL = Equipamento(arma = Empunhada(Arma.FORCADO))
+
+        /** Todas as peças de um conjunto (e a arma, se tiver), no mesmo tier. */
+        fun completo(conjunto: Conjunto, tier: Tier = Tier.T1, arma: Arma? = null): Equipamento {
+            val v = Vestido(conjunto, tier)
+            return Equipamento(cabeca = v, peito = v, pes = v, capa = v, arma = arma?.let { Empunhada(it, tier) })
+        }
+    }
+}
+
+/** Monta os desenhos do herói com a aparência e o equipamento. */
+object Heroi {
+    const val LARGURA = DesenhosDoHeroi.LARGURA
+    const val ALTURA = DesenhosDoHeroi.ALTURA
+
+    /**
+     * O herói grande (44×48), virado para a esquerda, para a criação e o equipamento. A ordem das
+     * camadas é: capa, rosto, cabelo, pernas, pés, tronco, cabeça, arma e mão (ou luva). Cada peça
+     * leva a gema do seu tier; depois vêm a pele e o cabelo escolhidos, o contorno colorido e o
+     * brilho das gemas dos tiers 7 e 8. [fase] faz o brilho piscar (some um pouco nas fases ímpares).
+     */
+    fun grande(aparencia: Aparencia, eq: Equipamento = Equipamento(), fase: Int = 0): Sprite {
+        val img = Imagem(LARGURA, ALTURA)
+        val p = Pincel(img)
+        val brilhos = mutableListOf<Pair<Pair<Int, Int>, Tier>>()
+        fun por(peca: Peca?, tier: Tier? = null) {
+            if (peca == null) return
+            if (tier == null) {
+                p.sprite(peca.sprite, peca.x, peca.y)
+                return
+            }
+            val pintada = peca.recolorida(tier.trocas)
+            p.sprite(pintada.sprite, pintada.x, pintada.y)
+            if (tier.brilha) peca.gema?.let { brilhos += it to tier }
+        }
+
+        eq.capa?.let { por(it.conjunto.desenho.capa, it.tier) }
+        por(if (aparencia.genero == Genero.HEROINA) DesenhosDoHeroi.ROSTO_FEMININO else DesenhosDoHeroi.ROSTO)
+        val cabelo = aparencia.penteado.peca
+        val cabeca = eq.cabeca
+        if (cabeca == null) {
+            por(cabelo)
+        } else {
+            val y0 = cabeca.conjunto.desenho.escondeCabeloAte
+            if (y0 < ALTURA) p.recortado(0, y0, LARGURA, ALTURA - y0) { por(cabelo) }
+        }
+        val peito = eq.peito
+        val botas = eq.pes
+        // As botas entram no lugar dos pés. Se elas começam mais embaixo que os pés de antes,
+        // o alto desses pés continua aparecendo, como uma perneira, para não abrir um vão
+        // entre a perna e a bota.
+        fun pes(semBotas: Peca?, tier: Tier?) {
+            if (botas == null) return por(semBotas, tier)
+            val b = botas.conjunto.desenho.botas
+            if (semBotas != null && semBotas.y < b.y) p.recortado(0, 0, LARGURA, b.y) { por(semBotas, tier) }
+            por(b, botas.tier)
+        }
+        if (peito == null) {
+            val roupa = aparencia.roupa
+            por(roupa.pernas)
+            pes(roupa.pes, null)
+            por(roupa.tronco)
+        } else {
+            val d = peito.conjunto.desenho
+            por(d.pernas, peito.tier)
+            pes(d.pesSimples, peito.tier)
+            por(d.tronco, peito.tier)
+        }
+        cabeca?.let { por(it.conjunto.desenho.cabeca, it.tier) }
+        eq.arma?.let { por(it.arma.peca, if (it.arma.temTier) it.tier else null) }
+        por(peito?.conjunto?.desenho?.luva ?: DesenhosDoHeroi.MAO)
+        for (i in img.pixels.indices) aparencia.trocas[img.pixels[i]]?.let { img.pixels[i] = it }
+        contornarColorido(img)
+        for ((gema, tier) in brilhos) brilhar(p, gema, tier, fase)
+        return Sprite.de(img)
+    }
+
+    /** O brilho de uma gema dos tiers 7 e 8: uma estrelinha no canto de cima da gema. */
+    private fun brilhar(p: Pincel, gema: Pair<Int, Int>, tier: Tier, fase: Int) {
+        val (gx, gy) = gema
+        val cx = gx - 1
+        val cy = gy - 1
+        val branco = Cor.rgb(0xFFFFFF)
+        val claro = Cor.rgb(tier.rampa.last())
+        val braco = (if (tier == Tier.T8) 2 else 1) - (fase and 1)
+        p.ponto(cx, cy, branco)
+        for (d in 1..braco) {
+            p.ponto(cx - d, cy, claro)
+            p.ponto(cx + d, cy, claro)
+            p.ponto(cx, cy - d, claro)
+            p.ponto(cx, cy + d, claro)
+        }
+        if (tier == Tier.T8 && fase and 1 == 0) p.ponto(gx + 3, gy + 2, branco)
+    }
+
+    /** O herói na arena, de lado, virado para a direita. Por enquanto só existe o lenhador com espada. */
+    fun naArena(aparencia: Aparencia): Sprite = DesenhosDePersonagens.HEROI_ARENA.sprite.recolorir(aparencia.trocas)
+
+    /** Onde ficam os pés do herói da arena, dentro do sprite. */
+    const val PES_ARENA_X = 11
+    const val PES_ARENA_Y = 25
+
+    /**
+     * O herói no mapa (20×22, de frente), centrado nos pés. Cada conjunto tem a sua cabeça, o seu
+     * peito, as suas botas e a sua capa; a arma vai nas costas (as adagas aparecem sobre os dois
+     * ombros e o grimório pende do cinto). O tier não aparece no mapa: as peças são pequenas demais
+     * para a gema.
+     */
+    fun noMapa(aparencia: Aparencia, eq: Equipamento = Equipamento.INICIAL): Sprite {
+        val d = DesenhosDoMapa
+        val img = Imagem(d.LARGURA, d.ALTURA)
+        val p = Pincel(img)
+        fun por(peca: Peca?) {
+            if (peca != null) p.sprite(peca.sprite, peca.x, peca.y)
+        }
+        val arma = eq.arma?.arma?.let { if (it == Arma.FORCADO) d.FORCADO else it.tipo.mapa }
+        val cabeca = eq.cabeca?.conjunto?.mapa
+        val peito = eq.peito?.conjunto?.mapa
+        // O chapéu de palha faz parte da roupa do lavrador: some com uma armadura no peito ou na cabeça.
+        val chapeu = cabeca == null && peito == null && aparencia.roupa == RoupaInicial.LAVRADOR
+
+        por(eq.capa?.conjunto?.mapa?.capa)
+        por(arma?.atras)
+        por(if (aparencia.genero == Genero.HEROINA) d.ROSTO_FEMININO else d.ROSTO)
+        por(eq.pes?.conjunto?.mapa?.botas ?: d.SAPATOS)
+        por(peito?.peito ?: aparencia.roupa.mapa)
+        val y0 = cabeca?.escondeCabeloAte ?: if (chapeu) d.CHAPEU_LAVRADOR_ESCONDE else 0
+        p.recortado(0, y0, d.LARGURA, d.ALTURA - y0) { por(aparencia.penteado.mapa) }
+        por(cabeca?.cabeca ?: if (chapeu) d.CHAPEU_LAVRADOR else null)
+        por(arma?.frente)
+        for (i in img.pixels.indices) aparencia.trocas[img.pixels[i]]?.let { img.pixels[i] = it }
+        contornarColorido(img)
+        return Sprite.de(img)
+    }
+}

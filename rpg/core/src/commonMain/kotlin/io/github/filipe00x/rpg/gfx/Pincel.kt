@@ -1,0 +1,229 @@
+package io.github.filipe00x.rpg.gfx
+
+import kotlin.math.roundToInt
+import kotlin.math.sqrt
+
+/** Ferramentas de desenho sobre uma [Imagem], com recorte e deslocamento. */
+class Pincel(val alvo: Imagem) {
+    private var recX0 = 0
+    private var recY0 = 0
+    private var recX1 = alvo.largura
+    private var recY1 = alvo.altura
+
+    /** Deslocamento somado a tudo que é desenhado (usado como câmera). */
+    var dx = 0
+    var dy = 0
+
+    /** Limita o desenho a um retângulo, em coordenadas da imagem. */
+    fun recortar(x: Int, y: Int, largura: Int, altura: Int) {
+        recX0 = maxOf(0, x)
+        recY0 = maxOf(0, y)
+        recX1 = minOf(alvo.largura, x + largura)
+        recY1 = minOf(alvo.altura, y + altura)
+    }
+
+    fun semRecorte() {
+        recX0 = 0
+        recY0 = 0
+        recX1 = alvo.largura
+        recY1 = alvo.altura
+    }
+
+    /**
+     * Executa [bloco] desenhando só dentro deste retângulo (nas coordenadas atuais, com o
+     * deslocamento) e também dentro do recorte que já existia. Depois volta ao recorte anterior.
+     */
+    fun recortado(x: Int, y: Int, largura: Int, altura: Int, bloco: () -> Unit) {
+        val x0 = recX0
+        val y0 = recY0
+        val x1 = recX1
+        val y1 = recY1
+        recX0 = maxOf(x0, x + dx)
+        recY0 = maxOf(y0, y + dy)
+        recX1 = minOf(x1, x + dx + largura)
+        recY1 = minOf(y1, y + dy + altura)
+        try {
+            bloco()
+        } finally {
+            recX0 = x0
+            recY0 = y0
+            recX1 = x1
+            recY1 = y1
+        }
+    }
+
+    /** Executa [bloco] com tudo deslocado em ([ddx], [ddy]). */
+    fun deslocado(ddx: Int, ddy: Int, bloco: () -> Unit) {
+        dx += ddx
+        dy += ddy
+        try {
+            bloco()
+        } finally {
+            dx -= ddx
+            dy -= ddy
+        }
+    }
+
+    fun ponto(x: Int, y: Int, cor: Int) {
+        val ax = x + dx
+        val ay = y + dy
+        if (ax < recX0 || ay < recY0 || ax >= recX1 || ay >= recY1) return
+        val a = cor ushr 24
+        if (a == 0) return
+        val i = ay * alvo.largura + ax
+        alvo.pixels[i] = if (a == 0xFF) cor else Cor.misturar(alvo.pixels[i], cor, a / 255f)
+    }
+
+    /** Lê a cor já desenhada (com o deslocamento aplicado). Fora da imagem, devolve transparente. */
+    fun ler(x: Int, y: Int): Int {
+        val ax = x + dx
+        val ay = y + dy
+        return if (alvo.dentro(ax, ay)) alvo[ax, ay] else Cor.TRANSPARENTE
+    }
+
+    fun retangulo(x: Int, y: Int, largura: Int, altura: Int, cor: Int) {
+        val x0 = maxOf(x + dx, recX0)
+        val y0 = maxOf(y + dy, recY0)
+        val x1 = minOf(x + dx + largura, recX1)
+        val y1 = minOf(y + dy + altura, recY1)
+        if (x0 >= x1 || y0 >= y1) return
+        val a = cor ushr 24
+        if (a == 0) return
+        for (yy in y0 until y1) {
+            val base = yy * alvo.largura
+            for (xx in x0 until x1) {
+                alvo.pixels[base + xx] =
+                    if (a == 0xFF) cor else Cor.misturar(alvo.pixels[base + xx], cor, a / 255f)
+            }
+        }
+    }
+
+    fun linhaH(x: Int, y: Int, largura: Int, cor: Int) = retangulo(x, y, largura, 1, cor)
+
+    fun linhaV(x: Int, y: Int, altura: Int, cor: Int) = retangulo(x, y, 1, altura, cor)
+
+    fun moldura(x: Int, y: Int, largura: Int, altura: Int, cor: Int) {
+        linhaH(x, y, largura, cor)
+        linhaH(x, y + altura - 1, largura, cor)
+        linhaV(x, y + 1, altura - 2, cor)
+        linhaV(x + largura - 1, y + 1, altura - 2, cor)
+    }
+
+    /** Linha entre dois pontos (Bresenham). */
+    fun linha(x0: Int, y0: Int, x1: Int, y1: Int, cor: Int) {
+        var x = x0
+        var y = y0
+        val ddx = kotlin.math.abs(x1 - x0)
+        val ddy = -kotlin.math.abs(y1 - y0)
+        val sx = if (x0 < x1) 1 else -1
+        val sy = if (y0 < y1) 1 else -1
+        var erro = ddx + ddy
+        while (true) {
+            ponto(x, y, cor)
+            if (x == x1 && y == y1) break
+            val e2 = 2 * erro
+            if (e2 >= ddy) { erro += ddy; x += sx }
+            if (e2 <= ddx) { erro += ddx; y += sy }
+        }
+    }
+
+    fun circuloCheio(cx: Int, cy: Int, raio: Int, cor: Int) {
+        for (yy in -raio..raio) {
+            val meia = sqrt((raio * raio - yy * yy).toFloat() + raio * 0.8f).toInt()
+            linhaH(cx - meia, cy + yy, 2 * meia + 1, cor)
+        }
+    }
+
+    fun elipseCheia(cx: Int, cy: Int, raioX: Int, raioY: Int, cor: Int) {
+        for (yy in -raioY..raioY) {
+            val t = 1f - (yy * yy).toFloat() / (raioY * raioY).toFloat()
+            val meia = (raioX * sqrt(t.coerceAtLeast(0f))).roundToInt()
+            linhaH(cx - meia, cy + yy, 2 * meia + 1, cor)
+        }
+    }
+
+    fun sprite(s: Sprite, x: Int, y: Int, espelhar: Boolean = false, tinta: Int? = null) {
+        for (sy in 0 until s.altura) {
+            for (sx in 0 until s.largura) {
+                val c = s.pixels[sy * s.largura + if (espelhar) s.largura - 1 - sx else sx]
+                if (c ushr 24 == 0) continue
+                ponto(x + sx, y + sy, tinta ?: c)
+            }
+        }
+    }
+
+    /** Copia uma imagem inteira; só percorre a parte que cai dentro do recorte. */
+    fun imagem(img: Imagem, x: Int, y: Int) {
+        val ax = x + dx
+        val ay = y + dy
+        val x0 = maxOf(ax, recX0)
+        val y0 = maxOf(ay, recY0)
+        val x1 = minOf(ax + img.largura, recX1)
+        val y1 = minOf(ay + img.altura, recY1)
+        for (yy in y0 until y1) {
+            val origem = (yy - ay) * img.largura - ax
+            val destino = yy * alvo.largura
+            for (xx in x0 until x1) {
+                val c = img.pixels[origem + xx]
+                val a = c ushr 24
+                if (a == 0xFF) {
+                    alvo.pixels[destino + xx] = c
+                } else if (a != 0) {
+                    alvo.pixels[destino + xx] = Cor.misturar(alvo.pixels[destino + xx], c, a / 255f)
+                }
+            }
+        }
+    }
+
+    /** Copia uma imagem ampliada [fator] vezes, sem suavizar (cada pixel vira um quadrado). */
+    fun ampliada(img: Imagem, x: Int, y: Int, fator: Int) {
+        for (iy in 0 until img.altura) {
+            for (ix in 0 until img.largura) {
+                val c = img.pixels[iy * img.largura + ix]
+                if (c ushr 24 == 0) continue
+                retangulo(x + ix * fator, y + iy * fator, fator, fator, c)
+            }
+        }
+    }
+
+    /** Troca cada pixel de uma área pelo resultado de [filtro] (para escurecer, tingir etc.). */
+    fun filtrar(x: Int, y: Int, largura: Int, altura: Int, filtro: (cor: Int, px: Int, py: Int) -> Int) {
+        val x0 = maxOf(x + dx, recX0)
+        val y0 = maxOf(y + dy, recY0)
+        val x1 = minOf(x + dx + largura, recX1)
+        val y1 = minOf(y + dy + altura, recY1)
+        for (yy in y0 until y1) {
+            for (xx in x0 until x1) {
+                val i = yy * alvo.largura + xx
+                alvo.pixels[i] = filtro(alvo.pixels[i], xx - dx, yy - dy)
+            }
+        }
+    }
+
+    /**
+     * Escreve [texto] com o topo da célula da fonte em [y] e devolve a largura usada.
+     * Em [Fonte.normal], as maiúsculas começam 2 linhas abaixo do topo (espaço dos acentos).
+     */
+    fun texto(texto: String, x: Int, y: Int, cor: Int, fonte: Fonte = Fontes.normal, sombra: Int = 0): Int {
+        var cx = x
+        for (c in texto) {
+            val g = fonte.glifo(c)
+            if (sombra != 0) glifo(g, cx + 1, y + 1, sombra)
+            glifo(g, cx, y, cor)
+            cx += g.largura + fonte.espacamento
+        }
+        return fonte.largura(texto)
+    }
+
+    /** Escreve [texto] centralizado horizontalmente em [cx]. */
+    fun textoCentro(texto: String, cx: Int, y: Int, cor: Int, fonte: Fonte = Fontes.normal, sombra: Int = 0) =
+        texto(texto, cx - fonte.largura(texto) / 2, y, cor, fonte, sombra)
+
+    private fun glifo(g: Glifo, x: Int, y: Int, cor: Int) {
+        for (gy in 0 until g.altura) {
+            for (gx in 0 until g.largura) {
+                if (g.aceso(gx, gy)) ponto(x + gx, y + g.dy + gy, cor)
+            }
+        }
+    }
+}

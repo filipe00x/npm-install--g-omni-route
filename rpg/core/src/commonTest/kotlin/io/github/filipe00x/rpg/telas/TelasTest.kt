@@ -146,9 +146,10 @@ class TelasTest {
                 }
             }
         }
-        // Cada cidade tem o seu vendedor e o seu tier.
+        // Cada cidade tem o seu vendedor, o seu tier e as cores do seu interior.
         for (r in Regiao.entries) {
             assertTudoDesenhado(desenhar(celular) { loja(SecaoDaLoja.TECIDO, 3, 2, regiao = r).desenhar(it, celular) }, "Loja de ${r.cidade}", celular)
+            for (ap in relogios) desenhar(ap) { loja(SecaoDaLoja.ARMAS, r.ordinal, 0, regiao = r).desenhar(it, ap) }
         }
     }
 }

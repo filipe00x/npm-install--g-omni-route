@@ -1,29 +1,19 @@
 package io.github.filipe00x.rpg.telas
 
 import io.github.filipe00x.rpg.arte.Aparencia
-import io.github.filipe00x.rpg.arte.Arma
 import io.github.filipe00x.rpg.arte.Conjunto
-import io.github.filipe00x.rpg.arte.CorDoCabelo
 import io.github.filipe00x.rpg.arte.Equipamento
-import io.github.filipe00x.rpg.arte.Genero
 import io.github.filipe00x.rpg.arte.Heroi
 import io.github.filipe00x.rpg.arte.Interface
 import io.github.filipe00x.rpg.arte.LinhaDeArmadura
 import io.github.filipe00x.rpg.arte.Paleta
-import io.github.filipe00x.rpg.arte.Penteado
-import io.github.filipe00x.rpg.arte.RoupaInicial
-import io.github.filipe00x.rpg.arte.Tier
 import io.github.filipe00x.rpg.arte.TipoDeArma
-import io.github.filipe00x.rpg.arte.TomDePele
 import io.github.filipe00x.rpg.arte.Vestido
-import io.github.filipe00x.rpg.arte.contornarColorido
-import io.github.filipe00x.rpg.arte.ruidoF
 import io.github.filipe00x.rpg.gfx.Cor
 import io.github.filipe00x.rpg.gfx.Fontes
 import io.github.filipe00x.rpg.gfx.Imagem
 import io.github.filipe00x.rpg.gfx.Pincel
 import io.github.filipe00x.rpg.gfx.Sprite
-import io.github.filipe00x.rpg.itens.Atributo
 import io.github.filipe00x.rpg.itens.Atributos
 import io.github.filipe00x.rpg.itens.Espaco
 import io.github.filipe00x.rpg.itens.Forca
@@ -31,8 +21,6 @@ import io.github.filipe00x.rpg.itens.Item
 import io.github.filipe00x.rpg.itens.ItemDeArma
 import io.github.filipe00x.rpg.itens.ItemDeArmadura
 import io.github.filipe00x.rpg.itens.Loja
-import io.github.filipe00x.rpg.mundo.Regiao
-
 /** As abas da loja: as armas e as 3 linhas de armadura. */
 enum class SecaoDaLoja(val rotulo: String, val linha: LinhaDeArmadura?) {
     ARMAS("Armas", null),
@@ -189,7 +177,8 @@ class TelaLoja(
         val w = ap.largura
         val cx = ap.centroX
         val pesY = ap.altura * 52 / 100
-        Interior.desenhar(p, 0, 0, w, ap.altura, chaoY = pesY - 8, loja = loja, balcao = false)
+        // A loja com o vendedor atrás do balcão e o herói no tapete, provando a peça.
+        Interior.relogio(p, w, pesY, loja, heroi)
 
         // O vendedor e o tier no alto.
         val f = Fontes.normal
@@ -215,10 +204,6 @@ class TelaLoja(
             paginaDaHabilidade(p, ap, yGrupo + 12)
             return
         }
-
-        // O herói experimentando a peça.
-        p.elipseCheia(cx, pesY, 13, 2, Cor.comAlfa(Paleta.PRETO, 90))
-        p.sprite(heroi, cx - Heroi.LARGURA / 2 + 2, pesY + 2 - Heroi.ALTURA)
 
         // Painel de baixo: nome, atributos, habilidade, preço e o botão.
         val yPainel = pesY + 5
@@ -301,29 +286,28 @@ class TelaLoja(
         p.retangulo(0, 0, w, topo, Paleta.PRETO)
 
         // A cena é desenhada na metade da resolução e ampliada 2×, como na criação do herói: o
-        // herói fica grande sem misturar tamanhos de pixel.
+        // herói e o vendedor ficam grandes sem misturar tamanhos de pixel.
         val meia = Imagem((w + 1) / 2, (alturaCena + 1) / 2)
-        val q = Pincel(meia)
-        val pesY = meia.altura - 5
-        Interior.desenhar(q, 0, 0, meia.largura, meia.altura, chaoY = meia.altura * 58 / 100, loja = loja, balcao = true)
-        q.elipseCheia(meia.largura * 70 / 100, pesY, 13, 2, Cor.comAlfa(Paleta.PRETO, 90))
-        q.sprite(heroi, meia.largura * 70 / 100 - Heroi.LARGURA / 2 + 2, pesY + 2 - Heroi.ALTURA)
+        val lugar = Interior.celular(Pincel(meia), meia.largura, meia.altura, loja, heroi)
         p.recortado(0, topo, w, alturaCena) { p.ampliada(meia, 0, topo, 2) }
 
-        // A placa da loja no alto: o vendedor, a cidade e o tier.
+        // No alto, como na criação: a cidade e o tier da loja, com a gema.
         val f = Fontes.normal
         val m = Fontes.mini
+        val cidade = loja.regiao.cidade
+        val larguraTitulo = f.largura(cidade) + 16 + 9 + m.largura(loja.tier.nome)
+        val xTitulo = w / 2 - larguraTitulo / 2
+        Interface.janela(p, xTitulo, topo + 6, larguraTitulo, 15)
+        p.texto(cidade, xTitulo + 8, topo + 8, Paleta.TEXTO)
+        val xGema = xTitulo + 8 + f.largura(cidade) + 4
+        Gema.desenhar(p, xGema, topo + 11, loja.tier)
+        p.texto(loja.tier.nome, xGema + 7, topo + 11, Paleta.DESTAQUE, m)
+
+        // O nome do vendedor, numa etiqueta em cima da cabeça dele, como nos diálogos.
         val nome = "${loja.vendedor}, ${loja.oficio}"
-        val sub = loja.regiao.cidade
-        val larguraPlaca = maxOf(f.largura(nome), f.largura(sub)) + 16 + 34
-        Interface.janela(p, 6, topo + 6, larguraPlaca, 27)
-        p.texto(nome, 12, topo + 8, Paleta.TEXTO)
-        p.texto(sub, 12, topo + 19, Paleta.TEXTO_APAGADO)
-        // O tier com a gema, à direita da placa.
-        val xTier = 6 + larguraPlaca - 30
-        p.linhaV(xTier - 4, topo + 9, 21, Paleta.JANELA_BORDA_INTERNA)
-        Gema.desenhar(p, xTier + 6, topo + 9, loja.tier, grande = true)
-        p.textoCentro(loja.tier.nome, xTier + 12, topo + 22, Paleta.DESTAQUE, m)
+        val larguraNome = f.largura(nome) + 10
+        val xNome = (lugar.vendedorX * 2 - larguraNome / 2).coerceIn(4, w - 4 - larguraNome)
+        Componentes.etiqueta(p, xNome, topo + lugar.vendedorTopo * 2 - 15, nome)
 
         // Painel de baixo.
         val yPainel = topo + alturaCena
@@ -421,281 +405,4 @@ private fun caber(texto: String, larguraMax: Int): String {
     var corte = texto
     while (corte.isNotEmpty() && f.largura(corte.trimEnd() + "…") > larguraMax) corte = corte.dropLast(1)
     return corte.trimEnd() + "…"
-}
-
-/** A gema do tier, para as placas e etiquetas: um losango facetado nas cores da pedra do tier. */
-internal object Gema {
-    private val PEQUENA = listOf(
-        "..k..",
-        ".k3k.",
-        "k332k",
-        ".k1k.",
-        "..k..",
-    )
-    private val GRANDE = listOf(
-        "...k...",
-        "..k3k..",
-        ".k332k.",
-        "k33221k",
-        ".k221k.",
-        "..k1k..",
-        "...k...",
-    )
-
-    fun desenhar(p: Pincel, x: Int, y: Int, tier: Tier, grande: Boolean = false) {
-        val desenho = if (grande) GRANDE else PEQUENA
-        val r = tier.rampa
-        for ((yy, linha) in desenho.withIndex()) {
-            for ((xx, c) in linha.withIndex()) {
-                val cor = when (c) {
-                    'k' -> Cor.misturar(Cor.rgb(r[0]), Paleta.PRETO, 0.45f)
-                    '1' -> Cor.rgb(r[1])
-                    '2' -> Cor.rgb(r[2])
-                    '3' -> Cor.rgb(r[3])
-                    else -> continue
-                }
-                p.ponto(x + xx, y + yy, cor)
-            }
-        }
-        // Nos tiers 7 e 8, a gema brilha: uma estrelinha no canto de cima.
-        if (tier.brilha) {
-            val bx = x + desenho[0].length - 2
-            val by = y
-            p.ponto(bx, by, Paleta.BRANCO)
-            p.ponto(bx - 1, by, Cor.rgb(r[3]))
-            p.ponto(bx + 1, by, Cor.rgb(r[3]))
-            p.ponto(bx, by - 1, Cor.rgb(r[3]))
-            p.ponto(bx, by + 1, Cor.rgb(r[3]))
-        }
-    }
-}
-
-/**
- * Quem vende em cada cidade (nomes são sugestões). Cada vendedor é montado como o herói do mapa,
- * com roupas da terra dele: o ferreiro do Vale usa colete de lenhador; a capitã do porto, o
- * tricórnio do Corsário; o mercador do deserto, o turbante do Nômade.
- */
-internal object Vendedores {
-    fun aparencia(r: Regiao): Pair<Aparencia, Equipamento> {
-        fun v(c: Conjunto) = Vestido(c)
-        return when (r) {
-            Regiao.VALE_DO_TRIGO -> Aparencia("Tobias", TomDePele.MORENA, CorDoCabelo.GRISALHO, RoupaInicial.LENHADOR) to Equipamento()
-            Regiao.BOSQUE_DOS_SUSSURROS -> Aparencia("Ilsa", TomDePele.CLARA, CorDoCabelo.RUIVO, RoupaInicial.ANDARILHO, Genero.HEROINA, Penteado.TRANCA) to
-                Equipamento(peito = v(Conjunto.RASTREADOR))
-            Regiao.ESTRADA_REAL -> Aparencia("Aldo", TomDePele.ROSADA, CorDoCabelo.GRISALHO, penteado = Penteado.CHANEL) to
-                Equipamento(peito = v(Conjunto.CAVALEIRO))
-            Regiao.LAGOS_DE_NEVOA -> Aparencia("Marta", TomDePele.DOURADA, CorDoCabelo.PRETO, genero = Genero.HEROINA, penteado = Penteado.COQUE) to
-                Equipamento(peito = v(Conjunto.VIAJANTE))
-            Regiao.MONTES_DE_FERRO -> Aparencia("Brom", TomDePele.BRONZE, CorDoCabelo.RUIVO) to
-                Equipamento(cabeca = v(Conjunto.VANGUARDA), peito = v(Conjunto.VANGUARDA))
-            Regiao.COSTA_DAS_GAIVOTAS -> Aparencia("Vera", TomDePele.MORENA, CorDoCabelo.PRETO, genero = Genero.HEROINA, penteado = Penteado.LONGO) to
-                Equipamento(cabeca = v(Conjunto.CORSARIO), peito = v(Conjunto.CORSARIO))
-            Regiao.DESERTO_DE_AMBAR -> Aparencia("Zahir", TomDePele.ESCURA, CorDoCabelo.PRETO) to
-                Equipamento(cabeca = v(Conjunto.NOMADE), peito = v(Conjunto.NOMADE))
-            Regiao.TUNDRA_DE_CRISTAL -> Aparencia("Olga", TomDePele.CLARA, CorDoCabelo.LOIRO, genero = Genero.HEROINA, penteado = Penteado.TRANCA) to
-                Equipamento(peito = v(Conjunto.LOBO))
-            Regiao.RUINAS_DE_AELORIA -> Aparencia("Elarin", TomDePele.CLARA, CorDoCabelo.GRISALHO, penteado = Penteado.LONGO) to
-                Equipamento(peito = v(Conjunto.ARQUIMAGO))
-            Regiao.TERRAS_DE_CINZA -> Aparencia("Ferrus", TomDePele.ESCURA, CorDoCabelo.GRISALHO) to
-                Equipamento(peito = v(Conjunto.OBSIDIANA))
-        }
-    }
-
-    fun sprite(r: Regiao): Sprite {
-        val (a, eq) = aparencia(r)
-        return Heroi.noMapa(a, eq)
-    }
-}
-
-/**
- * O interior da loja: parede de tábuas com vigas, uma prateleira com elmos, um suporte com armas de
- * verdade (do tamanho das do herói, com a gema do tier da cidade), o chão de tábuas e, no celular, o
- * balcão com o vendedor atrás. Os elmos e as armas mudam de cidade para cidade. No relógio, sem
- * balcão, a prateleira desce para a esquerda e o herói fica no meio.
- */
-internal object Interior {
-    private val TABUA = listOf(Paleta.MADEIRA1, Cor.misturar(Paleta.MADEIRA1, Paleta.MADEIRA2, 0.55f))
-    private val CHAO = listOf(Cor.misturar(Paleta.MADEIRA2, Paleta.MADEIRA3, 0.35f), Cor.misturar(Paleta.MADEIRA2, Paleta.MADEIRA3, 0.6f))
-
-    /** Os tipos que ficam bem pendurados na parede: compridos e finos. */
-    private val TIPOS_DA_PAREDE = listOf(TipoDeArma.ESPADA, TipoDeArma.MACHADO, TipoDeArma.ARCO, TipoDeArma.CETRO)
-
-    /** As armas de cada tipo que cabem no suporte (as mais altas ficam de fora). */
-    private val DA_PAREDE: Map<TipoDeArma, List<Arma>> by lazy {
-        TIPOS_DA_PAREDE.associateWith { t ->
-            Arma.entries.filter { it.temTier && it.tipo == t && it.peca.sprite.altura <= 37 && it.peca.sprite.largura <= 14 }
-        }
-    }
-
-    fun desenhar(p: Pincel, x: Int, y: Int, largura: Int, altura: Int, chaoY: Int, loja: Loja, balcao: Boolean) {
-        p.recortado(x, y, largura, altura) {
-            p.deslocado(x, y) {
-                parede(p, largura, chaoY)
-                if (balcao) {
-                    prateleira(p, largura * 14 / 100, largura * 60 / 100, chaoY * 40 / 100, 3, loja)
-                    suporteDeArmas(p, largura * 64 / 100, largura * 97 / 100, chaoY, loja)
-                } else {
-                    prateleira(p, largura * 9 / 100, largura * 35 / 100, chaoY * 64 / 100, 2, loja)
-                    suporteDeArmas(p, largura * 64 / 100, largura * 90 / 100, chaoY, loja)
-                }
-                chao(p, largura, altura, chaoY)
-                if (balcao) balcao(p, largura, chaoY, loja)
-            }
-        }
-    }
-
-    private fun parede(p: Pincel, w: Int, chaoY: Int) {
-        val alturaTabua = 6
-        for (yy in 0 until chaoY) {
-            val t = yy / alturaTabua
-            val r = yy % alturaTabua
-            val baseCor = TABUA[t % 2]
-            // As emendas das tábuas ficam em lugares diferentes em cada fileira.
-            val emendaA = (t * 37 + 11) % 53
-            for (xx in 0 until w) {
-                val naEmenda = (xx + 53 - emendaA) % 53 == 0
-                val cor = when {
-                    r == 0 -> Paleta.MADEIRA0
-                    naEmenda -> Paleta.MADEIRA0
-                    r == 1 -> Cor.misturar(baseCor, Paleta.MADEIRA3, 0.35f)
-                    r == alturaTabua - 1 -> Cor.misturar(baseCor, Paleta.MADEIRA0, 0.35f)
-                    ruidoF(xx / 4, yy, 7) > 0.82f -> Cor.misturar(baseCor, Paleta.MADEIRA0, 0.25f)
-                    else -> baseCor
-                }
-                p.ponto(xx, yy, cor)
-            }
-        }
-        // Vigas nas pontas, e um rodapé escuro em cima do chão.
-        for (vx in listOf(w * 6 / 100, w * 94 / 100 - 4)) {
-            p.retangulo(vx, 0, 5, chaoY, Paleta.MADEIRA0)
-            p.linhaV(vx + 1, 0, chaoY, Cor.misturar(Paleta.MADEIRA0, Paleta.MADEIRA1, 0.6f))
-        }
-        p.retangulo(0, chaoY - 3, w, 3, Paleta.MADEIRA0)
-        p.linhaH(0, chaoY - 3, w, Cor.misturar(Paleta.MADEIRA0, Paleta.MADEIRA2, 0.5f))
-    }
-
-    private fun chao(p: Pincel, w: Int, h: Int, chaoY: Int) {
-        val alturaTabua = 5
-        for (yy in chaoY until h) {
-            val t = (yy - chaoY) / alturaTabua
-            val r = (yy - chaoY) % alturaTabua
-            val baseCor = CHAO[t % 2]
-            val emenda = (t * 29 + 7) % 41
-            for (xx in 0 until w) {
-                val cor = when {
-                    r == alturaTabua - 1 -> Cor.misturar(baseCor, Paleta.MADEIRA0, 0.55f)
-                    (xx + 41 - emenda) % 41 == 0 -> Cor.misturar(baseCor, Paleta.MADEIRA0, 0.55f)
-                    r == 0 -> Cor.misturar(baseCor, Paleta.MADEIRA3, 0.3f)
-                    else -> baseCor
-                }
-                p.ponto(xx, yy, cor)
-            }
-        }
-        // A sombra da parede no chão.
-        p.retangulo(0, chaoY, w, 2, Cor.comAlfa(Paleta.PRETO, 80))
-    }
-
-    /** Um desenho sozinho, com o contorno colorido, cortado no tamanho do desenho. */
-    private fun sozinha(sprite: Sprite): Sprite {
-        val img = Imagem(sprite.largura + 4, sprite.altura + 4)
-        Pincel(img).sprite(sprite, 2, 2)
-        contornarColorido(img)
-        var x0 = img.largura
-        var y0 = img.altura
-        var x1 = -1
-        var y1 = -1
-        for (yy in 0 until img.altura) {
-            for (xx in 0 until img.largura) {
-                if (Cor.alfa(img[xx, yy]) == 0) continue
-                x0 = minOf(x0, xx)
-                y0 = minOf(y0, yy)
-                x1 = maxOf(x1, xx)
-                y1 = maxOf(y1, yy)
-            }
-        }
-        if (x1 < 0) return Sprite(1, 1, IntArray(1))
-        val corte = Imagem(x1 - x0 + 1, y1 - y0 + 1)
-        for (yy in y0..y1) for (xx in x0..x1) corte[xx - x0, yy - y0] = img[xx, yy]
-        return Sprite.de(corte)
-    }
-
-    /** Prateleira de [x0] a [x1], na altura [y], com [quantos] elmos de conjuntos que mudam de cidade para cidade. */
-    private fun prateleira(p: Pincel, x0: Int, x1: Int, y: Int, quantos: Int, loja: Loja) {
-        // Mãos-francesas embaixo da tábua.
-        for (bx in listOf(x0 + 3, x1 - 5)) {
-            p.retangulo(bx, y + 3, 2, 4, Paleta.MADEIRA0)
-            p.ponto(bx + 2, y + 3, Paleta.MADEIRA0)
-        }
-        val conjuntos = Conjunto.entries
-        val passo = (x1 - x0) / quantos
-        for (i in 0 until quantos) {
-            val c = conjuntos[(loja.regiao.ordinal * 5 + i * 7) % conjuntos.size]
-            val elmo = sozinha(c.mapa.cabeca.sprite)
-            val cx = x0 + passo / 2 + i * passo
-            p.sprite(elmo, cx - elmo.largura / 2, y - elmo.altura + 1)
-        }
-        p.retangulo(x0, y, x1 - x0, 3, Paleta.MADEIRA2)
-        p.linhaH(x0, y, x1 - x0, Paleta.MADEIRA3)
-        p.linhaH(x0, y + 3, x1 - x0, Paleta.MADEIRA0)
-        p.linhaH(x0, y + 4, x1 - x0, Cor.comAlfa(Paleta.PRETO, 70))
-    }
-
-    /**
-     * Suporte de parede de [x0] a [x1] com 3 armas penduradas, de tipos diferentes, com a gema do
-     * tier da loja. A barra passa pela frente delas, a um terço da altura, e fica no alto o bastante
-     * para nenhuma arma tocar o rodapé.
-     */
-    private fun suporteDeArmas(p: Pincel, x0: Int, x1: Int, chaoY: Int, loja: Loja) {
-        val r = loja.regiao.ordinal
-        val armas = (0 until 3).map { i ->
-            val daParede = DA_PAREDE.getValue(TIPOS_DA_PAREDE[(r + i) % TIPOS_DA_PAREDE.size])
-            sozinha(daParede[(r * 3 + i * 2) % daParede.size].peca.recolorida(loja.tier.trocas).sprite)
-        }
-        val yBarra = chaoY - 5 - armas.maxOf { it.altura - it.altura / 3 }
-        val passo = (x1 - x0) / 3
-        for ((i, arma) in armas.withIndex()) {
-            val cx = x0 + passo / 2 + i * passo
-            p.sprite(arma, cx - arma.largura / 2, yBarra - arma.altura / 3)
-        }
-        // A barra, com as pontas presas na parede por dois suportes.
-        p.retangulo(x0 - 1, yBarra, x1 - x0 + 2, 2, Paleta.MADEIRA3)
-        p.linhaH(x0 - 1, yBarra + 2, x1 - x0 + 2, Paleta.MADEIRA0)
-        for (bx in listOf(x0 - 2, x1)) {
-            p.retangulo(bx, yBarra - 1, 2, 5, Paleta.MADEIRA0)
-            p.ponto(bx, yBarra - 1, Cor.misturar(Paleta.MADEIRA0, Paleta.MADEIRA2, 0.5f))
-        }
-        p.linhaH(x0 - 1, yBarra + 3, x1 - x0 + 2, Cor.comAlfa(Paleta.PRETO, 60))
-    }
-
-    /** O balcão à esquerda, com o vendedor atrás, umas moedas e um livro de contas em cima. */
-    private fun balcao(p: Pincel, w: Int, chaoY: Int, loja: Loja) {
-        val x0 = w * 8 / 100
-        val x1 = w * 46 / 100
-        val topo = chaoY + 2
-        val frente = 14
-        val vendedor = Vendedores.sprite(loja.regiao)
-        val vx = (x0 + x1) / 2
-        // Atrás do balcão só aparecem a cabeça e o peito do vendedor.
-        p.sprite(vendedor, vx - vendedor.largura / 2, topo + 5 - vendedor.altura)
-        p.retangulo(x0, topo, x1 - x0, 3, Paleta.MADEIRA3)
-        p.linhaH(x0, topo, x1 - x0, Cor.misturar(Paleta.MADEIRA3, Paleta.BRANCO, 0.25f))
-        p.retangulo(x0, topo + 3, x1 - x0, frente, Paleta.MADEIRA1)
-        var px = x0 + 4
-        while (px < x1 - 1) {
-            p.linhaV(px, topo + 3, frente, Paleta.MADEIRA0)
-            px += 6
-        }
-        p.linhaH(x0, topo + 3, x1 - x0, Paleta.MADEIRA0)
-        p.linhaH(x0, topo + 3 + frente, x1 - x0, Paleta.MADEIRA0)
-        p.retangulo(x0, topo + 4 + frente, x1 - x0, 2, Cor.comAlfa(Paleta.PRETO, 90))
-        // Moedas empilhadas e o livro de contas.
-        val mx = x1 - 7
-        for (i in 0 until 3) {
-            p.linhaH(mx, topo - 1 - i, 4, if (i == 2) Paleta.OURO3 else Paleta.OURO2)
-            p.ponto(mx + 3, topo - 1 - i, Paleta.OURO1)
-        }
-        p.retangulo(x0 + 3, topo - 2, 7, 2, Paleta.TELHA1)
-        p.linhaH(x0 + 3, topo - 2, 7, Paleta.TELHA2)
-        p.linhaH(x0 + 4, topo - 1, 5, Paleta.PAREDE3)
-    }
 }

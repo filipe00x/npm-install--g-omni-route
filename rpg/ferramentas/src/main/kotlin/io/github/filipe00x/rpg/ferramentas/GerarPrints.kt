@@ -119,8 +119,8 @@ private class Amostra(
  * A loja de exemplo: o Brom, na Forja Funda (Montes de Ferro), vende tudo no tier 4. O herói, já no
  * nível 13 e com peças do tier 3, experimenta a armadura do cavaleiro.
  */
-private fun loja(detalhes: Boolean = false) = TelaLoja(
-    loja = Loja(Regiao.MONTES_DE_FERRO),
+private fun loja(detalhes: Boolean = false, regiao: Regiao = Regiao.MONTES_DE_FERRO) = TelaLoja(
+    loja = Loja(regiao),
     aparencia = APARENCIA,
     equipamento = Equipamento(
         cabeca = Vestido(Conjunto.RASTREADOR, Tier.T3), peito = Vestido(Conjunto.RASTREADOR, Tier.T3),
@@ -173,6 +173,7 @@ fun main(args: Array<String>) {
     salvar(catalogo("Tiers 1 a 8: a gema muda de cor e brilha no 7 e no 8", fileirasDosTiers()), File(pasta, "catalogo-tiers.png"))
     salvar(catalogo("As 70 armas: 7 por classe (tier 5)", fileirasDasArmas()), File(pasta, "catalogo-armas.png"))
     salvar(catalogo("O herói no mapa muda com o equipamento", fileirasDoMapa(), escala = 6), File(pasta, "catalogo-mapa.png"))
+    salvar(folhaDasLojas(celular), File(pasta, "catalogo-lojas.png"))
     // O documento do equipamento sai dos mesmos dados do jogo, ao lado da pasta dos prints.
     val documento = File(pasta.absoluteFile.parentFile, "EQUIPAMENTO.md")
     documento.writeText(documentoDoEquipamento())
@@ -528,6 +529,42 @@ private fun fileirasDoMapa(): List<Fileira> {
         },
     )
     return porLinha + aparencia + armas
+}
+
+/** A loja de cada cidade, como aparece no alto da tela do celular, para comparar as dez. */
+private fun folhaDasLojas(tela: Tela): BufferedImage {
+    val ap = tela.aparelho
+    val escala = 2
+    val colunas = 5
+    val larguraCena = ap.largura * escala
+    val alturaCena = ap.alturaDaCenaNoCelular * escala
+    val vao = 32
+    val margem = 40
+    val escalaTexto = 2
+    val linhaTexto = (Fontes.normal.entrelinha + 1) * escalaTexto
+    val topo = 110
+    val alturaFileira = alturaCena + 12 + 2 * linhaTexto + 28
+    val fileiras = (Regiao.entries.size + colunas - 1) / colunas
+    val largura = 2 * margem + colunas * larguraCena + (colunas - 1) * vao
+    val (folha, g) = novaFolha(largura, topo + fileiras * alturaFileira + margem)
+    g.drawImage(rotulo("A loja de cada cidade", Paleta.TEXTO, 3), margem, 36, null)
+    for ((i, r) in Regiao.entries.withIndex()) {
+        val x = margem + (i % colunas) * (larguraCena + vao)
+        val y = topo + (i / colunas) * alturaFileira
+        val img = Imagem(ap.largura, ap.altura)
+        img.preencher(Paleta.PRETO)
+        loja(regiao = r).desenhar(Pincel(img), ap)
+        val cena = BufferedImage(larguraCena, alturaCena, BufferedImage.TYPE_INT_ARGB)
+        for (yy in 0 until alturaCena) {
+            for (xx in 0 until larguraCena) cena.setRGB(xx, yy, img[xx / escala, ap.margemTopo + yy / escala])
+        }
+        g.drawImage(cena, x, y, null)
+        val l = Loja(r)
+        g.drawImage(rotulo("${r.nome}: ${r.cidade}", Paleta.DESTAQUE, escalaTexto), x, y + alturaCena + 12, null)
+        g.drawImage(rotulo("${l.vendedor}, ${l.oficio} (${l.tier.nome})", Paleta.TEXTO_APAGADO, escalaTexto), x, y + alturaCena + 12 + linhaTexto, null)
+    }
+    g.dispose()
+    return folha
 }
 
 /** Uma folha de catálogo: um título e fileiras de quadros com o desenho, o nome e um detalhe. */

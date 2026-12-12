@@ -29,8 +29,8 @@ import gemas
 import arena2
 import diabrete
 import deusa
-import heroi_mapa
 import heroi_exportar as hx
+import mapa
 
 DESTINO = os.path.join(AQUI, '..', '..', 'core', 'src', 'commonMain', 'kotlin', 'io', 'github', 'filipe00x', 'rpg', 'arte')
 SIMBOLOS = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'
@@ -321,12 +321,25 @@ def arquivo_catalogo():
     for c in CONJUNTOS:
         i = identificador(c.chave)
         L.append(f'            {i} -> DesenhosDasArmaduras.{i}')
+    L.append('        }\n')
+    L.append('    internal val mapa: PecasDoMapa')
+    L.append('        get() = when (this) {')
+    for c in CONJUNTOS:
+        i = identificador(c.chave)
+        L.append(f'            {i} -> DesenhosDoMapa.{i}')
     L.append('        }')
     L.append('}\n')
     L.append('/** Os 10 tipos de arma. A arma equipada define a classe do herói. */')
     L.append('enum class TipoDeArma(val nome: String, val classe: String) {')
     for tipo, classe, nome_tipo, _ in an.CLASSES:
         L.append(f'    {identificador(tipo)}({texto_kotlin(nome_tipo)}, {texto_kotlin(classe)}),')
+    L.append('    ;\n')
+    L.append('    /** A arma nas costas (ou na cintura) do herói do mapa: o desenho é o mesmo para o tipo todo. */')
+    L.append('    internal val mapa: ArmaDoMapa')
+    L.append('        get() = when (this) {')
+    for tipo, _, _, _ in an.CLASSES:
+        L.append(f'            {identificador(tipo)} -> DesenhosDoMapa.{identificador(tipo)}')
+    L.append('        }')
     L.append('}\n')
     L.append('/**')
     L.append(' * As armas: o forcado do começo e 7 de cada tipo, do tier 1 ao 8. Como nas armaduras, o desenho não')
@@ -373,26 +386,63 @@ def arquivo_personagens():
     # Retrato da Deusa (quadro inteiro, com o céu).
     px = {(x, y): deusa.img[y][x] for y in range(deusa.H) for x in range(deusa.W)}
     blocos.append(kotlin_peca('RETRATO_DEUSA', px, 'Retrato da Deusa, 40×40, com o céu estrelado atrás.'))
-    # Herói no mapa (16x20, de frente), em camadas: arma nas costas, corpo, roupa.
-    cam = heroi_mapa.camadas()
-    pal = hx.PALETA
-    for nome in ('corpo', 'roupa_lenhador', 'roupa_lavrador', 'roupa_andarilho', 'roupa_couro', 'roupa_malha',
-                 'arma_forcado', 'arma_espada', 'arma_machado'):
-        blocos.append(kotlin_peca('MAPA_' + nome.upper(), pixels_de_grade(cam[nome], pal)))
     partes = [AVISO, 'package io.github.filipe00x.rpg.arte\n',
-              '/** Desenhos do herói pequeno (arena e mapa), dos monstros e dos retratos. */',
-              'internal object DesenhosDePersonagens {',
-              '    /** Cor do contorno do herói no mapa. */',
-              '    const val CONTORNO_MAPA = 0x%06X\n' % pal['k']]
+              '/** Desenhos do herói da arena, dos monstros e dos retratos. */',
+              'internal object DesenhosDePersonagens {']
     partes.append('\n\n'.join(blocos))
     partes.append('}\n')
     return '\n'.join(partes)
 
 
+def arquivo_mapa():
+    pecas, conjuntos, armas = mapa.exportaveis()
+    L = [AVISO, 'package io.github.filipe00x.rpg.arte\n']
+    L.append('/** As peças de um conjunto no herói do mapa. [escondeCabeloAte]: a cabeça esconde o cabelo acima desta linha. */')
+    L.append('internal class PecasDoMapa(val cabeca: Peca, val escondeCabeloAte: Int, val peito: Peca, val botas: Peca, val capa: Peca)\n')
+    L.append('/** Uma arma no herói do mapa: a parte que fica atrás do corpo e a que fica na frente. */')
+    L.append('internal class ArmaDoMapa(val atras: Peca?, val frente: Peca?)\n')
+    L.append('/**')
+    L.append(' * O herói do mapa (20×22, de frente). O corpo ocupa o meio da tela; a folga dos lados e em cima')
+    L.append(' * é das armas, dos chapéus e do contorno. Ordem das camadas: capa, arma (atrás), rosto, botas,')
+    L.append(' * peito, cabelo, cabeça e arma (frente).')
+    L.append(' */')
+    L.append('internal object DesenhosDoMapa {')
+    L.append(f'    const val LARGURA = {mapa.W}')
+    L.append(f'    const val ALTURA = {mapa.H}\n')
+    L.append('    /** O chapéu de palha do lavrador esconde o cabelo acima desta linha. */')
+    L.append(f'    const val CHAPEU_LAVRADOR_ESCONDE = {mapa.CHAPEU_LAVRADOR_ESCONDE + mapa.DY}\n')
+    blocos = [kotlin_peca(nome, px) for nome, px in pecas.items()]
+    for chave, d in conjuntos.items():
+        def campo(rotulo, px):
+            return f'            {rotulo} =\n' + kotlin_peca('', px, recuo='                ', declaracao=False) + ','
+        nome = identificador(chave)
+        blocos.append('\n'.join([
+            f'    val {nome}: PecasDoMapa by lazy {{',
+            '        PecasDoMapa(',
+            campo('cabeca', d['cabeca']),
+            f'            escondeCabeloAte = {d["esconde"]},',
+            campo('peito', d['peito']), campo('botas', d['botas']), campo('capa', d['capa']),
+            '        )',
+            '    }']))
+    for tipo, d in armas.items():
+        def campo(rotulo, px):
+            if px is None: return f'            {rotulo} = null,'
+            return f'            {rotulo} =\n' + kotlin_peca('', px, recuo='                ', declaracao=False) + ','
+        blocos.append('\n'.join([
+            f'    val {identificador(tipo)}: ArmaDoMapa by lazy {{',
+            '        ArmaDoMapa(',
+            campo('atras', d['atras']), campo('frente', d['frente']),
+            '        )',
+            '    }']))
+    L.append('\n\n'.join(blocos))
+    L.append('}')
+    return '\n'.join(L) + '\n'
+
+
 if __name__ == '__main__':
     for nome, gerar in (('DesenhosDoHeroi.kt', arquivo_heroi), ('Catalogo.kt', arquivo_catalogo),
                         ('DesenhosDasArmaduras.kt', arquivo_armaduras), ('DesenhosDasArmas.kt', arquivo_armas),
-                        ('DesenhosDePersonagens.kt', arquivo_personagens)):
+                        ('DesenhosDePersonagens.kt', arquivo_personagens), ('DesenhosDoMapa.kt', arquivo_mapa)):
         texto = gerar()
         caminho = os.path.normpath(os.path.join(DESTINO, nome))
         with open(caminho, 'w') as f: f.write(texto)

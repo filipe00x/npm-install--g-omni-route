@@ -121,7 +121,51 @@ class HeroiTest {
     @Test
     fun heroiDoMapaMudaComARoupaEComOPeito() {
         val desenhos = RoupaInicial.entries.map { Heroi.noMapa(Aparencia(roupa = it)).pixels.toList() } +
-            listOf(Conjunto.CAVALEIRO, Conjunto.RASTREADOR).map { Heroi.noMapa(Aparencia(), peito = it).pixels.toList() }
+            listOf(Conjunto.CAVALEIRO, Conjunto.RASTREADOR).map { Heroi.noMapa(Aparencia(), Equipamento(peito = Vestido(it))).pixels.toList() }
         assertEquals(desenhos.size, desenhos.toSet().size)
+    }
+
+    @Test
+    fun cadaPecaDeCadaConjuntoMudaOHeroiDoMapa() {
+        val base = Heroi.noMapa(Aparencia(), Equipamento()).pixels.toList()
+        for (c in Conjunto.entries) {
+            val v = Vestido(c)
+            for ((parte, eq) in listOf(
+                "cabeça" to Equipamento(cabeca = v), "peito" to Equipamento(peito = v),
+                "botas" to Equipamento(pes = v), "capa" to Equipamento(capa = v),
+            )) {
+                assertNotEquals(base, Heroi.noMapa(Aparencia(), eq).pixels.toList(), "${c.nome}: $parte")
+            }
+        }
+        val completos = Conjunto.entries.map { Heroi.noMapa(Aparencia(), Equipamento.completo(it)).pixels.toList() }
+        assertEquals(completos.size, completos.toSet().size, "há conjuntos iguais no mapa")
+    }
+
+    @Test
+    fun heroiDoMapaMostraPenteadoGeneroEArma() {
+        val penteados = Penteado.entries.map { Heroi.noMapa(Aparencia(penteado = it)).pixels.toList() }
+        assertEquals(penteados.size, penteados.toSet().size, "há penteados iguais no mapa")
+        assertNotEquals(
+            Heroi.noMapa(Aparencia()).pixels.toList(),
+            Heroi.noMapa(Aparencia(genero = Genero.HEROINA)).pixels.toList(),
+        )
+        val armas = TipoDeArma.entries.map { t ->
+            Heroi.noMapa(Aparencia(), Equipamento(arma = Empunhada(Arma.entries.first { it.tipo == t && it.temTier }))).pixels.toList()
+        } + listOf(Heroi.noMapa(Aparencia()).pixels.toList())
+        assertEquals(armas.size, armas.toSet().size, "há armas iguais no mapa")
+    }
+
+    @Test
+    fun capaceteEscondeOCabeloDoMapa() {
+        // Com o elmo fechado do Cavaleiro, o penteado só aparece abaixo da cabeça (o longo, nos ombros).
+        val elmo = Equipamento(cabeca = Vestido(Conjunto.CAVALEIRO))
+        assertEquals(
+            Heroi.noMapa(Aparencia(penteado = Penteado.ESPETADO), elmo).pixels.toList(),
+            Heroi.noMapa(Aparencia(penteado = Penteado.COQUE), elmo).pixels.toList(),
+        )
+        assertNotEquals(
+            Heroi.noMapa(Aparencia(penteado = Penteado.ESPETADO), elmo).pixels.toList(),
+            Heroi.noMapa(Aparencia(penteado = Penteado.LONGO), elmo).pixels.toList(),
+        )
     }
 }

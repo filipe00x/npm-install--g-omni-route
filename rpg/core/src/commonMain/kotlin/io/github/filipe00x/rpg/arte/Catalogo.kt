@@ -131,6 +131,31 @@ enum class Conjunto(
             CREPUSCULO -> DesenhosDasArmaduras.CREPUSCULO
             MONGE -> DesenhosDasArmaduras.MONGE
         }
+
+    internal val mapa: PecasDoMapa
+        get() = when (this) {
+            VANGUARDA -> DesenhosDoMapa.VANGUARDA
+            CAVALEIRO -> DesenhosDoMapa.CAVALEIRO
+            LUNAR -> DesenhosDoMapa.LUNAR
+            SOLAR -> DesenhosDoMapa.SOLAR
+            DRAGONARIO -> DesenhosDoMapa.DRAGONARIO
+            BOSQUE -> DesenhosDoMapa.BOSQUE
+            OBSIDIANA -> DesenhosDoMapa.OBSIDIANA
+            BATEDOR -> DesenhosDoMapa.BATEDOR
+            RASTREADOR -> DesenhosDoMapa.RASTREADOR
+            LOBO -> DesenhosDoMapa.LOBO
+            SERPE -> DesenhosDoMapa.SERPE
+            CACADOR -> DesenhosDoMapa.CACADOR
+            CORSARIO -> DesenhosDoMapa.CORSARIO
+            NOMADE -> DesenhosDoMapa.NOMADE
+            ALQUIMISTA -> DesenhosDoMapa.ALQUIMISTA
+            VIAJANTE -> DesenhosDoMapa.VIAJANTE
+            SABIO -> DesenhosDoMapa.SABIO
+            ORACULO -> DesenhosDoMapa.ORACULO
+            ARQUIMAGO -> DesenhosDoMapa.ARQUIMAGO
+            CREPUSCULO -> DesenhosDoMapa.CREPUSCULO
+            MONGE -> DesenhosDoMapa.MONGE
+        }
 }
 
 /** Os 10 tipos de arma. A arma equipada define a classe do herói. */
@@ -145,6 +170,22 @@ enum class TipoDeArma(val nome: String, val classe: String) {
     CAJADO("Cajado", "Mago Elemental"),
     CETRO("Cetro", "Clérigo"),
     GRIMORIO("Grimório", "Mago das Sombras"),
+    ;
+
+    /** A arma nas costas (ou na cintura) do herói do mapa: o desenho é o mesmo para o tipo todo. */
+    internal val mapa: ArmaDoMapa
+        get() = when (this) {
+            ESPADA -> DesenhosDoMapa.ESPADA
+            LANCA -> DesenhosDoMapa.LANCA
+            MACHADO -> DesenhosDoMapa.MACHADO
+            MARTELO -> DesenhosDoMapa.MARTELO
+            ARCO -> DesenhosDoMapa.ARCO
+            BESTA -> DesenhosDoMapa.BESTA
+            ADAGAS -> DesenhosDoMapa.ADAGAS
+            CAJADO -> DesenhosDoMapa.CAJADO
+            CETRO -> DesenhosDoMapa.CETRO
+            GRIMORIO -> DesenhosDoMapa.GRIMORIO
+        }
 }
 
 /**

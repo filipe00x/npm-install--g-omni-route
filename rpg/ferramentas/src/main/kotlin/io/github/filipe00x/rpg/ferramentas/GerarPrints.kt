@@ -141,6 +141,7 @@ fun main(args: Array<String>) {
     salvar(catalogo("Os 21 conjuntos de armadura (tier 4)", fileirasDasArmaduras()), File(pasta, "catalogo-armaduras.png"))
     salvar(catalogo("Tiers 1 a 8: a gema muda de cor e brilha no 7 e no 8", fileirasDosTiers()), File(pasta, "catalogo-tiers.png"))
     salvar(catalogo("As 70 armas: 7 por classe (tier 5)", fileirasDasArmas()), File(pasta, "catalogo-armas.png"))
+    salvar(catalogo("O herói no mapa muda com o equipamento", fileirasDoMapa(), escala = 6), File(pasta, "catalogo-mapa.png"))
     println("Imagens geradas em ${pasta.absolutePath}")
     for (t in listOf(relogio44, relogio40, celular)) println("  ${t.aparelho}")
 }
@@ -353,7 +354,7 @@ private fun fileirasDaAparencia(): List<Fileira> {
             "Arena, mapa e diálogo",
             listOf(
                 Quadro(Heroi.naArena(APARENCIA), "Herói na arena", "Visto de lado"),
-                Quadro(Heroi.noMapa(APARENCIA), "Herói no mapa", "Espada nas costas"),
+                Quadro(Heroi.noMapa(APARENCIA, Equipamento(arma = Empunhada(Arma.ESPADA_LONGA))), "Herói no mapa", "Espada nas costas"),
                 Quadro(Personagens.DIABRETE, "Diabrete", "Monstro da arena"),
                 Quadro(Personagens.RETRATO_DEUSA, "Paimon", "Retrato do diálogo", fundoProprio = true),
             ),
@@ -460,8 +461,42 @@ private fun fileirasDasArmas(): List<Fileira> {
     } + Fileira("A arma do camponês (sem tier)", listOf(Quadro(Heroi.grande(base, Equipamento(arma = Empunhada(Arma.FORCADO))), Arma.FORCADO.nome)))
 }
 
+/** O herói pequeno do mapa: os 21 conjuntos, os penteados, as roupas iniciais e as armas por tipo. */
+private fun fileirasDoMapa(): List<Fileira> {
+    val penteados = Penteado.entries
+    val cabelos = listOf(CorDoCabelo.CASTANHO, CorDoCabelo.PRETO, CorDoCabelo.LOIRO, CorDoCabelo.RUIVO, CorDoCabelo.GRISALHO)
+    val porLinha = LinhaDeArmadura.entries.map { linha ->
+        Fileira(
+            linha.nome,
+            Conjunto.entries.filter { it.linha == linha }.mapIndexed { i, c ->
+                val heroina = (c.ordinal % 2 == 1)
+                val ap = Aparencia(
+                    genero = if (heroina) Genero.HEROINA else Genero.HEROI,
+                    penteado = penteados[(c.ordinal * 2 + 1) % penteados.size],
+                    cabelo = cabelos[i % cabelos.size],
+                )
+                Quadro(Heroi.noMapa(ap, Equipamento.completo(c, Tier.T4, ARMA_DO_CONJUNTO.getValue(c))), c.nome)
+            },
+        )
+    }
+    val aparencia = Fileira(
+        "Penteados e roupas iniciais",
+        penteados.map { pt ->
+            Quadro(Heroi.noMapa(Aparencia(genero = Genero.HEROINA, penteado = pt, cabelo = CorDoCabelo.RUIVO)), pt.nome, "Heroína")
+        } + RoupaInicial.entries.map { Quadro(Heroi.noMapa(Aparencia(roupa = it)), it.nome, "Roupa inicial") },
+    )
+    val armas = Fileira(
+        "Uma arma de cada tipo nas costas",
+        TipoDeArma.entries.map { tipo ->
+            val a = Arma.entries.first { it.tipo == tipo && it.temTier }
+            Quadro(Heroi.noMapa(Aparencia(pele = TomDePele.MORENA), Equipamento(cabeca = Vestido(Conjunto.BATEDOR), peito = Vestido(Conjunto.RASTREADOR), arma = Empunhada(a))), tipo.nome)
+        },
+    )
+    return porLinha + aparencia + armas
+}
+
 /** Uma folha de catálogo: um título e fileiras de quadros com o desenho, o nome e um detalhe. */
-private fun catalogo(titulo: String, fileiras: List<Fileira>): BufferedImage {
+private fun catalogo(titulo: String, fileiras: List<Fileira>, escala: Int = 3): BufferedImage {
     val k = 3
     val larguraQuadro = Heroi.LARGURA * k + 16
     val alturaQuadro = Heroi.ALTURA * k + 16
@@ -491,7 +526,7 @@ private fun catalogo(titulo: String, fileiras: List<Fileira>): BufferedImage {
             g.fill(RoundRectangle2D.Double(x.toDouble(), y.toDouble(), larguraQuadro.toDouble(), alturaQuadro.toDouble(), 18.0, 18.0))
             g.color = fundoQuadro
             g.fill(RoundRectangle2D.Double(x + 3.0, y + 3.0, larguraQuadro - 6.0, alturaQuadro - 6.0, 14.0, 14.0))
-            val img = ampliado(q.sprite, k)
+            val img = ampliado(q.sprite, escala)
             val ix = x + (larguraQuadro - img.width) / 2
             val iy = if (q.fundoProprio) y + (alturaQuadro - img.height) / 2 else y + alturaQuadro - 8 - img.height
             g.drawImage(img, ix, iy, null)

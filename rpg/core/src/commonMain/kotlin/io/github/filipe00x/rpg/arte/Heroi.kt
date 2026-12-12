@@ -81,6 +81,15 @@ enum class Penteado(val nome: String) {
         COQUE -> DesenhosDoHeroi.CABELO_COQUE
         CHANEL -> DesenhosDoHeroi.CABELO_CHANEL
     }
+
+    internal val mapa: Peca get() = when (this) {
+        ESPETADO -> DesenhosDoMapa.CABELO_ESPETADO
+        LONGO -> DesenhosDoMapa.CABELO_LONGO
+        RABO -> DesenhosDoMapa.CABELO_RABO
+        TRANCA -> DesenhosDoMapa.CABELO_TRANCA
+        COQUE -> DesenhosDoMapa.CABELO_COQUE
+        CHANEL -> DesenhosDoMapa.CABELO_CHANEL
+    }
 }
 
 /** A roupa que o herói usa quando está sem armadura no peito. */
@@ -104,6 +113,13 @@ enum class RoupaInicial(val nome: String, val descricao: String) {
         LENHADOR -> DesenhosDoHeroi.LENHADOR_PES
         LAVRADOR -> DesenhosDoHeroi.LAVRADOR_PES
         ANDARILHO -> DesenhosDoHeroi.ANDARILHO_PES
+    }
+
+    /** A roupa no herói do mapa (sem os pés e sem o chapéu de palha do lavrador). */
+    internal val mapa: Peca get() = when (this) {
+        LENHADOR -> DesenhosDoMapa.ROUPA_LENHADOR
+        LAVRADOR -> DesenhosDoMapa.ROUPA_LAVRADOR
+        ANDARILHO -> DesenhosDoMapa.ROUPA_ANDARILHO
     }
 }
 
@@ -170,6 +186,9 @@ class Equipamento(
     val arma: Empunhada? = null,
 ) {
     companion object {
+        /** O começo da jornada: o camponês só tem o forcado. */
+        val INICIAL = Equipamento(arma = Empunhada(Arma.FORCADO))
+
         /** Todas as peças de um conjunto (e a arma, se tiver), no mesmo tier. */
         fun completo(conjunto: Conjunto, tier: Tier = Tier.T1, arma: Arma? = null): Equipamento {
             val v = Vestido(conjunto, tier)
@@ -271,33 +290,35 @@ object Heroi {
     const val PES_ARENA_Y = 25
 
     /**
-     * O herói no mapa (16×20, de frente), com a arma nas costas. No mapa, as placas aparecem como cota
-     * de malha e o couro como gibão; o tecido ainda usa a roupa inicial.
+     * O herói no mapa (20×22, de frente), centrado nos pés. Cada conjunto tem a sua cabeça, o seu
+     * peito, as suas botas e a sua capa; a arma vai nas costas (as adagas aparecem sobre os dois
+     * ombros e o grimório pende do cinto). O tier não aparece no mapa: as peças são pequenas demais
+     * para a gema.
      */
-    fun noMapa(aparencia: Aparencia, peito: Conjunto? = null, arma: Arma? = Arma.ESPADA_LONGA): Sprite {
-        val d = DesenhosDePersonagens
-        val img = Imagem(16, 20)
+    fun noMapa(aparencia: Aparencia, eq: Equipamento = Equipamento.INICIAL): Sprite {
+        val d = DesenhosDoMapa
+        val img = Imagem(d.LARGURA, d.ALTURA)
         val p = Pincel(img)
-        fun por(peca: Peca) = p.sprite(peca.sprite, peca.x, peca.y)
-        when (arma?.tipo) {
-            null -> {}
-            TipoDeArma.LANCA -> por(d.MAPA_ARMA_FORCADO)
-            TipoDeArma.MACHADO -> por(d.MAPA_ARMA_MACHADO)
-            else -> por(d.MAPA_ARMA_ESPADA)
+        fun por(peca: Peca?) {
+            if (peca != null) p.sprite(peca.sprite, peca.x, peca.y)
         }
-        por(d.MAPA_CORPO)
-        por(
-            when (peito?.linha) {
-                LinhaDeArmadura.PLACAS -> d.MAPA_ROUPA_MALHA
-                LinhaDeArmadura.COURO -> d.MAPA_ROUPA_COURO
-                else -> when (aparencia.roupa) {
-                    RoupaInicial.LENHADOR -> d.MAPA_ROUPA_LENHADOR
-                    RoupaInicial.LAVRADOR -> d.MAPA_ROUPA_LAVRADOR
-                    RoupaInicial.ANDARILHO -> d.MAPA_ROUPA_ANDARILHO
-                }
-            },
-        )
-        contornar(img, Cor.rgb(DesenhosDePersonagens.CONTORNO_MAPA))
-        return Sprite.de(img).recolorir(aparencia.trocas)
+        val arma = eq.arma?.arma?.let { if (it == Arma.FORCADO) d.FORCADO else it.tipo.mapa }
+        val cabeca = eq.cabeca?.conjunto?.mapa
+        val peito = eq.peito?.conjunto?.mapa
+        // O chapéu de palha faz parte da roupa do lavrador: some com uma armadura no peito ou na cabeça.
+        val chapeu = cabeca == null && peito == null && aparencia.roupa == RoupaInicial.LAVRADOR
+
+        por(eq.capa?.conjunto?.mapa?.capa)
+        por(arma?.atras)
+        por(if (aparencia.genero == Genero.HEROINA) d.ROSTO_FEMININO else d.ROSTO)
+        por(eq.pes?.conjunto?.mapa?.botas ?: d.SAPATOS)
+        por(peito?.peito ?: aparencia.roupa.mapa)
+        val y0 = cabeca?.escondeCabeloAte ?: if (chapeu) d.CHAPEU_LAVRADOR_ESCONDE else 0
+        p.recortado(0, y0, d.LARGURA, d.ALTURA - y0) { por(aparencia.penteado.mapa) }
+        por(cabeca?.cabeca ?: if (chapeu) d.CHAPEU_LAVRADOR else null)
+        por(arma?.frente)
+        for (i in img.pixels.indices) aparencia.trocas[img.pixels[i]]?.let { img.pixels[i] = it }
+        contornarColorido(img)
+        return Sprite.de(img)
     }
 }

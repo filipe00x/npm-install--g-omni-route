@@ -23,6 +23,9 @@ import io.github.filipe00x.rpg.gfx.Fontes
 import io.github.filipe00x.rpg.gfx.Imagem
 import io.github.filipe00x.rpg.gfx.Pincel
 import io.github.filipe00x.rpg.gfx.Sprite
+import io.github.filipe00x.rpg.itens.Efeitos
+import io.github.filipe00x.rpg.itens.Loja
+import io.github.filipe00x.rpg.mundo.Regiao
 import io.github.filipe00x.rpg.mundo.ValeDoTrigo
 import io.github.filipe00x.rpg.telas.Aparelho
 import io.github.filipe00x.rpg.telas.Aviso
@@ -36,7 +39,9 @@ import io.github.filipe00x.rpg.telas.NumeroDeDano
 import io.github.filipe00x.rpg.telas.Projetil
 import io.github.filipe00x.rpg.telas.TelaArena
 import io.github.filipe00x.rpg.telas.TelaCriacao
+import io.github.filipe00x.rpg.telas.SecaoDaLoja
 import io.github.filipe00x.rpg.telas.TelaDialogo
+import io.github.filipe00x.rpg.telas.TelaLoja
 import io.github.filipe00x.rpg.telas.TelaMapa
 import java.awt.BasicStroke
 import java.awt.Color
@@ -99,9 +104,33 @@ private val ARENA = TelaArena(
     ),
     esquiva = BotaoDeHabilidade("Esquiva", Interface.ESQUIVA, recarga = 3),
     pocoes = 3,
+    armadura = Efeitos.doConjunto(Conjunto.CAVALEIRO).peito.let { BotaoDeHabilidade(it.nome, Interface.ARMADURA, it.recarga) },
 )
 
-private class Amostra(val nome: String, val titulo: String, val desenhar: (Pincel, Aparelho) -> Unit)
+/** Uma tela de exemplo. As que só existem no relógio (como a página da habilidade na loja) não vão para o celular. */
+private class Amostra(
+    val nome: String,
+    val titulo: String,
+    val soRelogio: Boolean = false,
+    val desenhar: (Pincel, Aparelho) -> Unit,
+)
+
+/**
+ * A loja de exemplo: o Brom, na Forja Funda (Montes de Ferro), vende tudo no tier 4. O herói, já no
+ * nível 13 e com peças do tier 3, experimenta a armadura do cavaleiro.
+ */
+private fun loja(detalhes: Boolean = false) = TelaLoja(
+    loja = Loja(Regiao.MONTES_DE_FERRO),
+    aparencia = APARENCIA,
+    equipamento = Equipamento(
+        cabeca = Vestido(Conjunto.RASTREADOR, Tier.T3), peito = Vestido(Conjunto.RASTREADOR, Tier.T3),
+        pes = Vestido(Conjunto.BATEDOR, Tier.T3), capa = Vestido(Conjunto.RASTREADOR, Tier.T3),
+        arma = Empunhada(Arma.ESPADA_LONGA, Tier.T3),
+    ),
+    nivel = 13, ouro = 2400,
+    secao = SecaoDaLoja.PLACAS, grupo = 1, selecionado = 1,
+    detalhes = detalhes,
+)
 
 private val AMOSTRAS = listOf(
     Amostra("criacao", "Criação do herói") { p, ap ->
@@ -115,6 +144,8 @@ private val AMOSTRAS = listOf(
         TelaDialogo(ValeDoTrigo.mapa, POSICAO_HEROI, "Deusa", Personagens.RETRATO_DEUSA, FALA_DA_DEUSA, "Prólogo")
             .desenhar(p, ap)
     },
+    Amostra("loja", "Loja da cidade") { p, ap -> loja().desenhar(p, ap) },
+    Amostra("loja-habilidade", "Loja: a habilidade", soRelogio = true) { p, ap -> loja(detalhes = true).desenhar(p, ap) },
 )
 
 private class Tela(val aparelho: Aparelho, val larguraPx: Int, val alturaPx: Int)
@@ -129,7 +160,7 @@ fun main(args: Array<String>) {
     )
 
     val relogios = AMOSTRAS.map { a -> a to renderizar(a, relogio44) }
-    val celulares = AMOSTRAS.map { a -> a to renderizar(a, celular) }
+    val celulares = AMOSTRAS.filter { !it.soRelogio }.map { a -> a to renderizar(a, celular) }
 
     for ((a, img) in relogios) salvar(ampliar(img, relogio44), File(pasta, "relogio-44mm-${a.nome}.png"))
     for (a in AMOSTRAS) salvar(ampliar(renderizar(a, relogio40), relogio40), File(pasta, "relogio-40mm-${a.nome}.png"))
@@ -142,7 +173,11 @@ fun main(args: Array<String>) {
     salvar(catalogo("Tiers 1 a 8: a gema muda de cor e brilha no 7 e no 8", fileirasDosTiers()), File(pasta, "catalogo-tiers.png"))
     salvar(catalogo("As 70 armas: 7 por classe (tier 5)", fileirasDasArmas()), File(pasta, "catalogo-armas.png"))
     salvar(catalogo("O herói no mapa muda com o equipamento", fileirasDoMapa(), escala = 6), File(pasta, "catalogo-mapa.png"))
+    // O documento do equipamento sai dos mesmos dados do jogo, ao lado da pasta dos prints.
+    val documento = File(pasta.absoluteFile.parentFile, "EQUIPAMENTO.md")
+    documento.writeText(documentoDoEquipamento())
     println("Imagens geradas em ${pasta.absolutePath}")
+    println("Documento do equipamento: ${documento.path}")
     for (t in listOf(relogio44, relogio40, celular)) println("  ${t.aparelho}")
 }
 

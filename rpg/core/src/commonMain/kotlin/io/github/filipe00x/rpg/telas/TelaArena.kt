@@ -77,8 +77,9 @@ private const val PAINEL_DA_ARENA = 170
 /**
  * Batalha em tempo real, numa arena com o terreno de onde o herói está. Tocar no chão move o
  * herói (no celular também dá para andar com o direcional); tocar num monstro escolhe o alvo,
- * e o herói ataca sozinho. Os botões usam as 3 habilidades da classe, a esquiva e a poção. Os
- * avisos vermelhos no chão mostram de onde sair.
+ * e o herói ataca sozinho. Os botões usam as 3 habilidades da classe, a esquiva, a habilidade da
+ * peça de peito ([armadura], que só aparece com uma armadura no peito) e a poção. Os avisos
+ * vermelhos no chão mostram de onde sair.
  */
 class TelaArena(
     val cena: CenaDaArena,
@@ -87,6 +88,7 @@ class TelaArena(
     val habilidades: List<BotaoDeHabilidade>,
     val esquiva: BotaoDeHabilidade,
     val pocoes: Int,
+    val armadura: BotaoDeHabilidade? = null,
 ) {
     fun desenhar(p: Pincel, ap: Aparelho) = if (ap.redondo) relogio(p, ap) else celular(p, ap)
 
@@ -310,12 +312,14 @@ class TelaArena(
         p.texto(alvo.nome, xNome, yTitulo + 1, Paleta.TEXTO)
         p.texto(nivel, xNome + fonte.largura(alvo.nome) + 4, yTitulo + 5, Paleta.DESTAQUE, Fontes.mini)
 
-        // Botões no arco de baixo: 2 habilidades, a esquiva no meio, a 3ª habilidade e a poção.
+        // Botões no arco de baixo: 2 habilidades, a esquiva no meio, a 3ª habilidade e a da
+        // armadura. A poção, pequena, sobe para a ponta de baixo da barra de vida, que ela enche.
+        // Sem armadura no peito, a poção fica no lugar do botão da armadura.
         val raioDoArco = r * 78 / 100
         val raioBotao = (r * 0.165f).roundToInt()
-        fun posicao(angulo: Float): Pair<Int, Int> {
+        fun posicao(angulo: Float, raio: Int = raioDoArco): Pair<Int, Int> {
             val a = angulo * 0.017453292f
-            return (cx + cos(a) * raioDoArco).roundToInt() to (cy + sin(a) * raioDoArco).roundToInt()
+            return (cx + cos(a) * raio).roundToInt() to (cy + sin(a) * raio).roundToInt()
         }
         val ordem = listOf(150f to habilidades[0], 120f to habilidades[1], 60f to habilidades[2])
         for ((ang, h) in ordem) {
@@ -324,8 +328,13 @@ class TelaArena(
         }
         val (ex, ey) = posicao(90f)
         Interface.botaoRedondo(p, ex, ey, raioBotao + 2, esquiva.icone, esquiva.fracao, esquiva.segundos, destaque = true)
-        val (px, py) = posicao(30f)
-        Interface.botaoRedondo(p, px, py, raioBotao - 2, Interface.POCAO, contador = pocoes)
+        val a = armadura
+        if (a != null) {
+            val (ax, ay) = posicao(30f)
+            Interface.botaoRedondo(p, ax, ay, raioBotao, a.icone, a.fracao, a.segundos)
+        }
+        val (px, py) = if (a != null) posicao(176f, r * 74 / 100) else posicao(30f)
+        Interface.botaoRedondo(p, px, py, raioBotao - 3, Interface.POCAO, contador = pocoes)
     }
 
     // ---- Celular ------------------------------------------------------------------------
@@ -368,19 +377,25 @@ class TelaArena(
         p.textoCentro("Toque num monstro para atacar", w / 2, y + 36, Paleta.TEXTO_APAGADO)
 
         // Controles no pé da tela, onde os polegares ficam. À direita, a esquiva grande, as
-        // habilidades em volta e a poção; a poção é o que desce mais.
+        // habilidades da classe em volta, a da armadura embaixo delas e a poção, que é o que
+        // desce mais, perto do direcional.
         val ex = w - 38
-        val ey = baseY - 3 - 41
+        val ey = baseY - 3 - 53
         Interface.botaoRedondo(p, ex, ey, 20, esquiva.icone, esquiva.fracao, esquiva.segundos, destaque = true)
-        val distancia = 45
+        fun emVolta(angulo: Float, distancia: Int): Pair<Int, Int> {
+            val a = angulo * 0.017453292f
+            return (ex + cos(a) * distancia).roundToInt() to (ey + sin(a) * distancia).roundToInt()
+        }
         val angulos = listOf(180f, 228f, 276f)
         for ((i, h) in habilidades.withIndex()) {
-            val a = angulos[i] * 0.017453292f
-            val bx = (ex + cos(a) * distancia).roundToInt()
-            val by = (ey + sin(a) * distancia).roundToInt()
+            val (bx, by) = emVolta(angulos[i], 45)
             Interface.botaoRedondo(p, bx, by, 16, h.icone, h.fracao, h.segundos)
         }
-        Interface.botaoRedondo(p, ex - 50, ey + 30, 11, Interface.POCAO, contador = pocoes)
+        armadura?.let { a ->
+            val (ax, ay) = emVolta(132f, 48)
+            Interface.botaoRedondo(p, ax, ay, 16, a.icone, a.fracao, a.segundos)
+        }
+        Interface.botaoRedondo(p, ex - 78, ey + 36, 11, Interface.POCAO, contador = pocoes)
         p.texto("ESQUIVA", ex - m.largura("ESQUIVA") / 2, ey + 24, Paleta.TEXTO_APAGADO, m)
 
         // À esquerda, o direcional para andar, na altura da esquiva.

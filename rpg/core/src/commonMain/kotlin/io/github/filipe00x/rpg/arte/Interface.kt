@@ -82,6 +82,7 @@ object Interface {
         'b' to Paleta.TUNICA2, 'B' to Paleta.TUNICA1,
         't' to Paleta.TELHA2, 'p' to Paleta.PAREDE3, 'm' to Paleta.MADEIRA1,
         'v' to Paleta.VIDA, 'c' to Paleta.TEXTO,
+        'x' to Paleta.ROXO2, 'X' to Paleta.ROXO1, 'M' to Paleta.MADEIRA2,
     )
 
     private fun icone(desenho: String) = Sprite.de(desenho, PALETA_ICONES)
@@ -291,6 +292,205 @@ object Interface {
             .kgk.kgk.
             kgk.kgk..
             kk..kk...
+            """,
+        )
+    }
+
+    /** Couraça com ombreiras e cinto: o botão da habilidade da peça de peito. */
+    val ARMADURA: Sprite by lazy {
+        icone(
+            """
+            kkk...kkk
+            kwakkkaAk
+            kwaaoaaAk
+            kkwaoaAkk
+            .kwaoaAk.
+            .kwaoaAk.
+            .kOoooOk.
+            .kkkkkkk.
+            """,
+        )
+    }
+
+    /** Moeda de ouro, para os preços. */
+    val MOEDA: Sprite by lazy {
+        icone(
+            """
+            .kkkk.
+            kyyook
+            kyoOok
+            koOoOk
+            kOooOk
+            .kkkk.
+            """,
+        )
+    }
+
+    // ---- Espaços do corpo (para as listas da loja e do equipamento) -----------------------
+
+    val CABECA: Sprite by lazy {
+        icone(
+            """
+            ..kkkk..
+            .kaaaAk.
+            kaaaaaAk
+            kkkkkkkk
+            kaakkaAk
+            kaakkaAk
+            .kaaaAk.
+            ..kkkk..
+            """,
+        )
+    }
+
+    val PES: Sprite by lazy {
+        icone(
+            """
+            .kkkk...
+            .kaAk...
+            .kaAk...
+            .kaAk...
+            .kaAkk..
+            kaaaaAk.
+            kaaaaaAk
+            kkkkkkkk
+            """,
+        )
+    }
+
+    val CAPA: Sprite by lazy {
+        icone(
+            """
+            .kkkkkk.
+            kRtttRRk
+            ktttttRk
+            ktttttRk
+            kttttRRk
+            ktttttRk
+            kRttRtRk
+            kkk.kkkk
+            """,
+        )
+    }
+
+    // ---- Um ícone por tipo de arma ---------------------------------------------------------
+
+    val LANCA: Sprite by lazy {
+        icone(
+            """
+            .....kkk
+            .....kak
+            ....kaAk
+            ...kmkk.
+            ..kmk...
+            .kmk....
+            kmk.....
+            kk......
+            """,
+        )
+    }
+
+    val MACHADO: Sprite by lazy {
+        icone(
+            """
+            .kkk....
+            kaaak...
+            kaaAkk..
+            kaAkmk..
+            .kkmk...
+            ..kmk...
+            .kmk....
+            .kk.....
+            """,
+        )
+    }
+
+    val ARCO: Sprite by lazy {
+        icone(
+            """
+            .kk.....
+            kMMk....
+            kMkck...
+            kM.kck..
+            kM.kck..
+            kMkck...
+            kMMk....
+            .kk.....
+            """,
+        )
+    }
+
+    val BESTA: Sprite by lazy {
+        icone(
+            """
+            kkkkkkkk
+            kaaaaaAk
+            .kkmmkk.
+            ..kmmk..
+            ..kmmk..
+            ..kmmk..
+            ..kMMk..
+            ..kkkk..
+            """,
+        )
+    }
+
+    val ADAGAS: Sprite by lazy {
+        icone(
+            """
+            kk....kk
+            kak..kak
+            .kak.ak.
+            ..kaak..
+            ..kook..
+            .kmkkmk.
+            kmk..kmk
+            kk....kk
+            """,
+        )
+    }
+
+    val CAJADO: Sprite by lazy {
+        icone(
+            """
+            ..kkk...
+            .kgggk..
+            .kgwgk..
+            .kgggk..
+            ..kmk...
+            ..kmk...
+            ..kmk...
+            ..kkk...
+            """,
+        )
+    }
+
+    val CETRO: Sprite by lazy {
+        icone(
+            """
+            ...k....
+            ..kok...
+            .koyok..
+            ..kok...
+            ..kok...
+            ..kok...
+            ..kOk...
+            ..kkk...
+            """,
+        )
+    }
+
+    val GRIMORIO: Sprite by lazy {
+        icone(
+            """
+            .kkkkkk.
+            kxxxxxpk
+            kxooxxpk
+            kxoyoxpk
+            kxooxxpk
+            kxxxxxpk
+            kXXXXXpk
+            .kkkkkk.
             """,
         )
     }

@@ -76,11 +76,15 @@ object Componentes {
         }
     }
 
-    /** Setinhas dos dois lados de uma janela, dizendo que dá para girar a coroa e trocar. */
+    /**
+     * Setinhas dos dois lados de uma janela, dizendo que dá para girar a coroa e trocar. As pontas
+     * ficam para fora (◀ valor ▶); cada seta ocupa 3 colunas, de [xEsquerda] − 2 a [xEsquerda] e de
+     * [xDireita] a [xDireita] + 2.
+     */
     fun setasDeGirar(p: Pincel, xEsquerda: Int, xDireita: Int, cy: Int) {
         for (i in 0 until 3) {
-            p.linhaV(xEsquerda - i, cy - i, 2 * i + 1, Paleta.DESTAQUE)
-            p.linhaV(xDireita + i, cy - i, 2 * i + 1, Paleta.DESTAQUE)
+            p.linhaV(xEsquerda - 2 + i, cy - i, 2 * i + 1, Paleta.DESTAQUE)
+            p.linhaV(xDireita + 2 - i, cy - i, 2 * i + 1, Paleta.DESTAQUE)
         }
     }
 

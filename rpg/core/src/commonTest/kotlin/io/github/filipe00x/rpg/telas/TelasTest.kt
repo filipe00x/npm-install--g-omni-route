@@ -1,13 +1,22 @@
 package io.github.filipe00x.rpg.telas
 
 import io.github.filipe00x.rpg.arte.Aparencia
+import io.github.filipe00x.rpg.arte.Arma
+import io.github.filipe00x.rpg.arte.Conjunto
+import io.github.filipe00x.rpg.arte.Empunhada
+import io.github.filipe00x.rpg.arte.Equipamento
 import io.github.filipe00x.rpg.arte.Heroi
 import io.github.filipe00x.rpg.arte.Interface
 import io.github.filipe00x.rpg.arte.Personagens
+import io.github.filipe00x.rpg.arte.Tier
+import io.github.filipe00x.rpg.arte.Vestido
 import io.github.filipe00x.rpg.gfx.Imagem
 import io.github.filipe00x.rpg.gfx.Pincel
+import io.github.filipe00x.rpg.itens.Loja
+import io.github.filipe00x.rpg.mundo.Regiao
 import io.github.filipe00x.rpg.mundo.ValeDoTrigo
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /** Desenha todas as telas em relógios e celulares de vários tamanhos. */
@@ -38,7 +47,7 @@ class TelasTest {
         assertTrue(vazios == 0, "$oQue em ${ap.nome}: $vazios pixels sem desenho")
     }
 
-    private fun arena(): TelaArena {
+    private fun arena(comArmadura: Boolean = true): TelaArena {
         fun diabrete(x: Int, y: Int) = MonstroNaArena(
             "Diabrete", 2, Personagens.DIABRETE, Personagens.PES_DIABRETE_X, Personagens.PES_DIABRETE_Y, x, y, 10, 22,
         )
@@ -64,6 +73,7 @@ class TelasTest {
             ),
             BotaoDeHabilidade("Esquiva", Interface.ESQUIVA, 3, falta = 1f),
             pocoes = 3,
+            armadura = if (comArmadura) BotaoDeHabilidade("Escudo de Honra", Interface.ARMADURA, 20, falta = 7f) else null,
         )
     }
 
@@ -91,7 +101,54 @@ class TelasTest {
 
     @Test
     fun arenaCobreATelaInteira() {
-        val tela = arena()
-        for (ap in relogios + celulares) assertTudoDesenhado(desenhar(ap) { tela.desenhar(it, ap) }, "Arena", ap)
+        for (comArmadura in listOf(true, false)) {
+            val tela = arena(comArmadura)
+            for (ap in relogios + celulares) assertTudoDesenhado(desenhar(ap) { tela.desenhar(it, ap) }, "Arena", ap)
+        }
+    }
+
+    private val equipamento = Equipamento(
+        peito = Vestido(Conjunto.CAVALEIRO, Tier.T4),
+        pes = Vestido(Conjunto.BATEDOR, Tier.T2),
+        arma = Empunhada(Arma.ESPADA_LONGA, Tier.T4),
+    )
+
+    private fun loja(
+        secao: SecaoDaLoja, grupo: Int, selecionado: Int, detalhes: Boolean = false,
+        regiao: Regiao = Regiao.MONTES_DE_FERRO, nivel: Int = 13,
+    ) = TelaLoja(Loja(regiao), aparencia, equipamento, nivel, ouro = 2400, secao, grupo, selecionado, detalhes)
+
+    @Test
+    fun lojaEmTodosOsAparelhos() {
+        for (ap in relogios + celulares) {
+            for (s in SecaoDaLoja.entries) {
+                // A peça de peito do cavaleiro já está vestida: a lista mostra "equipado".
+                val img = desenhar(ap) { loja(s, 1, 1).desenhar(it, ap) }
+                if (!ap.redondo) assertTudoDesenhado(img, "Loja", ap)
+                if (ap.redondo) desenhar(ap) { loja(s, 1, 1, detalhes = true, nivel = 2).desenhar(it, ap) }
+            }
+        }
+    }
+
+    @Test
+    fun lojaMostraTodasAsPecasDeTodasAsCidades() {
+        val relogio = relogios[1]
+        val celular = celulares[3]
+        for (s in SecaoDaLoja.entries) {
+            val grupos = if (s == SecaoDaLoja.ARMAS) 10 else 7
+            for (g in 0 until grupos) {
+                val total = loja(s, g, 0).itens.size
+                assertEquals(if (s == SecaoDaLoja.ARMAS) 7 else 4, total)
+                for (i in 0 until total) {
+                    desenhar(relogio) { loja(s, g, i).desenhar(it, relogio) }
+                    desenhar(relogio) { loja(s, g, i, detalhes = true).desenhar(it, relogio) }
+                    desenhar(celular) { loja(s, g, i).desenhar(it, celular) }
+                }
+            }
+        }
+        // Cada cidade tem o seu vendedor e o seu tier.
+        for (r in Regiao.entries) {
+            assertTudoDesenhado(desenhar(celular) { loja(SecaoDaLoja.TECIDO, 3, 2, regiao = r).desenhar(it, celular) }, "Loja de ${r.cidade}", celular)
+        }
     }
 }

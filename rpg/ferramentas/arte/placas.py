@@ -12,60 +12,69 @@ from pecas import *
 import conjuntos as cj
 
 # =================================================================================================
-# I · Recruta (ferro)
+# Vanguarda (ferro, latão e verde)
 # =================================================================================================
 mat('p1_elmo', 'ferro', 2); mat('p1_elmo2', 'ferro', 1); mat('p1_aba', 'ferro', 3); mat('p1_aba2', 'ferro', 1, contato=set())
 mat('p1_gambao', 'gambao', 3, 'acolchoado'); mat('p1_gambao2', 'gambao', 2, 'acolchoado')
-mat('p1_placa', 'ferro', 2); mat('p1_ombro', 'ferro', 3); mat('p1_ombro2', 'ferro', 2)
-mat('p1_cinto', 'couro', 1, 'tranca'); mat('p1_malha', 'malha', 2, 'aneis')
+mat('p1_brig', 'verde', 2); mat('p1_brig2', 'verde', 1); mat('p1_faixa', 'palha', 2)
+mat('p1_ombro', 'ferro', 3); mat('p1_ombro2', 'ferro', 2); mat('p1_latao', 'ouro', 2)
+mat('p1_cinto', 'couro', 1, 'tranca'); mat('p1_malha', 'malha', 2, 'aneis'); mat('p1_malha2', 'malha', 1, 'aneis')
 mat('p1_calca', 'calca', 2); mat('p1_calca2', 'calca', 1); mat('p1_joelho', 'ferro', 3)
-mat('p1_couro', 'couro', 2); mat('p1_couro2', 'couro', 1); mat('p1_correia', 'couro', 1, contato=set())
-mat('p1_bracal', 'couro', 2, 'tranca')
-L1 = {'H': 'p1_elmo', 'h': 'p1_elmo2', 'B': 'p1_aba', 'b': 'p1_aba2', 'G': 'p1_gambao', 'g': 'p1_gambao2', 'P': 'p1_placa',
-      'S': 'p1_ombro', 's': 'p1_ombro2', 'L': 'p1_cinto', 'M': 'p1_malha', 'T': 'p1_calca', 't': 'p1_calca2',
-      'K': 'p1_joelho', 'Z': 'p1_couro', 'z': 'p1_couro2', 'c': 'p1_correia', 'Y': 'p1_bracal',
-      '^': ('ferro', 4), 'R': ('ferro', 4), 'O': ('ferro', 4), 'o': ('ferro', 1), '#': ('couro_esc', 0)}
+mat('p1_couro', 'couro', 2); mat('p1_couro2', 'couro', 1)
+mat('p1_bracal', 'ferro', 2); mat('p1_pena', 'palha', 3, contato=set()); mat('p1_pena2', 'verde', 3, contato=set())
+mat('p1_capa', 'verde', 2, 'pregas'); mat('p1_forro', 'palha', 1); mat('p1_borda', 'ouro', 2)
+L1 = {'H': 'p1_elmo', 'h': 'p1_elmo2', 'B': 'p1_aba', 'b': 'p1_aba2', 'G': 'p1_gambao', 'g': 'p1_gambao2',
+      'V': 'p1_brig', 'v': 'p1_brig2', 'Y': 'p1_faixa', 'S': 'p1_ombro', 's': 'p1_ombro2', 'O': 'p1_latao',
+      'L': 'p1_cinto', 'M': 'p1_malha', 'm': 'p1_malha2', 'T': 'p1_calca', 't': 'p1_calca2', 'K': 'p1_joelho',
+      'Z': 'p1_couro', 'z': 'p1_couro2', 'X': 'p1_bracal', 'F': 'p1_pena', 'f': 'p1_pena2',
+      'C': 'p1_capa', 'c': 'p1_forro', 'D': 'p1_borda',
+      '^': ('ferro', 4), 'o': ('ouro', 3), 'R': ('ouro', 3), '#': ('couro_esc', 0)}
 
-RECRUTA_CABECA = grade(L1, """
+VANGUARDA_CABECA = grade(L1, """
   |01234567890123456789012345678901234567890123
- 5|.....................HHHHHH
- 6|...................HH^^HHHHHh
- 7|..................H^^HHHHHHHHh
- 8|.................H^HHHHHHHHHHHh
- 9|.................H^HHHHHHHHHHHh
-10|.................HHHHHHHHHHHHHHh
+ 2|.....................................F
+ 3|....................................FF
+ 4|.......................oo..........FFf
+ 5|.....................HHHHHH.......FFf
+ 6|...................HH^^HHHHHh....FFf
+ 7|..................H^^HHHHHHHHh..FFf
+ 8|.................H^HHHHHHHHHHHhFFf
+ 9|.................H^HHHHHHHHHHHhFf
+10|.................HHHHHHHHHHHHHHhf
 11|................RRRRRRRRRRRRRRRRR
 12|.............BBBBBBBBBBBBBBBBBBBBBBB
-13|............bb.........c...........bb
-14|.......................c
-15|.......................c
-16|.......................c
-17|.......................c
-18|.......................c
-19|......................c
+13|............bb..........MMMMMMMMM..bb
+14|.......................MMMMMMMMMM
+15|.......................MMMMMMMMMM
+16|.......................MMMMMMMMM
+17|.......................MMMMMMMMM
+18|.......................MMMMMMMM
+19|.......................MMMMMMMM
+20|......................MMMMMMMM
+21|.......................mmmmmm
 """)
-RECRUTA_TRONCO = grade(L1, """
+VANGUARDA_TRONCO = grade(L1, """
   |01234567890123456789012345678901234567890123
-21|........................SSSS
-22|...................GGGGSS^SSSs
-23|..................PPGGS^SSSSSSs
-24|.................PP^PPSSSSSSSSs
-25|.................P^PPPGsRsssRss
-26|.................P^PPPPGGGGGggg
-27|.................PPPPPPGGGGGggg
-28|..............YYYYGGGggGGGGggg
-29|..............YYYYGGGggGGGGggg
-30|..............YYYYGGGggGGGGggg
-31|.................PPPPPPgggggggg
-32|..................LLOLLLLLLLLL
+21|........................SSSSS
+22|...................VVVVSS^SSSs
+23|..................VoVVS^SSSSSSs
+24|.................VVVVoSSSSSSSSs
+25|.................VoVVYYOOOOOOOO
+26|.................VVVYYVGGGGGggg
+27|.................VoYYVoGGGGGggg
+28|..............XXXXGGGggGGGGggg
+29|..............X^XXGGGggGGGGggg
+30|..............XXXXGGGggGGGGggg
+31|.................YYoVVVgggggggg
+32|..................LLRLLLLLLLLL
 33|..................LLLLLLLLLLLL
 34|...............MMMMMMMMMM.MMMMM
 35|..............MMMMMMMMMMM.MMMMM
 36|..............MMMMMMMMMMM.MMMMM
 37|...............MMMMMMMMMM..MMMM
-38|................M.M.M.M.M...M.M
+38|................m.m.m.m.m...m.m
 """)
-RECRUTA_PERNAS = grade(L1, """
+VANGUARDA_PERNAS = grade(L1, """
   |01234567890123456789012345678901234567890123
 34|...................TTTTTt
 35|...................TTTTTTTTTTT
@@ -78,29 +87,50 @@ RECRUTA_PERNAS = grade(L1, """
 42|...............TTTTTT.....tttttt
 43|...............TTTTTT......tttttt
 """)
-RECRUTA_BOTAS = grade(L1, """
+VANGUARDA_BOTAS = grade(L1, """
   |01234567890123456789012345678901234567890123
 38|.................ZZZZZZ..zzzzzz
 39|................SSSSSZ....zzzzzz
 40|................S^SSZ......zzzzz
 41|................SSSSZ......zzzzz
-42|...............ZZSSZZZ....zzzzzzz
+42|...............ZOOOOZZ....zOOOzzz
 43|...............ZZZZZZ......zzzzzz
 44|..............ZZZZZZZ.....zzzzzzz
 45|.............SSZZZZZZ....sszzzzzz
 46|............S^SZZZZZZ...ssszzzzzz
 47|............#########...#########
 """)
-RECRUTA_LUVA = grade(L1, """
+VANGUARDA_LUVA = grade(L1, """
   |01234567890123456789012345678901234567890123
-28|...........ZZZS
-29|...........ZZZS
-30|...........zZZS
-31|...........ZZZz
+28|...........S^SX
+29|...........SSSX
+30|...........sSSX
+31|...........SSsX
 """)
-RECRUTA = Conjunto('placas1', 'Recruta', 'placas', 1, RECRUTA_CABECA, RECRUTA_TRONCO, RECRUTA_PERNAS,
-                   sapatos('p1_couro', 'p1_couro2'), RECRUTA_LUVA, RECRUTA_BOTAS, None, esconde_ate=13,
-                   nomes={'cabeca': 'Chapéu de ferro', 'peito': 'Peitoral de recruta', 'botas': 'Botas com grevas'})
+VANGUARDA_CAPA = grade(L1, """
+  |01234567890123456789012345678901234567890123
+21|..........................CCCC
+22|...........................CCCCC
+23|............................CCCCCc
+24|.............................CCCCCc
+25|..............................CCCCcc
+26|..............................CCCCCcc
+27|..............................CCCCCCc
+28|..............................CCCCCCcc
+29|..............................CCCCCCCc
+30|..............................CCCCCCCcc
+31|...............................CCCCCCCc
+32|...............................CCCCCCCcc
+33|...............................CCCCCCCCc
+34|...............................CCCCCCCCc
+35|...............................CCCCCCCCCc
+36|...............................DDDDDDDDDD
+37|...............................DD.DD.DD.D
+""")
+VANGUARDA = Conjunto('vanguarda', 'Vanguarda', 'placas', 1, VANGUARDA_CABECA, VANGUARDA_TRONCO, VANGUARDA_PERNAS,
+                     sapatos('p1_couro', 'p1_couro2'), VANGUARDA_LUVA, VANGUARDA_BOTAS, VANGUARDA_CAPA, esconde_ate=13,
+                     nomes={'cabeca': 'Chapéu de guerra com cota', 'peito': 'Brigantina da vanguarda',
+                            'botas': 'Botas com grevas', 'capa': 'Meia-capa da vanguarda'})
 
 # =================================================================================================
 # II · Cavaleiro (aço): o conjunto que já existia
@@ -486,7 +516,245 @@ DRAGAO = Conjunto('placas5', 'Dragonário', 'placas', 5, DRAGAO_CABECA, DRAGAO_T
                   nomes={'cabeca': 'Crânio de dragão', 'peito': 'Couraça de escamas', 'botas': 'Garras de dragão',
                          'capa': 'Asas rasgadas'})
 
-PLACAS = [RECRUTA, CAVALEIRO, LUNAR, SOLAR, DRAGAO]
+# =================================================================================================
+# Cavaleiro do Bosque (bronze, folhas e galhadas)
+# =================================================================================================
+mat('p6_elmo', 'bronze', 2); mat('p6_elmo2', 'bronze', 1); mat('p6_chifre', 'osso', 2); mat('p6_chifre2', 'osso', 1)
+mat('p6_folha', 'folha', 3, contato=set()); mat('p6_folha2', 'folha', 2, contato=set())
+mat('p6_placa', 'bronze', 2, 'escamas'); mat('p6_ombro', 'bronze', 3); mat('p6_ombro2', 'bronze', 1, contato=set())
+mat('p6_pano', 'musgo', 3, 'pregas'); mat('p6_pano2', 'musgo', 2, 'pregas'); mat('p6_manga', 'musgo', 2)
+mat('p6_manga2', 'musgo', 1); mat('p6_cinto', 'couro', 1, 'tranca'); mat('p6_calca', 'musgo', 1); mat('p6_calca2', 'musgo', 0)
+mat('p6_bota', 'bronze', 2); mat('p6_bota2', 'bronze', 1); mat('p6_raiz', 'madeira', 1, contato=set())
+mat('p6_capa', 'folha', 2, 'escamas'); mat('p6_ombro3', 'bronze', 3); mat('p6_capa2', 'folha', 1, 'escamas'); mat('p6_braco', 'bronze', 2)
+L6 = {'H': 'p6_elmo', 'h': 'p6_elmo2', 'A': 'p6_chifre', 'a': 'p6_chifre2', 'L': 'p6_folha', 'l': 'p6_folha2',
+      'P': 'p6_placa', 'O': 'p6_ombro', 'o': 'p6_ombro2', 'N': 'p6_pano', 'n': 'p6_pano2', 'G': 'p6_manga',
+      'g': 'p6_manga2', 'C': 'p6_cinto', 'T': 'p6_calca', 't': 'p6_calca2', 'B': 'p6_bota', 'b': 'p6_bota2',
+      'W': 'p6_raiz', 'Q': 'p6_ombro3', 'K': 'p6_capa', 'k': 'p6_capa2', 'X': 'p6_braco',
+      'v': ('folha', 4), 'E': ('folha', 4), 'R': ('bronze', 4), '^': ('bronze', 4), '#': ('madeira', 0)}
+
+BOSQUE_CABECA = grade(L6, """
+  |01234567890123456789012345678901234567890123
+ 0|...............A....A.........a....a
+ 1|...............AA...A.........a...aa
+ 2|................AA.A...........a.aa
+ 3|.................AAA...........aaa
+ 4|...................AA.........aa
+ 5|....................AHHHHHHHHaa
+ 6|...................HHH^^HHHHHh
+ 7|..................H^^HHHHHHHHHh
+ 8|.................H^HHHHHHHHHHHHh
+ 9|...............l.H^HHHHHHHHHHHHh
+10|..............lLlHHHHHHHHHHHHHHHh
+11|..............LlLLlLLlLLHHHHHHHHh
+12|...............RRRRRRRRRHHHHHHHHh
+13|...............hh.......RHHHHHHHh
+14|.......................RHHHRHHHHh
+15|.......................RHHHHHHHHh
+16|.......................RHHHRHHHh
+17|........................RHHHHHh
+18|........................hhhhh
+""")
+BOSQUE_TRONCO = grade(L6, """
+  |01234567890123456789012345678901234567890123
+21|........................OOOOO
+22|...................PPPPOOO^OOOOO
+23|..................PPPPPO^OOOOvOOOo
+24|.................PPPPPPQQQQQQQQQQQo
+25|.................PPEPPPQ^QQQQQvQQQQo
+26|.................PPPPPPOOOOOOOOOOOOo
+27|.................PPPPPPGO^OOOOOvOOo
+28|..............XXXXGGGGGGQQQQQQQQo
+29|..............X^XXGGGGGGGGGoooooo
+30|..............XXXXGGGGGGGGGGGGG
+31|.................PPPPPPgggggggg
+32|..................CCRCCCCCCCCC
+33|..................CCCCCCCCCCCC
+34|................NNNNNNNNNNNNNN
+35|...............NNNNNNNNNNNNNNN
+36|...............NNNNNNNNNNNNNNNN
+37|................NNNNNNNnnnnnnnn
+38|................NNNNNNN..nnnnnn
+39|................N.NN.NN...n.nn
+""")
+BOSQUE_PERNAS = grade(L6, """
+  |01234567890123456789012345678901234567890123
+34|...................TTTTTt
+35|...................TTTTTTTTTTT
+36|..................TTTTTTtttttt
+37|.................TTTTTTT.tttttt
+38|................OOOOTT..tttttt
+39|...............OvOOOT....tttttt
+40|...............OOOOT......tttttt
+41|................TTTT......ttttt
+42|...............TTTTTT.....tttttt
+43|...............TTTTTT......tttttt
+""")
+BOSQUE_BOTAS = grade(L6, """
+  |01234567890123456789012345678901234567890123
+38|.................BBBBBB..bbbbbb
+39|................BB^BBB....bbbbbb
+40|................BBBBW......bbbbW
+41|................BBBWB......bbbWb
+42|...............BBBWBBB....bbbWbbb
+43|...............BBWBBB......bWbbbb
+44|..............BBWBBBB.....bbWbbbb
+45|.............BBBBBBBB....bbbbbbbb
+46|............BB^BBBBBB...bbbbbbbbb
+47|............#########...#########
+""")
+BOSQUE_LUVA = grade(L6, """
+  |01234567890123456789012345678901234567890123
+28|...........XvXX
+29|...........XXXX
+30|...........bXXX
+31|...........XXbX
+""")
+BOSQUE_CAPA = grade(L6, """
+  |01234567890123456789012345678901234567890123
+21|..........................KKKK
+22|...........................KKKKKK
+23|............................KKKKKKk
+24|.............................KKKKKKk
+25|.............................KKKKKKKk
+26|..............................KKKKKKkk
+27|..............................KKKKKKKk
+28|..............................KKKKKKKkk
+29|..............................KKKKKKKKk
+30|...............................KKKKKKKkk
+31|...............................KKKKKKKKk
+32|...............................KKKKKKKKkk
+33|...............................KKKKKKKKKk
+34|...............................KKKKKKKKKk
+35|..............................KKKKKKKKKKKk
+36|..............................KKKKKKKKKKKk
+37|..............................KKKKKKKKKKKk
+38|..............................KK.KKK.KKK.k
+39|..............................K...K...K
+""")
+BOSQUE = Conjunto('bosque', 'Cavaleiro do Bosque', 'placas', 6, BOSQUE_CABECA, BOSQUE_TRONCO, BOSQUE_PERNAS,
+                  sapatos('p6_bota', 'p6_bota2', ('madeira', 0)), BOSQUE_LUVA, BOSQUE_BOTAS, BOSQUE_CAPA, esconde_ate=13,
+                  nomes={'cabeca': 'Elmo da galhada', 'peito': 'Couraça de folhas de bronze',
+                         'botas': 'Grevas de raiz', 'capa': 'Manto de folhas'})
+
+# =================================================================================================
+# Guardião de Obsidiana (vidro negro e lava)
+# =================================================================================================
+mat('p7_obs', 'obsidiana', 2); mat('p7_obs2', 'obsidiana', 1); mat('p7_obs3', 'obsidiana', 3)
+mat('p7_chifre', 'osso', 2); mat('p7_chifre2', 'osso', 1)
+mat('p7_malha', 'carvao', 2, 'aneis'); mat('p7_capa', 'carvao', 2, 'pregas'); mat('p7_capa2', 'carvao', 1, 'pregas')
+mat('p7_calca', 'carvao', 2); mat('p7_calca2', 'carvao', 1); mat('p7_cinto', 'couro_esc', 1, 'tranca')
+L7 = {'H': 'p7_obs', 'h': 'p7_obs2', 'S': 'p7_obs3', 's': 'p7_obs2', 'P': 'p7_obs', 'N': 'p7_chifre', 'n': 'p7_chifre2',
+      'M': 'p7_malha', 'K': 'p7_capa', 'k': 'p7_capa2', 'T': 'p7_calca', 't': 'p7_calca2', 'C': 'p7_cinto',
+      'w': ('brasa', 1), 'W': ('brasa', 2), 'Y': ('brasa', 3), '^': ('obsidiana', 4), '#': ('obsidiana', 0),
+      'R': ('brasa', 2)}
+
+OBSIDIANA_CABECA = grade(L7, """
+  |01234567890123456789012345678901234567890123
+ 2|...........N....................n
+ 3|...........NN..................nn
+ 4|............NN................nn
+ 5|.............NNN..HHHHHHHH..nnn
+ 6|..............NNNHHH^HHHHHHnnn
+ 7|................NH^^HHHHHHHHHn
+ 8|................H^HHHHHHHHHHHHh
+ 9|................H^HHHHHHHHHHHHh
+10|...............H^HHHHHHHHHHHHHh
+11|...............HHHHHHHHHHHHHHHh
+12|...............S^SSSSSSHHHHHHHh
+13|...............HHHHHHHHHHHHHHHh
+14|...............HHHHHHHHHHHHHHHh
+15|...............wwWYWwwwHHHHHHHh
+16|...............HHHHHHHHHHHHHHHh
+17|...............HHHwHHHHHHHHHHh
+18|................HHwHHHHHHHHHh
+19|................HHHHHHHHHHHh
+20|.................hhhhhhhhh
+""")
+OBSIDIANA_TRONCO = grade(L7, """
+  |01234567890123456789012345678901234567890123
+19|...........................S
+20|.......................S...SS..S
+21|.......................SSSSSSSSSS
+22|...................PPPPSS^SSSSSSS
+23|..................PPPPS^SSSSwSSSSs
+24|.................PP^PPSSSSSSwSSSSs
+25|.................P^PwPSsSSSSSwSSSs
+26|.................PPWYwPsssssssssss
+27|.................PPwWPPhHHHHHHhhh
+28|..............SSSSPPPwPHHHHHHhhh
+29|..............S^SSPPPPwHHHHHHhhh
+30|..............SSSSPPPPPHHHHHHhhh
+31|.................PPPPPPPhhhhhhhh
+32|..................CCRCCCCCCCCC
+33|..................CCCCCCCCCCCC
+34|...............SSSSSSS.SSSSSS
+35|..............SSwSSSSS.SSSSSss
+36|..............sssssss..ssssss
+37|...............SSSSSS..SSSSSS
+38|...............sssss....ssss
+""")
+OBSIDIANA_PERNAS = grade(L7, """
+  |01234567890123456789012345678901234567890123
+34|...................TTTTTt
+35|...................TTTTTTTTTTT
+36|..................TTTTTTtttttt
+37|.................TTTTTTT.tttttt
+38|................SSSSTT..tttttt
+39|...............S^wSST....tttttt
+40|...............SSSST......tttttt
+41|................TTTT......ttttt
+42|...............TTTTTT.....tttttt
+43|...............TTTTTT......tttttt
+""")
+OBSIDIANA_BOTAS = grade(L7, """
+  |01234567890123456789012345678901234567890123
+38|.................HHHHHH..hhhhhh
+39|................H^HHHH....hhhhhh
+40|................HHwHH......hhwhh
+41|................HHHwH......hhhwh
+42|...............SSSSSSS....sssssss
+43|...............HHHHHH......hhhhhh
+44|..............HHHHwHH.....hhhhwhh
+45|.............HHHHHHHH....hhhhhhhh
+46|............SS^SSSSSS...sssssssss
+47|............#########...#########
+""")
+OBSIDIANA_LUVA = grade(L7, """
+  |01234567890123456789012345678901234567890123
+28|...........S^SS
+29|...........wHHS
+30|...........hHHS
+31|...........HHhS
+""")
+OBSIDIANA_CAPA = grade(L7, """
+  |01234567890123456789012345678901234567890123
+21|..........................KKKK
+22|...........................KKKKKK
+23|............................KKKKKKk
+24|.............................KKKKKKk
+25|.............................KKKKKKKk
+26|..............................KKKKKKkk
+27|..............................KKKKKKKk
+28|..............................KKKKKKKkk
+29|..............................KKKKKKKKk
+30|...............................KKKKKKKkk
+31|...............................KKKKKKKKk
+32|...............................KKKKKKKKkk
+33|...............................KKKKKKKKKk
+34|...............................KKKKKKKKKk
+35|...............................KKKKKKKKKKk
+36|..............................KKKKKKKKKKKk
+37|..............................wKKKwKKKwKKk
+38|..............................ww.wWw.Kww.w
+39|...............................w...w...w
+""")
+OBSIDIANA = Conjunto('obsidiana', 'Guardião de Obsidiana', 'placas', 7, OBSIDIANA_CABECA, OBSIDIANA_TRONCO,
+                     OBSIDIANA_PERNAS, sapatos('p7_obs', 'p7_obs2', ('obsidiana', 0)), OBSIDIANA_LUVA, OBSIDIANA_BOTAS,
+                     OBSIDIANA_CAPA,
+                     nomes={'cabeca': 'Elmo de chifres de obsidiana', 'peito': 'Couraça de obsidiana',
+                            'botas': 'Escarpes de obsidiana', 'capa': 'Capa de cinzas'})
+
+PLACAS = [VANGUARDA, CAVALEIRO, LUNAR, SOLAR, DRAGAO, BOSQUE, OBSIDIANA]
 
 if __name__ == '__main__':
     from armas import ESPADA

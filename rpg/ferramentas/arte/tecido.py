@@ -12,71 +12,118 @@ from pecas import *
 import conjuntos as cj
 
 # =================================================================================================
-# I · Aprendiz (linho)
+# Alquimista (cartola com óculos, casaco verde-mar, avental e frascos)
 # =================================================================================================
-mat('t1_manto', 'aniagem', 3, 'fios'); mat('t1_manto2', 'aniagem', 2, 'fios'); mat('t1_manga', 'aniagem', 3)
-mat('t1_dobra', 'aniagem', 2); mat('t1_capuz', 'aniagem', 2); mat('t1_capuz2', 'aniagem', 1)
-mat('t1_remendo', 'ferrugem', 2); mat('t1_corda', 'corda', 2, 'tranca'); mat('t1_gorro', 'ferrugem', 2)
-mat('t1_gorro2', 'ferrugem', 1); mat('t1_aba', 'aniagem', 3); mat('t1_sapato', 'aniagem', 1)
-mat('t1_sapato2', 'aniagem', 0); mat('t1_tira', 'couro', 2, contato=set())
-LA = {'A': 't1_manto', 'a': 't1_manto2', 'M': 't1_manga', 'r': 't1_dobra', 'C': 't1_capuz', 'c': 't1_capuz2',
-      'P': 't1_remendo', 'R': 't1_corda', 'H': 't1_gorro', 'h': 't1_gorro2', 'B': 't1_aba', 'O': 't1_sapato',
-      'o': 't1_sapato2', 'Z': 't1_tira', 'F': 'pele', 'f': 'mao',
-      'p': ('ferrugem', 3), 'T': ('palha', 3), 't': ('palha', 1), 'S': ('linho', 3), 's': ('linho', 1),
-      'v': ('vermelho', 2), '^': ('ferrugem', 3), '#': ('couro_esc', 0), 'x': ('corda', 3)}
+mat('t1_cartola', 'carvao', 2); mat('t1_cartola2', 'carvao', 1); mat('t1_tira', 'couro', 2, contato=set())
+mat('t1_aba', 'carvao', 3); mat('t1_aba2', 'carvao', 1, contato=set()); mat('t1_vidro', 'cristal', 3, contato=set())
+mat('t1_casaco', 'serpe', 3, 'pregas'); mat('t1_casaco2', 'serpe', 2, 'pregas'); mat('t1_dobra', 'serpe', 4)
+mat('t1_camisa', 'linho', 3); mat('t1_avental', 'couro', 2); mat('t1_avental2', 'couro', 1)
+mat('t1_cinto', 'couro_esc', 2, 'tranca'); mat('t1_bolso', 'couro', 3)
+mat('t1_calca', 'carvao', 2); mat('t1_calca2', 'carvao', 1); mat('t1_bota', 'couro', 2); mat('t1_bota2', 'couro', 1)
+mat('t1_luva', 'couro_esc', 3); mat('t1_luva2', 'couro_esc', 2)
+mat('t1_capa', 'couro', 2, 'pregas'); mat('t1_capa2', 'couro', 1, 'pregas')
+LA = {'H': 't1_cartola', 'h': 't1_cartola2', 'R': 't1_tira', 'B': 't1_aba', 'b': 't1_aba2', 'G': 't1_vidro',
+      'C': 't1_casaco', 'c': 't1_casaco2', 'V': 't1_dobra', 'S': 't1_camisa', 'A': 't1_avental', 'a': 't1_avental2',
+      'L': 't1_cinto', 'P': 't1_bolso', 'T': 't1_calca', 't': 't1_calca2', 'K': 't1_bota', 'k': 't1_bota2',
+      'U': 't1_luva', 'u': 't1_luva2', 'Q': 't1_capa', 'q': 't1_capa2', 'F': 'pele',
+      'o': ('ouro', 3), 'O': ('ouro', 2), 'g': ('cristal', 4), 'v': ('vermelho', 3), 'e': ('folha', 4),
+      'i': ('cristal', 3), 'x': ('creme', 3), 'w': ('folha', 3), '^': ('carvao', 4), '#': ('couro_esc', 0)}
 
-APRENDIZ_CABECA = grade(LA, """
+ALQUIMISTA_CABECA = grade(LA, """
   |01234567890123456789012345678901234567890123
- 3|............................HHH
- 4|..........................HHHHHh
- 5|........................HHHHHh.hT
- 6|......................HHHHHHh...TT
- 7|...................HHHHHHHHh.....t
- 8|..................HH^HHHHHHHh
- 9|.................HH^HHHHHHHHHh
-10|.................H^HHHHHHHHHHHh
-11|................HHHHHHHHHHHHHHHh
-12|................BBBBBBBBBBBBBBBBB
+ 0|.....................HHHHHHHHh
+ 1|.....................H^HHHHHHh
+ 2|.....................H^HHHHHHh..x
+ 3|.....................H^HHHHHHh.GG
+ 4|.....................H^HHHHHHh.Gw
+ 5|.....................H^HHHHHHhGww
+ 6|..................oooRRRRRRRRRww
+ 7|.................oGGoRRRRRRRRRR
+ 8|.................oGgoRRRRRRRRRR
+ 9|..................oooHHHHHHHHh
+10|.....................HHHHHHHHh
+11|..............BBBBBBBBBBBBBBBBBBBBB
+12|...............bbbbbbbbbbbbbbbbbbb
 """)
-APRENDIZ_TRONCO = grade(LA, """
+ALQUIMISTA_TRONCO = grade(LA, """
   |01234567890123456789012345678901234567890123
-19|..........................CCC
-20|........................CCCCCc
-21|.......................CCCCCCCc
-22|...................AAAAMCCCCCCCc
-23|..................AAAAAMMMcccccc
-24|.................AAAAAMMMMMMMMAc
-25|.................AAAAAMMMMMMMMAA
-26|.................AAAAAAMMMMMMMAA
-27|.................AAAAAAMMMMMMAaa
-28|..............FFFFFrrMMMMMMMAaa
-29|..............FFFFFrrMMMMMMMAaa
-30|..............FFFFFrrMMMMMMAaSa
-31|.................AAAAAAAAAAAaSa
-32|..................RRxRRRRRRRRSv
-33|.................AARRAAAAAAaaSa
-34|.................AAARAAAAAAAaaa
-35|................AAAARAAAAAAaaaa
-36|................AAAARAPPPAAaaaa
-37|................AAAAxAPpPAaaaaa
-38|...............AAAAAAAPPPAaaaaa
-39|...............AAAAAAAAAAaaaaaa
-40|...............AAAAAAAAAaaaaaaa
-41|..............AAAAAAAAAAaaaaaaa
-42|..............AAAAAAAAAaaaaaaaa
-43|..............aaaaaaaaaaaaaaaaa
+21|...................SS....CCCCC
+22|..................SSSSACCCCCCCCc
+23|.................AASSAACC^CCCCCc
+24|.................AvAAAACCCCCCCCc
+25|.................AAAeAACCCCCCCCc
+26|.................AiAAAACCCCCCCCc
+27|.................AAAAAACCCCCCCcc
+28|..............FFFFVVCccCCCCCCCc
+29|..............FFFFVVCccCCCCCCCc
+30|..............FFFFVVCccCCCCCCcc
+31|.................AAAAAACCCCCCCc
+32|..................LLoLLLLLLLLL
+33|..................LLLLLLPPLLLL
+34|.................AAAAAA...CCCCC
+35|.................AAAAAA...CCCCCC
+36|................AAPPAA....CCCCCC
+37|................AAAAAA.....CCCCC
+38|................AAAAA......CCCCC
+39|................aaaaa.......cccc
 """)
-APRENDIZ_BOTAS = grade(LA, """
+ALQUIMISTA_PERNAS = grade(LA, """
   |01234567890123456789012345678901234567890123
-43|................Z.Z........Z.Z
-44|..............FZFFZFF.....FZFFZFF
-45|.............FFZFFZFF....FFZFFZFF
-46|............FFFFFFFFF...FFFFFFFFF
+34|...................TTTTTt
+35|...................TTTTTTTTTTT
+36|..................TTTTTTtttttt
+37|.................TTTTTTT.tttttt
+38|................TTTTTT..tttttt
+39|...............TTTTTT....tttttt
+40|...............TTTTT......tttttt
+41|................TTTT......ttttt
+42|...............TTTTTT.....tttttt
+43|...............TTTTTT......tttttt
+""")
+ALQUIMISTA_BOTAS = grade(LA, """
+  |01234567890123456789012345678901234567890123
+38|.................KKKKKK..kkkkkk
+39|................KKKKKK....kkkkkk
+40|................KoKKK......kkokk
+41|................KKKKK......kkkkk
+42|...............KKKKKKK....kkkkkkk
+43|...............KoKKKK......kkokkk
+44|..............KKKKKKK.....kkkkkkk
+45|.............KKKKKKKK....kkkkkkkk
+46|............KKKKKKKKK...kkkkkkkkk
 47|............#########...#########
 """)
-APRENDIZ = Conjunto('tecido1', 'Aprendiz', 'tecido', 1, APRENDIZ_CABECA, APRENDIZ_TRONCO, None,
-                    sapatos('t1_sapato', 't1_sapato2'), None, APRENDIZ_BOTAS, None, esconde_ate=13,
-                    nomes={'cabeca': 'Gorro de aprendiz', 'peito': 'Túnica de aniagem', 'botas': 'Sandálias de corda'})
+ALQUIMISTA_LUVA = grade(LA, """
+  |01234567890123456789012345678901234567890123
+28|...........UUUUU
+29|...........UUUUU
+30|...........uUUUU
+31|...........UUuU
+""")
+ALQUIMISTA_CAPA = grade(LA, """
+  |01234567890123456789012345678901234567890123
+21|..........................QQQQ
+22|...........................QQQQQ
+23|............................QQQQQq
+24|.............................QQQQQq
+25|.............................QQQQQQq
+26|..............................QQQQQQq
+27|..............................QQQQQQqq
+28|..............................QQQQQQQq
+29|..............................QoQQoQQqq
+30|..............................QQQQQQQQq
+31|..............................QQQQQQQQqq
+32|..............................QQQQQQQQQq
+33|..............................QQQQQQQQQq
+34|..............................QQQQQQQQQQq
+35|..............................QQQQQQQQQQq
+36|..............................qqqqqqqqqqq
+""")
+ALQUIMISTA = Conjunto('alquimista', 'Alquimista', 'tecido', 1, ALQUIMISTA_CABECA, ALQUIMISTA_TRONCO,
+                      ALQUIMISTA_PERNAS, sapatos('t1_bota', 't1_bota2'), ALQUIMISTA_LUVA, ALQUIMISTA_BOTAS,
+                      ALQUIMISTA_CAPA, esconde_ate=12,
+                      nomes={'cabeca': 'Cartola com óculos', 'peito': 'Casaco com avental', 'botas': 'Botas de fivela',
+                             'capa': 'Capa de couro do alquimista'})
 
 # =================================================================================================
 # II · Viajante Arcano (lã fina)
@@ -168,16 +215,78 @@ VIAJANTE_LUVA = grade(LV, """
 30|...........WWWWW
 31|...........WWWW
 """)
-VIAJANTE = Conjunto('tecido2', 'Viajante Arcano', 'tecido', 2, VIAJANTE_CABECA, VIAJANTE_TRONCO, VIAJANTE_PERNAS,
-                    sapatos('t2_bota', 't2_bota2'), VIAJANTE_LUVA, VIAJANTE_BOTAS, None, esconde_ate=13,
-                    nomes={'cabeca': 'Chapéu de viajante', 'peito': 'Casaco anil', 'botas': 'Botas de viagem'})
+mat('t2_capa', 'feltro', 3, 'pregas'); mat('t2_capa2', 'anil', 2)
+VIAJANTE_CAPA = grade({'K': 't2_capa', 'k': 't2_capa2', 'O': ('ouro', 3)}, """
+  |01234567890123456789012345678901234567890123
+20|.........................KKKK
+21|..........................KKKKK
+22|...........................KKKKKk
+23|............................KKKKKk
+24|.............................KKKKKk
+25|.............................KKKKKKk
+26|..............................KKKKKKk
+27|..............................KKKKKKkk
+28|..............................KKKKKKKk
+29|..............................KKKKKKKkk
+30|...............................KKKKKKKk
+31|...............................KKKKKKKkk
+32|...............................KKKKKKKKk
+33|...............................KKKKKKKKkk
+34|...............................KKKKKKKKKk
+35|...............................KKKKKKKKKkk
+36|..............................KKKKKKKKKKKk
+37|..............................KKKKKKKKKKKk
+38|..............................KKKKKKKKKKKKk
+39|..............................KKKKKKKKKKKKk
+40|..............................OOOOOOOOOOOOO
+""")
+VIAJANTE = Conjunto('viajante', 'Viajante Arcano', 'tecido', 2, VIAJANTE_CABECA, VIAJANTE_TRONCO, VIAJANTE_PERNAS,
+                    sapatos('t2_bota', 't2_bota2'), VIAJANTE_LUVA, VIAJANTE_BOTAS, VIAJANTE_CAPA, esconde_ate=13,
+                    nomes={'cabeca': 'Chapéu de viajante', 'peito': 'Casaco anil', 'botas': 'Botas de viagem',
+                           'capa': 'Capa de viagem'})
 
 # =================================================================================================
 # III · Sábio (seda): o conjunto que já existia
 # =================================================================================================
-SABIO = Conjunto('tecido3', 'Sábio', 'tecido', 3, cj.CABECAS['sabio'].camada, cj.SABIO.tronco, None, cj.SABIO.pes,
-                 None, None, None, esconde_ate=cj.CABECAS['sabio'].esconde_ate,
-                 nomes={'cabeca': 'Chapéu do sábio', 'peito': 'Manto roxo'})
+mat('t3_sapato', 'purpura', 3); mat('t3_sapato2', 'purpura', 2); mat('t3_capa', 'purpura', 2, 'pregas')
+mat('t3_capa2', 'purpura', 1, 'pregas')
+LSb = {'S': 't3_sapato', 's': 't3_sapato2', 'K': 't3_capa', 'k': 't3_capa2', 'O': ('ouro', 3), 'o': ('ouro', 2),
+       'r': ('ouro', 4), '#': ('purpura', 0)}
+SABIO_BOTAS = grade(LSb, """
+  |01234567890123456789012345678901234567890123
+45|..........O..............o
+46|..........SSSSSSSSS.....sssssss
+47|...........#########....#######
+""")
+SABIO_CAPA = grade(LSb, """
+  |01234567890123456789012345678901234567890123
+20|.........................KKKK
+21|..........................KKKKK
+22|...........................KKKKKk
+23|............................KKKKKk
+24|.............................KKKKKk
+25|.............................KKKKKKk
+26|..............................KKKKKKk
+27|..............................KKKKKKkk
+28|..............................KKKKKKKk
+29|..............................KKKKKKKkk
+30|...............................KKKKKKKk
+31|...............................KKKKKKKkk
+32|...............................KKKKKKKKk
+33|...............................KKKKKKKKkk
+34|...............................KKKKKKKKKk
+35|...............................KKKKKKKKKkk
+36|..............................KKKKKKKKKKKk
+37|..............................KKKKKKKKKKKk
+38|..............................KKKKKKKKKKKKk
+39|..............................KKrKKrKKrKKKk
+40|..............................KKKKKKKKKKKKKk
+41|..............................OOOOOOOOOOOOOO
+""")
+SABIO = Conjunto('sabio', 'Sábio', 'tecido', 3, cj.CABECAS['sabio'].camada, cj.SABIO.tronco, None, cj.SABIO.pes,
+                 None, SABIO_BOTAS, SABIO_CAPA, esconde_ate=cj.CABECAS['sabio'].esconde_ate,
+                 nomes={'cabeca': 'Chapéu do sábio', 'peito': 'Manto roxo', 'botas': 'Sapatos de bico',
+                        'capa': 'Capa das runas'})
 
 # =================================================================================================
 # IV · Oráculo Celeste (seda celeste)
@@ -389,7 +498,221 @@ ARQUIMAGO = Conjunto('tecido5', 'Arquimago Estelar', 'tecido', 5, ARQUIMAGO_CABE
                      nomes={'cabeca': 'Coroa de estrelas', 'peito': 'Manto estelar', 'botas': 'Sapatilhas estelares',
                             'capa': 'Capa das constelações'})
 
-TECIDO = [APRENDIZ, VIAJANTE, SABIO, ORACULO, ARQUIMAGO]
+# =================================================================================================
+# Vigia do Crepúsculo (capuz de penas de corvo, máscara de bico de osso e runas violeta)
+# =================================================================================================
+mat('t6_capuz', 'carvao', 2, 'escamas'); mat('t6_capuz2', 'carvao', 1, 'escamas'); mat('t6_mascara', 'osso', 3)
+mat('t6_mascara2', 'osso', 1); mat('t6_manto', 'membrana', 2, 'pregas'); mat('t6_manto2', 'membrana', 1, 'pregas')
+mat('t6_penas', 'carvao', 3, 'escamas'); mat('t6_penas2', 'carvao', 2, 'escamas'); mat('t6_faixa', 'purpura', 3)
+mat('t6_faixa2', 'purpura', 2); mat('t6_enfaixe', 'carvao', 2, 'fios'); mat('t6_bota', 'carvao', 2)
+mat('t6_bota2', 'carvao', 1); mat('t6_capa', 'carvao', 2, 'escamas'); mat('t6_capa2', 'carvao', 1, 'escamas')
+mat('t6_osso', 'osso', 2)
+LCr = {'K': 't6_capuz', 'k': 't6_capuz2', 'M': 't6_mascara', 'm': 't6_mascara2', 'R': 't6_manto', 'r': 't6_manto2',
+       'F': 't6_penas', 'f': 't6_penas2', 'V': 't6_faixa', 'v': 't6_faixa2', 'S': 't6_enfaixe', 'B': 't6_bota',
+       'b': 't6_bota2', 'Q': 't6_capa', 'q': 't6_capa2', 'X': 't6_osso',
+       'E': ('purpura', 4), 'O': ('prata', 3), 'o': ('prata', 4), 'u': ('purpura', 4), '#': ('carvao', 0)}
+
+CREPUSCULO_CABECA = grade(LCr, """
+  |01234567890123456789012345678901234567890123
+ 4|.......................KKKK
+ 5|.....................KKKKKKKk
+ 6|...................KKKKKKKKKKKk
+ 7|..................KKKKKKKKKKKKKk
+ 8|.................KKKKKKKKKKKKKKKk
+ 9|................KKKKKKKKKKKKKKKKKk
+10|................KKKKKKKKKKKKKKKKKKk
+11|...............KKKKKKKKKKKKKKKKKKKk
+12|..............MMMMMMMMMKKKKKKKKKKKk
+13|..............MMMMMMMMMMKKKKKKKKKKk
+14|.........MMMMMMMEMMMMMMKKKKKKKKKKk
+15|........MMMMMMMMMMMMMMKKKKKKKKKKKk
+16|..........mmmmmmMMMMMMKKKKKKKKKKkk
+17|................MMMMMKKKKKKKKKKkk
+18|................mmmmKKKKKKKKKKkk
+19|...................KKKKKKKKKKkk
+20|..................KKKKKKKKKkk
+21|.................KKKKKKKKKkk
+""")
+CREPUSCULO_TRONCO = grade(LCr, """
+  |01234567890123456789012345678901234567890123
+22|..................RRRRFFFFFFFFFf
+23|.................RRRRFFFFFFFFFFFf
+24|.................RRRFFFFFFFFFFFFFf
+25|.................RRRRFFFFFFFFFFFFf
+26|.................ROoRffffffffffff
+27|.................RRRRRRRRRRRRRrr
+28|..............SSSSRRRrrRRRRRRRr
+29|..............SSSSRRRrrRRRRRRRr
+30|..............SSSSRRRrrRRRRRRrr
+31|.................VVVVVVVVVVVVV
+32|.................VVEVVVVVVVVVVv
+33|.................RRRRRRRRRRRRRr
+34|................RRRRRRRRRRRRRRrr
+35|................RRRRRRRRRRRRRRrr
+36|...............RRRRRRRRRRRRRRRrr
+37|...............RRRRRRRRRRRRRRRrr
+38|...............RRRRRRRRRRRRRRRRrr
+39|...............RRRRRRRRRRRRRRRRrr
+40|...............RRRRRRRRRRRRRRRRRrr
+41|..............RRRRuRRRRuRRRRuRRRrr
+42|..............RRRRRRRRRRRRRRRRRRRr
+43|.............RRRRRRRRRRRRRRRRRRRRr
+44|.............RRRRRRRRRRRRRRRRRRRRr
+45|.............rRr.rRr.rRr.rRr.rRrr
+""")
+CREPUSCULO_PES = grade(LCr, """
+  |01234567890123456789012345678901234567890123
+46|............BBBBBBB......bbbbbb
+47|...........#########....#######
+""")
+CREPUSCULO_BOTAS = grade(LCr, """
+  |01234567890123456789012345678901234567890123
+45|..........O
+46|..........OBBBBBBBB......bbbbbb
+47|...........#########....#######
+""")
+CREPUSCULO_LUVA = grade(LCr, """
+  |01234567890123456789012345678901234567890123
+28|..........XSSS
+29|.........XXSSS
+30|..........XSSS
+31|.........XXSSS
+""")
+CREPUSCULO_CAPA = grade(LCr, """
+  |01234567890123456789012345678901234567890123
+21|..........................QQQQ
+22|...........................QQQQQ
+23|............................QQQQQq
+24|.............................QQQQQq
+25|.............................QQQQQQq
+26|..............................QQQQQQq
+27|..............................QQQQQQqq
+28|..............................QQQQQQQq
+29|..............................QQQQQQQqq
+30|...............................QQQQQQQq
+31|...............................QQQQQQQqq
+32|...............................QQQQQQQQq
+33|...............................QQQQQQQQqq
+34|...............................QQQQQQQQQq
+35|...............................QQQQQQQQQqq
+36|..............................QQQQQQQQQQQq
+37|..............................QQQQQQQQQQQqq
+38|..............................QQQQuQQQQuQQq
+39|..............................QQQQQQQQQQQQq
+40|..............................QqQ.QqQ.QqQ.q
+41|..............................q...q...q
+""")
+CREPUSCULO = Conjunto('crepusculo', 'Vigia do Crepúsculo', 'tecido', 6, CREPUSCULO_CABECA, CREPUSCULO_TRONCO, None,
+                      CREPUSCULO_PES, CREPUSCULO_LUVA, CREPUSCULO_BOTAS, CREPUSCULO_CAPA,
+                      nomes={'cabeca': 'Capuz do corvo', 'peito': 'Manto do crepúsculo', 'botas': 'Sapatos de prata',
+                             'capa': 'Capa de penas de corvo'})
+
+# =================================================================================================
+# Monge Peregrino (chapéu de palha, túnica açafrão, contas de madeira e manto de retalhos)
+# =================================================================================================
+mat('t7_chapeu', 'palha', 2, 'tranca'); mat('t7_chapeu2', 'palha', 1, 'tranca'); mat('t7_aba', 'palha', 0)
+mat('t7_tunica', 'acafrao', 3, 'pregas'); mat('t7_tunica2', 'acafrao', 2, 'pregas'); mat('t7_gola', 'acafrao', 1)
+mat('t7_faixa', 'feltro', 3, 'pregas'); mat('t7_faixa2', 'feltro', 2); mat('t7_enfaixe', 'linho', 2, 'fios')
+mat('t7_calca', 'feltro', 2); mat('t7_calca2', 'feltro', 1); mat('t7_sandalia', 'palha', 2); mat('t7_conta', 'madeira', 3)
+mat('t7_conta2', 'madeira', 1); mat('t7_capa', 'feltro', 2); mat('t7_capa2', 'feltro', 1); mat('t7_remendo', 'acafrao', 1)
+mat('t7_fita', 'vermelho', 2, contato=set())
+LMo = {'P': 't7_chapeu', 'p': 't7_chapeu2', 'a': 't7_aba', 'A': 't7_tunica', 'g': 't7_tunica2', 'G': 't7_gola',
+       'B': 't7_faixa', 'b': 't7_faixa2', 'W': 't7_enfaixe', 'T': 't7_calca', 't': 't7_calca2', 'S': 't7_sandalia',
+       'M': 't7_conta', 'm': 't7_conta2', 'K': 't7_capa', 'k': 't7_capa2', 'q': 't7_remendo', 'R': 't7_fita',
+       'F': 'pele', 'f': 'mao', 'x': ('corda', 3), '#': ('couro_esc', 0)}
+
+MONGE_CABECA = grade(LMo, """
+  |01234567890123456789012345678901234567890123
+ 5|.......................PP
+ 6|.....................PPPPPP
+ 7|...................PPPPPPPPPP
+ 8|.................PPPPPPPPPPPPPP
+ 9|...............PPPPPPPPPPPPPPPPPP
+10|.............PPPPPPPPPPPPPPPPPPPPPP
+11|...........PPPPPPPPPPPPPPPPPPPPPPPPPP
+12|..........aaaaaaaaaaaaaaaaaaaaaaaaaaaa
+13|...............................RR
+14|...............................RR
+15|................................R
+16|................................RR
+17|.................................R
+""")
+MONGE_TRONCO = grade(LMo, """
+  |01234567890123456789012345678901234567890123
+21|...................AAA...AAAAA
+22|..................AMAAGAAAAAAAAg
+23|.................AMAAGAAAAAAAAAAg
+24|.................AMAGAAAAAAAAAAAg
+25|.................AAMGAAAAAAAAAAAg
+26|.................AAGMAAAAAAAAAAAg
+27|.................AGAAMAAAAAAAAAgg
+28|..............WWWWAAAAAggAAAAAAg
+29|..............WWWWAAAAAggAAAAAAg
+30|..............WWWWAAAAAggAAAAAgg
+31|.................BBBBBBBBBBBBB
+32|.................BBBBBBBBBBBBBb
+33|..................AAAAAAAAAAAA
+34|.................AAAAAA...AAAAAA
+35|................AAAAAAA....AAAAAA
+36|................AAAAAA.....AAAAAAg
+37|................AAAAA......AAAAAAg
+38|...............AAAAA.......AAAAAgg
+39|...............ggggg........ggggg
+""")
+MONGE_PERNAS = grade(LMo, """
+  |01234567890123456789012345678901234567890123
+34|...................TTTTTt
+35|...................TTTTTTTTTTT
+36|..................TTTTTTtttttt
+37|.................TTTTTTT.tttttt
+38|................TTTTTT..tttttt
+39|...............WWWWWW....tttttt
+40|...............WWWWW......WWWWWW
+41|................WWWW......WWWWW
+42|...............WWWWWW.....WWWWWW
+43|...............WWWWWW......WWWWWW
+""")
+MONGE_BOTAS = grade(LMo, """
+  |01234567890123456789012345678901234567890123
+44|..............FxFFxFF.....FxFFxFF
+45|.............FFxFFxFF....FFxFFxFF
+46|............FFFFFFFFF...FFFFFFFFF
+47|............SSSSSSSSS...SSSSSSSSS
+""")
+MONGE_LUVA = grade(LMo, """
+  |01234567890123456789012345678901234567890123
+28|...........ffWW
+29|...........ffWW
+30|...........ffWW
+31|...........ffWW
+""")
+MONGE_CAPA = grade(LMo, """
+  |01234567890123456789012345678901234567890123
+21|..........................KKKK
+22|...........................KKKKK
+23|............................KKKKKk
+24|.............................KKqqqk
+25|.............................KKqqqKk
+26|..............................KqqqKKk
+27|..............................KKKKKKkk
+28|..............................KKKKqqqk
+29|..............................KKKKqqqkk
+30|...............................KKKqqqKk
+31|...............................KKKKKKKkk
+32|...............................KqqqKKKKk
+33|...............................KqqqKKKKkk
+34|...............................KqqqKKKKKk
+35|...............................KKKKKKKKKkk
+36|..............................KKKKKKqqqKKk
+37|..............................KKKKKKqqqKKk
+38|..............................kkkkkkkkkkkk
+""")
+MONGE = Conjunto('monge', 'Monge Peregrino', 'tecido', 7, MONGE_CABECA, MONGE_TRONCO, MONGE_PERNAS,
+                 sapatos('t7_sandalia', 't7_sandalia'), MONGE_LUVA, MONGE_BOTAS, MONGE_CAPA, esconde_ate=12,
+                 nomes={'cabeca': 'Chapéu de palha', 'peito': 'Túnica açafrão', 'botas': 'Sandálias de palha',
+                        'capa': 'Manto de retalhos'})
+
+TECIDO = [ALQUIMISTA, VIAJANTE, SABIO, ORACULO, ARQUIMAGO, CREPUSCULO, MONGE]
 
 if __name__ == '__main__':
     print(folha([completo(c) for c in TECIDO], caminho_previa('tecido.png'), zoom=6))

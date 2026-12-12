@@ -12,25 +12,31 @@ from pecas import *
 import conjuntos as cj
 
 # =================================================================================================
-# I · Batedor (couro cru)
+# Batedor (couro cru, franjas e penas)
 # =================================================================================================
 mat('c1_lenco', 'ferrugem', 2); mat('c1_lenco2', 'ferrugem', 1)
 mat('c1_gibao', 'cru', 3); mat('c1_gibao2', 'cru', 2); mat('c1_manga', 'musgo', 3); mat('c1_ombro', 'couro', 2)
 mat('c1_faixa', 'linho', 2, 'fios'); mat('c1_faixa2', 'linho', 1, 'fios')
-mat('c1_cinto', 'couro', 1, 'tranca'); mat('c1_bolsa', 'couro', 2)
+mat('c1_cinto', 'couro', 1, 'tranca'); mat('c1_bolsa', 'couro', 2); mat('c1_alca', 'couro_esc', 2, contato=set())
 mat('c1_calca', 'musgo', 3); mat('c1_calca2', 'musgo', 2); mat('c1_joelho', 'cru', 3)
 mat('c1_sapato', 'couro', 2); mat('c1_sapato2', 'couro', 1)
+mat('c1_capa', 'couro', 2, 'pregas'); mat('c1_capa2', 'couro', 1, 'pregas'); mat('c1_franja', 'cru', 3, contato=set())
+mat('c1_pena', 'alvo', 3, contato=set()); mat('c1_pena2', 'ferrugem', 2, contato=set())
 LB = {'Q': 'c1_lenco', 'q': 'c1_lenco2', 'J': 'c1_gibao', 'j': 'c1_gibao2', 'G': 'c1_manga', 'Z': 'c1_ombro',
       'W': 'c1_faixa', 'w': 'c1_faixa2', 'L': 'c1_cinto', 'P': 'c1_bolsa', 'T': 'c1_calca', 't': 'c1_calca2',
-      'K': 'c1_joelho', 'O': 'c1_sapato', 'o': 'c1_sapato2', 'F': 'pele', 'f': 'mao',
+      'K': 'c1_joelho', 'O': 'c1_sapato', 'o': 'c1_sapato2', 'F': 'pele', 'f': 'mao', 'B': 'c1_alca',
+      'C': 'c1_capa', 'c': 'c1_capa2', 'Y': 'c1_franja', 'E': 'c1_pena', 'e': 'c1_pena2',
       'l': ('corda', 3), 'S': ('ferro', 3), 's': ('ferro', 4), '^': ('ferrugem', 3), 'p': ('ferrugem', 3),
-      '#': ('couro_esc', 0), 'x': ('cru', 4)}
+      '#': ('couro_esc', 0), 'x': ('cru', 4), 'k': ('ouro', 3)}
 
 BATEDOR_CABECA = grade(LB, """
   |01234567890123456789012345678901234567890123
- 6|.....................QQQQQQ
- 7|...................QQQQQQQQQq
- 8|..................QQ^QQpQQQQQq
+ 3|.................................EE
+ 4|...............................eEEE
+ 5|..............................eEEe
+ 6|.....................QQQQQQ...eeEe
+ 7|...................QQQQQQQQQqeeE
+ 8|..................QQ^QQpQQQQQqe
  9|.................QQ^QQQQQQpQQQq
 10|.................Q^QQpQQQQQQQQQq
 11|................QQQQQQQQQQQQpQQqqq
@@ -46,11 +52,11 @@ BATEDOR_TRONCO = grade(LB, """
   |01234567890123456789012345678901234567890123
 21|........................ZZZZ
 22|...................JJlJZZZZZZZ
-23|..................JJJlJZZ^ZZZZZ
-24|.................JJlJlJZZZZZZZZZ
-25|.................JJJlJJGGGGGGGGJ
-26|.................JJlJlJGGGGGGGJJ
-27|.................JJJlJJFFFFFjjJJ
+23|..................JJJlJBZ^ZZZZZ
+24|.................JJlJlBBZZZZZZZZ
+25|.................JJJlBSJGGGGGGGJ
+26|.................JJlBBJGGGGGGGJJ
+27|.................JJBSJJFFFFFjjJJ
 28|..............WWWWWWWWFFFFjjjJ
 29|..............WwWWwWWWFFFFjjjJ
 30|..............WWWWWWWWFFFFjjjJ
@@ -94,9 +100,27 @@ BATEDOR_LUVA = grade(LB, """
 30|...........ffWW
 31|...........ffWw
 """)
-BATEDOR = Conjunto('couro1', 'Batedor', 'couro', 1, BATEDOR_CABECA, BATEDOR_TRONCO, BATEDOR_PERNAS,
-                   sapatos('c1_sapato', 'c1_sapato2'), BATEDOR_LUVA, BATEDOR_BOTAS, None, esconde_ate=12,
-                   nomes={'cabeca': 'Bandana do batedor', 'peito': 'Gibão de couro cru', 'botas': 'Faixas de caminhada'})
+BATEDOR_CAPA = grade(LB, """
+  |01234567890123456789012345678901234567890123
+21|..........................CCCC
+22|...........................CCCCC
+23|............................CCCCCc
+24|.............................CCCCCc
+25|.............................CCCCCCc
+26|..............................CCCCCCc
+27|..............................CCCCCCcc
+28|..............................CCCCCCCc
+29|..............................CCCCCCCcc
+30|..............................CCCCCCCCc
+31|..............................CCCCCCCCcc
+32|..............................YYYYYYYYYYY
+33|..............................Y.Y.Y.Y.Y.Y
+34|...............................Y.Y.Y.Y.Y
+""")
+BATEDOR = Conjunto('batedor', 'Batedor', 'couro', 1, BATEDOR_CABECA, BATEDOR_TRONCO, BATEDOR_PERNAS,
+                   sapatos('c1_sapato', 'c1_sapato2'), BATEDOR_LUVA, BATEDOR_BOTAS, BATEDOR_CAPA, esconde_ate=12,
+                   nomes={'cabeca': 'Bandana de penas', 'peito': 'Gibão com bandoleira', 'botas': 'Faixas de caminhada',
+                          'capa': 'Capa curta de franjas'})
 
 # =================================================================================================
 # II · Rastreador (couro curtido): o conjunto que já existia
@@ -466,7 +490,233 @@ CACADOR = Conjunto('couro5', 'Caçador de Dragões', 'couro', 5, CACADOR_CABECA,
                    nomes={'cabeca': 'Capuz com chifres', 'peito': 'Casaco de escamas de dragão',
                           'botas': 'Botas com garras', 'capa': 'Capa de escamas'})
 
-COURO = [BATEDOR, RASTREADOR, LOBO, SERPE, CACADOR]
+# =================================================================================================
+# Corsário (casaco vinho, tricórnio e botas de cano dobrado)
+# =================================================================================================
+mat('c6_chapeu', 'carvao', 2); mat('c6_aba', 'carvao', 1); mat('c6_casaco', 'vinho', 2); mat('c6_casaco2', 'vinho', 1)
+mat('c6_punho', 'vinho', 3); mat('c6_camisa', 'linho', 3, 'pregas'); mat('c6_faixa', 'carvao', 2, 'pregas')
+mat('c6_cinto', 'couro', 1); mat('c6_calca', 'creme', 2); mat('c6_calca2', 'creme', 1)
+mat('c6_bota', 'carvao', 2); mat('c6_bota2', 'carvao', 1); mat('c6_dobra', 'couro', 3); mat('c6_dobra2', 'couro', 2)
+mat('c6_capa', 'carvao', 2, 'pregas'); mat('c6_forro', 'vinho', 2); mat('c6_luva', 'couro_esc', 2)
+mat('c6_luva2', 'couro_esc', 1); mat('c6_pena', 'vermelho', 3, contato=set()); mat('c6_pena2', 'vermelho', 2, contato=set())
+LCo = {'H': 'c6_chapeu', 'h': 'c6_aba', 'O': ('ouro', 3), 'o': ('ouro', 2), 'u': ('ouro', 4), 'E': 'c6_pena',
+       'e': 'c6_pena2', 'C': 'c6_casaco', 'c': 'c6_casaco2', 'V': 'c6_punho', 'W': 'c6_camisa', 'S': 'c6_faixa',
+       'L': 'c6_cinto', 'T': 'c6_calca', 't': 'c6_calca2', 'B': 'c6_bota', 'n': 'c6_bota2', 'F': 'c6_dobra',
+       'f': 'c6_dobra2', 'K': 'c6_capa', 'k': 'c6_forro', 'G': 'c6_luva', 'g': 'c6_luva2', '^': ('vinho', 4),
+       '#': ('couro_esc', 0)}
+
+CORSARIO_CABECA = grade(LCo, """
+  |01234567890123456789012345678901234567890123
+ 3|................................EE
+ 4|..............................EEEe
+ 5|.............................EEee
+ 6|......................HHHHHEEe
+ 7|....................HHHHHHHHHe
+ 8|............O......HHHHHHHHHHH......O
+ 9|............hOO...HHHHHHHHHHHHH...OOh
+10|............hhhOOOHHHHHHHHHHHHHOOOhhh
+11|............hhhhhhOOOOOOOOOOOOOhhhhhh
+12|.............hhhhhhhhhhhhhhhhhhhhhhh
+""")
+CORSARIO_TRONCO = grade(LCo, """
+  |01234567890123456789012345678901234567890123
+21|...................WW....CCCC
+22|..................WWWWOCCCCCCCc
+23|.................WWWWWOCC^CCCCCc
+24|.................WWWWOuCCCCCCCCc
+25|.................CWWWOCCCCCCCCCc
+26|.................CCWWOuCCCCCCCCc
+27|.................CCCWOCCCCCCCCcc
+28|..............VVVVCCCCCCCCCCCCc
+29|..............VOVVCCCCCCCCCCCCc
+30|..............VVVVCCCCCCCCCCCcc
+31|.................SSSSSSSSSSSSS
+32|..................LLOOLLLLLLLL
+33|..................LLOOLLLLLLLL
+34|.................CCCCC....CCCCCC
+35|................CCCCCC....CCCCCCC
+36|................CCCCC.....CCCCCCCc
+37|................CCCC......CCCCCCCc
+38|................ccc.......CCCCCCCCc
+39|..........................CCCCCCCCc
+40|...........................cccccccc
+""")
+CORSARIO_PERNAS = grade(LCo, """
+  |01234567890123456789012345678901234567890123
+34|...................TTTTTt
+35|...................TTTTTTTTTTT
+36|..................TTTTTTtttttt
+37|.................TTTTTTT.tttttt
+38|................TTTTTT..tttttt
+39|...............TTTTTT....tttttt
+40|...............TTTTT......tttttt
+41|................TTTT......ttttt
+42|...............TTTTTT.....tttttt
+43|...............TTTTTT......tttttt
+""")
+CORSARIO_BOTAS = grade(LCo, """
+  |01234567890123456789012345678901234567890123
+37|................FFFFFFF..ffffff
+38|................FFFFFFF..ffffff
+39|................BBBBBB....nnnnnn
+40|................BBBBB......nnnnn
+41|................BBBBB......nnnnn
+42|...............BBBBBBB....nnnnnnn
+43|...............BBOBBB......nnOnnn
+44|..............BBBBBBB.....nnnnnnn
+45|.............BBBBBBBB....nnnnnnnn
+46|............BB^BBBBBB...nnnnnnnnn
+47|............#########...#########
+""")
+CORSARIO_LUVA = grade(LCo, """
+  |01234567890123456789012345678901234567890123
+28|...........GGGV
+29|...........GOGV
+30|...........gGGV
+31|...........GGgV
+""")
+CORSARIO_CAPA = grade(LCo, """
+  |01234567890123456789012345678901234567890123
+21|..........................KKKK
+22|...........................KKKKK
+23|............................KKKKKk
+24|.............................KKKKKk
+25|.............................KKKKKKk
+26|..............................KKKKKKk
+27|..............................KKKKKKkk
+28|..............................KKKKKKKk
+29|..............................KKKKKKKkk
+30|...............................KKKKKKKk
+31|...............................KKKKKKKkk
+32|...............................KKKKKKKKk
+33|...............................KKKKKKKKk
+34|...............................KKKKKKKKKk
+35|...............................KKKKKKKKKk
+36|..............................KKKKKKKKKKk
+37|..............................KKKKKKKKKKKk
+38|..............................KKKKKKKKKKKk
+39|..............................OOOOOOOOOOOO
+""")
+CORSARIO = Conjunto('corsario', 'Corsário', 'couro', 6, CORSARIO_CABECA, CORSARIO_TRONCO, CORSARIO_PERNAS,
+                    sapatos('c6_bota', 'c6_bota2', ('couro_esc', 0)), CORSARIO_LUVA, CORSARIO_BOTAS, CORSARIO_CAPA,
+                    esconde_ate=13,
+                    nomes={'cabeca': 'Tricórnio do corsário', 'peito': 'Casaco de capitão', 'botas': 'Botas de cano dobrado',
+                           'capa': 'Capa do capitão'})
+
+# =================================================================================================
+# Nômade das Dunas (turbante, véu, mantos de areia e couro)
+# =================================================================================================
+mat('c7_turbante', 'areia', 3, 'fios'); mat('c7_turbante2', 'areia', 2, 'fios'); mat('c7_veu', 'serpe', 3)
+mat('c7_veu2', 'serpe', 2); mat('c7_manto', 'areia', 3, 'pregas'); mat('c7_manto2', 'areia', 2, 'pregas')
+mat('c7_couro', 'couro', 2); mat('c7_couro2', 'couro', 1); mat('c7_faixa', 'serpe', 3, 'pregas'); mat('c7_faixa2', 'serpe', 2)
+mat('c7_enfaixe', 'linho', 2, 'fios'); mat('c7_calca', 'areia', 2, 'pregas'); mat('c7_calca2', 'areia', 1, 'pregas')
+mat('c7_bota', 'couro', 2); mat('c7_bota2', 'couro', 1); mat('c7_capa', 'areia', 2, 'pregas')
+mat('c7_capa2', 'areia', 1, 'pregas'); mat('c7_barra', 'serpe', 3, contato=set())
+LN = {'T': 'c7_turbante', 't': 'c7_turbante2', 'V': 'c7_veu', 'v': 'c7_veu2', 'M': 'c7_manto', 'm': 'c7_manto2',
+      'Z': 'c7_couro', 'z': 'c7_couro2', 'S': 'c7_faixa', 's': 'c7_faixa2', 'W': 'c7_enfaixe', 'P': 'c7_calca',
+      'p': 'c7_calca2', 'B': 'c7_bota', 'b': 'c7_bota2', 'K': 'c7_capa', 'k': 'c7_capa2', 'Q': 'c7_barra',
+      'G': ('cristal', 3), 'o': ('ouro', 3), 'f': 'mao', '^': ('areia', 4), '#': ('couro_esc', 0)}
+
+NOMADE_CABECA = grade(LN, """
+  |01234567890123456789012345678901234567890123
+ 5|......................TTTTT
+ 6|....................TTTTTTTTt
+ 7|..................TTTTTTTTTTTt
+ 8|.................TTTTTTTTTTTTTt
+ 9|................TTTTTTTTTTTTTTTt
+10|................TTTTTTTTTTTTTTTTt
+11|...............TTTTTTTTTTTTTTTTTt
+12|...............TToGoTTTTTTTTTTTTt
+13|...............tt.......TTTTTTTTt
+14|.......................TTTTTTTTt
+15|.......................TTTTTTTTTt
+16|.......................TTTTTTTTTt
+17|..............VVVVVVVVVTTTTTTTtt
+18|..............VVVVVVVVVVTTTTTt.tt
+19|...............VVVVVVVVVTTTTt..tt
+20|................VVVVVVVVTTTt....t
+21|.................vvvvvvv
+""")
+NOMADE_TRONCO = grade(LN, """
+  |01234567890123456789012345678901234567890123
+21|........................ZZZZZ
+22|...................MMMZZZZZZZZ
+23|..................MMMZZZ^ZZZZZZz
+24|.................MMMMZZZZZZZZZZz
+25|.................MMMMzZZZZZZZZZz
+26|.................MMoMMzzzzzzzzzz
+27|.................MMMMMMMMMMMMMmm
+28|..............WWWWMMMMMMMMMMMmm
+29|..............WWWWMMMMMMMMMMMmm
+30|..............WWWWMMMMMMMMMMmm
+31|.................SSSSSSSSSSSSS
+32|.................SSoSSoSSSSSSs
+33|..................SSSSSSSSSSSS
+34|................MMMMMMM..MMMMMMm
+35|...............MMMMMMMM...MMMMMMm
+36|...............MMMMMMM....MMMMMMm
+37|................MMMMMM.....MMMMMm
+38|................mmmmm......mmmmm
+""")
+NOMADE_PERNAS = grade(LN, """
+  |01234567890123456789012345678901234567890123
+34|...................PPPPPp
+35|...................PPPPPPPPPPP
+36|..................PPPPPPpppppp
+37|.................PPPPPPPP.pppppp
+38|................PPPPPPPP..pppppp
+39|...............PPPPPPPP...ppppppp
+40|...............PPPPPPP.....pppppp
+41|................PPPPP......pppppp
+42|...............PPPPPP.....pppppp
+43|...............PPPPPP......pppppp
+""")
+NOMADE_BOTAS = grade(LN, """
+  |01234567890123456789012345678901234567890123
+41|................BWBWB......bWbWb
+42|...............BBWBWBB....bbWbWbb
+43|...............BWBWBB......bWbWbb
+44|..............BBBBBBB.....bbbbbbb
+45|.............BBBBBBBB....bbbbbbbb
+46|............BBBBBBBBB...bbbbbbbbb
+47|............#########...#########
+""")
+NOMADE_LUVA = grade(LN, """
+  |01234567890123456789012345678901234567890123
+28|...........ffWW
+29|...........ffWW
+30|...........ffWW
+31|...........ffWW
+""")
+NOMADE_CAPA = grade(LN, """
+  |01234567890123456789012345678901234567890123
+21|..........................KKKK
+22|...........................KKKKK
+23|............................KKKKKk
+24|.............................KKKKKk
+25|.............................KKKKKKk
+26|..............................KKKKKKk
+27|..............................KKKKKKkk
+28|..............................KKKKKKKk
+29|..............................KKKKKKKkk
+30|...............................KKKKKKKk
+31|...............................KKKKKKKkk
+32|...............................KKKKKKKKk
+33|...............................KKKKKKKKkk
+34|...............................KKKKKKKKKk
+35|...............................KKKKKKKKKkk
+36|..............................KKKKKKKKKKKk
+37|..............................KKKKKKKKKKKkk
+38|..............................KKKKKKKKKKKKk
+39|..............................QQQQQQQQQQQQQ
+40|..............................Q.Q.Q.Q.Q.Q.Q
+""")
+NOMADE = Conjunto('nomade', 'Nômade das Dunas', 'couro', 7, NOMADE_CABECA, NOMADE_TRONCO, NOMADE_PERNAS,
+                  sapatos('c7_bota', 'c7_bota2'), NOMADE_LUVA, NOMADE_BOTAS, NOMADE_CAPA, esconde_ate=48,
+                  nomes={'cabeca': 'Turbante com véu', 'peito': 'Mantos do deserto', 'botas': 'Botas enfaixadas',
+                         'capa': 'Capa das dunas'})
+
+COURO = [BATEDOR, RASTREADOR, LOBO, SERPE, CACADOR, CORSARIO, NOMADE]
 
 if __name__ == '__main__':
     from armas import ARCO

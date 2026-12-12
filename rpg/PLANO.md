@@ -1,6 +1,6 @@
 # RPG para celular e Galaxy Watch 8: plano do jogo
 
-> Rascunho 2, de 11/12/2026, feito a partir das suas respostas. Os itens marcados como *sugestão* são ideias minhas e podem mudar. Novidades desta versão: o jogo também roda no celular, a batalha em tempo real numa arena, as 10 classes ligadas às armas, o mestre do Vale do Trigo, a criação do personagem e o equipamento que muda o visual do herói.
+> Rascunho 3, de 12/12/2026, feito a partir das suas respostas. Os itens marcados como *sugestão* são ideias minhas e podem mudar. Novidades desta versão: o mestre Piaro e a deusa Paimon, a heroína, as minhas sugestões para os outros nomes (veja [Nomes](#nomes)) e o equipamento novo: 21 conjuntos e 70 armas equivalentes, que se diferenciam pelas habilidades, em 8 tiers, com um vendedor em cada cidade.
 
 ## Resumo
 
@@ -14,21 +14,23 @@
 | Internet | Não usa: funciona offline e não pede nenhuma permissão |
 | Publicação | APKs do relógio e do celular no GitHub (Releases) agora, e Play Store depois |
 | Classes | 10 classes, cada uma ligada a um tipo de arma. Trocar de arma é trocar de classe |
-| Título | A definir (veja [Decisões em aberto](#decisões-em-aberto)) |
+| Título | A definir. *Sugestão:* **Crônica dos Selos** (veja [Nomes](#nomes)) |
 
 ## A história
 
-**Premissa.** Um camponês treina com um velho mestre do Vale do Trigo, que já foi um guerreiro lendário. Pouco depois, ele sobrevive a um ataque de demônios à sua vila e recebe poderes da Deusa para matar o Rei Demônio. Só que o Rei Demônio não pode morrer enquanto os 4 Arquidemônios estiverem vivos, e cada Arquidemônio não pode morrer enquanto os seus 2 Altos Demônios estiverem vivos.
+**Premissa.** Um camponês, ou uma camponesa, treina com **Piaro**, um velho mestre do Vale do Trigo que já foi um guerreiro lendário. Pouco depois, o herói sobrevive a um ataque de demônios à sua vila e recebe poderes da deusa **Paimon** para matar o Rei Demônio. Só que o Rei Demônio não pode morrer enquanto os 4 Arquidemônios estiverem vivos, e cada Arquidemônio não pode morrer enquanto os seus 2 Altos Demônios estiverem vivos.
 
 **A reviravolta.** Quando o herói mata o Rei Demônio, descobre que a Deusa também é maligna. Ela quer transformá-lo no próximo Rei Demônio, porque um herói forte ameaça o poder dela. O Rei Demônio que ele acabou de matar era o herói anterior, que teve o mesmo destino. O camponês desce ao Reino dos Mortos para resgatar a alma desse antigo herói, e os dois sobem juntos ao Altar dos Céus para enfrentar a Deusa.
 
 **Final.** O camponês vence, toma o lugar da Deusa e cria um mundo de paz, quebrando o ciclo.
 
+**Piaro** lutou ao lado do herói anterior, o atual Rei Demônio, e sabe mais do que conta. **Paimon**, na demonologia, é um dos reis do inferno, então o nome já anuncia a reviravolta para quem conhece. O nome é de domínio público, mas muita gente o conhece pela mascote de Genshin Impact.
+
 ### Atos
 
 | Ato | Onde | O que acontece |
 | --- | --- | --- |
-| Prólogo | Vale do Trigo | O mestre treina o camponês (é o tutorial de batalha) e, no fim do treino, o jogador escolhe a primeira classe. Depois, demônios atacam a vila e a Deusa dá os poderes ao camponês |
+| Prólogo | Vale do Trigo | Piaro treina o camponês (é o tutorial de batalha) e, no fim do treino, o jogador escolhe a primeira classe. Depois, demônios atacam a vila e Paimon dá os poderes ao camponês |
 | I. A jornada | Regiões 1 a 5 | Missões contra demônios inferiores e médios. O herói descobre a cadeia de selos. *Sugestão:* ele encontra o Rei Demônio, que se mostra imortal e o poupa, uma pista do que vem depois |
 | II. Os quatro selos | Regiões 6 a 10 e as 4 regiões dos Arquidemônios | Os 4 castelos, em qualquer ordem, e a escolha de um dos 4 Altos Dragões |
 | III. A queda do Rei | Castelo do Rei Demônio | Luta contra o Rei, que agora pode morrer, e a revelação da Deusa |
@@ -39,31 +41,31 @@
 
 ### 10 regiões comuns
 
-Nomes e níveis são *sugestões*.
+Nomes e níveis são *sugestões*, menos a Vila Aurora. Cada região tem uma cidade, com a loja de equipamento (veja [Lojas](#lojas)).
 
-| # | Região | Nível | Destaque |
-| --- | --- | --- | --- |
-| 1 | Vale do Trigo | 1–4 | Vila natal, com o prólogo e o tutorial |
-| 2 | Bosque dos Sussurros | 3–7 | Floresta antiga |
-| 3 | Estrada Real | 6–10 | Capital do reino, com a guilda e o maior quadro de missões |
-| 4 | Lagos de Névoa | 9–13 | Vilarejos de pescadores |
-| 5 | Montes de Ferro | 12–16 | Minas dos anões e covil do Dragão da Tempestade |
-| 6 | Costa das Gaivotas | 15–19 | Porto e grutas marinhas, com o covil do Dragão das Marés |
-| 7 | Deserto de Âmbar | 18–23 | Dunas e oásis |
-| 8 | Tundra de Cristal | 22–27 | Neve eterna e covil do Dragão do Gelo |
-| 9 | Ruínas de Aeloria | 26–31 | Antiga capital élfica |
-| 10 | Terras de Cinza | 30–35 | Vulcão e covil do Dragão do Fogo |
+| # | Região | Nível | Cidade | Destaque |
+| --- | --- | --- | --- | --- |
+| 1 | Vale do Trigo | 1–4 | Vila Aurora | Vila natal, com o prólogo e o tutorial |
+| 2 | Bosque dos Sussurros | 3–7 | Aldeia do Musgo | Floresta antiga |
+| 3 | Estrada Real | 6–10 | Valcoroa | Capital do reino, com a guilda e o maior quadro de missões |
+| 4 | Lagos de Névoa | 9–13 | Brumal | Vilarejos de pescadores |
+| 5 | Montes de Ferro | 12–16 | Forja Funda | Minas dos anões e covil de Voltheron, o Dragão da Tempestade |
+| 6 | Costa das Gaivotas | 15–19 | Porto Gaivota | Porto e grutas marinhas, com o covil de Nerissa, a Dragoa das Marés |
+| 7 | Deserto de Âmbar | 18–23 | Oásis Dourado | Dunas e oásis |
+| 8 | Tundra de Cristal | 22–27 | Vila Geada | Neve eterna e covil de Hjalmira, a Dragoa do Gelo |
+| 9 | Ruínas de Aeloria | 26–31 | Refúgio de Aeloria | Antiga capital élfica |
+| 10 | Terras de Cinza | 30–35 | Forte da Cinza | Vulcão e covil de Ignavar, o Dragão do Fogo |
 
 ### 4 regiões dos Arquidemônios
 
 *Sugestão de tema:* cada Arquidemônio representa um pecado e corrompe a sua terra. Os castelos podem ser enfrentados em qualquer ordem, e cada um tem um nível recomendado.
 
-| Arquidemônio | Região | Castelo | Nível |
+| Arquidemônio (*sugestão de nome*) | Região | Castelo | Nível |
 | --- | --- | --- | --- |
-| Da Ira | Campos Escarlates, uma planície em guerra eterna | Fortaleza Escarlate | ~14 |
-| Da Gula | Brejo Faminto, um pântano que devora tudo | Castelo Afundado | ~20 |
-| Da Ganância | Desfiladeiro Dourado, com seu ouro amaldiçoado | Cidadela de Ouro | ~26 |
-| Da Soberba | Picos de Obsidiana, acima das nuvens | Torre de Obsidiana | ~32 |
+| Karzog, da Ira | Campos Escarlates, uma planície em guerra eterna | Fortaleza Escarlate | ~14 |
+| Vorag, da Gula | Brejo Faminto, um pântano que devora tudo | Castelo Afundado | ~20 |
+| Mamrak, da Ganância | Desfiladeiro Dourado, com seu ouro amaldiçoado | Cidadela de Ouro | ~26 |
+| Lucendra, da Soberba | Picos de Obsidiana, acima das nuvens | Torre de Obsidiana | ~32 |
 
 ### 3 áreas especiais
 
@@ -75,20 +77,22 @@ Nomes e níveis são *sugestões*.
 
 ## A cadeia de selos
 
+Com os nomes que eu sugiro (veja [Nomes](#nomes)):
+
 ```
-Rei Demônio ............ imortal enquanto houver um Arquidemônio vivo
-├── Arquidemônio da Ira ...... imortal enquanto houver um Alto Demônio dele vivo
-│   ├── Alto Demônio
-│   └── Alto Demônio
-├── Arquidemônio da Gula
-│   ├── Alto Demônio
-│   └── Alto Demônio
-├── Arquidemônio da Ganância
-│   ├── Alto Demônio
-│   └── Alto Demônio
-└── Arquidemônio da Soberba
-    ├── Alto Demônio
-    └── Alto Demônio
+Morvhan, o Rei Demônio ........ imortal enquanto houver um Arquidemônio vivo
+├── Karzog, Arquidemônio da Ira ...... imortal enquanto houver um Alto Demônio dele vivo
+│   ├── Rhazor, o Carniceiro
+│   └── Skarna, a Lâmina Rubra
+├── Vorag, Arquidemônio da Gula
+│   ├── Bulgor, o Inchado
+│   └── Vessa, a Sanguessuga
+├── Mamrak, Arquidemônio da Ganância
+│   ├── Kobrix, o Cobrador
+│   └── Midra, a Moedeira
+└── Lucendra, Arquidemônia da Soberba
+    ├── Seraphel, o Espelho
+    └── Varion, o Cavaleiro sem Rosto
 ```
 
 São 5 castelos: 4 com um Arquidemônio e os seus 2 Altos Demônios em cada um, e um do Rei Demônio. Ao todo, o jogo tem 8 Altos Demônios, 4 Arquidemônios e 1 Rei.
@@ -106,9 +110,27 @@ São 5 castelos: 4 com um Arquidemônio e os seus 2 Altos Demônios em cada um, 
 - O herói só pode ter o poder de **um** dragão. Depois que ele aceita um, os outros três o recusam para sempre. A escolha muda as habilidades e dá motivo para jogar de novo.
 - **O poder do dragão é uma especialização.** Ele transforma a classe numa versão avançada, ligada ao dragão, com habilidades e visual novos. Como o herói troca de classe quando troca de arma, a especialização vale para as 10 classes. Com o Dragão do Fogo, por exemplo, o Espadachim vira um Espadachim de fogo e o Arqueiro, um Arqueiro de fogo.
 - Em cada classe, a especialização dá o elemento do dragão nos ataques, 1 bônus de classe a mais e 2 habilidades novas, liberadas na proficiência 10. O equipamento do herói ganha detalhes do dragão, como escamas e uma aura.
-- *Sugestão de elementos:* Fogo, Gelo, Tempestade e Marés. Os nomes das versões avançadas ficam para quando chegarmos aos dragões.
+- *Sugestão de elementos e nomes:* Ignavar, o Dragão do Fogo (Terras de Cinza); Hjalmira, a Dragoa do Gelo (Tundra de Cristal); Voltheron, o Dragão da Tempestade (Montes de Ferro); e Nerissa, a Dragoa das Marés (Costa das Gaivotas). Os nomes das versões avançadas das classes ficam para quando chegarmos aos dragões.
+- **As armas ganham o dragão.** Depois da bênção, as armas do herói ganham traços do dragão que a deu, como escamas, a cor e a aura do elemento. Vale para as 70 armas, e o desenho de cada uma muda um pouco.
 - *Sugestão para a história:* o poder do dragão é o que impede a Deusa de transformar o herói no novo Rei Demônio, e por isso a escolha pesa no final. Para funcionar, o dragão teria de ser obrigatório antes do Castelo do Rei Demônio.
 - *Sugestão para a batalha:* a Deusa é imune à Luz, o elemento dos poderes que ela mesma deu ao herói. Na luta final, quem faz a diferença são o poder do dragão e o antigo herói.
+
+## Nomes
+
+A deusa é **Paimon** e o mestre é **Piaro**. Os outros nomes são *sugestões* minhas, para você aprovar ou trocar:
+
+| Quem | Sugestão |
+| --- | --- |
+| Título do jogo | **Crônica dos Selos**. Outras opções: O Ciclo de Paimon, Os Cinco Castelos e Herdeiros da Deusa |
+| Rei Demônio | **Morvhan**. O nome de herói dele era **Elian**, e é assim que ele volta a se chamar no Reino dos Mortos |
+| Arquidemônios | **Karzog**, da Ira; **Vorag**, da Gula; **Mamrak**, da Ganância; e **Lucendra**, da Soberba |
+| Altos Demônios de Karzog | Rhazor, o Carniceiro, e Skarna, a Lâmina Rubra |
+| Altos Demônios de Vorag | Bulgor, o Inchado, e Vessa, a Sanguessuga |
+| Altos Demônios de Mamrak | Kobrix, o Cobrador, e Midra, a Moedeira |
+| Altos Demônios de Lucendra | Seraphel, o Espelho, e Varion, o Cavaleiro sem Rosto |
+| Altos Dragões | **Ignavar** (fogo), **Hjalmira** (gelo), **Voltheron** (tempestade) e **Nerissa** (marés) |
+| Regiões e cidades | As da tabela de [regiões](#10-regiões-comuns) |
+| Vendedores | Os da tabela de [lojas](#lojas) |
 
 ## Classes e armas
 
@@ -119,12 +141,12 @@ São 5 castelos: 4 com um Arquidemônio e os seus 2 Altos Demônios em cada um, 
 - **Cada tipo de arma tem a sua proficiência**, de 1 a 10. Ela sobe quando o herói luta com aquela arma, e os níveis de proficiência liberam as habilidades da classe. A proficiência de uma arma não se perde quando o herói troca de arma.
 - As habilidades chegam nas proficiências 1, 2, 4, 6, 8 e 10. A de nível 10 é o golpe mais forte da classe.
 - Na batalha, o herói leva 3 habilidades da classe, escolhidas entre as que a proficiência já liberou, como na montagem de builds do Albion.
-- Armas melhores pedem mais proficiência. Uma espada de nível III, por exemplo, pede proficiência 4 com espadas.
+- Armas de tier mais alto pedem mais proficiência: o número do tier. Uma espada T4, por exemplo, pede proficiência 4 com espadas.
 - *Sugestão:* a proficiência sobe mais rápido contra inimigos do nível do herói ou acima, para não compensar ficar batendo em inimigos fracos.
 
 ### O mestre e a primeira classe
 
-No Vale do Trigo mora um velho mestre que já foi um guerreiro lendário. O treino com ele é o tutorial: o camponês experimenta as armas e, no fim, escolhe a primeira classe, que já começa com proficiência 2. Tudo isso acontece **antes** do ataque à vila e da bênção da Deusa. As outras armas aparecem depois, em lojas, baús e recompensas de missão.
+No Vale do Trigo mora Piaro, um velho mestre que já foi um guerreiro lendário. O treino com ele é o tutorial: o camponês experimenta as armas e, no fim, escolhe a primeira classe, que já começa com proficiência 2. Tudo isso acontece **antes** do ataque à vila e da bênção da Deusa. As outras armas aparecem depois, em lojas, baús e recompensas de missão.
 
 Antes do treino, o herói só tem o forcado da fazenda, que conta como uma lança.
 
@@ -234,35 +256,61 @@ Os números das habilidades são a proficiência que as libera. As porcentagens 
 
 ## Equipamento
 
-- **6 espaços:** arma, cabeça, peito, pés, capa e acessório (anel ou amuleto). Todos, menos o acessório, aparecem no desenho do herói, na batalha e no mapa.
-- **A arma define a classe.** Algumas armas vêm em par ou em conjunto, como as adagas e o martelo com escudo.
-- **3 linhas de armadura**, que qualquer classe pode usar:
-  - **Placas:** muita defesa e vida, com um pouco menos de velocidade. Elmos, couraças e botas de metal.
-  - **Couro:** equilibrada, com esquiva e crítico. Capuzes, gibões e botas de couro.
-  - **Tecido:** poder mágico, magia e resistência, com pouca defesa. Chapéus, mantos e sapatos.
-- **5 níveis de material**, do I ao V. Cada nível muda as cores e os detalhes da peça, como nos RPGs do tipo do Albion. *Sugestão de materiais:*
+Os números completos, com os atributos de cada tier, os preços, todas as habilidades e as lojas, estão em [docs/EQUIPAMENTO.md](docs/EQUIPAMENTO.md). Esse arquivo é gerado a partir dos dados do jogo e nunca fica diferente dele.
 
-| Nível | Placas | Couro | Tecido |
-| --- | --- | --- | --- |
-| I | Ferro | Couro cru | Linho |
-| II | Aço | Couro curtido | Lã fina |
-| III | Prata-lunar | Couro de lobo sombrio | Seda |
-| IV | Ouro solar | Couro de serpe | Seda celeste |
-| V | Escama de dragão | Couro de dragão | Tecido estelar |
+- **5 espaços:** arma, cabeça, peito, pés e capa. Todos aparecem no desenho do herói: na batalha, no mapa e na loja. *Sugestão:* um 6º espaço, de acessório (anel ou amuleto), sem desenho, fica para depois.
+- **A arma define a classe.** Algumas armas vêm em par ou em conjunto, como as adagas e o martelo com escudo. São **70 armas**, 7 por classe. O forcado do começo não tem tier.
+- **21 conjuntos de armadura**, 7 em cada uma das 3 linhas, que qualquer classe pode usar. Cada conjunto tem cabeça, peito, pés e capa, vendidos em separado:
+  - **Placas**, com muita vida e defesa, mas que tiram um pouco de velocidade: Vanguarda, Cavaleiro, Guarda Lunar, Paladino Solar, Dragonário, Cavaleiro do Bosque e Guardião de Obsidiana.
+  - **Couro**, com vida e defesa médias, crítico, esquiva e velocidade: Batedor, Rastreador, Lobo Sombrio, Serpe Alada, Caçador de Dragões, Corsário e Nômade das Dunas.
+  - **Tecido**, com magia, poder mágico e resistência mágica: Alquimista, Viajante Arcano, Sábio, Oráculo Celeste, Arquimago Estelar, Vigia do Crepúsculo e Monge Peregrino.
+- **As peças são equivalentes.** No mesmo tier, as peças de uma linha num mesmo espaço têm os mesmos atributos, e as armas de uma classe também. O que muda de uma para outra é a habilidade:
+  - o **peito** dá uma habilidade **ativa**, que vira um botão a mais na arena, com recarga;
+  - a **cabeça**, os **pés** e a **capa** dão uma **passiva** cada;
+  - cada **arma** tem um **benefício** próprio.
 
-- As armas também vão do nível I ao V, e as dos níveis altos pedem mais proficiência.
-- **Os 3 primeiros conjuntos já estão desenhados**, um de cada linha. Os nomes não repetem os das classes:
-  - **Cavaleiro** (placas): elmo com penacho, couraça, manoplas, botas e capa;
-  - **Rastreador** (couro): capuz, gibão, luvas, botas e capa;
-  - **Sábio** (tecido): chapéu pontudo e manto.
-- As peças se misturam: dá para usar o capuz do Rastreador com as botas do Cavaleiro, por exemplo. *Sugestão:* vestir cabeça, peito e pés do mesmo conjunto dá um bônus extra.
+  São 21 ativas, 63 passivas e 70 benefícios, todos diferentes. Os efeitos não mudam com o tier: só os atributos crescem. As peças se misturam, e as passivas se somam: dá para usar o capuz do Rastreador com as botas do Cavaleiro, por exemplo.
+- **8 tiers, do T1 ao T8.** O desenho de uma peça é o mesmo em todos os tiers; só muda a gema engastada nela, que brilha no T7 e no T8. O tier multiplica os atributos do T1, até ×4,2 no T8, e pede um nível mínimo. As armas pedem também a proficiência com o tipo:
+
+| Tier | Gema | Nível mínimo | Proficiência (armas) | Preço da arma | Conjunto completo |
+| --- | --- | --- | --- | --- | --- |
+| T1 | Quartzo | 1 | 1 | 60 | 130 |
+| T2 | Âmbar | 3 | 2 | 150 | 315 |
+| T3 | Jade | 6 | 3 | 320 | 675 |
+| T4 | Safira | 9 | 4 | 600 | 1260 |
+| T5 | Ametista | 15 | 5 | 1000 | 2100 |
+| T6 | Rubi | 18 | 6 | 1600 | 3360 |
+| T7 | Topázio, que brilha | 26 | 7 | 2500 | 5250 |
+| T8 | Diamante, que brilha | 30 | 8 | 4000 | 8400 |
+
 - **Os desenhos são próprios.** O nível de detalhe se inspira em RPGs como o Albion, mas nenhuma peça copia outro jogo.
+
+### Lojas
+
+Cada cidade tem um vendedor de equipamento, que vende as 70 armas e as 84 peças de armadura, todas no tier da cidade. O tier segue a faixa de nível da região; como são 10 cidades e 8 tiers, Forja Funda e Vila Geada repetem o tier da cidade anterior (veja [Decisões em aberto](#decisões-em-aberto)). Os vendedores são *sugestões*:
+
+| Cidade | Vendedor | Tier |
+| --- | --- | --- |
+| Vila Aurora | Tobias, ferreiro | T1 |
+| Aldeia do Musgo | Ilsa, curtidora | T2 |
+| Valcoroa | Mestre Aldo, armeiro do rei | T3 |
+| Brumal | Marta, tecelã | T4 |
+| Forja Funda | Brom, ferreiro anão | T4 |
+| Porto Gaivota | Capitã Vera, mercadora do porto | T5 |
+| Oásis Dourado | Zahir, mercador de caravana | T6 |
+| Vila Geada | Olga, peleira | T6 |
+| Refúgio de Aeloria | Elarin, armeiro élfico | T7 |
+| Forte da Cinza | Ferrus, o último ferreiro | T8 |
+
+**Na tela da loja**, o vendedor fica atrás do balcão e o herói, na frente, já vestido com a peça escolhida. As abas são Armas, Placas, Couro e Tecido. Os atributos aparecem em verde quando são melhores que os da peça que o herói usa no mesmo espaço e em vermelho quando são piores. No relógio, a bezel troca a peça e um toque mostra a habilidade inteira. No celular, cabe a lista das peças do conjunto (ou das 7 armas da classe), a habilidade e o botão de comprar.
 
 ## Criação do personagem
 
 Antes da jornada, o jogador escolhe:
 
+- **Herói ou heroína:** a heroína tem o rosto mais fino e cílios. A história é a mesma.
 - **Nome:** pelo teclado do aparelho. No relógio, também dá para sortear um nome de uma lista.
+- **Penteado:** 6 opções: espetado, longo, rabo de cavalo, trança, coque e chanel. Chapéus e elmos escondem a parte de cima.
 - **Cor da pele:** 6 tons: clara, rosada, dourada, morena, bronze e escura.
 - **Cor do cabelo:** 8 cores: castanho, preto, loiro, ruivo, grisalho, azul-noite, vermelho e verde-musgo.
 - **Roupa inicial**, que o herói usa quando está sem armadura:
@@ -289,7 +337,7 @@ A aparência vale para todas as telas: mapa, batalha e diálogos. O equipamento 
 2. **Criação do personagem:** nome, pele, cabelo e roupa inicial.
 3. **Mapa do mundo:** as regiões ligadas por estradas. Toque numa região para entrar nela.
 4. **Região:** um mapa em pixel art com 3 a 6 pontos, como vila, missões, castelo e covil. Toque num ponto e o herói vai até ele.
-5. **Vila:** estalagem (para curar), loja, quadro de missões e templo da Deusa.
+5. **Vila:** estalagem (para curar), loja de equipamento (veja [Lojas](#lojas)), quadro de missões e templo da Deusa.
 6. **Batalha:** a arena, com o herói e os monstros se movendo em tempo real. No relógio, a vida e a magia acompanham a borda redonda da tela, e os botões de habilidade ficam embaixo.
 7. **Diálogos:** caixa de texto com o retrato do personagem em pixel art. Toque para avançar.
 8. **Menu:** status, equipamento (com o herói grande, mostrando cada peça), classes e proficiências, habilidades, itens, selos e opções.
@@ -302,6 +350,7 @@ A batalha é em **tempo real**, como no Albion, com o visual da era GBA. Não é
 - **Mover:** toque no chão, e o herói anda até lá. No celular, também dá para usar um direcional na parte de baixo da tela.
 - **Atacar:** toque num monstro para escolhê-lo como alvo. O herói chega perto, ou fica à distância com arco, besta e magias, e ataca sozinho.
 - **Habilidades:** 3 botões com as habilidades da classe, cada uma com o seu tempo de recarga. Elas miram no alvo escolhido.
+- **Armadura:** a peça de peito dá uma habilidade ativa, num botão a mais, com recarga própria.
 - **Esquiva:** um 4º botão faz o herói rolar alguns passos sem levar dano. Não gasta magia e recarrega em 3 s.
 - **Desviar:** antes de um golpe forte, o monstro marca no chão, em vermelho, a área que vai acertar: um círculo, um cone ou uma linha. Dá tempo de sair dali ou de usar a esquiva. Projéteis, como bolas de fogo, também podem ser desviados.
 - **Poções:** um botão pequeno usa a poção escolhida, com tempo de recarga.
@@ -317,7 +366,7 @@ A batalha é em **tempo real**, como no Albion, com o visual da era GBA. Não é
 
 - O herói vai do nível 1 ao 50. XP e ouro vêm das missões.
 - O nível aumenta a vida, a magia e os atributos. As habilidades vêm da proficiência com cada arma; veja [Classes e armas](#classes-e-armas).
-- O equipamento tem 6 espaços e muda o visual do herói; veja [Equipamento](#equipamento).
+- O equipamento tem 5 espaços, vai do T1 ao T8 e muda o visual do herói; veja [Equipamento](#equipamento).
 
 ### Missões de mundo
 
@@ -353,7 +402,7 @@ Cada missão tem de 2 a 5 passos, como lutas, eventos e baús, e dura de 1 a 3 m
 - **A arte é própria.** O jogo não copia sprites, interface, fontes nem músicas de Pokémon. Assim ele é 100% seu e pode ir para a Play Store sem problema de direitos autorais.
 - **Nitidez:** cada pixel do jogo vira um bloco de 3×3 pixels da tela, o que dá uma área de 160×160 no Watch 8 de 44 mm e de 146×146 no de 40 mm. Num celular de 1080 px de largura, o bloco é de 5×5 e a área tem 216 pixels de largura. A escala é inteira, então nada fica borrado.
 - Na arena, o herói tem 26×26 pixels, com a arma; os monstros comuns, de 16×16 a 32×32 (o diabrete tem 27×30); e os chefes, de 48×48 a 64×64. Nas telas de criação e de equipamento, o herói aparece grande, com 44×48, para mostrar cada peça. A fonte pixelada também é própria e tem acentos e ç.
-- **O herói muda com o equipamento:** ele é montado em camadas (corpo, cabelo, roupa ou armadura, capa, cabeça e arma), e a cor da pele e do cabelo vêm da criação do personagem.
+- **O herói muda com o equipamento:** ele é montado em camadas (corpo, cabelo, roupa ou armadura, capa, cabeça e arma), e a cor da pele e do cabelo vêm da criação do personagem. No mapa, o herói pequeno, de 20×22, também mostra as peças de cada conjunto e a arma nas costas.
 - Cada região tem a sua paleta (floresta, neve, vulcão...). Alguns inimigos são variações de cor de outros, como nos jogos da época.
 - **Como a arte é feita:** eu desenho os sprites pixel a pixel em scripts, na pasta `ferramentas/arte`. Os scripts sombreiam cada material e geram o código Kotlin com os desenhos; o jogo monta o herói em camadas e troca as cores da pele, do cabelo e do material na hora. *Opcional:* para chefes e retratos, dá para gerar ilustrações com a sua conta Higgsfield (gasta créditos seus) e convertê-las para pixel art.
 - A tela do relógio é AMOLED, e preto economiza bateria. Os menus têm fundo escuro, e só as cenas de mapa e batalha são coloridas.
@@ -435,7 +484,7 @@ Enquanto o teste fechado não termina, o teste interno da Play Store já permite
 
 | Etapa | Entrega |
 | --- | --- |
-| 0. Prova de visual | Prints no tamanho real do relógio e do celular: mapa, arena de batalha, diálogo, criação do personagem e o herói com os equipamentos. Servem para você aprovar o estilo antes de eu produzir o resto da arte |
+| 0. Prova de visual | Prints no tamanho real do relógio e do celular: mapa, arena de batalha, diálogo, criação do personagem, loja e o herói com os equipamentos. Servem para você aprovar o estilo antes de eu produzir o resto da arte |
 | v0.1, a primeira versão jogável | Prólogo com o mestre e a escolha da classe, a batalha na arena, as 10 classes com os bônus e as habilidades até a proficiência 4, regiões 1 e 2, missões, loja, um castelo completo (2 Altos Demônios e o Arquidemônio), salvamento e os APKs do relógio e do celular em Releases, com o guia de instalação |
 | v0.2 | Regiões 3 a 6, o segundo castelo e as habilidades até a proficiência 8 |
 | v0.3 | Regiões 7 a 10, castelos 3 e 4, os 4 Altos Dragões com as especializações e a proficiência 10 |
@@ -449,9 +498,8 @@ Enquanto o teste fechado não termina, o teste interno da Play Store já permite
    - o Rei Demônio é o antigo herói, corrompido pela Deusa;
    - no Reino dos Mortos e na luta final, o antigo herói luta junto e age sozinho;
    - a classe escolhida no treino é só a primeira, e depois o herói pode usar qualquer arma.
-2. **O mestre:** quem ele é. *Sugestão:* ele lutou ao lado do herói anterior, o atual Rei Demônio, e sabe mais do que conta.
-3. **Nomes:** do jogo, da Deusa, do mestre, do Rei Demônio, dos Arquidemônios, dos dragões e das regiões. *Sugestões de título:* Herdeiro da Deusa, Os Cinco Castelos, A Lâmina do Camponês e Crônica dos Selos.
-4. **O dragão** é obrigatório ou opcional antes do Castelo do Rei Demônio?
-5. **Som:** só vibração, ou também efeitos sonoros e música, que dariam para desligar?
-6. **Heroína:** a criação do personagem deve ter também a opção de uma camponesa?
-7. **Ritmo da batalha no relógio:** depois de jogar a primeira versão, ajustamos o tempo dos avisos no chão e a velocidade dos monstros.
+2. **Nomes:** aprovar ou trocar as minhas sugestões da seção [Nomes](#nomes), das regiões, das cidades e dos vendedores.
+3. **O dragão** é obrigatório ou opcional antes do Castelo do Rei Demônio?
+4. **Som:** só vibração, ou também efeitos sonoros e música, que dariam para desligar?
+5. **Tiers das lojas:** são 10 cidades e 8 tiers. Hoje o tier segue a faixa de nível de cada região, e Forja Funda e Vila Geada repetem o tier da cidade anterior. A alternativa é só 8 cidades terem vendedor de equipamento, cada uma com um tier a mais que a anterior.
+6. **Ritmo da batalha no relógio:** depois de jogar a primeira versão, ajustamos o tempo dos avisos no chão e a velocidade dos monstros.

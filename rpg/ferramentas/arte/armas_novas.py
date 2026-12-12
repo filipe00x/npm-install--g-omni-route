@@ -1,4 +1,4 @@
-"""As 5 armas de cada classe (níveis I a V) e o forcado inicial.
+"""As 7 armas de cada classe e o forcado inicial.
 
 O nível II de cada classe é a arma que já existia (armas.py). Os temas dos níveis seguem os das
 armaduras: I ferro e madeira, II aço, III prata da lua, IV ouro do sol, V partes de dragão.
@@ -17,6 +17,9 @@ mat('n_noite', 'noite', 3); mat('n_livro', 'couro', 2); mat('n_escudo', 'madeira
 mat('n_borla', 'vermelho', 2, 'pregas'); mat('n_luar', 'luar', 2); mat('n_cristal', 'cristal', 2)
 mat('n_carvao', 'carvao', 3); mat('n_fita', 'alvo', 3, contato=set()); mat('n_alvo', 'alvo', 3)
 mat('n_roxo', 'purpura', 2); mat('n_corrente', 'prata', 2, 'aneis')
+mat('n_obs', 'obsidiana', 2); mat('n_verde', 'verde', 3); mat('n_palha', 'palha', 3); mat('n_coral', 'coral', 3)
+mat('n_bronze', 'bronze', 3); mat('n_folha', 'folha', 3, contato=set()); mat('n_areia', 'areia', 3)
+mat('n_serpe', 'serpe', 3); mat('n_lotus', 'coral', 4, contato=set()); mat('n_pena', 'carvao', 2, 'escamas')
 LN = {'W': 'n_madeira', 'V': 'n_madeira2', 'z': 'n_cabo', 'Z': 'n_cabo2', 'I': 'n_ferro', 'A': 'n_aco', 'a': 'n_aco2',
       'P': 'n_prata', 'p': 'n_prata2', 'O': 'n_ouro', 'Q': 'n_ouro2', 'D': 'n_dragao', 'd': 'n_dragao2',
       'X': 'n_osso', 'N': 'n_noite', 'B': 'n_livro', 'E': 'n_escudo', 'R': 'n_borla', 'L': 'n_luar',
@@ -30,14 +33,16 @@ LN = {'W': 'n_madeira', 'V': 'n_madeira2', 'z': 'n_cabo', 'Z': 'n_cabo2', 'I': '
 del LN['E2']
 
 
-def arma(texto, haste=None, mat='W', cabo=None, x=12):
-    """Desenha a arma; haste=(y0, y1) põe um cabo de 2 pixels em x, x+1 (cabo=(y0, y1) enrolado em couro)."""
+def arma(texto, haste=None, mat='W', cabo=None, x=12, leg=None):
+    """Desenha a arma; haste=(y0, y1) põe um cabo de 2 pixels em x, x+1 (cabo=(y0, y1) enrolado em couro).
+    leg: letras a mais (ou trocadas) só para esta arma."""
+    L = dict(LN, **(leg or {}))
     c = Camada(W, H)
     if haste:
         for y in range(haste[0], haste[1] + 1):
-            m = LN['z'] if cabo and cabo[0] <= y <= cabo[1] else LN[mat]
+            m = L['z'] if cabo and cabo[0] <= y <= cabo[1] else L[mat]
             c.px(x, y, m); c.px(x + 1, y, m)
-    d = grade(LN, texto)
+    d = grade(L, texto)
     for xx, yy, v in d.pixels(): c.px(xx, yy, v)
     return c
 
@@ -47,30 +52,37 @@ def arma(texto, haste=None, mat='W', cabo=None, x=12):
 # =================================================================================================
 ESPADA_1 = arma("""
   |012345678901234567890
-11|............i
-12|...........iIj
-13|...........iIj
-14|...........iIj
-15|...........iIj
-16|...........iIj
-17|...........iIj
-18|...........iIj
-19|...........iIj
+ 7|............i
+ 8|...........iIj
+ 9|...........iIj
+10|...........ijj
+11|...........ijj
+12|...........ijj
+13|...........ijj
+14|...........ijj
+15|...........ijj
+16|...........ijj
+17|...........ijj
+18|...........ijj
+19|...........ijj
 20|...........iIj
 21|...........iIj
-22|...........iIj
-23|...........iIj
-24|........jjjjjjjjj
-25|........IIIIIIIII
+22|..........oiIjo
+23|.......O..OOOOO..O
+24|........OOOOOOOOOO
+25|..........o.OO.o
 26|............zz
 27|............zz
 28|............zz
 29|............zz
 30|............zz
 31|............zz
-32|...........jIIj
-33|............II
-""")
+32|...........oOOo
+33|...........OGGO
+34|............OO
+35|............G
+36|...........G.G
+""", leg={'G': 'n_verde'})
 ESPADA_3 = arma("""
   |012345678901234567890
  3|.......s
@@ -187,12 +199,19 @@ LANCA_1 = arma("""
  1|...........iIj
  2|...........iIj
  3|..........iIIIj
- 4|..........iIIIj
- 5|..........iIIIj
- 6|...........iIj
- 7|............I
- 8|.........jjjIIjjj
-""", haste=(9, 47), cabo=(24, 33))
+ 4|..........iIjIj
+ 5|.........iIIjIIj
+ 6|..........iIjIj
+ 7|..........iIIIj
+ 8|...........iIj
+ 9|............I
+10|...........oOOo
+11|........jjjIIIIjjj
+12|.........j.zz..j
+13|..........RRRR
+14|..........RRRR
+15|...........RR
+""", haste=(10, 47), cabo=(24, 33))
 LANCA_3 = arma("""
   |012345678901234567890
  0|...........s
@@ -254,14 +273,19 @@ LANCA_5 = arma("""
 # =================================================================================================
 MACHADO_1 = arma("""
   |012345678901234567890
-16|........jIIIi
-17|.......jIIIIIi
-18|......jIIIIIIIWW
-19|......iIIIIIIIWW
-20|......jIIIIIIIWW
-21|.......jIIIIIi
-22|........jIIIi
-""", haste=(16, 38), cabo=(26, 34))
+12|........ij
+13|.......iIIj
+14|......iIIIIj
+15|.....iIIIIIIoooo
+16|.....iIIIIIIIIIj
+17|.....iIIjjIIIIIj
+18|.....iIIIIIIIIIj
+19|.....iIIIIIIoooo
+20|......iIIIIj
+21|.......iIIj
+22|........iIj
+23|.........ij
+""", haste=(11, 40), cabo=(26, 34))
 MACHADO_3 = arma("""
   |012345678901234567890
  2|.....sP.........Ps
@@ -317,27 +341,28 @@ MACHADO_5 = arma("""
 # =================================================================================================
 MARTELO_1 = arma("""
   |012345678901234567890
- 3|..........jIIj
- 4|.........iWWWWj
- 5|........iWiWWiWj
- 6|........WWWWWWWW
- 7|........WiWWWiWW
- 8|........WWWWWWWW
- 9|.........WiWWiW
-10|..........WWWW
-11|...........WW
-20|...jjjjj
-21|..jEEEEEj
-22|.jEEEEEEEj
-23|jEEEEEEEEEj
-24|jEEEEiEEEEj
-25|jEEEiIiEEEj
-26|jEEEEiEEEEj
-27|jEEEEEEEEEj
-28|.jEEEEEEEj
-29|..jEEEEEj
-30|...jjjjj
-""", haste=(10, 40), cabo=(24, 33))
+ 2|............ii
+ 3|..........iiIIjj
+ 4|.........iIjIIjIj
+ 5|........iIIjIIjIIj
+ 6|.........iIjIIjIj
+ 7|........iIIjIIjIIj
+ 8|.........iIjIIjIj
+ 9|..........jjIIjj
+10|...........oOOo
+11|............oo
+20|...ooooo
+21|..oGGGGGo
+22|.oGGGPGGGo
+23|oGGGPPPGGGo
+24|oGGPPOPPGGo
+25|oGPPOiOPPGo
+26|oGGPPOPPGGo
+27|oGGGPPPGGGo
+28|.oGGGPGGGo
+29|..oGGGGGo
+30|...ooooo
+""", haste=(10, 40), cabo=(24, 33), leg={'G': 'n_verde', 'P': 'n_palha'})
 MARTELO_3 = arma("""
   |012345678901234567890
  1|...........ss
@@ -441,8 +466,24 @@ def _curva(y_meio, meia, x_meio, x_ponta):
         t[y_meio + dy] = round(x_meio + (x_ponta - x_meio) * f)
     return t
 
-ARCO_1 = _arco(_curva(30, 12, 10, 13), 'W', [(13, 17, 'V'), (13, 43, 'V')], corda_x=14)
-
+_c1 = _curva(30, 15, 9, 13)
+ARCO_1 = _arco(_c1, 'W', [(13, 15, 'x'), (14, 14, 'x'), (13, 45, 'x'), (14, 46, 'x')], corda_x=15, extra="""
+  |012345678901234567890
+27|.........zz
+28|........zz
+29|........zz
+30|........zz
+31|........zz
+32|........zz
+33|.........zz
+34|.......t
+35|......FtF
+36|......FrF
+37|......F.F
+38|.......r
+""")
+for _y, _x0 in _c1.items():
+    if abs(_y - 30) in (6, 7, 11, 12): ARCO_1.px(_x0, _y, LN['b']); ARCO_1.px(_x0 + 1, _y, LN['b'])
 def _enfeitar(arco, curva, passo, faixa, enfeite, afastamento=1):
     """Põe um enfeite do lado de fora do arco (à esquerda), a cada 'passo' linhas dentro de 'faixa'."""
     meio = (min(curva) + max(curva)) // 2
@@ -496,19 +537,21 @@ _enfeitar(ARCO_5, _c5, 3, (3, 15), ['x'])
 # =================================================================================================
 BESTA_1 = arma("""
   |012345678901234567890
-21|......II
-22|......WI
+21|......Ij
+22|......WIj
 23|.....WWt
 24|.....WW.t
-25|....WW...t
-26|....WWVVVVVVVWWWW
-27|....WWWWWWWWWWWWWW
-28|....WW...t...WW
-29|.....WW.t....WW
-30|.....WWt.....WW
-31|......WI
-32|......II
+25|.jj..W....t
+26|j..joWVVVVVVVWWWWWW
+27|j..joWWWWWWWWWWWWWWW
+28|.jj..W....t...WW
+29|.....WW..t....WW
+30|.....WWt......WW
+31|......WIj
+32|......Ij
 """)
+for _x in range(3, 18): BESTA_1.px(_x, 25, LN['i'] if _x < 6 else LN['W'] if _x > 14 else LN['I'])
+BESTA_1.px(15, 25, LN['r']); BESTA_1.px(16, 25, LN['r']); BESTA_1.px(16, 24, LN['r'])
 BESTA_3 = arma("""
   |012345678901234567890
 18|.......SPPPPPPS
@@ -570,31 +613,34 @@ BESTA_5 = arma("""
 # =================================================================================================
 # Assassino · adagas (uma na mão e outra na cintura)
 # =================================================================================================
-def _adagas(texto_mao, texto_cinto):
-    c = arma(texto_mao)
-    for xx, yy, v in grade(LN, texto_cinto).pixels(): c.px(xx, yy, v)
+def _adagas(texto_mao, texto_cinto, leg=None):
+    c = arma(texto_mao, leg=leg)
+    for xx, yy, v in grade(dict(LN, **(leg or {})), texto_cinto).pixels(): c.px(xx, yy, v)
     return c
 
 ADAGAS_1 = _adagas("""
   |012345678901234567890
-17|............i
-18|...........iI
-19|...........iI
-20|...........iI
-21|...........iI
-22|...........iI
-23|...........iIj
-24|...........iIj
-25|..........jjjjj
-26|............ZZ
-27|............ZZ
+15|............i
+16|...........iIj
+17|...........iIj
+18|...........iIj
+19|...........iIj
+20|...........iIj
+21|...........iIj
+22|...........iIj
+23|..........oiIjo
+24|.........ooooooo
+25|............zz
+26|............zz
+27|............zz
 """, """
   |0123456789012345678901234567890
-29|....................ZZ
-30|.....................ZZ
-31|......................Ij
-32|.......................Ij
-33|........................Ij
+28|...................o.o
+29|...................ZoZo
+30|....................BBBB
+31|.....................BBBB
+32|......................BBBb
+33|.......................bb
 """)
 ADAGAS_3 = _adagas("""
   |012345678901234567890
@@ -665,14 +711,18 @@ ADAGAS_5 = arma("""
 # =================================================================================================
 CAJADO_1 = arma("""
   |012345678901234567890
- 2|.........W.....W
- 3|.........W.....W
- 4|..........W...W
- 5|..........W.cCW
- 6|...........WCkW
- 7|...........WWW
+ 0|.......F........F
+ 1|......FFW......WFF
+ 2|.......FW......W.F
+ 3|.........W....W
+ 4|.........W.cC.W
+ 5|..........WCkCW
+ 6|...........cCW.FF
+ 7|...........WWWFF
  8|............WW
-""", haste=(9, 47), cabo=(26, 33))
+ 9|...........FWW
+10|..........FFWW
+""", haste=(9, 47), cabo=(26, 33), leg={'F': 'n_folha'})
 CAJADO_3 = arma("""
   |012345678901234567890
  0|.......sPp
@@ -721,15 +771,19 @@ CAJADO_5 = arma("""
 # =================================================================================================
 CETRO_1 = arma("""
   |012345678901234567890
- 5|............ii
- 6|...........iIIj
- 7|...........iIIj
- 8|............jj
- 9|...........FFWW
-10|..........F.WW
-11|..........F.WW
-12|.........F..WW
-""", haste=(13, 33), cabo=(26, 31))
+ 3|............ii
+ 4|...........iIIj
+ 5|..........iI..Ij
+ 6|..........I....I
+ 7|..........I...oI
+ 8|..........I..oOo
+ 9|...........j.oOo
+10|............jjo
+11|...........FFWW
+12|..........F.WW
+13|..........F.WW
+14|.........F..WW
+""", haste=(11, 33), cabo=(26, 31))
 CETRO_3 = arma("""
   |012345678901234567890
  1|............ss
@@ -773,16 +827,18 @@ CETRO_5 = arma("""
 # =================================================================================================
 GRIMORIO_1 = arma("""
   |012345678901234567890
-16|.....bBBBBBBBb
-17|.....BBBBBBBBTT
-18|.....BBBBBBBBTT
-19|.....BBBBBBBBTT
-20|.....zzzzzzzzTT
-21|.....BBBBBBBBTT
+15|.....oBBBBBBBo
+16|.....BBBBBBBBTT
+17|.....BBbbbbBBTT
+18|.....BBbOObBBTT
+19|.....zzzOOzzzzT
+20|.....BBbOObBBTT
+21|.....BBbbbbBBTT
 22|.....BBBBBBBBTT
-23|.....BBBBBBBBTT
-24|.....bBBBBBBBb
-25|......wwwwwwww
+23|.....oBBBBBBBo
+24|......wwwwwwwr
+25|.............r
+26|............r
 """)
 GRIMORIO_3 = arma("""
   |012345678901234567890
@@ -831,41 +887,432 @@ GRIMORIO_5 = arma("""
 24|....x.dddddddx
 """)
 
+# =================================================================================================
+# Armas novas: 2 por classe (temas do corsário, da obsidiana, do bosque, do deserto, do mar e do monge)
+# =================================================================================================
+OBS = {'K': 'n_obs', 'k': ('obsidiana', 4), 'e': ('obsidiana', 0)}
+
+ESPADA_6 = arma("""
+  |012345678901234567890
+ 1|............i
+ 2|............iI
+ 3|............iI
+ 4|............iI
+ 5|............iI
+ 6|............iI
+ 7|............iI
+ 8|............iI
+ 9|............iI
+10|............iI
+11|............iI
+12|............iI
+13|............iI
+14|............iI
+15|............iI
+16|............iI
+17|............iI
+18|............iI
+19|............iI
+20|............iI
+21|...........oiIo
+22|..........OOOOOO
+23|.........O.oOOo.O
+24|........O..OOOO..O
+25|........O...oo
+26|........O...zz
+27|.........O..zz
+28|..........O.zz
+29|..........O.zz
+30|..........O.zz
+31|..........O.zz
+32|...........OOOO
+33|............OG
+""", leg={'G': ('vermelho', 3)})
+ESPADA_7 = arma("""
+  |012345678901234567890
+ 2|............k
+ 3|...........kK
+ 4|..........kKKe
+ 5|..........kKhK
+ 6|.........kKKyKe
+ 7|..........kKhKK
+ 8|.........kKKKKe
+ 9|..........kKKyK
+10|.........kKKhKKe
+11|..........kKyKK
+12|.........kKKhKKe
+13|..........kKKKK
+14|.........kKKyKKe
+15|..........kKhKK
+16|.........kKKKKKe
+17|..........kKyKK
+18|.........kKKhKKe
+19|..........kKKKK
+20|.........kKKyKKe
+21|..........kKKKK
+22|........hyYYyYYyh
+23|.........KKKKKKK
+24|..........K.zz.K
+25|............zz
+26|............zz
+27|............zz
+28|............zz
+29|............zz
+30|............zz
+31|............zz
+32|...........KyyK
+33|............KK
+""", leg=OBS)
+
+LANCA_6 = arma("""
+  |012345678901234567890
+ 0|........s...s...s
+ 1|.......sP..sPp..sP
+ 2|.......sP..sPp..sP
+ 3|.......sP..sPp..sP
+ 4|.......sPp.sPp.sPp
+ 5|........sPPPPPPPPp
+ 6|.........sPPPPPPp
+ 7|..........RcPPcR
+ 8|...........RPPR
+ 9|............PP
+""", haste=(9, 47), mat='N', cabo=(24, 33), leg={'R': 'n_coral', 'N': 'n_serpe', 'c': ('alvo', 4)})
+LANCA_7 = arma("""
+  |012345678901234567890
+ 0|............i
+ 1|...........iIj
+ 2|...........iIj
+ 3|............Ij
+ 4|.....jiiiiiIIj
+ 5|....jIIIIIIIIj
+ 6|...jIIIIIIIIIjjj
+ 7|...iIIIIIIIIIj.Ij
+ 8|...iIIIIIIIIIj..j
+ 9|...jIIIIIIIIIj
+10|....jIIIIIIIIj
+11|.....jjjjjjIIj
+12|...........oOOo
+13|............RR
+14|...........RRRR
+""", haste=(12, 47), cabo=(24, 33))
+
+MACHADO_6 = arma("""
+  |012345678901234567890
+ 9|.........k
+10|........kK
+11|.......kKKK
+12|......kKKhKe
+13|.....kKKKyKKKK
+14|....kKKyhKKKKK
+15|...kKKhYyKKKKK
+16|....kKKyhKKKKK
+17|.....kKKKyKKKK
+18|......kKKhKe
+19|.......kKKK
+20|........kK
+21|.........k
+""", haste=(8, 40), mat='K', cabo=(26, 34), leg=OBS)
+MACHADO_7 = arma("""
+  |012345678901234567890
+10|..........FF
+11|.........FWWF
+12|........oOOOOW
+13|......oOOOOOOWW
+14|.....oOOvOOOOWW
+15|....oOOOOvOOOWW
+16|....oOOOOOvOOWW
+17|.....oOOOOOOOWW
+18|......oOOOOOOWW
+19|........oOOOO
+20|.........F.F
+21|........FF.FF
+""", haste=(10, 40), cabo=(26, 34), leg={'O': 'n_bronze', 'o': ('bronze', 4), 'v': ('folha', 4), 'F': 'n_folha'})
+
+MARTELO_6 = arma("""
+  |012345678901234567890
+ 1|.......kKKKKKKKKKKe
+ 2|.......kKKKyKKKKKKe
+ 3|.......kKKyhyKKyKKe
+ 4|.......kKKKyKKyhyKe
+ 5|.......kKKKKKKKyKKe
+ 6|.......kKKKKKKKKKKe
+ 7|...........KK
+18|.kkkkkkkk
+19|kKKKKKKKKe
+20|kKKyKKKKKe
+21|kKKKhKKKKe
+22|kKKKKyKKKe
+23|kKKKKYhKKe
+24|kKKKyKKKKe
+25|kKKhKKKKKe
+26|kKyKKKKKKe
+27|.kKKKKKKe
+28|..kKKKKe
+29|...kKKe
+30|....ke
+""", haste=(7, 40), mat='K', cabo=(24, 33), leg=OBS)
+MARTELO_7 = arma("""
+  |012345678901234567890
+ 1|..........F..F
+ 2|.........FWWWWF
+ 3|........wWWWWWWw
+ 4|........WWwWWwWW
+ 5|........WWWWWWWW
+ 6|........wWWwWWWw
+ 7|.........WWWWWW
+ 8|..........wWWw
+ 9|...........WW
+19|..wwwwww
+20|.wEEEEEEw
+21|wEEEEEEEEw
+22|wEEEFFEEEw
+23|wEEFFFFEEw
+24|wEEEFFEEEw
+25|wEEEEFEEEw
+26|wEEEEEEEEw
+27|.wEEEEEEw
+28|..wEEEEw
+29|...wwww
+""", haste=(9, 40), cabo=(24, 33), leg={'F': 'n_folha'})
+
+_c6 = _curva(30, 17, 8, 13)
+ARCO_6 = _arco(_c6, 'U', [(14, 13, 'O'), (15, 12, 'O'), (14, 47, 'O'), (15, 46, 'O')], corda=('luar', 3), corda_x=15,
+               extra="""
+  |012345678901234567890
+27|......FO
+28|.....FOO
+29|....FFOo
+30|....FOOo
+31|.....FOO
+32|......FO
+""".replace('F', 'L'))
+for _y, _x0 in _c6.items():
+    _d = abs(_y - 30)
+    if _d in (5, 10, 15): ARCO_6.px(_x0 - 1, _y, LN['O']); ARCO_6.px(_x0 - 2, _y, ('folha', 4))
+
+_c7 = _curva(30, 13, 9, 12)
+ARCO_7 = _arco(_c7, 'X', [(11, 16, 'X'), (10, 16, 'x'), (9, 15, 'x'), (11, 44, 'X'), (10, 44, 'x'), (9, 45, 'x')],
+               corda=('corda', 3), corda_x=13, extra="""
+  |012345678901234567890
+26|.........tt
+27|........btt
+28|........tbt
+29|........btt
+30|........tbt
+31|........btt
+32|........tbt
+33|.........tt
+""")
+
+BESTA_6 = arma("""
+  |012345678901234567890
+22|.......O
+23|......OO.t
+24|.....OO...t
+25|....OO.....t
+26|..ooOVVVVVVVVOO
+27|..oOOOOOOOOOOOOWW
+28|....OO.....t.WWWW
+29|.....OO...t..WWW
+30|......OO.t...WW
+31|.......O.....WW
+""", leg={'V': 'n_vinho' if False else 'n_madeira2'})
+BESTA_7 = arma("""
+  |012345678901234567890
+20|......II
+21|.....IIj
+22|.....II.t
+23|....II...t
+24|....II....t
+25|jiI.II.....t
+26|IIIIIIIIIIIIIIIIIi
+27|jiI.WWWWWWWWWWWWWWW
+28|....II.....t..WW
+29|....II....t...WWtt
+30|.....II..t....WWtt
+31|.....IIjt.......tt
+32|......II
+""")
+
+ADAGAS_6 = _adagas("""
+  |012345678901234567890
+14|............k
+15|...........kK
+16|...........kKe
+17|..........kKye
+18|...........kKe
+19|..........kKhe
+20|...........kKe
+21|..........kKye
+22|...........kKe
+23|..........yYYYy
+24|...........KKK
+25|............zz
+26|............zz
+27|............zz
+""", """
+  |0123456789012345678901234567890
+29|....................yYy
+30|.....................KK
+31|......................kK
+32|.......................kK
+33|........................ke
+""", leg=OBS)
+ADAGAS_7 = _adagas("""
+  |012345678901234567890
+14|.........i
+15|........iI
+16|.........iI
+17|.........iIj
+18|..........iIj
+19|..........iIj
+20|...........iIj
+21|...........iIj
+22|...........iIj
+23|..........oOcOo
+24|...........OOO
+25|............zz
+26|............zz
+27|............zz
+""", """
+  |0123456789012345678901234567890
+29|....................oOcO
+30|.....................OO
+31|......................II
+32|......................iII
+33|.......................iI
+""", leg={'c': ('serpe', 4)})
+
+CAJADO_6 = arma("""
+  |012345678901234567890
+ 0|........R.....R
+ 1|.......RR....RR
+ 2|........R.R..R..R
+ 3|.........RR.RR.RR
+ 4|..........RffRR
+ 5|..........RffR
+ 6|...........RRR
+ 7|............RR
+ 8|............RR
+""", haste=(8, 47), mat='N', cabo=(26, 33), leg={'R': 'n_coral', 'N': 'n_serpe', 'f': ('alvo', 4)})
+CAJADO_7 = arma("""
+  |012345678901234567890
+ 0|...........k
+ 1|.........kK.Kk
+ 2|........kK...Kk
+ 3|........K.yYy.K
+ 4|.......kK.YhY.Kk
+ 5|........K.yYy.K
+ 6|........kK...Kk
+ 7|.........kKKKk
+ 8|...........KK
+ 9|..........kKKk
+""", haste=(9, 47), mat='K', cabo=(26, 33), leg=OBS)
+
+CETRO_6 = arma("""
+  |012345678901234567890
+ 0|............OO
+ 1|...........O..O
+ 2|............OO
+ 3|.......*..OOOOOO..*
+ 4|..........OYYYYO
+ 5|........*.OYffYO.*
+ 6|..........OYffYO
+ 7|..........OYYYYO
+ 8|..........OOOOOO
+ 9|...........OOOO
+10|............OO
+""", haste=(10, 33), mat='U', cabo=(26, 31), leg={'f': ('alvo', 4), 'Y': ('ouro', 4)})
+CETRO_7 = arma("""
+  |012345678901234567890
+ 1|............f
+ 2|...........fLf
+ 3|.......L...fLf...L
+ 4|.......fL..fLf..Lf
+ 5|........fL.fLf.Lf
+ 6|.........fLfLfLf
+ 7|..........fLLLf
+ 8|.........GGGGGG
+ 9|..........GGGG
+10|............OO
+""", haste=(10, 33), mat='W', cabo=(26, 31), leg={'L': 'n_lotus', 'f': ('alvo', 4), 'G': 'n_folha'})
+
+GRIMORIO_6 = arma("""
+  |012345678901234567890
+13|...ee
+14|..eKKe
+15|....eKKKKKKKKK
+16|.....KKKKKKKKKTT
+17|.....KKKxxxKKKTT
+18|.....KKxmmmxKKTT
+19|.....KKxmxmxKKTT
+20|.....KKKxxxKKKTT
+21|.....KKKKKKKKKTT
+22|.....KKKKKKKKKTT
+23|....eKKKKKKKKK
+24|..eKKe.vvvvvvvv
+25|...ee
+""", leg={'K': 'n_pena', 'e': ('carvao', 1), 'x': ('osso', 3), 'm': ('purpura', 4)})
+GRIMORIO_7 = arma("""
+  |012345678901234567890
+14|.....F......F
+15|....FWWWWWWWWW
+16|.....WwWWWwWWWTT
+17|.....WWwWWwWWWTT
+18|.....WWWvGvWWWTT
+19|.....WwWGgGWwWTT
+20|.....WWWvGvWWWTT
+21|.....WWwWWwWWWTT
+22|.....WwWWWWwWWTT
+23|....FWWWWWWWWW
+24|.....F.wwwwwwww
+""", leg={'F': 'n_folha', 'G': ('folha', 4), 'g': ('folha', 2), 'v': ('madeira', 1)})
+
 FORCADO = velhas.FORCADO
 
 # Classe, arma e os nomes dos 5 níveis. O nível II é a arma que já existia.
 CLASSES = [
     ('espada', 'Espadachim', 'Espada', [
-        (ESPADA_1, 'Espada curta de ferro'), (velhas.ESPADA, 'Espada longa'), (ESPADA_3, 'Sabre crescente'),
-        (ESPADA_4, 'Flamberga solar'), (ESPADA_5, 'Presa de dragão')]),
+        (ESPADA_1, 'Espada da vanguarda'), (velhas.ESPADA, 'Espada longa'), (ESPADA_3, 'Sabre crescente'),
+        (ESPADA_4, 'Flamberga solar'), (ESPADA_5, 'Presa de dragão'), (ESPADA_6, 'Rapieira do corsário'),
+        (ESPADA_7, 'Lâmina de obsidiana')]),
     ('lanca', 'Lanceiro', 'Lança', [
-        (LANCA_1, 'Lança de caça'), (velhas.LANCA, 'Lança de guerra'), (LANCA_3, 'Glaive lunar'),
-        (LANCA_4, 'Lança dos raios'), (LANCA_5, 'Lança-dragão')]),
+        (LANCA_1, 'Lança de javali'), (velhas.LANCA, 'Lança de guerra'), (LANCA_3, 'Glaive lunar'),
+        (LANCA_4, 'Lança dos raios'), (LANCA_5, 'Lança-dragão'), (LANCA_6, 'Tridente das marés'),
+        (LANCA_7, 'Alabarda')]),
     ('machado', 'Guerreiro', 'Machado', [
-        (MACHADO_1, 'Machadinha'), (velhas.MACHADO, 'Machado de batalha'), (MACHADO_3, 'Machado das duas luas'),
-        (MACHADO_4, 'Machado do sol'), (MACHADO_5, 'Machado serrilhado')]),
+        (MACHADO_1, 'Machado barbado'), (velhas.MACHADO, 'Machado de batalha'), (MACHADO_3, 'Machado das duas luas'),
+        (MACHADO_4, 'Machado do sol'), (MACHADO_5, 'Machado serrilhado'), (MACHADO_6, 'Machado de obsidiana'),
+        (MACHADO_7, 'Machado do bosque')]),
     ('martelo', 'Guardião', 'Martelo e escudo', [
         (MARTELO_1, 'Maça e broquel'), (velhas.MARTELO_E_ESCUDO, 'Martelo e escudo pipa'),
         (MARTELO_3, 'Martelo e pavês lunar'), (MARTELO_4, 'Malho e escudo do sol'),
-        (MARTELO_5, 'Martelo e escudo de escamas')]),
+        (MARTELO_5, 'Martelo e escudo de escamas'), (MARTELO_6, 'Malho e escudo de obsidiana'),
+        (MARTELO_7, 'Martelo de raiz e escudo de casca')]),
     ('arco', 'Arqueiro', 'Arco', [
-        (ARCO_1, 'Arco curto'), (velhas.ARCO, 'Arco recurvo'), (ARCO_3, 'Arco crescente'),
-        (ARCO_4, 'Arco dos raios'), (ARCO_5, 'Arco de osso de dragão')]),
+        (ARCO_1, 'Arco de caça'), (velhas.ARCO, 'Arco recurvo'), (ARCO_3, 'Arco crescente'),
+        (ARCO_4, 'Arco dos raios'), (ARCO_5, 'Arco de osso de dragão'), (ARCO_6, 'Arco élfico'),
+        (ARCO_7, 'Arco de chifre')]),
     ('besta', 'Caçador', 'Besta', [
         (BESTA_1, 'Besta leve'), (velhas.BESTA, 'Besta de caça'), (BESTA_3, 'Besta de repetição'),
-        (BESTA_4, 'Besta pesada do sol'), (BESTA_5, 'Besta mandíbula')]),
+        (BESTA_4, 'Besta pesada do sol'), (BESTA_5, 'Besta mandíbula'), (BESTA_6, 'Besta de mão do corsário'),
+        (BESTA_7, 'Besta-arpão')]),
     ('adagas', 'Assassino', 'Adagas', [
-        (ADAGAS_1, 'Facas de ferro'), (velhas.ADAGAS, 'Adagas gêmeas'), (ADAGAS_3, 'Kris lunares'),
-        (ADAGAS_4, 'Adagas do sol'), (ADAGAS_5, 'Garras de dragão')]),
+        (ADAGAS_1, 'Punhal e facas'), (velhas.ADAGAS, 'Adagas gêmeas'), (ADAGAS_3, 'Kris lunares'),
+        (ADAGAS_4, 'Adagas do sol'), (ADAGAS_5, 'Garras de dragão'), (ADAGAS_6, 'Punhais de obsidiana'),
+        (ADAGAS_7, 'Jambiyas do deserto')]),
     ('cajado', 'Mago Elemental', 'Cajado', [
-        (CAJADO_1, 'Galho bifurcado'), (velhas.CAJADO, 'Cajado dos elementos'), (CAJADO_3, 'Cajado da lua'),
-        (CAJADO_4, 'Cajado do sol'), (CAJADO_5, 'Cajado do dragão')]),
+        (CAJADO_1, 'Cajado de galho vivo'), (velhas.CAJADO, 'Cajado dos elementos'), (CAJADO_3, 'Cajado da lua'),
+        (CAJADO_4, 'Cajado do sol'), (CAJADO_5, 'Cajado do dragão'), (CAJADO_6, 'Cajado de coral'),
+        (CAJADO_7, 'Cajado de brasa')]),
     ('cetro', 'Clérigo', 'Cetro', [
-        (CETRO_1, 'Cetro do peregrino'), (velhas.CETRO, 'Cetro do sol nascente'), (CETRO_3, 'Cetro da pérola'),
-        (CETRO_4, 'Cetro da estrela'), (CETRO_5, 'Cetro das asas')]),
+        (CETRO_1, 'Bordão do peregrino'), (velhas.CETRO, 'Cetro do sol nascente'), (CETRO_3, 'Cetro da pérola'),
+        (CETRO_4, 'Cetro da estrela'), (CETRO_5, 'Cetro das asas'), (CETRO_6, 'Lanterna sagrada'),
+        (CETRO_7, 'Cetro do lótus')]),
     ('grimorio', 'Mago das Sombras', 'Grimório', [
-        (GRIMORIO_1, 'Livro de couro'), (velhas.GRIMORIO, 'Grimório do olho'), (GRIMORIO_3, 'Grimório acorrentado'),
-        (GRIMORIO_4, 'Grimório do eclipse'), (GRIMORIO_5, 'Grimório de escamas')]),
+        (GRIMORIO_1, 'Livro de fivelas'), (velhas.GRIMORIO, 'Grimório do olho'), (GRIMORIO_3, 'Grimório acorrentado'),
+        (GRIMORIO_4, 'Grimório do eclipse'), (GRIMORIO_5, 'Grimório de escamas'), (GRIMORIO_6, 'Grimório do corvo'),
+        (GRIMORIO_7, 'Grimório de raízes')]),
 ]
 
 if __name__ == '__main__':
@@ -875,6 +1322,6 @@ if __name__ == '__main__':
     figs = []
     for chave, classe, tipo, niveis in CLASSES:
         for a, nome in niveis: figs.append(montar(roupa=roupa, arma=a))
-    folha(figs[:25], caminho_previa('armas_a.png'), zoom=4, colunas=5)
-    folha(figs[25:], caminho_previa('armas_b.png'), zoom=4, colunas=5)
+    folha(figs[:35], caminho_previa('armas_a.png'), zoom=4, colunas=7)
+    folha(figs[35:], caminho_previa('armas_b.png'), zoom=4, colunas=7)
     print('ok')

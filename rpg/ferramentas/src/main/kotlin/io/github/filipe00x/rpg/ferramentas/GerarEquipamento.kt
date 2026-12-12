@@ -5,6 +5,7 @@ import io.github.filipe00x.rpg.arte.Conjunto
 import io.github.filipe00x.rpg.arte.LinhaDeArmadura
 import io.github.filipe00x.rpg.arte.Tier
 import io.github.filipe00x.rpg.arte.TipoDeArma
+import io.github.filipe00x.rpg.combate.Habilidades
 import io.github.filipe00x.rpg.itens.Atributo
 import io.github.filipe00x.rpg.itens.Atributos
 import io.github.filipe00x.rpg.itens.Efeitos
@@ -16,8 +17,8 @@ import io.github.filipe00x.rpg.mundo.Regiao
 
 /**
  * Escreve o docs/EQUIPAMENTO.md a partir dos dados do jogo: os atributos de cada linha e classe por
- * tier, os preços, as habilidades dos 21 conjuntos, os benefícios das 70 armas e as lojas. Assim o
- * documento nunca fica diferente do jogo.
+ * tier, os preços, as habilidades dos 21 conjuntos, os benefícios e as ults das 70 armas e as lojas.
+ * Assim o documento nunca fica diferente do jogo.
  */
 fun documentoDoEquipamento(): String = buildString {
     val tiers = Tier.entries
@@ -36,7 +37,7 @@ fun documentoDoEquipamento(): String = buildString {
     linha("- **$armas armas**, ${armas / TipoDeArma.entries.size} por classe. O forcado, a arma do camponês no começo, não tem tier nem benefício.")
     linha("- **${tiers.size} tiers**, do T1 ao T8. O desenho da peça é o mesmo em todos: só muda a cor da gema, que brilha no T7 e no T8.")
     linha("- **Peças equivalentes.** No mesmo tier, as peças de uma linha num mesmo espaço do corpo têm os mesmos atributos, e as armas de uma classe também. O que diferencia uma peça da outra é a habilidade.")
-    linha("- **Habilidades.** O peito dá uma habilidade **ativa**: um botão a mais na arena, com recarga. Cabeça, pés e capa dão **passivas**. Cada arma tem um **benefício** próprio. Os efeitos não mudam com o tier: só os atributos crescem.")
+    linha("- **Habilidades.** O peito dá uma habilidade **ativa**: um botão a mais na arena, com recarga. Cabeça, pés e capa dão **passivas**. Cada arma tem um **benefício** próprio e dá a **ult** do herói, que enche com a energia da luta (veja [HABILIDADES.md](HABILIDADES.md)). Os efeitos não mudam com o tier: só os atributos crescem.")
     linha("- **Lojas.** Cada cidade tem um vendedor de equipamento com as $porLoja peças ($armas armas e $pecas de armadura), todas no tier da cidade.")
     linha()
 
@@ -133,14 +134,16 @@ fun documentoDoEquipamento(): String = buildString {
 
     linha("## As $armas armas")
     linha()
+    linha("O que cada ult faz está em [HABILIDADES.md](HABILIDADES.md).")
+    linha()
     for (tipo in TipoDeArma.entries) {
         linha("### ${tipo.classe} (${tipo.nome.lowercase()})")
         linha()
         tabela(
-            listOf("Arma", "Benefício", "O que faz"),
+            listOf("Arma", "Benefício", "O que faz", "Ult"),
             Arma.entries.filter { it.temTier && it.tipo == tipo }.map { a ->
                 val b = Efeitos.daArma(a)!!
-                listOf(a.nome, "**${b.nome}**", b.descricao)
+                listOf(a.nome, "**${b.nome}**", b.descricao, Habilidades.ultDa(a).nome)
             },
         )
         linha()
@@ -166,12 +169,12 @@ fun documentoDoEquipamento(): String = buildString {
     )
 }
 
-private fun StringBuilder.linha(texto: String = "") {
+internal fun StringBuilder.linha(texto: String = "") {
     append(texto)
     append('\n')
 }
 
-private fun StringBuilder.tabela(cabecalho: List<String>, linhas: List<List<String>>) {
+internal fun StringBuilder.tabela(cabecalho: List<String>, linhas: List<List<String>>) {
     linha(cabecalho.joinToString(" | ", "| ", " |"))
     linha(cabecalho.joinToString(" | ", "| ", " |") { "---" })
     for (l in linhas) linha(l.joinToString(" | ", "| ", " |") { it.replace("|", "\\|") })

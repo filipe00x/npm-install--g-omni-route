@@ -148,5 +148,10 @@ object Paleta {
     val VIDA_INIMIGO_ESCURA = Cor.rgb(0xA83A2C)
     val MAGIA = Cor.rgb(0x58A8F8)
     val MAGIA_ESCURA = Cor.rgb(0x2C64B4)
+
+    /** A energia da ult: violeta, para não confundir com a vida, a magia e o dourado da esquiva. */
+    val ENERGIA = Cor.rgb(0xC070F8)
+    val ENERGIA_CLARA = Cor.rgb(0xEAC2FF)
+    val ENERGIA_ESCURA = Cor.rgb(0x5C2C86)
     val BARRA_VAZIA = Cor.rgb(0x1C2236)
 }

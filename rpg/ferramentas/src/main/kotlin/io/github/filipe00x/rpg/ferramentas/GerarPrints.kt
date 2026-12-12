@@ -18,6 +18,8 @@ import io.github.filipe00x.rpg.arte.Tier
 import io.github.filipe00x.rpg.arte.TipoDeArma
 import io.github.filipe00x.rpg.arte.TomDePele
 import io.github.filipe00x.rpg.arte.Vestido
+import io.github.filipe00x.rpg.combate.Habilidades
+import io.github.filipe00x.rpg.combate.Montagem
 import io.github.filipe00x.rpg.gfx.Cor
 import io.github.filipe00x.rpg.gfx.Fontes
 import io.github.filipe00x.rpg.gfx.Imagem
@@ -29,18 +31,22 @@ import io.github.filipe00x.rpg.mundo.Regiao
 import io.github.filipe00x.rpg.mundo.ValeDoTrigo
 import io.github.filipe00x.rpg.telas.Aparelho
 import io.github.filipe00x.rpg.telas.Aviso
+import io.github.filipe00x.rpg.telas.BotaoDaUlt
 import io.github.filipe00x.rpg.telas.BotaoDeHabilidade
 import io.github.filipe00x.rpg.telas.CampoDaCriacao
 import io.github.filipe00x.rpg.telas.CenaDaArena
+import io.github.filipe00x.rpg.telas.EspacoDaMontagem
 import io.github.filipe00x.rpg.telas.Ficha
 import io.github.filipe00x.rpg.telas.HeroiNoMapa
+import io.github.filipe00x.rpg.telas.IconesDasHabilidades
 import io.github.filipe00x.rpg.telas.MonstroNaArena
 import io.github.filipe00x.rpg.telas.NumeroDeDano
 import io.github.filipe00x.rpg.telas.Projetil
+import io.github.filipe00x.rpg.telas.SecaoDaLoja
 import io.github.filipe00x.rpg.telas.TelaArena
 import io.github.filipe00x.rpg.telas.TelaCriacao
-import io.github.filipe00x.rpg.telas.SecaoDaLoja
 import io.github.filipe00x.rpg.telas.TelaDialogo
+import io.github.filipe00x.rpg.telas.TelaHabilidades
 import io.github.filipe00x.rpg.telas.TelaLoja
 import io.github.filipe00x.rpg.telas.TelaMapa
 import java.awt.BasicStroke
@@ -93,19 +99,28 @@ private fun cenaDaArena(): CenaDaArena {
     )
 }
 
-private val ARENA = TelaArena(
-    cena = cenaDaArena(),
-    ficha = HEROI,
-    classe = "Espadachim",
-    habilidades = listOf(
-        BotaoDeHabilidade("Corte Duplo", Interface.CORTE_DUPLO, recarga = 4),
-        BotaoDeHabilidade("Guarda Alta", Interface.GUARDA_ALTA, recarga = 12, falta = 6.2f),
-        BotaoDeHabilidade("Investida", Interface.INVESTIDA, recarga = 8),
-    ),
-    esquiva = BotaoDeHabilidade("Esquiva", Interface.ESQUIVA, recarga = 3),
-    pocoes = 3,
-    armadura = Efeitos.doConjunto(Conjunto.CAVALEIRO).peito.let { BotaoDeHabilidade(it.nome, Interface.ARMADURA, it.recarga) },
-)
+/**
+ * A luta de exemplo: o Espadachim leva a primeira simples e a primeira forte da classe, a ult da
+ * espada longa (com a barra enchendo, ou já cheia em [ultPronta]) e a habilidade do peito do
+ * cavaleiro.
+ */
+private fun arena(ultPronta: Boolean = false): TelaArena {
+    val tipo = TipoDeArma.ESPADA
+    val montagem = Montagem.inicial(tipo)
+    val ult = Habilidades.ultDa(Arma.ESPADA_LONGA)
+    val peito = Efeitos.doConjunto(Conjunto.CAVALEIRO).peito
+    return TelaArena(
+        cena = cenaDaArena(),
+        ficha = HEROI,
+        classe = tipo.classe,
+        simples = montagem.simples.let { BotaoDeHabilidade(it.nome, IconesDasHabilidades.de(it), it.recarga) },
+        forte = montagem.forte.let { BotaoDeHabilidade(it.nome, IconesDasHabilidades.de(it), it.recarga, falta = 3.4f) },
+        ult = BotaoDaUlt(ult.nome, IconesDasHabilidades.de(ult), energia = if (ultPronta) 1f else 0.65f),
+        esquiva = BotaoDeHabilidade("Esquiva", Interface.ESQUIVA, recarga = 3),
+        pocoes = 3,
+        armadura = BotaoDeHabilidade(peito.nome, Interface.ARMADURA, peito.recarga),
+    )
+}
 
 /** Uma tela de exemplo. As que só existem no relógio (como a página da habilidade na loja) não vão para o celular. */
 private class Amostra(
@@ -117,9 +132,13 @@ private class Amostra(
 
 /**
  * A loja de exemplo: o Brom, na Forja Funda (Montes de Ferro), vende tudo no tier 4. O herói, já no
- * nível 13 e com peças do tier 3, experimenta a armadura do cavaleiro.
+ * nível 13 e com peças do tier 3, experimenta a armadura do cavaleiro. Na aba das armas, a espada
+ * longa do tier 4, com o benefício e a ult.
  */
-private fun loja(detalhes: Boolean = false, regiao: Regiao = Regiao.MONTES_DE_FERRO) = TelaLoja(
+private fun loja(
+    detalhes: Boolean = false, regiao: Regiao = Regiao.MONTES_DE_FERRO,
+    secao: SecaoDaLoja = SecaoDaLoja.PLACAS, grupo: Int = 1, selecionado: Int = 1, ult: Boolean = false,
+) = TelaLoja(
     loja = Loja(regiao),
     aparencia = APARENCIA,
     equipamento = Equipamento(
@@ -128,9 +147,29 @@ private fun loja(detalhes: Boolean = false, regiao: Regiao = Regiao.MONTES_DE_FE
         arma = Empunhada(Arma.ESPADA_LONGA, Tier.T3),
     ),
     nivel = 13, ouro = 2400,
-    secao = SecaoDaLoja.PLACAS, grupo = 1, selecionado = 1,
-    detalhes = detalhes,
+    secao = secao, grupo = grupo, selecionado = selecionado,
+    detalhes = detalhes, ult = ult,
 )
+
+/**
+ * A montagem de exemplo, no campo de treino: o Espadachim, com a espada longa e o cavaleiro do tier
+ * 4, já tem a proficiência 6. Leva o Talho e a Investida. Na aba da forte, a Guarda Alta está
+ * marcada (liberada, mas fora da montagem) e o Golpe Preciso ainda tem cadeado (proficiência 10).
+ */
+private fun habilidades(espaco: EspacoDaMontagem = EspacoDaMontagem.FORTE, selecionado: Int = 1, detalhes: Boolean = false): TelaHabilidades {
+    val tipo = TipoDeArma.ESPADA
+    val cavaleiro = Vestido(Conjunto.CAVALEIRO, Tier.T4)
+    return TelaHabilidades(
+        aparencia = APARENCIA,
+        equipamento = Equipamento(
+            cabeca = cavaleiro, peito = cavaleiro, pes = cavaleiro, capa = cavaleiro,
+            arma = Empunhada(Arma.ESPADA_LONGA, Tier.T4),
+        ),
+        proficiencia = 6,
+        montagem = Montagem(Habilidades.simples(tipo)[1], Habilidades.fortes(tipo)[0]),
+        espaco = espaco, selecionado = selecionado, detalhes = detalhes,
+    )
+}
 
 private val AMOSTRAS = listOf(
     Amostra("criacao", "Criação do herói") { p, ap ->
@@ -139,13 +178,21 @@ private val AMOSTRAS = listOf(
     Amostra("mapa", "Mapa da região") { p, ap ->
         TelaMapa(ValeDoTrigo.mapa, POSICAO_HEROI, HEROI, selecionado = 1).desenhar(p, ap)
     },
-    Amostra("arena", "Batalha na arena") { p, ap -> ARENA.desenhar(p, ap) },
+    Amostra("arena", "Batalha na arena") { p, ap -> arena().desenhar(p, ap) },
+    Amostra("arena-ult", "A ult pronta") { p, ap -> arena(ultPronta = true).desenhar(p, ap) },
     Amostra("dialogo", "Diálogo") { p, ap ->
         TelaDialogo(ValeDoTrigo.mapa, POSICAO_HEROI, "Deusa", Personagens.RETRATO_DEUSA, FALA_DA_DEUSA, "Prólogo")
             .desenhar(p, ap)
     },
     Amostra("loja", "Loja da cidade") { p, ap -> loja().desenhar(p, ap) },
     Amostra("loja-habilidade", "Loja: a habilidade", soRelogio = true) { p, ap -> loja(detalhes = true).desenhar(p, ap) },
+    Amostra("loja-armas", "Loja: as armas") { p, ap -> loja(secao = SecaoDaLoja.ARMAS, grupo = 0).desenhar(p, ap) },
+    Amostra("loja-ult", "Loja: a ult da arma") { p, ap ->
+        loja(secao = SecaoDaLoja.ARMAS, grupo = 0, detalhes = true, ult = true).desenhar(p, ap)
+    },
+    Amostra("habilidades", "Montagem para a luta") { p, ap -> habilidades().desenhar(p, ap) },
+    Amostra("habilidades-ult", "A ult da arma") { p, ap -> habilidades(EspacoDaMontagem.ULT, 0).desenhar(p, ap) },
+    Amostra("habilidades-detalhes", "A habilidade marcada", soRelogio = true) { p, ap -> habilidades(detalhes = true).desenhar(p, ap) },
 )
 
 private class Tela(val aparelho: Aparelho, val larguraPx: Int, val alturaPx: Int)
@@ -174,11 +221,14 @@ fun main(args: Array<String>) {
     salvar(catalogo("As 70 armas: 7 por classe (tier 5)", fileirasDasArmas()), File(pasta, "catalogo-armas.png"))
     salvar(catalogo("O herói no mapa muda com o equipamento", fileirasDoMapa(), escala = 6), File(pasta, "catalogo-mapa.png"))
     salvar(folhaDasLojas(celular), File(pasta, "catalogo-lojas.png"))
-    // O documento do equipamento sai dos mesmos dados do jogo, ao lado da pasta dos prints.
+    // Os documentos do equipamento e das habilidades saem dos mesmos dados do jogo, ao lado da pasta dos prints.
     val documento = File(pasta.absoluteFile.parentFile, "EQUIPAMENTO.md")
     documento.writeText(documentoDoEquipamento())
+    val habilidades = File(pasta.absoluteFile.parentFile, "HABILIDADES.md")
+    habilidades.writeText(documentoDasHabilidades())
     println("Imagens geradas em ${pasta.absolutePath}")
     println("Documento do equipamento: ${documento.path}")
+    println("Documento das habilidades: ${habilidades.path}")
     for (t in listOf(relogio44, relogio40, celular)) println("  ${t.aparelho}")
 }
 

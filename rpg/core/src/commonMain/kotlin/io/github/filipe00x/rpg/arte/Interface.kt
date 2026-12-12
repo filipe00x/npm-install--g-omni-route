@@ -83,6 +83,7 @@ object Interface {
         't' to Paleta.TELHA2, 'p' to Paleta.PAREDE3, 'm' to Paleta.MADEIRA1,
         'v' to Paleta.VIDA, 'c' to Paleta.TEXTO,
         'x' to Paleta.ROXO2, 'X' to Paleta.ROXO1, 'M' to Paleta.MADEIRA2,
+        'e' to Paleta.ENERGIA, 'E' to Paleta.ENERGIA_CLARA,
     )
 
     private fun icone(desenho: String) = Sprite.de(desenho, PALETA_ICONES)
@@ -292,6 +293,123 @@ object Interface {
             .kgk.kgk.
             kgk.kgk..
             kk..kk...
+            """,
+        )
+    }
+
+    /** Talho: um corte pesado na diagonal, pingando sangue. */
+    val TALHO: Sprite by lazy {
+        icone(
+            """
+            .......ww
+            ......wwg
+            .....wwg.
+            ....wwg..
+            ...wwg...
+            ..wwg..r.
+            .wwg...r.
+            wwg...rr.
+            wg.......
+            """,
+        )
+    }
+
+    /** Corte Giratório: um giro completo, com a seta mostrando o sentido. */
+    val CORTE_GIRATORIO: Sprite by lazy {
+        icone(
+            """
+            ...ww....
+            .ww...o..
+            .w....oo.
+            w.....ooo
+            w.......w
+            w.......w
+            .w.....w.
+            .ww...ww.
+            ...www...
+            """,
+        )
+    }
+
+    /** Golpe Preciso: a mira em cima do alvo. */
+    val GOLPE_PRECISO: Sprite by lazy {
+        icone(
+            """
+            ....r....
+            ..rr.rr..
+            .r..w..r.
+            .r..w..r.
+            r.wwwww.r
+            .r..w..r.
+            .r..w..r.
+            ..rr.rr..
+            ....r....
+            """,
+        )
+    }
+
+    /** Corte do Horizonte, a ult da espada longa: um corte largo em meia-lua, com um brilho. */
+    val CORTE_DO_HORIZONTE: Sprite by lazy {
+        icone(
+            """
+            .....o.....
+            ....oyo....
+            ww...o...ww
+            gww.....wwg
+            .gwww.wwwg.
+            ..ggwwwgg..
+            ....ggg....
+            """,
+        )
+    }
+
+    /** Uma habilidade simples que ainda não tem ícone próprio: um corte. */
+    val HABILIDADE_SIMPLES: Sprite by lazy {
+        icone(
+            """
+            .......wg
+            ......wg.
+            .....wg..
+            ....wg...
+            ...wg....
+            ..wg.....
+            .kk......
+            kOk......
+            kk.......
+            """,
+        )
+    }
+
+    /** Uma habilidade forte que ainda não tem ícone próprio: uma explosão dourada. */
+    val HABILIDADE_FORTE: Sprite by lazy {
+        icone(
+            """
+            ....o....
+            .o..o..o.
+            ..o.y.o..
+            ...yyy...
+            ooyywyyoo
+            ...yyy...
+            ..o.y.o..
+            .o..o..o.
+            ....o....
+            """,
+        )
+    }
+
+    /** Uma ult que ainda não tem ícone próprio: uma estrela violeta, a cor da energia. */
+    val ULT: Sprite by lazy {
+        icone(
+            """
+            .....e.....
+            .....E.....
+            ....eEe....
+            ...eEwEe...
+            eeEEwwwEEee
+            ...eEwEe...
+            ....eEe....
+            .....E.....
+            .....e.....
             """,
         )
     }
@@ -522,6 +640,68 @@ object Interface {
             .kkk.
             """,
         )
+    }
+
+    /**
+     * O botão da ult. A borda é a barra de energia: enche no sentido do relógio, a partir do
+     * meio-dia, com [energia] de 0 a 1. Enquanto não enche, o ícone fica apagado, com a
+     * porcentagem no meio; cheia, a borda acende, brilha e o ícone aparece por inteiro.
+     */
+    fun botaoDaUlt(p: Pincel, cx: Int, cy: Int, raio: Int, icone: Sprite, energia: Float) {
+        val cheia = energia >= 1f
+        val limite = energia.coerceIn(0f, 1f) * 360f
+        p.circuloCheio(cx, cy, raio + 1, Paleta.PRETO)
+        p.circuloCheio(cx, cy, raio, Paleta.ENERGIA_ESCURA)
+        // A barra: um anel de 3 px que enche no sentido do relógio.
+        val fora = raio * raio + raio
+        val dentro = (raio - 3) * (raio - 3) + (raio - 3)
+        p.filtrar(cx - raio, cy - raio, 2 * raio + 1, 2 * raio + 1) { cor, x, y ->
+            val dx = x - cx
+            val dy = y - cy
+            val d2 = dx * dx + dy * dy
+            if (d2 > fora || d2 <= dentro) return@filtrar cor
+            var a = kotlin.math.atan2(dx.toFloat(), -dy.toFloat()) * 57.29578f
+            if (a < 0) a += 360f
+            when {
+                a > limite -> cor
+                // Cheia, a borda fica clara, com a linha de dentro mais forte.
+                cheia -> if (d2 > (raio - 1) * (raio - 1)) Paleta.ENERGIA_CLARA else Paleta.ENERGIA
+                // A ponta que está enchendo brilha mais.
+                a > limite - 18f -> Paleta.ENERGIA_CLARA
+                else -> Paleta.ENERGIA
+            }
+        }
+        p.circuloCheio(cx, cy, raio - 3, Paleta.PRETO)
+        val fundo = Cor.misturar(Paleta.JANELA_FUNDO_CLARO, Paleta.ENERGIA_ESCURA, 0.4f)
+        p.circuloCheio(cx, cy, raio - 4, fundo)
+        p.recortado(cx - raio, cy - raio, 2 * raio + 1, raio - 3) {
+            p.circuloCheio(cx, cy, raio - 5, Cor.misturar(fundo, Paleta.ENERGIA, 0.3f))
+        }
+        p.circuloCheio(cx, cy + 1, raio - 6, fundo)
+        p.sprite(icone, cx - icone.largura / 2, cy - icone.altura / 2)
+        if (cheia) {
+            // Faíscas na borda, nas diagonais.
+            val d = ((raio - 1) * 0.7071f).toInt()
+            for ((sx, sy) in listOf(-1 to -1, 1 to -1, 1 to 1, -1 to 1)) {
+                val fx = cx + sx * d
+                val fy = cy + sy * d
+                p.ponto(fx, fy, Paleta.BRANCO)
+                p.ponto(fx - 1, fy, Paleta.ENERGIA_CLARA)
+                p.ponto(fx + 1, fy, Paleta.ENERGIA_CLARA)
+                p.ponto(fx, fy - 1, Paleta.ENERGIA_CLARA)
+                p.ponto(fx, fy + 1, Paleta.ENERGIA_CLARA)
+            }
+        } else {
+            val r2 = (raio - 4) * (raio - 4) + raio - 4
+            p.filtrar(cx - raio, cy - raio, 2 * raio + 1, 2 * raio + 1) { cor, x, y ->
+                val dx = x - cx
+                val dy = y - cy
+                if (dx * dx + dy * dy > r2) cor else Cor.misturar(cor, Paleta.PRETO, 0.55f)
+            }
+            val t = "${(energia.coerceIn(0f, 1f) * 100).toInt()}%"
+            val f = Fontes.normal
+            p.texto(t, cx - f.largura(t) / 2 + 1, cy - f.topoMaiuscula - f.alturaMaiuscula / 2, Paleta.ENERGIA_CLARA, f, sombra = Paleta.PRETO)
+        }
     }
 
     /**

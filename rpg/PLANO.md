@@ -1,6 +1,6 @@
 # RPG para celular e Galaxy Watch 8: plano do jogo
 
-> Rascunho 3, de 12/12/2026, feito a partir das suas respostas. Os itens marcados como *sugestão* são ideias minhas e podem mudar. Novidades desta versão: o mestre Piaro e a deusa Paimon, a heroína, as minhas sugestões para os outros nomes (veja [Nomes](#nomes)) e o equipamento novo: 21 conjuntos e 70 armas equivalentes, que se diferenciam pelas habilidades, em 8 tiers, com um vendedor em cada cidade.
+> Rascunho 4, de 12/12/2026, feito a partir das suas respostas. Os itens marcados como *sugestão* são ideias minhas e podem mudar. Novidades desta versão: o combate com **3 habilidades de arma** (uma simples, uma forte e a **ult da arma**, que enche com uma barra de energia), além da habilidade do peito; a montagem da luta, no campo de treino do Piaro; e as lojas, que ficam como estavam, com duas cidades repetindo o tier.
 
 ## Resumo
 
@@ -14,6 +14,7 @@
 | Internet | Não usa: funciona offline e não pede nenhuma permissão |
 | Publicação | APKs do relógio e do celular no GitHub (Releases) agora, e Play Store depois |
 | Classes | 10 classes, cada uma ligada a um tipo de arma. Trocar de arma é trocar de classe |
+| Habilidades | Na luta, 3 habilidades de arma: uma simples, uma forte e a ult, que vem da arma e enche com uma barra de energia. A peça de peito dá mais uma |
 | Título | A definir. *Sugestão:* **Crônica dos Selos** (veja [Nomes](#nomes)) |
 
 ## A história
@@ -109,7 +110,7 @@ São 5 castelos: 4 com um Arquidemônio e os seus 2 Altos Demônios em cada um, 
 - Para ganhar o poder de um dragão, o herói enfrenta a prova dele, que pode ser uma luta ou um desafio.
 - O herói só pode ter o poder de **um** dragão. Depois que ele aceita um, os outros três o recusam para sempre. A escolha muda as habilidades e dá motivo para jogar de novo.
 - **O poder do dragão é uma especialização.** Ele transforma a classe numa versão avançada, ligada ao dragão, com habilidades e visual novos. Como o herói troca de classe quando troca de arma, a especialização vale para as 10 classes. Com o Dragão do Fogo, por exemplo, o Espadachim vira um Espadachim de fogo e o Arqueiro, um Arqueiro de fogo.
-- Em cada classe, a especialização dá o elemento do dragão nos ataques, 1 bônus de classe a mais e 2 habilidades novas, liberadas na proficiência 10. O equipamento do herói ganha detalhes do dragão, como escamas e uma aura.
+- Em cada classe, a especialização dá o elemento do dragão nos ataques, 1 bônus de classe a mais e 2 habilidades novas, liberadas na proficiência 10: uma simples e uma forte, que entram nas opções da montagem. O equipamento do herói ganha detalhes do dragão, como escamas e uma aura, e as ults das armas ganham o elemento dele.
 - *Sugestão de elementos e nomes:* Ignavar, o Dragão do Fogo (Terras de Cinza); Hjalmira, a Dragoa do Gelo (Tundra de Cristal); Voltheron, o Dragão da Tempestade (Montes de Ferro); e Nerissa, a Dragoa das Marés (Costa das Gaivotas). Os nomes das versões avançadas das classes ficam para quando chegarmos aos dragões.
 - **As armas ganham o dragão.** Depois da bênção, as armas do herói ganham traços do dragão que a deu, como escamas, a cor e a aura do elemento. Vale para as 70 armas, e o desenho de cada uma muda um pouco.
 - *Sugestão para a história:* o poder do dragão é o que impede a Deusa de transformar o herói no novo Rei Demônio, e por isso a escolha pesa no final. Para funcionar, o dragão teria de ser obrigatório antes do Castelo do Rei Demônio.
@@ -139,8 +140,9 @@ A deusa é **Paimon** e o mestre é **Piaro**. Os outros nomes são *sugestões*
 - **A arma equipada define a classe.** Com adagas, o herói é Assassino; com um arco, é Arqueiro. Fora da batalha, dá para trocar de arma, e de classe, a qualquer momento.
 - **Cada classe tem 5 bônus**, que valem enquanto a arma dela estiver equipada.
 - **Cada tipo de arma tem a sua proficiência**, de 1 a 10. Ela sobe quando o herói luta com aquela arma, e os níveis de proficiência liberam as habilidades da classe. A proficiência de uma arma não se perde quando o herói troca de arma.
-- As habilidades chegam nas proficiências 1, 2, 4, 6, 8 e 10. A de nível 10 é o golpe mais forte da classe.
-- Na batalha, o herói leva 3 habilidades da classe, escolhidas entre as que a proficiência já liberou, como na montagem de builds do Albion.
+- **6 habilidades por classe:** 3 simples e 3 fortes, que chegam nas proficiências 1, 2, 4, 6, 8 e 10, alternando simples e forte. As simples voltam rápido (recarga de 4 a 6 s); as fortes batem mais, mas demoram mais (8 a 18 s).
+- **Na batalha, o herói leva 3 habilidades de arma:** 1 simples e 1 forte, escolhidas antes da luta entre as que a proficiência já liberou, como na montagem de builds do Albion, e a **ult**, que vem da arma. Além delas, a peça de peito dá a habilidade ativa.
+- **A ult é da arma, não da classe.** Cada uma das 70 armas tem a sua, e o forcado também: trocar a espada longa pelo sabre crescente troca a ult. Ela não tem recarga: enche com uma barra de energia (veja [Batalha na arena](#batalha-na-arena)).
 - Armas de tier mais alto pedem mais proficiência: o número do tier. Uma espada T4, por exemplo, pede proficiência 4 com espadas.
 - *Sugestão:* a proficiência sobe mais rápido contra inimigos do nível do herói ou acima, para não compensar ficar batendo em inimigos fracos.
 
@@ -152,107 +154,67 @@ Antes do treino, o herói só tem o forcado da fazenda, que conta como uma lanç
 
 ### As 10 classes
 
-Os números das habilidades são a proficiência que as libera. As porcentagens comparam com um ataque normal, e o tempo entre parênteses é a recarga. É um primeiro rascunho: os valores vão ser ajustados nos testes. Toda classe tem uma habilidade de movimento, marcada com ➜, para fugir dos ataques ou chegar perto.
+O que cada habilidade e cada ult faz, com as porcentagens e as recargas, está em [docs/HABILIDADES.md](docs/HABILIDADES.md), que é gerado a partir dos dados do jogo e nunca fica diferente dele. Aqui ficam os bônus e os nomes. O número antes de cada habilidade é a proficiência que a libera. Toda classe tem uma habilidade de movimento, marcada com ➜, entre as fortes, para fugir dos ataques ou chegar perto. É um primeiro rascunho: os valores vão ser ajustados nos testes.
 
 **1. Espadachim (espada).** Equilibrado, rápido e mestre do contra-ataque.
 - **Bônus:** +10% de ataque, +10% de velocidade (de movimento e de ataque) e +10% de chance de crítico. Tem 20% de chance de contra-atacar quando é atingido de perto, e os críticos causam sangramento.
-- **Habilidades:**
-  - 1, Corte Duplo: 2 golpes rápidos de 70% (4 s).
-  - 2, Guarda Alta: por 2 s, bloqueia os golpes de frente e revida cada um (12 s).
-  - 4, ➜ Investida: avança até o alvo sem levar dano no caminho e causa 120% com sangramento (8 s).
-  - 6, Corte Giratório: 100% em todos os inimigos em volta (10 s).
-  - 8, Golpe Preciso: 220%, sempre crítico (12 s).
-  - 10, Dança das Lâminas: salta entre até 6 inimigos, com 80% em cada, e não pode ser atingido enquanto isso (40 s).
+- **Simples:** 1, Corte Duplo; 4, Talho; 8, Corte Giratório.
+- **Fortes:** 2, ➜ Investida; 6, Guarda Alta; 10, Golpe Preciso.
+- **Ults das 7 armas:** Riposta, Corte do Horizonte, Lua Cheia, Coluna Solar, Mordida do Dragão, Dança das Lâminas e Corte Vulcânico.
 
 **2. Lanceiro (lança).** Alcance longo e golpes que furam defesas.
 - **Bônus:** alcança mais longe que as outras armas de perto, e os golpes ignoram 25% da defesa do alvo. Tem também +10% de ataque, +10% de defesa e +25% de dano contra chefes.
-- **Habilidades:**
-  - 1, Estocada: 140% em linha reta, ignorando toda a defesa (4 s).
-  - 2, Muralha de Lanças: por 3 s, revida com 80% cada golpe de perto e não pode ser empurrado (14 s).
-  - 4, Perfurar Fileira: 120% em todos os inimigos numa linha longa (8 s).
-  - 6, ➜ Salto: pula até um ponto da arena sem poder ser atingido no ar e cai com 200% em volta (12 s).
-  - 8, Quebra-Guarda: 120% e reduz a defesa do alvo em 40% por 6 s (12 s).
-  - 10, Lança Celeste: uma lança de luz que atravessa a arena, com 400% no primeiro inimigo e 200% nos outros (40 s).
+- **Simples:** 1, Estocada; 4, Perfurar Fileira; 8, Quebra-Guarda.
+- **Fortes:** 2, ➜ Salto; 6, Muralha de Lanças; 10, Varredura.
+- **Ults das 7 armas:** Carga do Javali, Lança Celeste, Roda da Lua, Lança do Trovão, Mergulho do Dragão, Maremoto e Ceifa Tripla.
 
 **3. Guerreiro (machado).** Dano bruto, e fica mais perigoso quando está ferido.
 - **Bônus:** +20% de ataque e +15% de vida. Com a Fúria, quanto menos vida, mais dano, até +40%. Cada golpe tem 15% de chance de atordoar, e o Guerreiro recupera 5% da vida ao derrotar um inimigo.
-- **Habilidades:**
-  - 1, Golpe Brutal: 160% (5 s).
-  - 2, Grito de Guerra: +30% de ataque por 8 s (20 s).
-  - 4, Rodopio: gira por 2 s causando 60% por giro em volta, e dá para andar enquanto gira (10 s).
-  - 6, ➜ Racha-Crânio: salta até o alvo, causa 180% e atordoa por 1,5 s (12 s).
-  - 8, Sede de Sangue: 150%, e recupera em vida a metade do dano causado (14 s).
-  - 10, Fúria Imortal: por 6 s, ataca 2 vezes mais rápido e não cai abaixo de 1 de vida (45 s).
+- **Simples:** 1, Golpe Brutal; 4, Sede de Sangue; 8, Corte Baixo.
+- **Fortes:** 2, ➜ Racha-Crânio; 6, Rodopio; 10, Grito de Guerra.
+- **Ults das 7 armas:** Golpe do Lenhador, Fúria Imortal, Duas Luas, Fúria do Sol, Retalhar, Fenda de Magma e Ira do Bosque.
 
 **4. Guardião (martelo e escudo).** O tanque: aguenta tudo e devolve.
 - **Bônus:** +30% de vida, +25% de defesa, +15% de resistência mágica e 20% de chance de bloquear todo o dano de um golpe. Parado, ergue o escudo e recebe 15% menos dano.
-- **Habilidades:**
-  - 1, Golpe de Escudo: 100% e atordoa por 1 s (6 s).
-  - 2, Fortaleza: recebe 50% menos dano por 4 s (14 s).
-  - 4, ➜ Carga de Escudo: corre até o alvo, empurra e atordoa por 1 s (10 s).
-  - 6, Muralha de Fé: um escudo que absorve dano igual a 30% da vida máxima, por 6 s (18 s).
-  - 8, Terremoto: 110% em toda a volta e atordoa por 1 s (14 s).
-  - 10, Bastião: por 4 s, não recebe dano e, no fim, devolve metade do dano bloqueado aos inimigos em volta (45 s).
+- **Simples:** 1, Golpe de Escudo; 4, Martelada; 8, Eco do Escudo.
+- **Fortes:** 2, ➜ Carga de Escudo; 6, Fortaleza; 10, Terremoto.
+- **Ults das 7 armas:** Tempestade de Maça, Bastião, Muralha de Prata, Sol Invicto, Espelho de Escamas, Queda Vulcânica e Casca de Carvalho.
 
 **5. Arqueiro (arco).** Críticos fortes e dano a distância.
 - **Bônus:** +20% de chance de crítico, e os críticos causam o dobro do dano, em vez de 1,5 vez. Tem também +10% de velocidade, +10% de esquiva e +20% de dano contra inimigos voadores.
-- **Habilidades:**
-  - 1, Tiro Certeiro: 150%, nunca erra (4 s).
-  - 2, Chuva de Flechas: uma área que causa 70% por segundo durante 3 s (10 s).
-  - 4, ➜ Salto para Trás: pula para longe do alvo e atira uma flecha de 100% (8 s).
-  - 6, Flecha Envenenada: 110% e veneno forte por 6 s (8 s).
-  - 8, Tiro Triplo: 3 flechas de 90% em leque (10 s).
-  - 10, Flecha Estelar: carrega por 1 s e atira uma flecha que atravessa a arena, com 350% em todos na linha (40 s).
+- **Simples:** 1, Tiro Certeiro; 4, Flecha Envenenada; 8, Tiro Triplo.
+- **Fortes:** 2, ➜ Salto para Trás; 6, Chuva de Flechas; 10, Tiro Mirado.
+- **Ults das 7 armas:** Abate, Tiro Distante, Leque de Luar, Flecha Trovejante, Mira do Dragão, Flecha Estelar e Estouro da Manada.
 
 **6. Caçador (besta).** Marca a presa, arma armadilhas e acha mais tesouros.
 - **Bônus:** o ataque normal marca o alvo, e alvos marcados recebem +20% de dano. Tem +15% de ataque, as armadilhas duram 50% a mais, e os inimigos deixam +15% de ouro e itens.
-- **Habilidades:**
-  - 1, Marca do Caçador: o alvo recebe 25% a mais de dano por 8 s (6 s).
-  - 2, Armadilha de Ferro: deixa uma armadilha no chão, e o primeiro inimigo que pisar nela fica preso por 2 s e sofre 80% (10 s).
-  - 4, Virote Explosivo: 120% no alvo e 60% em volta (8 s).
-  - 6, ➜ Rolamento com Rede: rola para trás e joga uma rede que prende o alvo por 2 s (12 s).
-  - 8, Tiro na Fraqueza: 220%, ou 330% num alvo marcado (12 s).
-  - 10, Caçada Final: 5 virotes de 90% no alvo marcado, em 2 s (40 s).
+- **Simples:** 1, Marca do Caçador; 4, Virote Explosivo; 8, Tiro na Fraqueza.
+- **Fortes:** 2, Armadilha de Ferro; 6, ➜ Rolamento com Rede; 10, Campo Minado.
+- **Ults das 7 armas:** Tiro Relâmpago, Caçada Final, Saraivada, Sol a Pino, Bocarra, Barril Explosivo e Grande Pescaria.
 
 **7. Assassino (adagas).** Rápido, venenoso e letal no primeiro golpe.
 - **Bônus:** +20% de velocidade, e o primeiro ataque da luta, ou o primeiro depois de sair das sombras, causa o dobro do dano (+100%). Tem também +15% de chance de crítico, +15% de esquiva e 25% de chance de envenenar a cada golpe.
-- **Habilidades:**
-  - 1, Golpe Furtivo: 150%, ou 250% num alvo que ainda não atacou (5 s).
-  - 2, ➜ Passo Sombrio: some e reaparece atrás do alvo (6 s).
-  - 4, Lâmina Venenosa: 100% e veneno forte por 8 s (8 s).
-  - 6, Sombra: fica invisível por 3 s, os monstros perdem o alvo, e o próximo golpe é crítico (16 s).
-  - 8, Executar: 120%, e derruba na hora um inimigo comum com menos de 20% da vida. Em chefes, causa 300% (14 s).
-  - 10, Mil Cortes: some e acerta 8 golpes de 40% em inimigos aleatórios, sem poder ser atingido (40 s).
+- **Simples:** 1, Golpe Furtivo; 4, Lâmina Venenosa; 8, Leque de Facas.
+- **Fortes:** 2, ➜ Passo Sombrio; 6, Sombra; 10, Executar.
+- **Ults das 7 armas:** Tempestade de Facas, Mil Cortes, Picada Lunar, Lâminas da Aurora, Frenesi do Dragão, Estouro de Obsidiana e Tempestade de Areia.
 
 **8. Mago Elemental (cajado).** Fogo, gelo e raio, com dano em área.
 - **Bônus:** +25% de poder mágico e +20% de magia (MP). Recupera magia 2 vezes mais rápido, as magias em área causam +15% de dano, e as magias têm 20% de chance de aplicar o efeito do elemento: queimadura, lentidão ou atordoamento.
-- **Habilidades:**
-  - 1, Bola de Fogo: 150% de fogo e queimadura (4 s).
-  - 2, Lança de Gelo: 130% de gelo em linha e lentidão (6 s).
-  - 4, ➜ Teleporte: some e aparece num ponto próximo (10 s).
-  - 6, Corrente Elétrica: 110% de raio, que salta por até 5 inimigos (10 s).
-  - 8, Nevasca: 60% de gelo por segundo numa área grande, durante 4 s, com chance de congelar (16 s).
-  - 10, Meteoro: depois de 1,5 s, 300% de fogo numa área enorme (40 s).
+- **Simples:** 1, Bola de Fogo; 4, Lança de Gelo; 8, Corrente Elétrica.
+- **Fortes:** 2, ➜ Teleporte; 6, Muralha de Fogo; 10, Nevasca.
+- **Ults das 7 armas:** Bosque de Espinhos, Tríade Elemental, Inverno Eterno, Supernova, Labareda do Dragão, Redemoinho e Meteoro.
 
 **9. Clérigo (cetro).** Cura, protege e pune os demônios com a Luz.
 - **Bônus:** as curas são 30% mais fortes, a Luz causa +20% de dano em demônios, e o Clérigo tem +15% de resistência mágica e +15% de magia (MP). Também recupera 1% da vida por segundo.
-- **Habilidades:**
-  - 1, Luz Sagrada: 140% de Luz (4 s).
-  - 2, Cura: recupera 35% da vida (10 s).
-  - 4, ➜ Passo de Luz: um salto curto que deixa o herói protegido de dano por 1 s (10 s).
-  - 6, Purificar: tira os efeitos negativos e recupera 20% da vida (14 s).
-  - 8, Julgamento: 220% de Luz em área, e atordoa demônios por 1,5 s (14 s).
-  - 10, Milagre: recupera toda a vida e, se o herói cair nos 30 s seguintes, ele volta com metade da vida (60 s).
+- **Simples:** 1, Luz Sagrada; 4, Prece; 8, Lança de Luz.
+- **Fortes:** 2, Cura; 6, ➜ Passo de Luz; 10, Julgamento.
+- **Ults das 7 armas:** Trilha de Luz, Raiar do Sol, Pérola Guardiã, Estrela Cadente, Voo Sagrado, Farol Sagrado e Milagre.
 
 **10. Mago das Sombras (grimório).** Maldições, dreno de vida e dano ao longo do tempo.
 - **Bônus:** +20% de poder mágico, e 10% do dano mágico causado volta como vida. As maldições duram 50% a mais, alvos com efeitos negativos recebem +20% de dano, e o Mago das Sombras recupera 10% da magia ao derrotar um inimigo.
-- **Habilidades:**
-  - 1, Toque Sombrio: 120% de Trevas, que drena vida (4 s).
-  - 2, Maldição da Fraqueza: o alvo causa 30% menos dano por 8 s (10 s).
-  - 4, ➜ Forma de Névoa: vira névoa por 1,5 s, anda mais rápido e não pode ser atingido (12 s).
-  - 6, Praga: uma nuvem que causa dano de Trevas numa área por 6 s (14 s).
-  - 8, Medo: os inimigos em volta fogem por 2 s (18 s).
-  - 10, Abismo: abre um buraco escuro que puxa os inimigos e causa 280% de Trevas, drenando 30% do dano (45 s).
+- **Simples:** 1, Toque Sombrio; 4, Maldição da Fraqueza; 8, Seta Sombria.
+- **Fortes:** 2, Praga; 6, ➜ Forma de Névoa; 10, Medo.
+- **Ults das 7 armas:** Página Proibida, Olhar Maldito, Correntes Infernais, Abismo, Couraça Sombria, Nuvem de Corvos e Jardim Sombrio.
 
 ## Equipamento
 
@@ -287,7 +249,7 @@ Os números completos, com os atributos de cada tier, os preços, todas as habil
 
 ### Lojas
 
-Cada cidade tem um vendedor de equipamento, que vende as 70 armas e as 84 peças de armadura, todas no tier da cidade. O tier segue a faixa de nível da região; como são 10 cidades e 8 tiers, Forja Funda e Vila Geada repetem o tier da cidade anterior (veja [Decisões em aberto](#decisões-em-aberto)). Os vendedores são *sugestões*:
+Cada cidade tem um vendedor de equipamento, que vende as 70 armas e as 84 peças de armadura, todas no tier da cidade. O tier segue a faixa de nível da região; como são 10 cidades e 8 tiers, Forja Funda e Vila Geada repetem o tier da cidade anterior (decidido: fica assim). Os vendedores são *sugestões*:
 
 | Cidade | Vendedor | Tier |
 | --- | --- | --- |
@@ -302,7 +264,7 @@ Cada cidade tem um vendedor de equipamento, que vende as 70 armas e as 84 peças
 | Refúgio de Aeloria | Elarin, armeiro élfico | T7 |
 | Forte da Cinza | Ferrus, o último ferreiro | T8 |
 
-**Na tela da loja**, o vendedor fica atrás do balcão e o herói, na frente, já vestido com a peça escolhida. As abas são Armas, Placas, Couro e Tecido. Os atributos aparecem em verde quando são melhores que os da peça que o herói usa no mesmo espaço e em vermelho quando são piores. No relógio, a bezel troca a peça e um toque mostra a habilidade inteira. No celular, cabe a lista das peças do conjunto (ou das 7 armas da classe), a habilidade e o botão de comprar.
+**Na tela da loja**, o vendedor fica atrás do balcão e o herói, na frente, já vestido com a peça escolhida. As abas são Armas, Placas, Couro e Tecido. Os atributos aparecem em verde quando são melhores que os da peça que o herói usa no mesmo espaço e em vermelho quando são piores. No relógio, a bezel troca a peça e um toque mostra a habilidade inteira; nas armas, outro toque mostra a ult que a arma dá. No celular, cabe a lista das peças do conjunto (ou das 7 armas da classe), a habilidade (nas armas, o benefício e a ult) e o botão de comprar.
 
 ## Criação do personagem
 
@@ -340,18 +302,20 @@ A aparência vale para todas as telas: mapa, batalha e diálogos. O equipamento 
 5. **Vila:** estalagem (para curar), loja de equipamento (veja [Lojas](#lojas)), quadro de missões e templo da Deusa.
 6. **Batalha:** a arena, com o herói e os monstros se movendo em tempo real. No relógio, a vida e a magia acompanham a borda redonda da tela, e os botões de habilidade ficam embaixo.
 7. **Diálogos:** caixa de texto com o retrato do personagem em pixel art. Toque para avançar.
-8. **Menu:** status, equipamento (com o herói grande, mostrando cada peça), classes e proficiências, habilidades, itens, selos e opções.
+8. **Menu:** status, equipamento (com o herói grande, mostrando cada peça), classes e proficiências, habilidades (a montagem da luta, no campo de treino), itens, selos e opções.
 
 ### Batalha na arena
 
 A batalha é em **tempo real**, como no Albion, com o visual da era GBA. Não é por turnos.
 
+- **Antes da luta:** no campo de treino do Piaro (no menu, em Habilidades), o herói monta a luta, de frente para um boneco de palha: escolhe a simples e a forte entre as 3 de cada e vê a ult da arma e a ativa do peito. As que a proficiência ainda não liberou aparecem com cadeado. No relógio, a bezel troca a opção e um toque mostra o texto inteiro.
 - **A arena:** quando a luta começa, abre uma arena com o terreno de onde o herói está. No Vale do Trigo é um campo com trigo e cercas; no Bosque dos Sussurros, uma clareira entre árvores; num castelo, um salão de pedra. No relógio, a arena é redonda e ocupa a tela inteira.
 - **Mover:** toque no chão, e o herói anda até lá. No celular, também dá para usar um direcional na parte de baixo da tela.
 - **Atacar:** toque num monstro para escolhê-lo como alvo. O herói chega perto, ou fica à distância com arco, besta e magias, e ataca sozinho.
-- **Habilidades:** 3 botões com as habilidades da classe, cada uma com o seu tempo de recarga. Elas miram no alvo escolhido.
+- **Habilidades de arma:** 3 botões. A **simples** e a **forte** são as que o herói escolheu antes da luta, cada uma com o seu tempo de recarga, e miram no alvo escolhido. O terceiro é a **ult** da arma.
+- **A ult e a energia:** a ult não tem recarga. A borda do botão dela é uma barra de energia, de 0 a 100, que enche no sentido do relógio: +1 por golpe que acerta, +4 por habilidade que acerta, +6 por ataque marcado no chão de que o herói escapa e +1 a cada 2% da vida que ele perde. Cheia, a borda acende e o botão brilha. A energia que sobra fica para a próxima luta, então dá para guardar a ult para um chefe. A conta dá mais ou menos uma ult por luta comum.
 - **Armadura:** a peça de peito dá uma habilidade ativa, num botão a mais, com recarga própria.
-- **Esquiva:** um 4º botão faz o herói rolar alguns passos sem levar dano. Não gasta magia e recarrega em 3 s.
+- **Esquiva:** outro botão faz o herói rolar alguns passos sem levar dano. Não gasta magia e recarrega em 3 s.
 - **Desviar:** antes de um golpe forte, o monstro marca no chão, em vermelho, a área que vai acertar: um círculo, um cone ou uma linha. Dá tempo de sair dali ou de usar a esquiva. Projéteis, como bolas de fogo, também podem ser desviados.
 - **Poções:** um botão pequeno usa a poção escolhida, com tempo de recarga.
 - No relógio, os avisos no chão duram um pouco mais, porque a tela é pequena. *Sugestão:* uma opção de dificuldade deixa os avisos ainda mais longos.
@@ -365,7 +329,7 @@ A batalha é em **tempo real**, como no Albion, com o visual da era GBA. Não é
 ### Progressão
 
 - O herói vai do nível 1 ao 50. XP e ouro vêm das missões.
-- O nível aumenta a vida, a magia e os atributos. As habilidades vêm da proficiência com cada arma; veja [Classes e armas](#classes-e-armas).
+- O nível aumenta a vida, a magia e os atributos. As habilidades da classe vêm da proficiência com cada arma, e a ult vem da própria arma; veja [Classes e armas](#classes-e-armas).
 - O equipamento tem 5 espaços, vai do T1 ao T8 e muda o visual do herói; veja [Equipamento](#equipamento).
 
 ### Missões de mundo
@@ -485,7 +449,7 @@ Enquanto o teste fechado não termina, o teste interno da Play Store já permite
 | Etapa | Entrega |
 | --- | --- |
 | 0. Prova de visual | Prints no tamanho real do relógio e do celular: mapa, arena de batalha, diálogo, criação do personagem, loja e o herói com os equipamentos. Servem para você aprovar o estilo antes de eu produzir o resto da arte |
-| v0.1, a primeira versão jogável | Prólogo com o mestre e a escolha da classe, a batalha na arena, as 10 classes com os bônus e as habilidades até a proficiência 4, regiões 1 e 2, missões, loja, um castelo completo (2 Altos Demônios e o Arquidemônio), salvamento e os APKs do relógio e do celular em Releases, com o guia de instalação |
+| v0.1, a primeira versão jogável | Prólogo com o mestre e a escolha da classe, a batalha na arena, as 10 classes com os bônus, as habilidades até a proficiência 4 e as ults das armas, regiões 1 e 2, missões, loja, um castelo completo (2 Altos Demônios e o Arquidemônio), salvamento e os APKs do relógio e do celular em Releases, com o guia de instalação |
 | v0.2 | Regiões 3 a 6, o segundo castelo e as habilidades até a proficiência 8 |
 | v0.3 | Regiões 7 a 10, castelos 3 e 4, os 4 Altos Dragões com as especializações e a proficiência 10 |
 | v0.4 | Castelo do Rei Demônio, a reviravolta, o Reino dos Mortos, o antigo herói, o Altar dos Céus e o final |
@@ -501,5 +465,9 @@ Enquanto o teste fechado não termina, o teste interno da Play Store já permite
 2. **Nomes:** aprovar ou trocar as minhas sugestões da seção [Nomes](#nomes), das regiões, das cidades e dos vendedores.
 3. **O dragão** é obrigatório ou opcional antes do Castelo do Rei Demônio?
 4. **Som:** só vibração, ou também efeitos sonoros e música, que dariam para desligar?
-5. **Tiers das lojas:** são 10 cidades e 8 tiers. Hoje o tier segue a faixa de nível de cada região, e Forja Funda e Vila Geada repetem o tier da cidade anterior. A alternativa é só 8 cidades terem vendedor de equipamento, cada uma com um tier a mais que a anterior.
-6. **Ritmo da batalha no relógio:** depois de jogar a primeira versão, ajustamos o tempo dos avisos no chão e a velocidade dos monstros.
+5. **Ritmo da batalha:** depois de jogar a primeira versão, ajustamos o tempo dos avisos no chão, a velocidade dos monstros e quanto de energia cada coisa dá para a ult.
+
+**Decidido nesta versão:**
+
+- **Lojas:** ficam as 10 cidades com vendedor, e Forja Funda e Vila Geada repetem o tier da cidade anterior.
+- **Combate:** o herói leva 3 habilidades de arma (uma simples, uma forte e a ult), além da ativa do peito. Cada classe tem 3 simples e 3 fortes, e a ult é de cada arma: 71 ults, contando a do forcado. A ult enche com uma barra de energia, e as outras têm recarga.

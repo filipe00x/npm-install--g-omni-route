@@ -9,7 +9,7 @@
 - **70 armas**, 7 por classe. O forcado, a arma do camponês no começo, não tem tier nem benefício.
 - **8 tiers**, do T1 ao T8. O desenho da peça é o mesmo em todos: só muda a cor da gema, que brilha no T7 e no T8.
 - **Peças equivalentes.** No mesmo tier, as peças de uma linha num mesmo espaço do corpo têm os mesmos atributos, e as armas de uma classe também. O que diferencia uma peça da outra é a habilidade.
-- **Habilidades.** O peito dá uma habilidade **ativa**: um botão a mais na arena, com recarga. Cabeça, pés e capa dão **passivas**. Cada arma tem um **benefício** próprio. Os efeitos não mudam com o tier: só os atributos crescem.
+- **Habilidades.** O peito dá uma habilidade **ativa**: um botão a mais na arena, com recarga. Cabeça, pés e capa dão **passivas**. Cada arma tem um **benefício** próprio e dá a **ult** do herói, que enche com a energia da luta (veja [HABILIDADES.md](HABILIDADES.md)). Os efeitos não mudam com o tier: só os atributos crescem.
 - **Lojas.** Cada cidade tem um vendedor de equipamento com as 154 peças (70 armas e 84 de armadura), todas no tier da cidade.
 
 ## Atributos
@@ -330,125 +330,127 @@ Todas as 7 armas de uma classe têm os mesmos atributos. O forcado dá ATQ +8.
 
 ## As 70 armas
 
+O que cada ult faz está em [HABILIDADES.md](HABILIDADES.md).
+
 ### Espadachim (espada)
 
-| Arma | Benefício | O que faz |
-| --- | --- | --- |
-| Espada da vanguarda | **Revide** | +10% de chance de contra-atacar. |
-| Espada longa | **Lâmina Longa** | Os golpes alcançam 20% mais longe. |
-| Sabre crescente | **Corte Crescente** | A cada 4 golpes, solta uma onda de luar de 60% em linha. |
-| Flamberga solar | **Chama Solar** | Os golpes em demônios queimam com Luz por 3 s. |
-| Presa de dragão | **Presa** | Os sangramentos causam 50% a mais. |
-| Rapieira do corsário | **Estocada Rápida** | +10% de velocidade de ataque. |
-| Lâmina de obsidiana | **Fio Vulcânico** | 15% de chance de queimar o alvo. |
+| Arma | Benefício | O que faz | Ult |
+| --- | --- | --- | --- |
+| Espada da vanguarda | **Revide** | +10% de chance de contra-atacar. | Riposta |
+| Espada longa | **Lâmina Longa** | Os golpes alcançam 20% mais longe. | Corte do Horizonte |
+| Sabre crescente | **Corte Crescente** | A cada 4 golpes, solta uma onda de luar de 60% em linha. | Lua Cheia |
+| Flamberga solar | **Chama Solar** | Os golpes em demônios queimam com Luz por 3 s. | Coluna Solar |
+| Presa de dragão | **Presa** | Os sangramentos causam 50% a mais. | Mordida do Dragão |
+| Rapieira do corsário | **Estocada Rápida** | +10% de velocidade de ataque. | Dança das Lâminas |
+| Lâmina de obsidiana | **Fio Vulcânico** | 15% de chance de queimar o alvo. | Corte Vulcânico |
 
 ### Lanceiro (lança)
 
-| Arma | Benefício | O que faz |
-| --- | --- | --- |
-| Lança de javali | **Contra-carga** | Quem avança contra o herói recebe 100% e para na hora. |
-| Lança de guerra | **Perfuração** | Ignora mais 10% da defesa do alvo. |
-| Glaive lunar | **Giro Lunar** | A cada 4 golpes, um giro de 70% em volta. |
-| Lança dos raios | **Descarga** | 10% de chance de um raio atordoar o alvo por 1 s. |
-| Lança-dragão | **Bafo de Dragão** | +15% de dano nas habilidades em linha. |
-| Tridente das marés | **Maré** | 20% de chance de causar lentidão. |
-| Alabarda | **Gancho** | +20% de dano contra inimigos atordoados ou presos. |
+| Arma | Benefício | O que faz | Ult |
+| --- | --- | --- | --- |
+| Lança de javali | **Contra-carga** | Quem avança contra o herói recebe 100% e para na hora. | Carga do Javali |
+| Lança de guerra | **Perfuração** | Ignora mais 10% da defesa do alvo. | Lança Celeste |
+| Glaive lunar | **Giro Lunar** | A cada 4 golpes, um giro de 70% em volta. | Roda da Lua |
+| Lança dos raios | **Descarga** | 10% de chance de um raio atordoar o alvo por 1 s. | Lança do Trovão |
+| Lança-dragão | **Bafo de Dragão** | +15% de dano nas habilidades em linha. | Mergulho do Dragão |
+| Tridente das marés | **Maré** | 20% de chance de causar lentidão. | Maremoto |
+| Alabarda | **Gancho** | +20% de dano contra inimigos atordoados ou presos. | Ceifa Tripla |
 
 ### Guerreiro (machado)
 
-| Arma | Benefício | O que faz |
-| --- | --- | --- |
-| Machado barbado | **Pancada** | +10% de chance de atordoar. |
-| Machado de batalha | **Fúria Crescente** | A Fúria chega a +55% de dano, em vez de +40%. |
-| Machado das duas luas | **Duas Lâminas** | O ataque normal também acerta um segundo inimigo perto. |
-| Machado do sol | **Calor da Vitória** | Derrotar um inimigo recupera mais 5% da vida. |
-| Machado serrilhado | **Serrilha** | 25% de chance de causar sangramento. |
-| Machado de obsidiana | **Lâmina de Magma** | As habilidades em área queimam os inimigos. |
-| Machado do bosque | **Seiva Viva** | Cada golpe que acerta recupera 1% da vida. |
+| Arma | Benefício | O que faz | Ult |
+| --- | --- | --- | --- |
+| Machado barbado | **Pancada** | +10% de chance de atordoar. | Golpe do Lenhador |
+| Machado de batalha | **Fúria Crescente** | A Fúria chega a +55% de dano, em vez de +40%. | Fúria Imortal |
+| Machado das duas luas | **Duas Lâminas** | O ataque normal também acerta um segundo inimigo perto. | Duas Luas |
+| Machado do sol | **Calor da Vitória** | Derrotar um inimigo recupera mais 5% da vida. | Fúria do Sol |
+| Machado serrilhado | **Serrilha** | 25% de chance de causar sangramento. | Retalhar |
+| Machado de obsidiana | **Lâmina de Magma** | As habilidades em área queimam os inimigos. | Fenda de Magma |
+| Machado do bosque | **Seiva Viva** | Cada golpe que acerta recupera 1% da vida. | Ira do Bosque |
 
 ### Guardião (martelo e escudo)
 
-| Arma | Benefício | O que faz |
-| --- | --- | --- |
-| Maça e broquel | **Broquel** | +5% de chance de bloquear. |
-| Martelo e escudo pipa | **Escudo Pipa** | Bloqueia também os projéteis que vêm de frente. |
-| Martelo e pavês lunar | **Pavês** | Parado, recebe 25% menos dano, em vez de 15%. |
-| Malho e escudo do sol | **Escudo do Sol** | Cada bloqueio recupera 3% da vida. |
-| Martelo e escudo de escamas | **Escamas Afiadas** | Cada bloqueio devolve 50% do dano a quem atacou. |
-| Malho e escudo de obsidiana | **Peso da Obsidiana** | Os atordoamentos que o herói causa duram 0,5 s a mais. |
-| Martelo de raiz e escudo de casca | **Casca Viva** | Os escudos que o herói ganha são 25% mais fortes. |
+| Arma | Benefício | O que faz | Ult |
+| --- | --- | --- | --- |
+| Maça e broquel | **Broquel** | +5% de chance de bloquear. | Tempestade de Maça |
+| Martelo e escudo pipa | **Escudo Pipa** | Bloqueia também os projéteis que vêm de frente. | Bastião |
+| Martelo e pavês lunar | **Pavês** | Parado, recebe 25% menos dano, em vez de 15%. | Muralha de Prata |
+| Malho e escudo do sol | **Escudo do Sol** | Cada bloqueio recupera 3% da vida. | Sol Invicto |
+| Martelo e escudo de escamas | **Escamas Afiadas** | Cada bloqueio devolve 50% do dano a quem atacou. | Espelho de Escamas |
+| Malho e escudo de obsidiana | **Peso da Obsidiana** | Os atordoamentos que o herói causa duram 0,5 s a mais. | Queda Vulcânica |
+| Martelo de raiz e escudo de casca | **Casca Viva** | Os escudos que o herói ganha são 25% mais fortes. | Casca de Carvalho |
 
 ### Arqueiro (arco)
 
-| Arma | Benefício | O que faz |
-| --- | --- | --- |
-| Arco de caça | **Caçada** | +15% de dano contra monstros corrompidos. |
-| Arco recurvo | **Tiro Longo** | +15% de dano contra alvos longe. |
-| Arco crescente | **Flecha da Lua** | A cada 5 flechas, uma atravessa todos os inimigos da linha. |
-| Arco dos raios | **Flecha de Raio** | 15% de chance de um raio de 50% saltar para outro inimigo. |
-| Arco de osso de dragão | **Osso de Dragão** | Os críticos causam 2,3 vezes o dano, em vez de 2. |
-| Arco élfico | **Pontaria Élfica** | +10% de chance de crítico. |
-| Arco de chifre | **Chifrada** | As flechas empurram os inimigos que estão perto. |
+| Arma | Benefício | O que faz | Ult |
+| --- | --- | --- | --- |
+| Arco de caça | **Caçada** | +15% de dano contra monstros corrompidos. | Abate |
+| Arco recurvo | **Tiro Longo** | +15% de dano contra alvos longe. | Tiro Distante |
+| Arco crescente | **Flecha da Lua** | A cada 5 flechas, uma atravessa todos os inimigos da linha. | Leque de Luar |
+| Arco dos raios | **Flecha de Raio** | 15% de chance de um raio de 50% saltar para outro inimigo. | Flecha Trovejante |
+| Arco de osso de dragão | **Osso de Dragão** | Os críticos causam 2,3 vezes o dano, em vez de 2. | Mira do Dragão |
+| Arco élfico | **Pontaria Élfica** | +10% de chance de crítico. | Flecha Estelar |
+| Arco de chifre | **Chifrada** | As flechas empurram os inimigos que estão perto. | Estouro da Manada |
 
 ### Caçador (besta)
 
-| Arma | Benefício | O que faz |
-| --- | --- | --- |
-| Besta leve | **Recarga Rápida** | +15% de velocidade de ataque. |
-| Besta de caça | **Troféus** | Os inimigos deixam mais 10% de ouro e itens. |
-| Besta de repetição | **Rajada** | A cada 4 tiros, atira 2 virotes a mais. |
-| Besta pesada do sol | **Virote Solar** | Os virotes atravessam o primeiro inimigo. |
-| Besta mandíbula | **Mandíbula** | As armadilhas causam 50% a mais e prendem por mais 1 s. |
-| Besta de mão do corsário | **Queima-roupa** | +25% de dano em inimigos perto. |
-| Besta-arpão | **Arpão** | A cada 5 tiros, o virote puxa o alvo até o herói. |
+| Arma | Benefício | O que faz | Ult |
+| --- | --- | --- | --- |
+| Besta leve | **Recarga Rápida** | +15% de velocidade de ataque. | Tiro Relâmpago |
+| Besta de caça | **Troféus** | Os inimigos deixam mais 10% de ouro e itens. | Caçada Final |
+| Besta de repetição | **Rajada** | A cada 4 tiros, atira 2 virotes a mais. | Saraivada |
+| Besta pesada do sol | **Virote Solar** | Os virotes atravessam o primeiro inimigo. | Sol a Pino |
+| Besta mandíbula | **Mandíbula** | As armadilhas causam 50% a mais e prendem por mais 1 s. | Bocarra |
+| Besta de mão do corsário | **Queima-roupa** | +25% de dano em inimigos perto. | Barril Explosivo |
+| Besta-arpão | **Arpão** | A cada 5 tiros, o virote puxa o alvo até o herói. | Grande Pescaria |
 
 ### Assassino (adagas)
 
-| Arma | Benefício | O que faz |
-| --- | --- | --- |
-| Punhal e facas | **Facas de Arremesso** | A cada 3 golpes, arremessa uma faca de 50% num inimigo longe. |
-| Adagas gêmeas | **Gêmeas** | 20% de chance de acertar duas vezes. |
-| Kris lunares | **Veneno da Lua** | O veneno causa 30% a mais. |
-| Adagas do sol | **Ponta de Luz** | +15% de dano contra demônios. |
-| Garras de dragão | **Rasgo** | Os críticos causam sangramento forte. |
-| Punhais de obsidiana | **Estilhaços** | Os críticos estilhaçam: 40% nos inimigos em volta. |
-| Jambiyas do deserto | **Vento do Deserto** | +10% de velocidade. |
+| Arma | Benefício | O que faz | Ult |
+| --- | --- | --- | --- |
+| Punhal e facas | **Facas de Arremesso** | A cada 3 golpes, arremessa uma faca de 50% num inimigo longe. | Tempestade de Facas |
+| Adagas gêmeas | **Gêmeas** | 20% de chance de acertar duas vezes. | Mil Cortes |
+| Kris lunares | **Veneno da Lua** | O veneno causa 30% a mais. | Picada Lunar |
+| Adagas do sol | **Ponta de Luz** | +15% de dano contra demônios. | Lâminas da Aurora |
+| Garras de dragão | **Rasgo** | Os críticos causam sangramento forte. | Frenesi do Dragão |
+| Punhais de obsidiana | **Estilhaços** | Os críticos estilhaçam: 40% nos inimigos em volta. | Estouro de Obsidiana |
+| Jambiyas do deserto | **Vento do Deserto** | +10% de velocidade. | Tempestade de Areia |
 
 ### Mago Elemental (cajado)
 
-| Arma | Benefício | O que faz |
-| --- | --- | --- |
-| Cajado de galho vivo | **Galho Vivo** | Cada habilidade usada recupera 2% da vida. |
-| Cajado dos elementos | **Elementos** | A chance de aplicar o efeito do elemento sobe de 20% para 30%. |
-| Cajado da lua | **Lua de Gelo** | As magias de gelo causam 20% a mais. |
-| Cajado do sol | **Sol Ardente** | As magias de fogo causam 20% a mais. |
-| Cajado do dragão | **Sopro do Dragão** | As magias em área ficam 25% maiores. |
-| Cajado de coral | **Maré Mansa** | A magia volta 25% mais rápido. |
-| Cajado de brasa | **Brasa Eterna** | As queimaduras duram o dobro. |
+| Arma | Benefício | O que faz | Ult |
+| --- | --- | --- | --- |
+| Cajado de galho vivo | **Galho Vivo** | Cada habilidade usada recupera 2% da vida. | Bosque de Espinhos |
+| Cajado dos elementos | **Elementos** | A chance de aplicar o efeito do elemento sobe de 20% para 30%. | Tríade Elemental |
+| Cajado da lua | **Lua de Gelo** | As magias de gelo causam 20% a mais. | Inverno Eterno |
+| Cajado do sol | **Sol Ardente** | As magias de fogo causam 20% a mais. | Supernova |
+| Cajado do dragão | **Sopro do Dragão** | As magias em área ficam 25% maiores. | Labareda do Dragão |
+| Cajado de coral | **Maré Mansa** | A magia volta 25% mais rápido. | Redemoinho |
+| Cajado de brasa | **Brasa Eterna** | As queimaduras duram o dobro. | Meteoro |
 
 ### Clérigo (cetro)
 
-| Arma | Benefício | O que faz |
-| --- | --- | --- |
-| Bordão do peregrino | **Bordão** | Os ataques normais recuperam 2% da vida. |
-| Cetro do sol nascente | **Aurora** | A Luz causa 15% a mais de dano. |
-| Cetro da pérola | **Pérola** | Cada cura também recupera 5% da magia. |
-| Cetro da estrela | **Estrela Guia** | +10% de chance de crítico com a Luz. |
-| Cetro das asas | **Asas Protetoras** | Cada cura também dá um escudo de 5% da vida máxima. |
-| Lanterna sagrada | **Luz da Lanterna** | Demônios perto do herói causam 10% menos dano. |
-| Cetro do lótus | **Lótus** | A cura por segundo do Clérigo sobe de 1% para 2%. |
+| Arma | Benefício | O que faz | Ult |
+| --- | --- | --- | --- |
+| Bordão do peregrino | **Bordão** | Os ataques normais recuperam 2% da vida. | Trilha de Luz |
+| Cetro do sol nascente | **Aurora** | A Luz causa 15% a mais de dano. | Raiar do Sol |
+| Cetro da pérola | **Pérola** | Cada cura também recupera 5% da magia. | Pérola Guardiã |
+| Cetro da estrela | **Estrela Guia** | +10% de chance de crítico com a Luz. | Estrela Cadente |
+| Cetro das asas | **Asas Protetoras** | Cada cura também dá um escudo de 5% da vida máxima. | Voo Sagrado |
+| Lanterna sagrada | **Luz da Lanterna** | Demônios perto do herói causam 10% menos dano. | Farol Sagrado |
+| Cetro do lótus | **Lótus** | A cura por segundo do Clérigo sobe de 1% para 2%. | Milagre |
 
 ### Mago das Sombras (grimório)
 
-| Arma | Benefício | O que faz |
-| --- | --- | --- |
-| Livro de fivelas | **Fivelas** | As maldições duram 2 s a mais. |
-| Grimório do olho | **Olho que Tudo Vê** | Inimigos amaldiçoados também ficam marcados (+10% de dano). |
-| Grimório acorrentado | **Correntes** | 15% de chance de o dano de Trevas prender o alvo por 1 s. |
-| Grimório do eclipse | **Eclipse** | O dreno de vida sobe de 10% para 15%. |
-| Grimório de escamas | **Escamas** | Recebe 10% menos dano enquanto houver um inimigo amaldiçoado. |
-| Grimório do corvo | **Corvo Faminto** | Derrotar um inimigo solta um corvo que causa 80% de Trevas em outro. |
-| Grimório de raízes | **Raízes Negras** | A Praga também causa lentidão. |
+| Arma | Benefício | O que faz | Ult |
+| --- | --- | --- | --- |
+| Livro de fivelas | **Fivelas** | As maldições duram 2 s a mais. | Página Proibida |
+| Grimório do olho | **Olho que Tudo Vê** | Inimigos amaldiçoados também ficam marcados (+10% de dano). | Olhar Maldito |
+| Grimório acorrentado | **Correntes** | 15% de chance de o dano de Trevas prender o alvo por 1 s. | Correntes Infernais |
+| Grimório do eclipse | **Eclipse** | O dreno de vida sobe de 10% para 15%. | Abismo |
+| Grimório de escamas | **Escamas** | Recebe 10% menos dano enquanto houver um inimigo amaldiçoado. | Couraça Sombria |
+| Grimório do corvo | **Corvo Faminto** | Derrotar um inimigo solta um corvo que causa 80% de Trevas em outro. | Nuvem de Corvos |
+| Grimório de raízes | **Raízes Negras** | A Praga também causa lentidão. | Jardim Sombrio |
 
 ## Lojas
 

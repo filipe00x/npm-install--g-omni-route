@@ -175,4 +175,28 @@ object Componentes {
             }
         }
     }
+
+    /**
+     * Texto centralizado no relógio, de [y0] até [limite]: cada linha usa a largura que o círculo
+     * deixa na altura dela. Se não couber tudo, a última linha termina em reticências. Devolve o y
+     * logo abaixo da última linha escrita.
+     */
+    fun textoNoCirculo(
+        p: Pincel, ap: Aparelho, texto: String, y0: Int, limite: Int, cor: Int, margem: Int = 7, passo: Int = 11,
+    ): Int {
+        val f = Fontes.normal
+        val palavras = texto.split(' ').filter { it.isNotEmpty() }
+        var i = 0
+        var y = y0
+        while (i < palavras.size && y + passo <= limite) {
+            val largura = 2 * ap.meiaLarguraNaFaixa(y, y + passo - 1) - 2 * margem
+            var linha = palavras[i++]
+            while (i < palavras.size && f.largura("$linha ${palavras[i]}") <= largura) linha += " " + palavras[i++]
+            // A última linha que cabe, se ainda sobram palavras, termina em reticências.
+            if (i < palavras.size && y + 2 * passo > limite) linha = caber("$linha ${palavras[i]}", largura)
+            p.textoCentro(linha, ap.centroX, y, cor, f)
+            y += passo
+        }
+        return y
+    }
 }

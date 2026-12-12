@@ -52,6 +52,14 @@ class BotaoDeHabilidade(val nome: String, val icone: Sprite, val recarga: Int, v
     val segundos get() = kotlin.math.ceil(falta).toInt()
 }
 
+/**
+ * A ult num botão: o ícone e quanto a barra de energia já encheu, de 0 a 1. A barra enche
+ * quando o herói acerta, desvia e apanha (veja [io.github.filipe00x.rpg.combate.Energia]).
+ */
+class BotaoDaUlt(val nome: String, val icone: Sprite, val energia: Float) {
+    val pronta get() = energia >= 1f
+}
+
 /** Tudo o que está acontecendo na arena num instante. As posições são em pixels do chão da arena. */
 class CenaDaArena(
     val chao: MapaRegiao,
@@ -77,15 +85,18 @@ private const val PAINEL_DA_ARENA = 170
 /**
  * Batalha em tempo real, numa arena com o terreno de onde o herói está. Tocar no chão move o
  * herói (no celular também dá para andar com o direcional); tocar num monstro escolhe o alvo,
- * e o herói ataca sozinho. Os botões usam as 3 habilidades da classe, a esquiva, a habilidade da
- * peça de peito ([armadura], que só aparece com uma armadura no peito) e a poção. Os avisos
- * vermelhos no chão mostram de onde sair.
+ * e o herói ataca sozinho. Os botões usam as 3 habilidades da arma (a [simples], a [forte] e a
+ * [ult], que gasta a barra de energia), a esquiva, a habilidade da peça de peito ([armadura], que
+ * só aparece com uma armadura no peito) e a poção. Os avisos vermelhos no chão mostram de onde
+ * sair.
  */
 class TelaArena(
     val cena: CenaDaArena,
     val ficha: Ficha,
     val classe: String,
-    val habilidades: List<BotaoDeHabilidade>,
+    val simples: BotaoDeHabilidade,
+    val forte: BotaoDeHabilidade,
+    val ult: BotaoDaUlt,
     val esquiva: BotaoDeHabilidade,
     val pocoes: Int,
     val armadura: BotaoDeHabilidade? = null,
@@ -312,22 +323,24 @@ class TelaArena(
         p.texto(alvo.nome, xNome, yTitulo + 1, Paleta.TEXTO)
         p.texto(nivel, xNome + fonte.largura(alvo.nome) + 4, yTitulo + 5, Paleta.DESTAQUE, Fontes.mini)
 
-        // Botões no arco de baixo: 2 habilidades, a esquiva no meio, a 3ª habilidade e a da
-        // armadura. A poção, pequena, sobe para a ponta de baixo da barra de vida, que ela enche.
-        // Sem armadura no peito, a poção fica no lugar do botão da armadura.
+        // Botões no arco de baixo: a simples e a forte à esquerda, a esquiva no meio, a ult (com
+        // a barra de energia na borda) e a da armadura à direita. A poção, pequena, sobe para a
+        // ponta de baixo da barra de vida, que ela enche. Sem armadura no peito, a poção fica no
+        // lugar do botão da armadura.
         val raioDoArco = r * 78 / 100
         val raioBotao = (r * 0.165f).roundToInt()
         fun posicao(angulo: Float, raio: Int = raioDoArco): Pair<Int, Int> {
             val a = angulo * 0.017453292f
             return (cx + cos(a) * raio).roundToInt() to (cy + sin(a) * raio).roundToInt()
         }
-        val ordem = listOf(150f to habilidades[0], 120f to habilidades[1], 60f to habilidades[2])
-        for ((ang, h) in ordem) {
+        for ((ang, h) in listOf(150f to simples, 120f to forte)) {
             val (bx, by) = posicao(ang)
             Interface.botaoRedondo(p, bx, by, raioBotao, h.icone, h.fracao, h.segundos)
         }
         val (ex, ey) = posicao(90f)
         Interface.botaoRedondo(p, ex, ey, raioBotao + 2, esquiva.icone, esquiva.fracao, esquiva.segundos, destaque = true)
+        val (ux, uy) = posicao(60f)
+        Interface.botaoDaUlt(p, ux, uy, raioBotao + 1, ult.icone, ult.energia)
         val a = armadura
         if (a != null) {
             val (ax, ay) = posicao(30f)
@@ -374,11 +387,13 @@ class TelaArena(
         val yBarras = y + 19
         val usado = Componentes.medidor(p, 12, yBarras, "HP", 56, ficha.vida, ficha.vidaMax, Paleta.VIDA, Paleta.VIDA_ESCURA)
         Componentes.medidor(p, 12 + usado + 10, yBarras, "MP", 44, ficha.magia, ficha.magiaMax, Paleta.MAGIA, Paleta.MAGIA_ESCURA)
-        p.textoCentro("Toque num monstro para atacar", w / 2, y + 36, Paleta.TEXTO_APAGADO)
+        // A dica fica à esquerda, para não bater na ult, que sobe no alto do arco dos botões.
+        p.texto("Toque num monstro para atacar", 12, y + 36, Paleta.TEXTO_APAGADO)
 
-        // Controles no pé da tela, onde os polegares ficam. À direita, a esquiva grande, as
-        // habilidades da classe em volta, a da armadura embaixo delas e a poção, que é o que
-        // desce mais, perto do direcional.
+        // Controles no pé da tela, onde os polegares ficam. À direita, a esquiva grande e, em
+        // volta dela, a simples, a forte e a ult, maior, no alto do arco, com a barra de energia
+        // na borda. A da armadura fica embaixo, e a poção, que é o que desce mais, perto do
+        // direcional.
         val ex = w - 38
         val ey = baseY - 3 - 53
         Interface.botaoRedondo(p, ex, ey, 20, esquiva.icone, esquiva.fracao, esquiva.segundos, destaque = true)
@@ -386,11 +401,12 @@ class TelaArena(
             val a = angulo * 0.017453292f
             return (ex + cos(a) * distancia).roundToInt() to (ey + sin(a) * distancia).roundToInt()
         }
-        val angulos = listOf(180f, 228f, 276f)
-        for ((i, h) in habilidades.withIndex()) {
-            val (bx, by) = emVolta(angulos[i], 45)
+        for ((ang, h) in listOf(180f to simples, 228f to forte)) {
+            val (bx, by) = emVolta(ang, 45)
             Interface.botaoRedondo(p, bx, by, 16, h.icone, h.fracao, h.segundos)
         }
+        val (ux, uy) = emVolta(278f, 47)
+        Interface.botaoDaUlt(p, ux, uy, 18, ult.icone, ult.energia)
         armadura?.let { a ->
             val (ax, ay) = emVolta(132f, 48)
             Interface.botaoRedondo(p, ax, ay, 16, a.icone, a.fracao, a.segundos)

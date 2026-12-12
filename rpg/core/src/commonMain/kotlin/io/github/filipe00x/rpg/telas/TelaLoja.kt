@@ -9,6 +9,7 @@ import io.github.filipe00x.rpg.arte.LinhaDeArmadura
 import io.github.filipe00x.rpg.arte.Paleta
 import io.github.filipe00x.rpg.arte.TipoDeArma
 import io.github.filipe00x.rpg.arte.Vestido
+import io.github.filipe00x.rpg.combate.Habilidades
 import io.github.filipe00x.rpg.gfx.Cor
 import io.github.filipe00x.rpg.gfx.Fontes
 import io.github.filipe00x.rpg.gfx.Imagem
@@ -33,8 +34,10 @@ enum class SecaoDaLoja(val rotulo: String, val linha: LinhaDeArmadura?) {
  * A loja de equipamento de uma cidade. O vendedor fica atrás do balcão e o herói, na frente,
  * experimentando a peça escolhida. Tudo é do tier da cidade. Na aba de armas, os grupos são as
  * classes (7 armas cada); nas de armadura, os conjuntos da linha (4 peças cada). A peça mostra os
- * atributos, em verde ou vermelho comparados com o que o herói usa no mesmo espaço, e a habilidade.
- * No relógio, a bezel troca a peça e um toque nela vira a página da habilidade ([detalhes]).
+ * atributos, em verde ou vermelho comparados com o que o herói usa no mesmo espaço, e a habilidade;
+ * as armas mostram também a ult que dão ao herói. No relógio, a bezel troca a peça e um toque nela
+ * vira a página da habilidade ([detalhes]); nas armas, outro toque vira a página da ult ([ult]). No
+ * celular, um toque na ult a põe em cima, com o texto inteiro.
  */
 class TelaLoja(
     val loja: Loja,
@@ -48,6 +51,11 @@ class TelaLoja(
     /** A peça escolhida na lista do grupo. */
     val selecionado: Int,
     val detalhes: Boolean = false,
+    /**
+     * Nas armas, a ult em destaque: no relógio, com [detalhes], a página dela em vez da do
+     * benefício; no celular, ela sobe para cima do benefício, com o texto inteiro.
+     */
+    val ult: Boolean = false,
 ) {
     fun desenhar(p: Pincel, ap: Aparelho) = if (ap.redondo) relogio(p, ap) else celular(p, ap)
 
@@ -116,6 +124,10 @@ class TelaLoja(
             ?: i.passiva!!.let { Habilidade(it.nome, "PASSIVA", it.descricao) }
         is ItemDeArma -> i.passiva!!.let { Habilidade(it.nome, "BENEFÍCIO", it.descricao) }
     }
+
+    /** Nas armas, a ult que a arma dá ao herói (trocar de arma troca a ult). */
+    private val ultDaArma: Habilidade? =
+        (item as? ItemDeArma)?.let { Habilidades.ultDa(it.arma) }?.let { Habilidade(it.nome, "ULT · ENERGIA", it.descricao) }
 
     /** O que a peça pede: o nível e, nas armas, a proficiência com o tipo. */
     private val requisito: String
@@ -201,7 +213,9 @@ class TelaLoja(
         Componentes.setasDeGirar(p, cx - lg / 2 - 7, cx + lg / 2 + 6, yGrupo + 2)
 
         if (detalhes) {
-            paginaDaHabilidade(p, ap, yGrupo + 12)
+            val u = ultDaArma
+            if (ult && u != null) paginaDaHabilidade(p, ap, yGrupo + 12, u, Paleta.ENERGIA_CLARA)
+            else paginaDaHabilidade(p, ap, yGrupo + 12, habilidade, Paleta.DESTAQUE)
             return
         }
 
@@ -231,8 +245,8 @@ class TelaLoja(
         botaoDeComprar(p, cx - larguraBotao / 2, yBotao, larguraBotao, 16)
     }
 
-    /** No relógio: a habilidade da peça, com o texto inteiro, e o que ela pede. */
-    private fun paginaDaHabilidade(p: Pincel, ap: Aparelho, y0: Int) {
+    /** No relógio: a habilidade da peça (ou a ult da arma), com o texto inteiro, e o que a peça pede. */
+    private fun paginaDaHabilidade(p: Pincel, ap: Aparelho, y0: Int, h: Habilidade, corDoNome: Int) {
         val f = Fontes.normal
         val m = Fontes.mini
         val cx = ap.centroX
@@ -240,15 +254,12 @@ class TelaLoja(
         var y = y0 + 5
         p.textoCentro(item.nome, cx, y, Paleta.TEXTO_APAGADO, f)
         y += 12
-        val h = habilidade
-        p.textoCentro(h.nome, cx, y, Paleta.DESTAQUE, f)
+        p.textoCentro(h.nome, cx, y, corDoNome, f)
         y += 11
         p.textoCentro(h.etiqueta, cx, y, Paleta.TEXTO_APAGADO, m)
         y += 9
-        for (linha in f.quebrar(h.descricao, 2 * ap.meiaLarguraNaFaixa(y, y + 50) - 14).take(5)) {
-            p.textoCentro(linha, cx, y, Paleta.TEXTO, f)
-            y += 11
-        }
+        // O texto vai até onde o requisito ainda cabe, embaixo; no relógio menor, corta com reticências.
+        y = Componentes.textoNoCirculo(p, ap, h.descricao, y, ap.ultimaLinhaComMeiaLargura(36) - 9, Paleta.TEXTO)
         y += 2
         p.textoCentro(requisito, cx, y, if (nivelOk) Paleta.TEXTO_APAGADO else Paleta.VIDA_INIMIGO, m)
     }
@@ -367,18 +378,35 @@ class TelaLoja(
         var dy = y + 4
         atributos(p, 12, dy, w - 24)
         dy += 8
-        val h = habilidade
-        p.texto(h.nome, 12, dy, Paleta.DESTAQUE, f)
-        p.texto(h.etiqueta, w - 12 - m.largura(h.etiqueta), dy + 4, Paleta.TEXTO_APAGADO, m)
+        val fundo = y + alturaDetalhe - 4
+        // Nas armas, a ult vem embaixo do benefício, só com o nome (o texto, se couber). Um toque
+        // nela ([ult]) troca as duas de lugar: a ult fica em cima, com o texto inteiro.
+        val u = ultDaArma
+        val emCima = ult && u != null
+        val primeira = if (emCima) u!! else habilidade
+        fun corDoNome(h: Habilidade) = if (h === u) Paleta.ENERGIA_CLARA else Paleta.DESTAQUE
+        p.texto(primeira.nome, 12, dy, corDoNome(primeira), f)
+        p.texto(primeira.etiqueta, w - 12 - m.largura(primeira.etiqueta), dy + 4, Paleta.TEXTO_APAGADO, m)
         dy += 11
-        val cabem = ((y + alturaDetalhe - 4) - dy) / 10
-        for (l in f.quebrar(h.descricao, w - 26).take(cabem.coerceAtLeast(1))) {
-            p.texto(l, 12, dy, Paleta.TEXTO, f)
-            dy += 10
+        // Com a ult em cima, o benefício sai de baixo se o texto dela não couber inteiro com ele.
+        val linhasDaPrimeira = f.quebrar(primeira.descricao, w - 26).size
+        val segunda = (if (emCima) habilidade else u)
+            ?.takeUnless { emCima && (fundo - (7 + 11) - dy) / 10 < linhasDaPrimeira }
+        val reserva = if (segunda != null) 7 + 11 else 0
+        dy = descricaoNaJanela(p, primeira.descricao, 12, dy, w - 26, ((fundo - reserva - dy) / 10).coerceAtLeast(1))
+        if (segunda != null) {
+            dy += 3
+            p.linhaH(12, dy, w - 24, Paleta.JANELA_BORDA_INTERNA)
+            dy += 4
+            p.texto(segunda.nome, 12, dy, corDoNome(segunda), f)
+            p.texto(segunda.etiqueta, w - 12 - m.largura(segunda.etiqueta), dy + 4, Paleta.TEXTO_APAGADO, m)
+            dy += 11
+            dy = descricaoNaJanela(p, segunda.descricao, 12, dy, w - 26, (fundo - dy) / 10)
         }
         // No pé da janela, se sobrar lugar: a peça que o herói usa, com que as cores comparam.
         val yUsando = y + alturaDetalhe - 14
-        if (!equipado(item) && dy + 2 <= yUsando) {
+        // (A linha de cima vai até dy, com as pernas do g e do p: o traço fica 1 px abaixo disso.)
+        if (!equipado(item) && dy + 4 <= yUsando) {
             p.linhaH(12, yUsando - 3, w - 24, Paleta.JANELA_BORDA_INTERNA)
             p.texto(caber("Usando: $nomeDoAtual", w - 24), 12, yUsando, Paleta.TEXTO_APAGADO, f)
         }
@@ -396,10 +424,26 @@ class TelaLoja(
             p.texto(c, xBotao - 6 - m.largura(c), yCompra + 8, Paleta.TEXTO_APAGADO, m)
         }
     }
+
+    /**
+     * Escreve até [linhas] linhas de [texto] a partir de [y]; se não couber tudo, a última termina em
+     * reticências. Devolve o y de baixo.
+     */
+    private fun descricaoNaJanela(p: Pincel, texto: String, x: Int, y: Int, largura: Int, linhas: Int): Int {
+        val f = Fontes.normal
+        val todas = f.quebrar(texto, largura)
+        var dy = y
+        for ((i, l) in todas.take(linhas).withIndex()) {
+            val corta = i == linhas - 1 && todas.size > linhas
+            p.texto(if (corta) caber(l + " " + todas[i + 1], largura) else l, x, dy, Paleta.TEXTO, f)
+            dy += 10
+        }
+        return dy
+    }
 }
 
 /** Corta [texto] com reticências para caber em [larguraMax] (os nomes mais longos nos celulares estreitos). */
-private fun caber(texto: String, larguraMax: Int): String {
+internal fun caber(texto: String, larguraMax: Int): String {
     val f = Fontes.normal
     if (f.largura(texto) <= larguraMax) return texto
     var corte = texto

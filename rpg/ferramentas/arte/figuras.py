@@ -411,9 +411,11 @@ def diabolus():
             r.recolorir([(x, y)], OURO[2], so_de=[mascara])
     risco(r, [(59.6, 21), (64, 22.6), (68.4, 21)], OURO[1], [mascara])
     risco(r, [(59.8, 20), (63, 21.4)], OURO[4], [mascara])
+    olhos = set()
     for pts in ([(60, 22.8), (62.8, 24)], [(68, 22.8), (65.2, 24)]):
-        risco(r, pts, RUBI[3], [mascara], 1.2)
+        olhos |= risco(r, pts, RUBI[3], [mascara], 1.2)
     r.recolorir([(61, 23), (66, 23)], RUBI[4], so_de=[mascara])
+    r.olhos = olhos
     risco(r, [(64, 15.6), (63.4, 19), (64.4, 23.4), (63.6, 27), (64, 29.6)], OURO[0], [mascara])
     halo(r, {(61, 23), (66, 23)}, [lambda x, y, c: RUBI[2] if c in OURO else c], no_fundo=False)
 
@@ -682,6 +684,7 @@ def karzog():
     borda_escura(r, todas, escurece)
     halo(r, fer | olhos, [lambda x, y, c: LAVA[1] if c in PELE[2:] or c in FERRO[2:] else c], no_fundo=False)
     particulas(r, rnd, 40, (8, 4, 120, 120), [LAVA[2], LAVA[3], LAVA[4]])
+    r.olhos = olhos
     return r
 
 
@@ -878,6 +881,7 @@ def vorag():
     todas = [p_ for p_ in r.pecas]
     borda_escura(r, todas, escurece)
     particulas(r, rnd, 26, (6, 4, 122, 112), [0x6E8236, 0x8CA046, 0xB8C870])
+    r.olhos = {(59, 36), (68, 36)}
     return r
 
 
@@ -1051,6 +1055,7 @@ def mamrak():
     borda_escura(r, todas, escurece)
     halo(r, disco_m, [lambda x, y, c: mistura(c, OURO[4], 0.5), lambda x, y, c: mistura(c, OURO[3], 0.25)], na_figura=False)
     particulas(r, rnd, 22, (6, 4, 122, 118), [OURO[3], OURO[4]])
+    r.olhos = {(59, 31), (60, 31), (67, 31), (68, 31)}
     return r
 
 
@@ -1269,6 +1274,7 @@ def lucendra():
     halo(r, anel_sol, [lambda x, y, c: SANGUE[0] if c in VESTE or c in TINTA else c], no_fundo=False)
     halo(r, olhos | fendas | pedra, [lambda x, y, c: SANGUE[1] if c in OBS[:3] or c == TINTA[1] else c], no_fundo=False)
     particulas(r, rnd, 22, (6, 4, 122, 110), [ECLIPSE[3], OBS[3], OBS[4]])
+    r.olhos = olhos
     return r
 
 
@@ -1508,6 +1514,7 @@ def rhazor():
     borda_escura(r, [p_ for p_ in r.pecas], escurece)
     halo(r, olhos, [lambda x, y, c: SANGUE[0] if c == COURO[0] else c], no_fundo=False)
     particulas(r, rnd, 18, (4, 6, 124, 118), [SANGUE[1], SANGUE[2], FERRUGEM[1]])
+    r.olhos = olhos
     return r
 
 
@@ -1583,6 +1590,7 @@ def skarna():
 
     borda_escura(r, list(r.pecas), escurece)
     particulas(r, rnd, 12, (6, 6, 122, 118), [CARM[3], CARM[4]])
+    r.olhos = {(61, 30), (67, 30)}
     return r
 
 
@@ -1669,6 +1677,7 @@ def bulgor():
 
     borda_escura(r, list(r.pecas), escurece)
     particulas(r, rnd, 14, (6, 4, 122, 116), [0x8EA052, 0xB8C870])
+    r.olhos = {q for q, d in r.dono.items() if d == olhos.id and r.cor[q] in (OLHO[1], OLHO[2])}
     return r
 
 
@@ -1872,6 +1881,7 @@ def vessa():
     halo(r, olhos, [lambda x, y, c: OLHO[0] if c in (CARNE[0], CARNE[1]) else c], no_fundo=False)
     halo(r, peito_luz, [lambda x, y, c: SANGUE[1] if c == SANGUE[0] else c], no_fundo=False, na_figura=True, so_de=[buraco])
     particulas(r, rnd, 20, (4, 4, 124, 112), [SANGUE[1], SANGUE[2], OLHO[1]])
+    r.olhos = olhos | {(61, 33), (66, 33)}
     return r
 
 
@@ -2042,6 +2052,7 @@ def kobrix():
         return brilho[c]
     halo(r, vid, [brilha], na_figura=False)
     particulas(r, rnd, 14, (6, 6, 122, 118), [OURO[2], VERDE[1], 0x5AAAA6])
+    r.olhos = set(olho)
     return r
 
 
@@ -2207,87 +2218,232 @@ def midra():
         return brilho[c]
     halo(r, brasa | faiscas, [brilha], na_figura=False)
     particulas(r, rnd, 14, (6, 4, 122, 118), [OURO[3], OURO[4], BRASA[2]])
+    r.olhos = {q for q, d in r.dono.items() if d == olhos.id and r.cor[q] in (OLHO[1], OLHO[2])}
     return r
 
 
 def seraphel():
     """Seraphel, o Espelho (Soberba, sob Lucendra). Uma figura pálida e comprida que flutua; o rosto é
-    um espelho oval rachado, e no reflexo aparece um olho que não é dela. Coroa de pontas de vidro.
-    Atrás, as asas são cacos de espelho em leque. Na mão, um espelho de mão: quem se olha, se vê
-    perfeito, e não consegue mais parar de olhar. O vestido termina em fios de vidro que pingam."""
+    um espelho oval de moldura de prata, rachado, e no reflexo aparece um olho que não é o dele, de
+    pupila em fenda, que pinga tinta pela racha. Coroa de pontas de vidro num aro de prata com pedras violeta, e
+    uma gola alta de cacos de espelho. Atrás, as asas são cacos de espelho em leque, engastados em
+    prata, alguns rachados, e lascas soltas flutuam em volta. A túnica comprida tem o corpete de cordão
+    de prata, a faixa violeta com o fecho de espelho e lantejoulas que aumentam até a barra, onde o pano
+    vira vidro e termina em fios que pingam. Os dedos compridos têm garras. Na mão, um espelho de mão
+    de prata: quem se olha, se vê perfeito, e não consegue mais parar de olhar. No chão, os cacos que
+    caíram."""
     r = Retrato(S, S)
     rnd = random.Random(87)
     FUNDO = [0xBAB8C6, 0xC8C6D3, 0xD6D4DF, 0xE3E1EA]
     VEST = [0x6E6884, 0x9A94AE, 0xC4BED4, 0xE6E2EE, 0xFAF8FC]
     ESP = [0x3A4660, 0x6A7EA0, 0xA4B8D4, 0xDCE8F6, 0xFFFFFF]
-    VIDRO = [0x4E7A8C, 0x86B6C6, 0xC6E6EE]
+    VIDRO = [0x2C4A5A, 0x4E7A8C, 0x86B6C6, 0xC6E6EE]
+    PRATA = [0x2C2838, 0x524E64, 0x86829A, 0xBEBACE, 0xEEECF6]
+    VIOL = [0x221C4E, 0x3A3482, 0x5A54B4, 0x7E7AD8, 0xB0ACF0]
+    RUBI = [0x4A0A16, 0x8E1422, 0xC8243A, 0xF4707A]
     NEGRO = [0x0A0A12, 0x1A1A26]
     ficha_alto(r, FUNDO, SELO_SOBERBA, cy=32, raio=19, sombra=(64, 121, 14))
-    escurece = escuros(VEST, ESP, VIDRO, NEGRO)
+    escurece = escuros(VEST, ESP, VIDRO, PRATA, VIOL, RUBI, NEGRO)
+    LX, LY = -0.6, -0.8  # para onde fica a luz
 
-    # as asas: dois crescentes de cacos de espelho, apontando para fora
+    def caco(peca, b, a, comp, larg, rampa, racha=False, listras=True):
+        """Um caco de espelho, da base b para o ângulo a: o lado da luz claro, o outro escuro, o fio de luz
+        na aresta do meio e, se pedido, o risco do reflexo perto da ponta e uma racha."""
+        dx, dy = math.cos(a), math.sin(a)
+        nx, ny = -dy, dx
+        pts = [(b[0] + nx * larg * 0.5, b[1] + ny * larg * 0.5),
+               (b[0] + dx * comp * 0.55 + nx * larg, b[1] + dy * comp * 0.55 + ny * larg),
+               (b[0] + dx * comp, b[1] + dy * comp),
+               (b[0] + dx * comp * 0.5 - nx * larg * 0.7, b[1] + dy * comp * 0.5 - ny * larg * 0.7),
+               (b[0] - nx * larg * 0.5, b[1] - ny * larg * 0.5)]
+        pix = poligono(pts)
+        nl = nx * LX + ny * LY
+        for (x, y) in pix:
+            s_ = (x + 0.5 - b[0]) * nx + (y + 0.5 - b[1]) * ny
+            t = ((x + 0.5 - b[0]) * dx + (y + 0.5 - b[1]) * dy) / comp
+            acesa = s_ * nl > 0
+            if acesa:
+                c = rampa[3] if t > 0.3 else rampa[2]
+            else:
+                c = rampa[1] if t < 0.72 else rampa[2]
+            r.pintar(peca, [(x, y)], c)
+        # o fio de luz na aresta do meio
+        risco(r, [(b[0] + dx * comp * 0.25, b[1] + dy * comp * 0.25), (b[0] + dx * comp * 0.8, b[1] + dy * comp * 0.8)], rampa[4], [peca])
+        if listras:
+            m = (b[0] + dx * comp * 0.66, b[1] + dy * comp * 0.66)
+            r.recolorir(linha_grossa([(m[0] + nx * larg * 0.9, m[1] + ny * larg * 0.9), (m[0] + dx * 2.2 - nx * larg * 0.6, m[1] + dy * 2.2 - ny * larg * 0.6)], 0.5) & pix,
+                        rampa[4], so_de=[peca])
+        if racha:
+            m = (b[0] + dx * comp * 0.58, b[1] + dy * comp * 0.58)
+            risco(r, [(m[0] + nx * larg, m[1] + ny * larg), (m[0] + dx * 1.2, m[1] + dy * 1.2),
+                      (m[0] - nx * larg, m[1] - ny * larg)], rampa[1], [peca])
+        return pix
+
+    # ---- as asas: dois leques de cacos de espelho, apontando para fora, engastados em prata
     asas = r.peca('espelho', linha=ESP[0])
+    engaste = r.peca('prata', linha=PRATA[0])
     for lado in (1, -1):
         for k, (ang, comp, larg) in enumerate(((-150, 16, 4.6), (-168, 18, 5.0), (174, 17, 4.6), (156, 15, 4.0), (138, 12, 3.4), (-132, 12, 3.6))):
             a = math.radians(ang)
             if lado < 0:
                 a = math.pi - a
             b = (64 + math.cos(a) * 14, 50 + math.sin(a) * 14)
-            pt = (b[0] + math.cos(a) * comp, b[1] + math.sin(a) * comp)
-            nx, ny = -math.sin(a), math.cos(a)
-            pts = [(b[0] + nx * larg * 0.5, b[1] + ny * larg * 0.5), (b[0] + math.cos(a) * comp * 0.55 + nx * larg, b[1] + math.sin(a) * comp * 0.55 + ny * larg),
-                   pt, (b[0] + math.cos(a) * comp * 0.5 - nx * larg * 0.7, b[1] + math.sin(a) * comp * 0.5 - ny * larg * 0.7), (b[0] - nx * larg * 0.5, b[1] - ny * larg * 0.5)]
-            ap = pol(r, asas, pts, ESP[2])
-            lado_luz = {q for q in ap if ((q[0] + 0.5 - b[0]) * nx + (q[1] + 0.5 - b[1]) * ny) * (nx * LUZ[0] + ny * LUZ[1]) < 0}
-            r.recolorir(lado_luz, ESP[3], so_de=[asas])
-            r.recolorir(ap - lado_luz, ESP[1], so_de=[asas])
-            risco(r, [(b[0] + math.cos(a) * comp * 0.25, b[1] + math.sin(a) * comp * 0.25), (b[0] + math.cos(a) * comp * 0.8, b[1] + math.sin(a) * comp * 0.8)], ESP[4], [asas])
-    # o vestido comprido, de cintura fina, que termina em fios de vidro que pingam
+            caco(asas, b, a, comp, larg, ESP, racha=(k == 1 if lado > 0 else k == 3), listras=k in (0, 2, 4))
+            r.pintar(engaste, elipse(b[0], b[1], 1.0, 1.0), PRATA[3])
+    # ---- a gola alta, um leque de cacos de espelho atrás do pescoço
+    gola = r.peca('espelho', linha=ESP[0])
+    for k in range(9):
+        a = math.radians(-168 + 156 * k / 8)
+        tam = 8.2 - abs(k - 4) * 0.5
+        b = (64 + math.cos(a) * 3.0, 39.4 + math.sin(a) * 1.4)
+        caco(gola, b, a, tam, 2.6, ESP, listras=False)
+
+    # ---- os fios de vidro que pingam da barra (atrás da túnica, que os cobre no começo)
+    fios = r.peca('vidro', linha=VIDRO[0])
+    for x0, comp, larg in ((53, 10, 0.6), (56, 18, 0.6), (59.4, 13, 1.2), (62, 22, 0.6), (64.6, 15, 0.6), (67, 20, 1.2),
+                           (69.6, 12, 0.6), (72.4, 16, 0.6), (75, 9, 0.6)):
+        x1, y1 = x0 + 0.4, 97 + comp
+        fio = linha_grossa([(x0, 95), (x1, y1)], larg)
+        r.pintar(fios, fio, VIDRO[2])
+        if larg > 1:
+            r.recolorir({q for q in fio if q[0] == min(p[0] for p in fio if p[1] == q[1])}, VIDRO[3], so_de=[fios])
+        for t in ((0.55,) if comp in (18, 22, 20, 16) else ()):
+            by = 97 + comp * t
+            r.pintar(fios, elipse(x0 + 0.4 * t, by, 1.0, 1.2), VIDRO[2])
+            r.pintar(fios, [(int(x0 + 0.4 * t - 0.5), int(by - 0.5))], VIDRO[3])
+        r.pintar(fios, elipse(x1, y1 + 1, 0.9, 1.4), VIDRO[3])
+        r.pintar(fios, [(int(x1 - 0.6), int(y1))], ESP[4])
+        if comp in (22, 18):
+            r.pintar(fios, [(int(x1), int(y1) + 4), (int(x1), int(y1) + 5)], VIDRO[2])
+
+    # ---- a túnica comprida, de cintura fina, que vira vidro na barra
     vest = r.peca('pano', linha=VEST[0])
-    forma = sim([(64, 37), (60, 37.6), (58, 41), (58.4, 50), (59.6, 60), (58, 72), (55, 86), (51.4, 98), (55, 96.6), (58.6, 99), (61.6, 97), (64, 99.4)])
+    forma = sim([(64, 37), (60, 37.6), (58, 41), (58.4, 50), (59.6, 60), (58, 72), (55, 86), (51.4, 98.6),
+                 (53.2, 96.2), (55.2, 99.4), (57.4, 96.6), (59.6, 99.8), (61.8, 96.8), (64, 100)])
     vp = pol(r, vest, forma, VEST[2])
     volume(r, vest, vp, VEST, raio=4.0)
+    # as dobras: a sombra e, à esquerda dela, a luz
     for a_, b_ in (((61, 62), (57, 96)), ((64, 62), (64, 98)), ((67, 62), (71, 96))):
         risco(r, [a_, b_], VEST[1], [vest])
-    risco(r, [(59.4, 60), (68.6, 60)], 0x6662C4, [vest], larg=1.2)
-    fios = r.peca('vidro', linha=VIDRO[0])
-    for x0, comp in ((53, 10), (56, 18), (59.4, 13), (62, 22), (66, 16), (69, 20), (72.4, 12), (75, 9)):
-        r.pintar(fios, linha_grossa([(x0, 98), (x0 + 0.4, 98 + comp)], 0.6), VIDRO[1])
-        r.pintar(fios, elipse(x0 + 0.4, 99 + comp, 0.9, 1.4), VIDRO[2])
-    # os braços longos e finos; o espelho de mão
+        risco(r, [(a_[0] - 1, a_[1] + 2), (b_[0] - 1, b_[1] - 1)], VEST[4], [vest])
+    # o corpete, com o cordão de prata cruzado
+    corpete = pol(r, vest, sim([(64, 44.6), (61.6, 46), (60.8, 52), (61.4, 59.4), (64, 60)]), VEST[3])
+    r.recolorir({q for q in corpete if q[0] >= 66}, VEST[2], so_de=[vest])
+    for y in range(46, 59):
+        if y % 2 == 0:
+            r.recolorir([(63, y), (65, y)], PRATA[3], so_de=[vest])
+        else:
+            r.recolorir([(64, y)], PRATA[2], so_de=[vest])
+    risco(r, [(58.6, 41.4), (64, 44.6), (69.4, 41.4)], PRATA[3], [vest])
+    risco(r, [(59.4, 42.6), (64, 45.6), (68.6, 42.6)], PRATA[1], [vest])
+    # as lantejoulas de espelho, mais e mais perto da barra, onde o pano vira vidro
+    vidra = {VEST[4]: ESP[4], VEST[3]: ESP[3], VEST[2]: VIDRO[3], VEST[1]: VIDRO[2], VEST[0]: VIDRO[1]}
+    for (x, y) in vp:
+        if r.dono.get((x, y)) != vest.id:
+            continue
+        if y > 92:
+            t = (y - 92) / 8
+            if bayer(x, y) < t:
+                r.cor[(x, y)] = vidra.get(r.cor[(x, y)], r.cor[(x, y)])
+                continue
+        if y > 66 and (x * 5 + y * 3) % 29 == 0 and bayer(x, y) < 0.2 + (y - 66) / 40:
+            r.cor[(x, y)] = ESP[4] if r.cor[(x, y)] in (VEST[2], VEST[1]) else ESP[3]
+    # a faixa violeta, o fecho de espelho e as duas pontas que caem
+    faixa = r.peca('faixa', linha=None)
+    fx = pol(r, faixa, [(58.6, 59.2), (69.4, 59.2), (69.6, 61.4), (58.4, 61.4)], VIOL[3])
+    r.recolorir({q for q in fx if q[1] == 61}, VIOL[2], so_de=[faixa])
+    for (x0, y0), (x1, y1) in (((62.6, 61), (61.4, 70)), ((65.4, 61), (66.4, 67.6))):
+        pts = [(x0 - 0.8, y0), (x0 + 0.8, y0), (x1 + 0.7, y1), (x1 - 0.7, y1)]
+        pp = pol(r, faixa, pts, VIOL[3])
+        r.recolorir({q for q in pp if q[0] + 0.5 > (x0 + x1) / 2 + 0.4}, VIOL[2], so_de=[faixa])
+        r.pintar(faixa, [(int(x1 - 1), int(y1)), (int(x1), int(y1)), (int(x1), int(y1) + 1)], PRATA[3])
+    r.pintar(faixa, elipse(64, 60.4, 2.0, 1.8), PRATA[3])
+    r.pintar(faixa, elipse(64, 60.4, 1.0, 0.9), ESP[3])
+    r.pintar(faixa, [(64, 60)], ESP[4])
+
+    # ---- os braços longos e finos, os punhos de prata e as mãos de garras
     bracos = r.peca('pano', linha=VEST[0])
     tubo_pintado(r, bracos, curva([(58, 44), (50, 60), (46, 76)], 5), lambda t: 1.8, VEST[1:4])
     tubo_pintado(r, bracos, curva([(70, 44), (80, 54), (86, 48)], 5), lambda t: 1.8, VEST[1:4])
+    r.recolorir(linha_grossa([(44.6, 73.4), (48.4, 74.4)], 1.2), PRATA[2], so_de=[bracos])
+    r.recolorir(linha_grossa([(83.6, 50.6), (85.6, 52.4)], 1.2), PRATA[2], so_de=[bracos])
     maos = r.peca('pano', linha=VEST[0])
     r.pintar(maos, elipse(46, 77, 1.8, 1.8), VEST[3])
+    for (xa, ya), (xb, yb) in (((44.6, 78), (44, 82.4)), ((45.8, 78.4), (45.6, 83.4)), ((47, 78.2), (47.4, 82.6)), ((48, 77), (49.2, 79.6))):
+        r.pintar(maos, linha_grossa([(xa, ya), (xb, yb)], 0.6), VEST[3])
+        r.pintar(maos, [(int(xb), int(yb))], PRATA[2])
     r.pintar(maos, elipse(86, 47, 1.8, 1.8), VEST[3])
-    espelho = r.peca('espelho', linha=ESP[0])
-    r.pintar(espelho, linha_grossa([(86, 46), (90, 38)], 0.8), VIDRO[0])
-    ep = pol(r, espelho, elipse(92, 32, 4.4, 5.6), ESP[2])
-    r.recolorir({q for q in ep if q[0] < 92 and q[1] < 31}, ESP[4], so_de=[espelho])
-    r.recolorir(elipse(92, 32, 4.4, 5.6) - elipse(92, 32, 3.4, 4.6), VIDRO[0], so_de=[espelho])
-    # o rosto: um espelho oval de moldura de prata, com o céu refletido, uma racha e o olho de outro
+    for q in ((84, 45), (88, 48)):
+        r.pintar(maos, [q], PRATA[2])
+    # o espelho de mão: o cabo de prata torcido, a moldura com as bolinhas, a pedra violeta e o vidro
+    espelho = r.peca('prata', linha=PRATA[0])
+    cabo = linha_grossa([(85.8, 47.4), (90.4, 37.8)], 0.8)
+    r.pintar(espelho, cabo, PRATA[3])
+    r.recolorir({q for q in cabo if (q[0] + q[1]) % 3 == 0}, PRATA[4], so_de=[espelho])
+    r.pintar(espelho, [(85, 48), (85, 49)], PRATA[3])
+    mold = elipse(92, 31.6, 4.6, 5.8)
+    r.pintar(espelho, mold, PRATA[3])
+    r.recolorir({q for q in mold if q[0] < 91 and q[1] < 31}, PRATA[4], so_de=[espelho])
+    r.recolorir({q for q in mold if q[0] > 93 and q[1] > 32}, PRATA[2], so_de=[espelho])
+    vidro = elipse(92, 31.6, 3.6, 4.8)
+    for (x, y) in vidro:
+        v = 1 - (y - 27) / 9 - (x - 88) / 14
+        r.pintar(espelho, [(x, y)], tom([ESP[1], ESP[2], ESP[3]], v, x, y))
+    r.pintar(espelho, linha_grossa([(89.6, 31), (92, 28)], 0.5), ESP[4])
+    r.pintar(espelho, linha_grossa([(90.4, 33.4), (93.4, 29.4)], 0.5), ESP[4])
+    r.pintar(espelho, [(93, 34), (94, 34)], VIOL[4])
+    for q, c in (((92, 24), PRATA[3]), ((92, 23), VIDRO[3]), ((86, 31), PRATA[3]), ((97, 32), PRATA[1]), ((91, 37), VIOL[3]), ((92, 37), VIOL[3]), ((92, 38), VIOL[1])):
+        r.pintar(espelho, [q], c)
+
+    # ---- o rosto: o espelho oval de moldura de prata, o céu refletido, a racha e o olho de outro
     rosto = r.peca('espelho', linha=ESP[0])
     rp = pol(r, rosto, elipse(64, 28, 6.6, 9.0), ESP[1])
-    r.recolorir({q for q in rp if q[1] < 27}, ESP[2], so_de=[rosto])
-    r.recolorir({q for q in rp if q[1] < 23}, ESP[3], so_de=[rosto])
+    for (x, y) in rp:
+        v = 1 - (y - 19) / 17 - (x - 58) / 30
+        r.pintar(rosto, [(x, y)], tom([ESP[1], ESP[2], ESP[3]], v, x, y))
     for d in (0, 2.4):
         r.recolorir(linha_grossa([(59.4 + d, 27 - d * 0.2), (63 + d, 20.4 - d * 0.2)], 0.5) & rp, ESP[4], so_de=[rosto])
-    r.recolorir(elipse(64, 28, 6.6, 9.0) - elipse(64, 28, 5.4, 7.8), VEST[1], so_de=[rosto])
-    r.recolorir({q for q in elipse(64, 28, 6.6, 9.0) - elipse(64, 28, 5.4, 7.8) if q[0] < 63 and q[1] < 28}, VEST[4], so_de=[rosto])
-    desenho(r, rosto, 64, 29, [".kkk.", "kWRWk", ".kkk."], {'k': NEGRO[1], 'W': ESP[4], 'R': 0xC0202C})
-    risco(r, [(67.6, 21), (65.6, 25.4), (66.4, 28.4)], NEGRO[0], [rosto])
-    risco(r, [(65.6, 25.4), (61.4, 26.6), (60, 30)], NEGRO[0], [rosto])
-    # a coroa de pontas de vidro
+    aro = elipse(64, 28, 6.6, 9.0) - elipse(64, 28, 5.4, 7.8)
+    r.recolorir(aro, PRATA[3], so_de=[rosto])
+    r.recolorir({q for q in aro if q[0] < 64 and q[1] < 29}, PRATA[4], so_de=[rosto])
+    r.recolorir({q for q in aro if q[0] > 65 and q[1] > 29}, PRATA[2], so_de=[rosto])
+    # os arabescos dos lados da moldura e o pingente violeta no peito
+    for q, c in (((56, 25), PRATA[3]), ((56, 26), PRATA[2]), ((57, 27), PRATA[3]), ((56, 30), PRATA[2]),
+                 ((71, 25), PRATA[2]), ((71, 26), PRATA[1]), ((70, 27), PRATA[2]), ((71, 30), PRATA[1]),
+                 ((64, 37), PRATA[3]), ((64, 38), VIOL[3]), ((63, 38), PRATA[2]), ((65, 38), PRATA[1]), ((64, 39), VIOL[2]), ((64, 40), VIOL[1])):
+        r.pintar(rosto, [q], c)
+    # a racha, o brilho na lasca, o olho de outro e a tinta que pinga
+    for pts in ([(67.6, 21), (65.6, 25.4), (66.2, 27.4)], [(65.6, 25.4), (61.6, 26.6)], [(61.6, 26.6), (60.4, 31)]):
+        risco(r, pts, NEGRO[1], [rosto])
+    r.recolorir([(68, 23)], ESP[0], so_de=[rosto])
+    r.recolorir([(64, 24)], ESP[4], so_de=[rosto])
+    desenho(r, rosto, 62, 28, [".kkkkk.", "kwRNRwk", ".ooooo."], {'k': NEGRO[1], 'o': ESP[0], 'w': ESP[4], 'R': RUBI[2], 'N': NEGRO[0]})
+    r.pintar(rosto, [(64, 29)], RUBI[3])
+    for q, c in (((65, 31), NEGRO[1]), ((65, 32), NEGRO[1]), ((65, 33), ESP[0]), ((65, 34), NEGRO[1])):
+        r.pintar(rosto, [q], c)
+
+    # ---- a coroa: o aro de prata com as pedras violeta e as pontas de vidro
     coroa = r.peca('vidro', linha=VIDRO[0])
-    for k in range(9):
-        a = math.pi * (1.1 + 0.8 * k / 8)
-        bx, by = 64 + math.cos(a) * 6.2, 22 + math.sin(a) * 3.4
-        tam = 6 + (4 - abs(k - 4)) * 2.2
-        espinho(r, coroa, (bx, by), (bx + math.cos(a) * tam * 0.4, by + math.sin(a) * tam), 1.2, [VIDRO[0], VIDRO[0], VIDRO[1], VIDRO[2], ESP[4]])
+    for k in range(11):
+        a = math.pi * (1.08 + 0.84 * k / 10)
+        bx, by = 64 + math.cos(a) * 6.2, 22 + math.sin(a) * 3.2
+        tam = 4.6 + (5 - abs(k - 5)) * 1.6 - (1.6 if k % 2 else 0)
+        espinho(r, coroa, (bx, by), (bx + math.cos(a) * tam * 0.4, by + math.sin(a) * tam), 1.1,
+                [VIDRO[0], VIDRO[1], VIDRO[2], VIDRO[3], ESP[4]])
+    aro_c = [(64 + math.cos(math.pi * (1.04 + 0.92 * k / 16)) * 6.6, 22.6 + math.sin(math.pi * (1.04 + 0.92 * k / 16)) * 3.4) for k in range(17)]
+    r.pintar(coroa, linha_grossa(aro_c, 1.4), PRATA[2])
+    r.recolorir({q for q in linha_grossa(aro_c, 1.4) if q[0] < 63}, PRATA[3], so_de=[coroa])
+    for q, c in (((64, 18), VIOL[3]), ((64, 19), VIOL[2]), ((63, 19), VIOL[4]), ((59, 20), VIOL[3]), ((69, 20), VIOL[2])):
+        r.pintar(coroa, [q], c)
 
     borda_escura(r, list(r.pecas), escurece)
+    # as lascas soltas que flutuam em volta das asas e os cacos que caíram no chão
+    for (x, y) in ((30, 44), (98, 40), (34, 66), (95, 70), (40, 30), (88, 22)):
+        r.f(x, y, ESP[3]); r.f(x + 1, y, ESP[2]); r.f(x, y + 1, ESP[1]); r.f(x + 1, y - 1, ESP[4])
+    for (x, y) in ((52, 120), (57, 122), (70, 121), (75, 120), (63, 123)):
+        r.f(x, y, ESP[2]); r.f(x + 1, y - 1, ESP[4]); r.f(x + 1, y, ESP[1])
     particulas(r, rnd, 18, (6, 4, 122, 118), [VIDRO[2], ESP[4], 0x6662C4])
+    r.olhos = {(x, 29) for x in range(63, 68)}
     return r
 
 
@@ -2578,6 +2734,7 @@ def varion():
         return brilho[c] if c not in brilho.values() else c
     halo(r, fontes, [brilha], na_figura=False)
     particulas(r, rnd, 26, (4, 2, 124, 116), [LUZ[2], LUZ[3], LUZ[4]])
+    r.olhos = olho | nucleo_olho
     return r
 
 
@@ -2602,6 +2759,23 @@ FIGURAS = {
 
 def imagem(nome):
     return compor(FIGURAS[nome][0]())
+
+
+def olhos(nome):
+    """Os pixels dos olhos do chefe (ou do que faz as vezes deles: o olho de luz do Varion, o olho de outro
+    no espelho do Seraphel), como [(x, y)] na grade de 128×128. Na apresentação, são a única coisa acesa
+    na silhueta, antes do clarão."""
+    r = FIGURAS[nome][0]()
+    return sorted(q for q in getattr(r, 'olhos', ()) if q in r.dono)
+
+
+def figura_sem_fundo(nome):
+    """Só a figura, sem a ficha atrás dela (o fundo claro, o disco, a sombra e as partículas), como
+    {(x, y): 0xRRGGBB} na grade de 128×128. É o que o jogo usa na apresentação do chefe, por cima do
+    fundo que ele mesmo desenha."""
+    r = FIGURAS[nome][0]()
+    img = compor(r)
+    return {(x, y): img[y][x] for (x, y) in r.dono}
 
 
 def imagem_pil(nome):

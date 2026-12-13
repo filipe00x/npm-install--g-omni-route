@@ -193,4 +193,33 @@ class HistoriaTest {
         assertTrue(Texto.problemas("sem fechar {nome").isNotEmpty())
         assertTrue(Texto.problemas("Tudo certo, {nome}. {Bem-vindo|Bem-vinda}!").isEmpty())
     }
+
+    /**
+     * Os chefes da apresentação antes da luta: as marcas das falas, as letras que as fontes desenham (o
+     * posto vai na fonte pequena, em maiúsculas), os nomes iguais aos do elenco e os doze selos.
+     */
+    @Test
+    fun chefes() {
+        val erros = buildList {
+            for (c in Chefe.entries) {
+                for (e in Texto.problemas(c.fala)) add("${c.name}: $e")
+                for (g in Genero.entries) {
+                    val fala = Texto.montar(c.fala, nomeMaisLargo, g)
+                    if ('{' in fala || '}' in fala || '|' in fala) add("${c.name} (${g.name}): sobrou marca em \"$fala\"")
+                    for (ch in fala) if (!Fontes.normal.tem(ch)) add("${c.name}: a fonte não tem '$ch'")
+                }
+                for (ch in c.nome.uppercase() + c.titulo) if (!Fontes.normal.tem(ch)) add("${c.name}: a fonte não tem '$ch'")
+                for (ch in c.nomeDoPosto.uppercase()) if (!Fontes.mini.tem(ch)) add("${c.name}: a fonte pequena não tem '$ch'")
+                val doElenco = Personagem.entries.find { it.name == c.name }
+                if (doElenco != null && doElenco.nome != c.nome) add("${c.name}: no elenco é ${doElenco.nome}")
+            }
+        }
+        assertTrue(erros.isEmpty(), erros.joinToString("\n"))
+        assertEquals(8, Chefe.entries.count { it.posto == Posto.ALTO_DEMONIO })
+        assertEquals(4, Chefe.entries.count { it.posto == Posto.ARQUIDEMONIO })
+        assertEquals(1, Chefe.entries.count { it.posto == Posto.REI_DEMONIO })
+        for (p in Pecado.entries) assertEquals(3, Chefe.entries.count { it.pecado == p }, p.nome)
+        assertEquals("Alta Demônia da Ganância", Chefe.MIDRA.nomeDoPosto)
+        assertEquals("Arquidemônia da Soberba", Chefe.LUCENDRA.nomeDoPosto)
+    }
 }

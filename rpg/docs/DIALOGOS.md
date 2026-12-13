@@ -1178,3 +1178,24 @@ Os retratos estão no [catalogo-retratos.png](prova-visual/catalogo-retratos.png
 
 **Tomoe:** Eu não acredito em herói. Acredito em muralha. Muralha não vira rei.
 
+## Antes das lutas com chefe
+
+Antes da luta com cada um dos 13 demônios da cadeia, uma cena curta mostra que a luta é com um chefe: o letreiro traz o posto, o nome e o título (ou o castelo), e o demônio provoca o herói. Veja o [catalogo-chefes.png](prova-visual/catalogo-chefes.png) e o [chefe-relogio.gif](prova-visual/chefe-relogio.gif).
+
+| Chefe | Posto | Título ou castelo | A provocação |
+| --- | --- | --- | --- |
+| **Rhazor** | Alto Demônio da Ira | o Carniceiro | Carne nova no gancho! Fica parado *(parada)*, que eu corto reto. |
+| **Skarna** | Alta Demônia da Ira | a Lâmina Rubra | Marquei você. Agora eu nunca mais esqueço. |
+| **Karzog** | Arquidemônio da Ira | Fortaleza Escarlate | Grite à vontade, Caio. Ninguém vem. Ninguém nunca vem. |
+| **Bulgor** | Alto Demônio da Gula | o Inchado | Pequeno *(Pequena)*... cheiroso *(cheirosa)*... cabe inteiro *(inteira)*. |
+| **Vessa** | Alta Demônia da Gula | a Sanguessuga | Tanto sangue aí dentro... e você nem usa. |
+| **Vorag** | Arquidemônio da Gula | Castelo Afundado | Tanta fome... e você tem cheiro de pão quente. |
+| **Kobrix** | Alto Demônio da Ganância | o Cobrador | Conta aberta no seu nome. Cada golpe, juros. |
+| **Midra** | Alta Demônia da Ganância | a Moedeira | Você daria uma moeda linda. Com a sua cara dos dois lados. |
+| **Mamrak** | Arquidemônio da Ganância | Cidadela de Ouro | Todo mundo tem um preço, Caio. Vamos descobrir o seu. |
+| **Seraphel** | Alto Demônio da Soberba | o Espelho | Olhe pra mim. Viu? Sou você. Só que perfeito *(perfeita)*. |
+| **Varion** | Alto Demônio da Soberba | o Cavaleiro sem Rosto | Eu não tenho rosto. Tenho ordens. |
+| **Lucendra** | Arquidemônia da Soberba | Torre de Obsidiana | Ajoelhe, Caio. Daqui de cima, todo mundo ajoelha. |
+| **Diabolus** | Rei Demônio | Castelo do Eclipse | Lute de verdade, Caio. Ela está olhando. |
+
+Pela história, o herói não chega a lutar com o Rhazor: na Ala do Carniceiro, no fim do Ato I, quem está no lugar dele é Rolando (veja as [decisões em aberto](HISTORIA.md#decisões)).

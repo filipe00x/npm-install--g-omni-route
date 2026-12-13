@@ -19,8 +19,10 @@ import io.github.filipe00x.rpg.combate.Inimigo
 import io.github.filipe00x.rpg.combate.Lutador
 import io.github.filipe00x.rpg.combate.Montagem
 import io.github.filipe00x.rpg.combate.Piloto
+import io.github.filipe00x.rpg.gfx.Fontes
 import io.github.filipe00x.rpg.gfx.Imagem
 import io.github.filipe00x.rpg.gfx.Pincel
+import io.github.filipe00x.rpg.historia.Chefe
 import io.github.filipe00x.rpg.historia.Historia
 import io.github.filipe00x.rpg.itens.Loja
 import io.github.filipe00x.rpg.mundo.Regiao
@@ -243,6 +245,54 @@ class TelasTest {
         for (r in Regiao.entries) {
             assertTudoDesenhado(desenhar(celular) { loja(SecaoDaLoja.TECIDO, 3, 2, regiao = r).desenhar(it, celular) }, "Loja de ${r.cidade}", celular)
             for (ap in relogios) desenhar(ap) { loja(SecaoDaLoja.ARMAS, r.ordinal, 0, regiao = r).desenhar(it, ap) }
+        }
+    }
+
+    /**
+     * A apresentação de cada chefe, em todos os aparelhos e em vários instantes: no escuro, com o selo, na
+     * silhueta, no clarão, no tranco, no letreiro (abrindo, aberto e, no relógio, fechando), na fala e no
+     * fim. No celular, nada fica sem desenhar. O letreiro cabe (no Watch8, com o nome ampliado) e a fala
+     * cabe na caixa, com o nome de herói mais largo.
+     */
+    @Test
+    fun apresentacaoDosChefes() {
+        val f = Fontes.normal
+        val nomeLargo = ('A'..'Z').maxBy { f.glifo(it).largura } +
+            ('a'..'z').maxBy { f.glifo(it).largura }.toString().repeat(Aparencia.MAXIMO_DO_NOME - 1)
+        val tempos = listOf(0f, 0.3f, 0.7f, 1.06f, 1.2f, 1.5f, 2.4f, 3.2f, 3.6f, 9f)
+        val erros = mutableListOf<String>()
+        for (chefe in Chefe.entries) {
+            for (ap in relogios + celulares) {
+                for (t in tempos) {
+                    val img = desenhar(ap) { p -> TelaDoChefe(chefe, aparencia, t).desenhar(p, ap) }
+                    if (!ap.redondo) assertTudoDesenhado(img, "A apresentação de ${chefe.nome} em $t s", ap)
+                }
+                for (e in TelaDoChefe.problemasDoLetreiro(chefe, ap)) erros += "${chefe.nome} em ${ap.nome}: $e"
+                for (g in Genero.entries) {
+                    val fala = TelaDoChefe(chefe, Aparencia(nomeLargo, genero = g), 0f).fala
+                    val linhas = TelaDoChefe.linhasDaFala(fala, ap)
+                    val maximo = if (ap.redondo) TelaDoChefe.LINHAS_DA_FALA_NO_RELOGIO else TelaDoChefe.LINHAS_DA_FALA_NO_CELULAR
+                    if (linhas > maximo) erros += "A fala de ${chefe.nome} (${g.name}) tem $linhas linhas em ${ap.nome}"
+                }
+            }
+            for (ap in relogios.take(2)) {
+                if (TelaDoChefe.fatorDoNome(chefe, ap) != 2) erros += "O nome de ${chefe.nome} não vai ampliado em ${ap.nome}"
+            }
+        }
+        assertTrue(erros.isEmpty(), erros.joinToString("\n"))
+        // No celular comum, o chefe vai ampliado; no de 16:9, mais baixo, no tamanho normal.
+        assertEquals(2, TelaDoChefe.zoomNoCelular(celulares[0]))
+        assertEquals(1, TelaDoChefe.zoomNoCelular(celulares[2]))
+    }
+
+    /** A apresentação termina com o aviso de tocar para lutar, e um toque antes disso pula para lá. */
+    @Test
+    fun apresentacaoTerminaNoToqueParaLutar() {
+        for (chefe in Chefe.entries) {
+            val fim = TelaDoChefe.duracao(chefe, aparencia)
+            assertTrue(fim > TelaDoChefe.INICIO_DA_FALA && fim < 8f, "${chefe.nome}: $fim s")
+            assertTrue(!TelaDoChefe(chefe, aparencia, fim - 0.05f).prontaParaLutar)
+            assertTrue(TelaDoChefe(chefe, aparencia, fim).prontaParaLutar)
         }
     }
 }

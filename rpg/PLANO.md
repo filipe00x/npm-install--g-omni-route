@@ -1,6 +1,6 @@
 # RPG para celular e Galaxy Watch 8: plano do jogo
 
-> Rascunho 6, de 13/12/2026, feito a partir das suas respostas. Os itens marcados como *sugestão* são ideias minhas e podem mudar. Novidades desta versão: as suas decisões sobre **a prova do dragão**, **os companheiros na luta** e **a morte do Piaro**; o Rei Demônio **Diabolus**, que foi **Julius**; os **cinco personagens repensados**, com nomes de inspiração medieval; e os **13 demônios** da cadeia desenhados de corpo inteiro, em 128×128 ([demonios.png](docs/prova-visual/demonios.png)). Na versão anterior, entraram a história completa, em [docs/HISTORIA.md](docs/HISTORIA.md), e as cenas de diálogo do jogo, hoje 77 cenas e 369 falas, em [docs/DIALOGOS.md](docs/DIALOGOS.md).
+> Rascunho 7, de 13/12/2026, feito a partir das suas respostas. Os itens marcados como *sugestão* são ideias minhas e podem mudar. Novidades desta versão: as suas respostas sobre **os nomes**, que ficam como estão; sobre **o estilo novo**, aprovado em 4 fases, com a luta caprichada também; e sobre **os demônios**, que ficam como estão, com o **Seraphel** mais detalhado. E já está no jogo a **apresentação dos chefes**, a cena antes de cada luta com chefe ([catalogo-chefes.png](docs/prova-visual/catalogo-chefes.png) e [chefe-relogio.gif](docs/prova-visual/chefe-relogio.gif)). Na versão anterior, entraram a prova do dragão, os companheiros na luta, a morte do Piaro, os cinco personagens repensados e os 13 demônios da cadeia desenhados de corpo inteiro, em 128×128 ([demonios.png](docs/prova-visual/demonios.png)). A história completa está em [docs/HISTORIA.md](docs/HISTORIA.md), e as cenas de diálogo do jogo, hoje 77 cenas e 369 falas, em [docs/DIALOGOS.md](docs/DIALOGOS.md).
 
 ## Resumo
 
@@ -8,7 +8,7 @@
 | --- | --- |
 | Gênero | RPG de ação com história, em fantasia clássica. As lutas são em tempo real, no próprio terreno do mapa, contra vários monstros ao mesmo tempo, como no Albion |
 | Aparelhos | Galaxy Watch 8 (Wear OS 6), nas telas de 438 e 480 px, e celulares Android. O progresso é o mesmo jogo nos dois, com telas próprias para cada um |
-| Visual | Pixel art no estilo da era GBA (referência: Pokémon Emerald e Unbound), com arte própria |
+| Visual | Pixel art no estilo da era GBA (referência: Pokémon Emerald e Unbound), com arte própria, indo aos poucos para o estilo de fantasia sombria dos demônios (veja [Visual](#visual)) |
 | Controle | Toque no chão para andar e desviar, e em botões grandes para as habilidades. No relógio, a bezel troca o alvo. Os golpes fortes dos monstros avisam antes, com uma área vermelha no chão |
 | Sessões | Lutas de 30 s a 2 min, com salvamento automático depois de cada passo |
 | Internet | Não usa: funciona offline e não pede nenhuma permissão |
@@ -89,7 +89,7 @@ Nomes e níveis são *sugestões*, menos a Vila Aurora. Cada região tem uma cid
 
 ## A cadeia de selos
 
-Com os nomes que eu sugiro (veja [Nomes](#nomes)):
+Com os nomes do jogo (veja [Nomes](#nomes)):
 
 ```
 Diabolus, o Rei Demônio ....... imortal enquanto houver um Arquidemônio vivo
@@ -130,9 +130,9 @@ São 5 castelos: 4 com um Arquidemônio e os seus 2 Altos Demônios em cada um, 
 
 ## Nomes
 
-A deusa é **Paimon**, o mestre é **Piaro** e o Rei Demônio é **Diabolus**. A maior parte das pessoas do mundo tem nomes de mangá, como você pediu, e cada um quer dizer alguma coisa. Os cinco que você pediu para repensar ganharam nomes europeus, como nos animes de fantasia medieval, cada um inspirado numa figura histórica ou lendária parecida com ele: **Julius** (Júlio César), **Dona Berta** (Berta Pé-Grande), **Moll Mão-Leve** (Moll Cutpurse), **Sir Rolando** (Rolando, o paladino) e **Frei Lourenço** (Lorenzo Valla). A lista completa, com o significado e a inspiração, está em [docs/HISTORIA.md](docs/HISTORIA.md#os-nomes). Os demônios, os dragões, os anões e os elfos têm nomes de outros povos. Os outros nomes são *sugestões* minhas, para você aprovar ou trocar:
+A deusa é **Paimon**, o mestre é **Piaro** e o Rei Demônio é **Diabolus**. A maior parte das pessoas do mundo tem nomes de mangá, como você pediu, e cada um quer dizer alguma coisa. Os cinco que você pediu para repensar ganharam nomes europeus, como nos animes de fantasia medieval, cada um inspirado numa figura histórica ou lendária parecida com ele: **Julius** (Júlio César), **Dona Berta** (Berta Pé-Grande), **Moll Mão-Leve** (Moll Cutpurse), **Sir Rolando** (Rolando, o paladino) e **Frei Lourenço** (Lorenzo Valla). A lista completa, com o significado e a inspiração, está em [docs/HISTORIA.md](docs/HISTORIA.md#os-nomes). Os demônios, os dragões, os anões e os elfos têm nomes de outros povos. Você decidiu manter os nomes como estão:
 
-| Quem | Sugestão |
+| Quem | Nome |
 | --- | --- |
 | Título do jogo | **Crônica dos Selos**. Outras opções: O Ciclo de Paimon, Os Cinco Castelos e Herdeiros da Deusa |
 | Rei Demônio | **Diabolus**, como você escolheu. O nome de herói dele era **Julius**, e é assim que ele volta a se chamar no Reino dos Mortos |
@@ -321,8 +321,9 @@ A aparência vale para todas as telas: mapa, batalha e diálogos. O equipamento 
 4. **Região:** um mapa em pixel art com 3 a 6 pontos, como vila, missões, castelo e covil. Toque num ponto e o herói vai até ele.
 5. **Vila:** estalagem (para curar), loja de equipamento (veja [Lojas](#lojas)), quadro de missões e templo da Deusa.
 6. **Luta:** no próprio mapa da região, com a câmera afastada, o herói e os monstros se movendo em tempo real. No relógio, a vida e a magia acompanham a borda redonda da tela, e os botões de habilidade ficam embaixo.
-7. **Diálogos:** caixa de texto com o retrato do personagem em pixel art, sobre o mapa com a luz da cena (dia, fim de tarde, noite ou o feixe da Deusa). Toque para avançar. Quando o jogador escolhe a resposta, as opções aparecem na caixa, com uma seta.
-8. **Menu:** status, equipamento (com o herói grande, mostrando cada peça), classes e proficiências, habilidades (a montagem da luta, no campo de treino), itens, selos e opções.
+7. **Antes da luta com chefe:** uma cena de uns 5 segundos mostra que a luta é com um chefe. A tela escurece, o selo do demônio se desenha atrás dele, e a silhueta sobe do escuro só com os olhos acesos. Um clarão e um tranco revelam o desenho de 128×128, com fogo no chão e brasas subindo, e o letreiro mostra o posto, o nome e o título, na cor do pecado. Por fim, o chefe provoca o herói pelo nome. No relógio, a fala fica no lugar do letreiro; no celular, entre faixas de cinema, o chefe aparece em dobro, e a fala fica embaixo do letreiro. Um toque pula para o fim. As provocações estão em [docs/DIALOGOS.md](docs/DIALOGOS.md#antes-das-lutas-com-chefe).
+8. **Diálogos:** caixa de texto com o retrato do personagem em pixel art, sobre o mapa com a luz da cena (dia, fim de tarde, noite ou o feixe da Deusa). Toque para avançar. Quando o jogador escolhe a resposta, as opções aparecem na caixa, com uma seta.
+9. **Menu:** status, equipamento (com o herói grande, mostrando cada peça), classes e proficiências, habilidades (a montagem da luta, no campo de treino), itens, selos e opções.
 
 ### Luta no terreno
 
@@ -411,7 +412,11 @@ Cada missão tem de 2 a 5 passos, como lutas, eventos e baús, e dura de 1 a 3 m
 - Cada região tem a sua paleta (floresta, neve, vulcão...). Alguns inimigos são variações de cor de outros, como nos jogos da época.
 - **Como a arte é feita:** eu desenho os sprites pixel a pixel em scripts, na pasta `ferramentas/arte`. Os scripts sombreiam cada material e geram o código Kotlin com os desenhos; o jogo monta o herói em camadas e troca as cores da pele, do cabelo e do material na hora. *Opcional:* para chefes e retratos, dá para gerar ilustrações com a sua conta Higgsfield (gasta créditos seus) e convertê-las para pixel art.
 - A tela do relógio é AMOLED, e preto economiza bateria. Os menus têm fundo escuro, e só as cenas de mapa e batalha são coloridas.
-- **O estilo novo:** os 13 demônios da cadeia já têm desenho de corpo inteiro, em 128×128, num estilo de fantasia sombria, com mais detalhe e sombreado ([demonios.png](docs/prova-visual/demonios.png)). Os retratos do Piaro e do Diabolus, em 64×64, seguem o mesmo estilo. Levar o jogo inteiro para ele é uma das [decisões em aberto](#decisões-em-aberto).
+- **O estilo novo:** os 13 demônios da cadeia já têm desenho de corpo inteiro, em 128×128, num estilo de fantasia sombria, com mais detalhe e sombreado ([demonios.png](docs/prova-visual/demonios.png)). Os retratos do Piaro e do Diabolus, em 64×64, seguem o mesmo estilo. Você aprovou levar o jogo inteiro para ele, em 4 fases, e pediu um visual caprichado também na luta:
+  1. os retratos do elenco, em 64×64, no estilo do Piaro e do Diabolus;
+  2. a apresentação de cada chefe, com o desenho de 128×128 na tela antes da luta (já está no jogo, veja o [catalogo-chefes.png](docs/prova-visual/catalogo-chefes.png)), e os chefes na luta com 64 a 96 pixels;
+  3. o herói, os equipamentos e os monstros comuns redesenhados com uns 32 pixels de altura (hoje o herói tem 20×22). Maiores que isso, eles tapariam o terreno na tela do relógio, e a luta depende de ver o chão;
+  4. os mapas, o chão e os efeitos da luta, como os golpes, os acertos, o fogo, a luz e o sangue.
 - **Demônio tem cara de demônio:** nada de auréola, sol ou luz dourada de templo neles. A luz fria que vaza de Varion é a luz da Deusa, e faz parte da história dele.
 
 ## Tecnologia
@@ -492,7 +497,7 @@ Enquanto o teste fechado não termina, o teste interno da Play Store já permite
 | Etapa | Entrega |
 | --- | --- |
 | 0. Prova de visual | Prints no tamanho real do relógio e do celular: mapa, luta no terreno (com um GIF), diálogos com os retratos, criação do personagem, loja e o herói com os equipamentos. Servem para você aprovar o estilo antes de eu produzir o resto da arte |
-| v0.1, a primeira versão jogável | Prólogo com o mestre e a escolha da classe, a luta no terreno, as 10 classes com os bônus, as habilidades até a proficiência 4 e as ults das armas, regiões 1 e 2, missões, loja, um castelo completo (2 Altos Demônios e o Arquidemônio), os companheiros que já estiverem no grupo, com o bônus e a luta ao lado do herói nos chefes, salvamento e os APKs do relógio e do celular em Releases, com o guia de instalação |
+| v0.1, a primeira versão jogável | Prólogo com o mestre e a escolha da classe, a luta no terreno, as 10 classes com os bônus, as habilidades até a proficiência 4 e as ults das armas, regiões 1 e 2, missões, loja, um castelo completo (2 Altos Demônios e o Arquidemônio, cada um com a sua apresentação), os companheiros que já estiverem no grupo, com o bônus e a luta ao lado do herói nos chefes, salvamento e os APKs do relógio e do celular em Releases, com o guia de instalação |
 | v0.2 | Regiões 3 a 6, o segundo castelo e as habilidades até a proficiência 8 |
 | v0.3 | Regiões 7 a 10, castelos 3 e 4, os 4 Altos Dragões com as provas e as especializações, e a proficiência 10 |
 | v0.4 | Castelo do Rei Demônio, a reviravolta, o Reino dos Mortos, o antigo herói, o Altar dos Céus e o final |
@@ -505,22 +510,19 @@ Enquanto o teste fechado não termina, o teste interno da Play Store já permite
    - o Rei Demônio é o antigo herói, corrompido pela Deusa;
    - no Reino dos Mortos e na luta final, o antigo herói luta junto e age sozinho;
    - a classe escolhida no treino é só a primeira, e depois o herói pode usar qualquer arma.
-2. **Nomes:** os cinco que você marcou já foram repensados (veja [Nomes](#nomes)). Falta decidir se o resto do elenco fica com nomes de mangá, como em *Black Clover*, onde Yami Sukehiro convive com Julius Novachrono, ou passa também para nomes medievais (a sugestão está em [docs/HISTORIA.md](docs/HISTORIA.md#os-cinco-repensados)). Continuam como sugestão os nomes dos demônios, dos dragões, das regiões, das cidades e do castelo.
-3. **O jogo no estilo novo:** os demônios de 128×128 mostram o estilo que você quer para o jogo todo. A minha proposta é fazer isso em 4 fases:
-   1. os retratos do elenco, em 64×64, no estilo do Piaro e do Diabolus;
-   2. a apresentação de cada chefe, com o desenho de 128×128 na tela antes da luta, e os chefes na luta com 64 a 96 pixels;
-   3. o herói, os equipamentos e os monstros comuns redesenhados com uns 32 pixels de altura (hoje o herói tem 20×22). Maiores que isso, eles tapariam o terreno na tela do relógio, e a luta depende de ver o chão;
-   4. os mapas, o chão e os efeitos, como o fogo, a luz e o sangue.
-4. **Dois demônios para conferir:** o Diabolus ainda tem a coroa em raios dourados e a máscara de ouro, como na referência que você mandou. Pela história, faz sentido, porque a coroa é da Deusa, o mesmo sol dourado da Marca. E o Seraphel, todo branco e de asas de cristal, parece um anjo, o que combina com a vaidade dele. Ficam assim, ou deixo os dois com mais cara de demônio?
-5. **Som:** só vibração, ou também efeitos sonoros e música, que dariam para desligar?
-6. **Ritmo da batalha:** depois de jogar a primeira versão, ajustamos o tempo dos avisos no chão, a velocidade dos monstros e quanto de energia cada coisa dá para a ult.
+2. **As habilidades e os bônus de cada demônio:** os 13 chefes vão ter habilidades e bônus próprios na luta. Você disse que vamos decidir isso depois. Quando for a hora, eu proponho uma lista para cada um, ligada ao pecado e ao jeito dele; a coluna "Na luta" do [HISTORIA.md](docs/HISTORIA.md#os-vilões) é um começo.
+3. **A luta da Ala do Carniceiro:** pela história, no fim do Ato I o herói enfrenta Rolando, já virando o novo Carniceiro, e não o Rhazor. A apresentação do Rhazor está pronta, mas nenhuma luta a usa. *Sugestão:* desenhar o Rolando nessa hora, com a armadura dos Cavaleiros da Aurora rachando por baixo do avental e dos ganchos, e dar a ele uma apresentação própria, em que o letreiro troca "Sir Rolando" por "o Carniceiro".
+4. **Som:** só vibração, ou também efeitos sonoros e música, que dariam para desligar?
+5. **Ritmo da batalha:** depois de jogar a primeira versão, ajustamos o tempo dos avisos no chão, a velocidade dos monstros e quanto de energia cada coisa dá para a ult.
 
 **Já decidido:**
 
+- **O estilo novo:** aprovado, nas 4 fases de [Visual](#visual), com a luta caprichada também. A apresentação dos chefes, da fase 2, já está no jogo.
+- **Os demônios ficam como estão:** o Diabolus mantém a coroa em raios e a máscara de ouro, e o Seraphel manteve o desenho, agora com mais detalhes.
 - **O dragão:** é obrigatório antes do Castelo do Eclipse. A prova é um duelo em que o dragão não usa toda a força, e ninguém morre.
 - **Piaro** morre no Ato III, numa morte preparada desde o prólogo: é o único que a luz da Deusa não prende, e quebra a coroa com a lança.
 - **Os companheiros** dão um bônus passivo ao herói e lutam ao lado dele nas lutas importantes.
-- **Os nomes:** o Rei Demônio é Diabolus, e o herói que ele foi, Julius. Os outros quatro que você marcou viraram Dona Berta, Moll Mão-Leve, Sir Rolando e Frei Lourenço.
+- **Os nomes ficam como estão:** o Rei Demônio é Diabolus, e o herói que ele foi, Julius. Os outros quatro que você marcou viraram Dona Berta, Moll Mão-Leve, Sir Rolando e Frei Lourenço. O resto do elenco continua com nomes de mangá, e ficam também os nomes dos demônios, dos dragões, das regiões, das cidades e do castelo.
 - **História:** a história completa está em [docs/HISTORIA.md](docs/HISTORIA.md), e as cenas já estão no jogo, com o texto de cada fala ([docs/DIALOGOS.md](docs/DIALOGOS.md)). O elenco ganhou nomes de mangá, cada um com um significado, e os cinco repensados ganharam nomes de inspiração medieval.
 - **Luta:** no próprio terreno do mapa da região, com a câmera afastada, como você escolheu.
 - **Lojas:** ficam as 10 cidades com vendedor, e Forja Funda e Vila Geada repetem o tier da cidade anterior.

@@ -1,6 +1,6 @@
 # A história
 
-> A história de **Crônica dos Selos** (título sugerido). Ela parte do que já estava no [PLANO](../PLANO.md): Piaro, a deusa Paimon, o Rei Demônio, os 4 Arquidemônios com os seus 8 Altos Demônios, os 5 castelos, as 10 regiões, os 4 Altos Dragões e o antigo herói resgatado do Reino dos Mortos. Os personagens e lugares novos são *sugestões*, como os outros nomes do plano.
+> A história de **Crônica dos Selos** (título sugerido). Ela parte do que já estava no [PLANO](../PLANO.md): Piaro, a deusa Paimon, o Rei Demônio, os 4 Arquidemônios com os seus 8 Altos Demônios, os 5 castelos, as 10 regiões, os 4 Altos Dragões e o antigo herói resgatado do Reino dos Mortos. Os nomes do elenco e dos lugares ficam como estão, como você decidiu.
 >
 > As falas das cenas estão em [DIALOGOS.md](DIALOGOS.md). Esse arquivo é gerado a partir dos dados do jogo (`core/.../historia`), então nunca fica diferente do que aparece na tela.
 
@@ -178,6 +178,8 @@ Os companheiros não ficam só na história. Cada um dá ao herói um **bônus p
 
 **Os desenhos.** Os 13 demônios da cadeia, do Rei aos Altos Demônios, já têm desenho de corpo inteiro, em 128×128, na [folha dos demônios](prova-visual/demonios.png).
 
+**A apresentação.** Antes da luta com cada um deles, uma cena de uns 5 segundos mostra que a luta é com um chefe. A tela escurece, o selo do demônio se desenha atrás dele, e a silhueta sobe do escuro só com os olhos acesos. Um clarão e um tranco revelam o desenho, com fogo no chão e brasas subindo. Entra o letreiro, na cor do pecado (a Ira em brasa, a Gula em verde de brejo, a Ganância em verde-azulado de moeda velha, a Soberba em violeta e o Rei em vermelho de sangue), com o posto, o nome e o título; nos Arquidemônios e no Rei, o título é o castelo. Por fim, o demônio provoca o herói pelo nome. As 13 provocações estão no [DIALOGOS.md](DIALOGOS.md#antes-das-lutas-com-chefe), e as cenas, no [catálogo dos chefes](prova-visual/catalogo-chefes.png) e no [GIF do relógio](prova-visual/chefe-relogio.gif).
+
 **Outros inimigos com história.** **Fagulho**, o Diabrete-Mor, chefe do prólogo, que põe fogo no trigal; **Grilhão, o Carcereiro**, que guarda as almas acorrentadas no Reino dos Mortos; e **o Rei que Você Seria**, a sombra do herói com a coroa, com o equipamento e as habilidades do próprio jogador.
 
 ### Os 4 Altos Dragões
@@ -212,7 +214,7 @@ O Coração do Dragão é um segundo coração, que a coroa não alcança. É po
 
 ### Os nomes
 
-A maior parte do elenco tem nomes de mangá, e cada nome diz alguma coisa sobre quem o carrega. Piaro, Paimon e Diabolus ficaram como você escolheu. Os cinco personagens que você pediu para repensar ganharam nomes europeus, como nos animes de fantasia medieval, e cada um se inspira numa figura histórica ou lendária parecida com ele. Os demônios, os dragões, os anões, o elfo, o mercador do deserto e a árvore que fala têm nomes de outros povos.
+Os nomes ficam como estão, como você decidiu. A maior parte do elenco tem nomes de mangá, e cada nome diz alguma coisa sobre quem o carrega. Piaro, Paimon e Diabolus ficaram como você escolheu. Os cinco personagens que você pediu para repensar ganharam nomes europeus, como nos animes de fantasia medieval, e cada um se inspira numa figura histórica ou lendária parecida com ele. Os demônios, os dragões, os anões, o elfo, o mercador do deserto e a árvore que fala têm nomes de outros povos.
 
 #### Os cinco repensados
 
@@ -224,7 +226,7 @@ A maior parte do elenco tem nomes de mangá, e cada nome diz alguma coisa sobre 
 | Masaru | **Sir Rolando**, o Prometido | Rolando, o paladino de Carlos Magno, que em Roncesvales, por orgulho, demorou a tocar a trompa e morreu antes de a ajuda chegar | Toca o berrante tarde demais e vira o Carniceiro. No Reino dos Mortos, dá o berrante ao herói, que o toca a tempo no Altar |
 | Frei Fumio | **Frei Lourenço** | Lorenzo Valla, o estudioso que provou, pelas palavras do texto, que um documento da Igreja era falso, e que foi julgado por heresia. Lourenço também é a forma portuguesa de Lawrence, o mercador de *Spice and Wolf* | Prova que a profecia foi alterada: diz "sobre", e não "diante". No Ato IV, a Igreja caça os hereges, e Kazan segura os guardas na ponte |
 
-**E o resto do elenco?** Como em *Black Clover*, onde Yami Sukehiro convive com Julius Novachrono, nomes de mangá e nomes europeus podem conviver. Se você preferir o elenco inteiro medieval, a minha sugestão é: a Vó Ume vira **Vó Leonor** (Leonor da Aquitânia), Yuto vira **Artur** (o rei Artur), Akari vira **Joana** (Joana d'Arc, que ouvia vozes), Kazan vira **Ulrich** (Ulrich von Hutten, cavaleiro, mercenário e crítico da Igreja) e a Madre Ayame vira **Madre Hildegarda** (Hildegarda de Bingen).
+**E o resto do elenco?** Fica com os nomes de mangá, como você decidiu. Como em *Black Clover*, onde Yami Sukehiro convive com Julius Novachrono, nomes de mangá e nomes europeus convivem no mesmo mundo.
 
 #### Todos os nomes
 
@@ -422,6 +424,7 @@ A maior parte do elenco tem nomes de mangá, e cada nome diz alguma coisa sobre 
 - **Cenas curtas:** de 3 a 15 falas, mais ou menos um minuto. Um toque avança a fala.
 - **Falas que cabem:** cada fala ocupa no máximo 2 páginas da caixa de texto do Galaxy Watch8, de 4 linhas cada, e um teste confere isso a cada mudança. Hoje são 77 cenas e 369 falas.
 - **Os retratos:** os 12 personagens que mais falam têm retrato na caixa de texto, cada um com o fundo do seu lugar (veja o [catalogo-retratos.png](prova-visual/catalogo-retratos.png)). O herói fala sem retrato, porque ele é o jogador.
+- **A apresentação dos chefes:** a provocação cabe numa caixa só, de até 5 linhas no relógio e 3 no celular, e o letreiro cabe na parte redonda da tela. Um teste confere isso em todos os relógios e celulares, com o nome de herói mais largo que existe.
 - **O nome e o gênero do herói** entram no texto na hora: `{nome}` vira o nome escolhido, e `{camponês|camponesa}` vira a palavra certa.
 - **As palavras embaralhadas** do Rei Demônio são marcadas no texto como `{~Deusa}`, e o jogo troca as letras por sinais.
 - **A abertura de cada capítulo** mostra uma frase da *Crônica dos Selos*, do Frei Lourenço.
@@ -437,8 +440,11 @@ A maior parte do elenco tem nomes de mangá, e cada nome diz alguma coisa sobre 
 2. **Piaro morre no Ato III**, numa morte preparada desde o prólogo, e reaparece no Reino dos Mortos (veja o Ato III).
 3. **Os companheiros** dão um bônus passivo ao herói e lutam ao lado dele nas lutas importantes (veja [Os companheiros na luta](#os-companheiros-na-luta)).
 4. **Os nomes:** o Rei Demônio é **Diabolus**, e o herói que ele foi, **Julius**. Os outros quatro que você marcou viraram **Dona Berta**, **Moll Mão-Leve**, **Sir Rolando** e **Frei Lourenço** (veja [Os cinco repensados](#os-cinco-repensados)).
+5. **Os nomes ficam como estão:** o resto do elenco continua com nomes de mangá, e ficam também os nomes dos demônios, dos dragões, do Castelo do Eclipse e dos lugares.
+6. **Os demônios ficam como estão:** o Diabolus mantém a coroa em raios e a máscara de ouro, e o Seraphel manteve o desenho, agora com mais detalhes.
+7. **As lutas com chefe têm uma cena antes:** cada um dos 13 demônios da cadeia tem a sua apresentação, com letreiro e provocação (veja [Os vilões](#os-vilões)).
 
 **Em aberto:**
 
-1. **O resto do elenco** continua com nomes de mangá, ou passa todo para nomes medievais (veja a sugestão em [Os cinco repensados](#os-cinco-repensados))?
-2. Continuam como sugestão os nomes dos demônios, dos dragões, do Castelo do Eclipse e dos lugares.
+1. **As habilidades e os bônus de cada demônio na luta:** vamos decidir depois, como você disse. A coluna "Na luta" da tabela dos Altos Demônios é só um ponto de partida.
+2. **A luta da Ala do Carniceiro:** pela história, o herói enfrenta Rolando, já virando o novo Carniceiro, e não o Rhazor, que tem apresentação pronta mas nenhuma luta. *Sugestão:* desenhar o Rolando nessa hora, com a armadura dos Cavaleiros da Aurora rachando por baixo do avental e dos ganchos, e dar a ele uma apresentação própria, em que o letreiro troca "Sir Rolando" por "o Carniceiro".

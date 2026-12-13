@@ -25,6 +25,7 @@ import io.github.filipe00x.rpg.gfx.Fontes
 import io.github.filipe00x.rpg.gfx.Imagem
 import io.github.filipe00x.rpg.gfx.Pincel
 import io.github.filipe00x.rpg.gfx.Sprite
+import io.github.filipe00x.rpg.historia.Chefe
 import io.github.filipe00x.rpg.historia.Historia
 import io.github.filipe00x.rpg.historia.Personagem
 import io.github.filipe00x.rpg.itens.Loja
@@ -39,6 +40,7 @@ import io.github.filipe00x.rpg.telas.Luz
 import io.github.filipe00x.rpg.telas.SecaoDaLoja
 import io.github.filipe00x.rpg.telas.TelaCriacao
 import io.github.filipe00x.rpg.telas.TelaDialogo
+import io.github.filipe00x.rpg.telas.TelaDoChefe
 import io.github.filipe00x.rpg.telas.TelaHabilidades
 import io.github.filipe00x.rpg.telas.TelaLuta
 import io.github.filipe00x.rpg.telas.TelaLoja
@@ -148,6 +150,13 @@ private fun habilidades(espaco: EspacoDaMontagem = EspacoDaMontagem.FORTE, selec
     )
 }
 
+/**
+ * A apresentação de [chefe] no instante [tempo], em segundos. Sem [tempo], o fim dela, com o aviso de
+ * tocar para lutar aceso.
+ */
+private fun apresentacao(chefe: Chefe, tempo: Float = TelaDoChefe.duracao(chefe, APARENCIA) + 0.1f) =
+    TelaDoChefe(chefe, APARENCIA, tempo)
+
 private val AMOSTRAS = listOf(
     Amostra("criacao", "Criação do herói") { p, ap ->
         TelaCriacao(APARENCIA, CampoDaCriacao.CABELO).desenhar(p, ap)
@@ -175,6 +184,9 @@ private val AMOSTRAS = listOf(
     Amostra("habilidades", "Montagem para a luta") { p, ap -> habilidades().desenhar(p, ap) },
     Amostra("habilidades-ult", "A ult da arma") { p, ap -> habilidades(EspacoDaMontagem.ULT, 0).desenhar(p, ap) },
     Amostra("habilidades-detalhes", "A habilidade marcada", soRelogio = true) { p, ap -> habilidades(detalhes = true).desenhar(p, ap) },
+    Amostra("chefe-silhueta", "Chefe: a silhueta sobe") { p, ap -> apresentacao(Chefe.DIABOLUS, 0.85f).desenhar(p, ap) },
+    Amostra("chefe-letreiro", "Chefe: o letreiro") { p, ap -> apresentacao(Chefe.SERAPHEL, 2.4f).desenhar(p, ap) },
+    Amostra("chefe-fala", "Chefe: a provocação") { p, ap -> apresentacao(Chefe.VARION).desenhar(p, ap) },
 )
 
 private class Tela(val aparelho: Aparelho, val larguraPx: Int, val alturaPx: Int)
@@ -197,6 +209,8 @@ fun main(args: Array<String>) {
     salvar(folhaDosRelogios(AMOSTRAS, relogio44), File(pasta, "resumo-relogio.png"))
     salvar(folhaDosCelulares(doCelular, celular), File(pasta, "resumo-celular.png"))
     gifDaLuta(relogio44, File(pasta, "luta-relogio.gif"))
+    gifDoChefe(Chefe.DIABOLUS, relogio44, File(pasta, "chefe-relogio.gif"))
+    salvar(folhaDosChefes(relogio44), File(pasta, "catalogo-chefes.png"))
     salvar(catalogo("Aparência: herói e heroína", fileirasDaAparencia()), File(pasta, "catalogo-aparencia.png"))
     salvar(catalogo("Os 21 conjuntos de armadura (tier 4)", fileirasDasArmaduras()), File(pasta, "catalogo-armaduras.png"))
     salvar(catalogo("Tiers 1 a 8: a gema muda de cor e brilha no 7 e no 8", fileirasDosTiers()), File(pasta, "catalogo-tiers.png"))
@@ -248,6 +262,22 @@ private fun gifDaLuta(tela: Tela, arquivo: File) {
         }
     }
     // 15 por segundo: dois quadros de 7 centésimos e um de 6.
+    val tempos = List(quadros.size) { if (it % 3 == 2) 6 else 7 }
+    Gif.gravar(quadros, tela.larguraPx, tela.alturaPx, tempos, arquivo)
+    println("  ${arquivo.name} (${tela.larguraPx}×${tela.alturaPx}, ${quadros.size} quadros, ${arquivo.length() / 1024} KB)")
+}
+
+/**
+ * A apresentação de [chefe] inteira, no relógio, a 15 quadros por segundo, até um segundo depois do
+ * aviso de tocar para lutar.
+ */
+private fun gifDoChefe(chefe: Chefe, tela: Tela, arquivo: File) {
+    val fim = TelaDoChefe.duracao(chefe, APARENCIA) + 1.2f
+    val quadros = List((fim * 15).toInt()) { i ->
+        val amostra = Amostra("gif", chefe.nome) { p, ap -> apresentacao(chefe, i / 15f).desenhar(p, ap) }
+        val img = ampliar(renderizar(amostra, tela), tela)
+        img.getRGB(0, 0, img.width, img.height, null, 0, img.width)
+    }
     val tempos = List(quadros.size) { if (it % 3 == 2) 6 else 7 }
     Gif.gravar(quadros, tela.larguraPx, tela.alturaPx, tempos, arquivo)
     println("  ${arquivo.name} (${tela.larguraPx}×${tela.alturaPx}, ${quadros.size} quadros, ${arquivo.length() / 1024} KB)")
@@ -363,6 +393,46 @@ private fun folhaDosRelogios(telas: List<Amostra>, tela: Tela): BufferedImage {
         g.draw(Ellipse2D.Double(x + 1.0, y + 1.0, d + 2.0 * aro - 2, d + 2.0 * aro - 2))
         val r = rotulo(amostra.titulo, Paleta.DESTAQUE, 3)
         g.drawImage(r, x + aro + d / 2 - r.width / 2, y + d + 2 * aro + 22, null)
+    }
+    g.dispose()
+    return folha
+}
+
+/** O aro de um relógio de [d] pixels de tela, com o canto de cima à esquerda em ([x], [y]). */
+private fun aroDoRelogio(g: java.awt.Graphics2D, x: Int, y: Int, d: Int, aro: Int) {
+    g.paint = GradientPaint(x.toFloat(), y.toFloat(), Color(0x4A, 0x4F, 0x5A), (x + d).toFloat(), (y + d).toFloat(), Color(0x1C, 0x1F, 0x26))
+    g.fill(Ellipse2D.Double(x.toDouble(), y.toDouble(), (d + 2 * aro).toDouble(), (d + 2 * aro).toDouble()))
+    g.color = Color(0x0A, 0x0B, 0x0E)
+    g.fill(Ellipse2D.Double(x + aro - 4.0, y + aro - 4.0, d + 8.0, d + 8.0))
+    g.stroke = BasicStroke(1.5f)
+    g.color = Color(0x6A, 0x70, 0x7C)
+    g.draw(Ellipse2D.Double(x + 1.0, y + 1.0, d + 2.0 * aro - 2, d + 2.0 * aro - 2))
+}
+
+/**
+ * Os 13 chefes no relógio de 44 mm, no instante do letreiro, em 4 colunas, com o dobro da resolução
+ * lógica (a imagem do relógio de verdade tem o triplo).
+ */
+private fun folhaDosChefes(tela: Tela): BufferedImage {
+    val escala = 2
+    val d = tela.aparelho.largura * escala
+    val aro = 14
+    val vao = 36
+    val colunas = 4
+    val passoX = d + 2 * aro + vao
+    val passoY = d + 2 * aro + 64
+    val fileiras = (Chefe.entries.size + colunas - 1) / colunas
+    val topo = 110
+    val (folha, g) = novaFolha(vao + colunas * passoX, topo + fileiras * passoY + 10)
+    g.drawImage(rotulo("Os 13 chefes: o letreiro da apresentação, no relógio de 44 mm", Paleta.TEXTO, 3), vao, 36, null)
+    for ((i, c) in Chefe.entries.withIndex()) {
+        val x = vao + (i % colunas) * passoX
+        val y = topo + (i / colunas) * passoY
+        aroDoRelogio(g, x, y, d, aro)
+        val amostra = Amostra(c.name, c.nome) { p, ap -> apresentacao(c, 2.4f).desenhar(p, ap) }
+        g.drawImage(ampliar(renderizar(amostra, tela), tela, escala, foraTransparente = true), x + aro, y + aro, null)
+        val r = rotulo("${c.nome}, ${c.nomeDoPosto}", Paleta.DESTAQUE, 2)
+        g.drawImage(r, x + aro + d / 2 - r.width / 2, y + d + 2 * aro + 14, null)
     }
     g.dispose()
     return folha

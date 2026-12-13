@@ -12,6 +12,8 @@ Arquivos gerados (pasta core/.../rpg/arte):
   DesenhosDasArmas.kt      as 71 armas (70 de classe e o forcado)
   DesenhosDePersonagens.kt o diabrete e os retratos (a Deusa e os personagens de retratos40.py)
   DesenhosDaLuta.kt        os monstros do Vale do Trigo e as armas na mão do herói, para a luta
+  DesenhosDosChefes.kt     o Rei Demônio, os Arquidemônios e os Altos Demônios de corpo inteiro (figuras.py),
+                           para a apresentação antes da luta
 
 Para gerar só alguns arquivos, passe os nomes:  python3 ferramentas/arte/exportar.py DesenhosDaLuta.kt
 """
@@ -37,6 +39,7 @@ import retratos40 as retratos
 import heroi_exportar as hx
 import mapa
 import luta
+import figuras
 
 DESTINO = os.path.join(AQUI, '..', '..', 'core', 'src', 'commonMain', 'kotlin', 'io', 'github', 'filipe00x', 'rpg', 'arte')
 SIMBOLOS = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'
@@ -485,11 +488,39 @@ def arquivo_mapa():
     return '\n'.join(L) + '\n'
 
 
+def kotlin_pontos(nome, pontos, doc, recuo='    '):
+    """[(x, y)] em Kotlin: um IntArray com x e y seguidos, até 12 pontos por linha."""
+    pares = [f'{x}, {y}' for x, y in pontos]
+    linhas = [', '.join(pares[i:i + 12]) + ',' for i in range(0, len(pares), 12)]
+    out = [f'{recuo}/** {doc} */', f'{recuo}val {nome} = intArrayOf(']
+    out.extend(f'{recuo}    {l}' for l in linhas)
+    out.append(f'{recuo})')
+    return '\n'.join(out)
+
+
+def arquivo_chefes():
+    blocos = []
+    for nome, (_, titulo) in figuras.FIGURAS.items():
+        blocos.append(kotlin_peca(nome, figuras.figura_sem_fundo(nome),
+                                  f'{titulo}, de corpo inteiro e sem o fundo, na grade de 128×128.'))
+        olhos = figuras.olhos(nome)
+        if not olhos:
+            raise ValueError(f'{nome}: sem olhos marcados em figuras.py')
+        blocos.append(kotlin_pontos(f'OLHOS_{nome}', olhos,
+                                    'Os olhos, que acendem na silhueta antes do clarão (x e y seguidos, na mesma grade).'))
+    partes = [AVISO, 'package io.github.filipe00x.rpg.arte\n',
+              '/** Os chefes de corpo inteiro (figuras.py), para a apresentação antes da luta. */',
+              'internal object DesenhosDosChefes {']
+    partes.append('\n\n'.join(blocos))
+    partes.append('}\n')
+    return '\n'.join(partes)
+
+
 if __name__ == '__main__':
     arquivos = (('DesenhosDoHeroi.kt', arquivo_heroi), ('Catalogo.kt', arquivo_catalogo),
                 ('DesenhosDasArmaduras.kt', arquivo_armaduras), ('DesenhosDasArmas.kt', arquivo_armas),
                 ('DesenhosDePersonagens.kt', arquivo_personagens), ('DesenhosDoMapa.kt', arquivo_mapa),
-                ('DesenhosDaLuta.kt', arquivo_luta))
+                ('DesenhosDaLuta.kt', arquivo_luta), ('DesenhosDosChefes.kt', arquivo_chefes))
     pedidos = set(sys.argv[1:])
     for nome, gerar in arquivos:
         if pedidos and nome not in pedidos: continue

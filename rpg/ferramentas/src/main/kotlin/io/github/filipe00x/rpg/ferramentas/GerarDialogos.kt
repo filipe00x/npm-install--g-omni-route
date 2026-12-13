@@ -1,6 +1,7 @@
 package io.github.filipe00x.rpg.ferramentas
 
 import io.github.filipe00x.rpg.arte.Retratos
+import io.github.filipe00x.rpg.historia.Chefe
 import io.github.filipe00x.rpg.historia.Fala
 import io.github.filipe00x.rpg.historia.Historia
 import io.github.filipe00x.rpg.historia.Parte
@@ -101,4 +102,22 @@ fun documentoDosDialogos(): String = buildString {
             }
         }
     }
+
+    linha("## Antes das lutas com chefe")
+    linha()
+    linha(
+        "Antes da luta com cada um dos ${Chefe.entries.size} demônios da cadeia, uma cena curta mostra que a luta é com um chefe: " +
+            "o letreiro traz o posto, o nome e o título (ou o castelo), e o demônio provoca o herói. " +
+            "Veja o [catalogo-chefes.png](prova-visual/catalogo-chefes.png) e o [chefe-relogio.gif](prova-visual/chefe-relogio.gif).",
+    )
+    linha()
+    tabela(
+        listOf("Chefe", "Posto", "Título ou castelo", "A provocação"),
+        Chefe.entries.map { c -> listOf("**${c.nome}**", c.nomeDoPosto, c.titulo, paraLer(c.fala)) },
+    )
+    linha()
+    linha(
+        "Pela história, o herói não chega a lutar com o Rhazor: na Ala do Carniceiro, no fim do Ato I, quem está no lugar dele é " +
+            "Rolando (veja as [decisões em aberto](HISTORIA.md#decisões)).",
+    )
 }

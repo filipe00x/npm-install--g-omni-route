@@ -10,7 +10,7 @@ Arquivos gerados (pasta core/.../rpg/arte):
   Catalogo.kt              os conjuntos de armadura e as armas, com nomes e tipos
   DesenhosDasArmaduras.kt  as peças dos 21 conjuntos
   DesenhosDasArmas.kt      as 71 armas (70 de classe e o forcado)
-  DesenhosDePersonagens.kt o diabrete e os retratos
+  DesenhosDePersonagens.kt o diabrete e os retratos (a Deusa e os personagens de retratos.py)
   DesenhosDaLuta.kt        os monstros do Vale do Trigo e as armas na mão do herói, para a luta
 
 Para gerar só alguns arquivos, passe os nomes:  python3 ferramentas/arte/exportar.py DesenhosDaLuta.kt
@@ -31,6 +31,7 @@ import penteados as pt
 import gemas
 import diabrete
 import deusa
+import retratos
 import heroi_exportar as hx
 import mapa
 import luta
@@ -380,8 +381,14 @@ def arquivo_personagens():
     blocos.append(kotlin_peca('DIABRETE', pixels_de_grade(diabrete.diabrete(), diabrete.COR),
                               'Diabrete, de frente, com contorno: magro, chifres, olhos acesos e asas rasgadas.'))
     # Retrato da Deusa (quadro inteiro, com o céu).
-    px = {(x, y): deusa.img[y][x] for y in range(deusa.H) for x in range(deusa.W)}
+    contorno = deusa.com_contorno()
+    px = {(x, y): contorno[y][x] for y in range(deusa.H) for x in range(deusa.W)}
     blocos.append(kotlin_peca('RETRATO_DEUSA', px, 'Retrato da Deusa, 40×40, com o céu estrelado atrás.'))
+    # Os retratos dos personagens da história (retratos.py), cada um com o seu fundo.
+    for nome, (_, doc) in retratos.RETRATOS.items():
+        img = retratos.imagem(nome)
+        px = {(x, y): img[y][x] for y in range(retratos.H) for x in range(retratos.W)}
+        blocos.append(kotlin_peca('RETRATO_' + nome, px, doc))
     partes = [AVISO, 'package io.github.filipe00x.rpg.arte\n',
               '/** Desenhos dos monstros e dos retratos. */',
               'internal object DesenhosDePersonagens {']

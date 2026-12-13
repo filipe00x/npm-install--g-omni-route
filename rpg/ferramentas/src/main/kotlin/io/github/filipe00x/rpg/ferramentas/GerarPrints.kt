@@ -12,6 +12,7 @@ import io.github.filipe00x.rpg.arte.LinhaDeArmadura
 import io.github.filipe00x.rpg.arte.Paleta
 import io.github.filipe00x.rpg.arte.Penteado
 import io.github.filipe00x.rpg.arte.Personagens
+import io.github.filipe00x.rpg.arte.Retratos
 import io.github.filipe00x.rpg.arte.RoupaInicial
 import io.github.filipe00x.rpg.arte.Tier
 import io.github.filipe00x.rpg.arte.TipoDeArma
@@ -24,6 +25,8 @@ import io.github.filipe00x.rpg.gfx.Fontes
 import io.github.filipe00x.rpg.gfx.Imagem
 import io.github.filipe00x.rpg.gfx.Pincel
 import io.github.filipe00x.rpg.gfx.Sprite
+import io.github.filipe00x.rpg.historia.Historia
+import io.github.filipe00x.rpg.historia.Personagem
 import io.github.filipe00x.rpg.itens.Loja
 import io.github.filipe00x.rpg.mundo.Regiao
 import io.github.filipe00x.rpg.mundo.ValeDoTrigo
@@ -32,6 +35,7 @@ import io.github.filipe00x.rpg.telas.CampoDaCriacao
 import io.github.filipe00x.rpg.telas.EspacoDaMontagem
 import io.github.filipe00x.rpg.telas.Ficha
 import io.github.filipe00x.rpg.telas.HeroiNoMapa
+import io.github.filipe00x.rpg.telas.Luz
 import io.github.filipe00x.rpg.telas.SecaoDaLoja
 import io.github.filipe00x.rpg.telas.TelaCriacao
 import io.github.filipe00x.rpg.telas.TelaDialogo
@@ -65,9 +69,22 @@ private val HEROI = Ficha(
 )
 private val POSICAO_HEROI = HeroiNoMapa(11, 8, Heroi.noMapa(APARENCIA))
 
-private const val FALA_DA_DEUSA =
-    "Camponês do Vale do Trigo... ouça a minha voz. O Rei Demônio despertou, e os demônios " +
-        "dele já chegaram à sua vila. Aceite a minha bênção e lute!"
+/**
+ * A fala [indice] da cena [id] da história, como ela aparece na tela, com o herói dos exemplos e o
+ * retrato de quem fala. Com [ultimaPagina], mostra a última página da fala no aparelho (onde ficam as
+ * escolhas).
+ */
+private fun fala(
+    id: String, indice: Int, luz: Luz, ap: Aparelho, ultimaPagina: Boolean = false, quadro: Int = 0,
+): TelaDialogo {
+    val cena = Historia.cena(id)
+    fun tela(pagina: Int) = TelaDialogo.daFala(
+        ValeDoTrigo.mapa, POSICAO_HEROI, cena.falas[indice], APARENCIA, cena.parte.titulo,
+        pagina = pagina, luz = luz, quadro = quadro,
+    )
+    val primeira = tela(0)
+    return if (ultimaPagina) tela(primeira.paginas(ap).lastIndex) else primeira
+}
 
 /**
  * A luta de exemplo (veja [LutaDeExemplo]) parada no instante [segundos]. A tela não muda depois de
@@ -142,10 +159,13 @@ private val AMOSTRAS = listOf(
     Amostra("luta-emboscada", "Emboscada no trigo", luta = { luta(5.63f) }),
     Amostra("luta-fogo", "Trigo em chamas", luta = { luta(9.27f) }),
     Amostra("luta-ult", "Ult e vitória", luta = { luta(10.3f) }),
-    Amostra("dialogo", "Diálogo") { p, ap ->
-        TelaDialogo(ValeDoTrigo.mapa, POSICAO_HEROI, "Deusa", Personagens.RETRATO_DEUSA, FALA_DA_DEUSA, "Prólogo")
-            .desenhar(p, ap)
+    Amostra("dialogo", "Diálogo: a bênção") { p, ap ->
+        fala("prologo.bencao", 2, Luz.FEIXE, ap, ultimaPagina = true).desenhar(p, ap)
     },
+    Amostra("dialogo-piaro", "Piaro no morro") { p, ap -> fala("prologo.morro", 4, Luz.ENTARDECER, ap).desenhar(p, ap) },
+    Amostra("dialogo-cida", "A despedida da avó") { p, ap -> fala("prologo.partida", 8, Luz.DIA, ap).desenhar(p, ap) },
+    Amostra("dialogo-morvhan", "O Rei não consegue dizer") { p, ap -> fala("ato3.morvhan", 2, Luz.NOITE, ap, quadro = 1).desenhar(p, ap) },
+    Amostra("dialogo-fartura", "Dona Fartura no acampamento") { p, ap -> fala("acampamento.fartura", 3, Luz.NOITE, ap).desenhar(p, ap) },
     Amostra("loja", "Loja da cidade") { p, ap -> loja().desenhar(p, ap) },
     Amostra("loja-habilidade", "Loja: a habilidade", soRelogio = true) { p, ap -> loja(detalhes = true).desenhar(p, ap) },
     Amostra("loja-armas", "Loja: as armas") { p, ap -> loja(secao = SecaoDaLoja.ARMAS, grupo = 0).desenhar(p, ap) },
@@ -183,14 +203,19 @@ fun main(args: Array<String>) {
     salvar(catalogo("As 70 armas: 7 por classe (tier 5)", fileirasDasArmas()), File(pasta, "catalogo-armas.png"))
     salvar(catalogo("O herói no mapa muda com o equipamento", fileirasDoMapa(), escala = 6), File(pasta, "catalogo-mapa.png"))
     salvar(folhaDasLojas(celular), File(pasta, "catalogo-lojas.png"))
-    // Os documentos do equipamento e das habilidades saem dos mesmos dados do jogo, ao lado da pasta dos prints.
+    salvar(catalogo("Os retratos do diálogo", fileirasDosRetratos()), File(pasta, "catalogo-retratos.png"))
+    // Os documentos do equipamento, das habilidades e dos diálogos saem dos mesmos dados do jogo, ao
+    // lado da pasta dos prints.
     val documento = File(pasta.absoluteFile.parentFile, "EQUIPAMENTO.md")
     documento.writeText(documentoDoEquipamento())
     val habilidades = File(pasta.absoluteFile.parentFile, "HABILIDADES.md")
     habilidades.writeText(documentoDasHabilidades())
+    val dialogos = File(pasta.absoluteFile.parentFile, "DIALOGOS.md")
+    dialogos.writeText(documentoDosDialogos())
     println("Imagens geradas em ${pasta.absolutePath}")
     println("Documento do equipamento: ${documento.path}")
     println("Documento das habilidades: ${habilidades.path}")
+    println("Documento dos diálogos: ${dialogos.path}")
     for (t in listOf(relogio44, relogio40, celular)) println("  ${t.aparelho}")
 }
 
@@ -456,6 +481,33 @@ private fun fileirasDaAparencia(): List<Fileira> {
                 Quadro(Personagens.CORVO.sprite, "Corvo", "Mergulha"),
                 Quadro(Personagens.DIABRETE, "Diabrete", "Bola de fogo"),
                 Quadro(Personagens.RETRATO_DEUSA, "Paimon", "Retrato do diálogo", fundoProprio = true),
+            ),
+        ),
+    )
+}
+
+/** Os retratos das caixas de diálogo, cada um com o fundo do seu lugar. */
+private fun fileirasDosRetratos(): List<Fileira> {
+    fun r(quem: Personagem, detalhe: String) = Quadro(Retratos.de(quem)!!, quem.nome, detalhe, fundoProprio = true)
+    return listOf(
+        Fileira(
+            "O mestre e os Quatro Fiéis",
+            listOf(
+                r(Personagem.PIARO, "O mestre"), r(Personagem.CLARA, "A fé"), r(Personagem.DARIO, "A justiça"),
+                r(Personagem.FARTURA, "A generosidade"), r(Personagem.BIA, "A prudência"),
+            ),
+        ),
+        Fileira(
+            "Vila Aurora e Valcoroa",
+            listOf(
+                r(Personagem.VO_CIDA, "A avó"), r(Personagem.TITO, "O irmão"), r(Personagem.ANSELMO, "O cronista"),
+                r(Personagem.AURELIO, "O rival"),
+            ),
+        ),
+        Fileira(
+            "A Deusa, o Rei e o herói que ele foi",
+            listOf(
+                r(Personagem.PAIMON, "A Senhora da Aurora"), r(Personagem.MORVHAN, "O Rei Demônio"), r(Personagem.ELIAN, "A alma"),
             ),
         ),
     )

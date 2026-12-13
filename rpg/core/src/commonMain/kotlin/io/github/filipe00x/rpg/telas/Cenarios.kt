@@ -290,7 +290,7 @@ object CenarioBatalha {
     }
 }
 
-/** Efeitos de luz usados no prólogo. */
+/** Efeitos de luz das cenas: o fim de tarde, a noite e o feixe de luz da Deusa. */
 object Efeitos {
 
     /** Escurece a área como no fim da tarde, puxando as cores para o roxo. */
@@ -299,6 +299,16 @@ object Efeitos {
             val r = Cor.vermelho(cor) * 150 / 255
             val g = Cor.verde(cor) * 118 / 255
             val b = Cor.azul(cor) * 178 / 255
+            Cor.rgb((r shl 16) or (g shl 8) or b)
+        }
+    }
+
+    /** Escurece a área como de noite, puxando as cores para o azul do luar. */
+    fun noite(p: Pincel, x: Int, y: Int, largura: Int, altura: Int) {
+        p.filtrar(x, y, largura, altura) { cor, _, _ ->
+            val r = Cor.vermelho(cor) * 64 / 255 + 6
+            val g = Cor.verde(cor) * 82 / 255 + 10
+            val b = Cor.azul(cor) * 132 / 255 + 30
             Cor.rgb((r shl 16) or (g shl 8) or b)
         }
     }

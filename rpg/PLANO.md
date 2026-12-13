@@ -1,6 +1,6 @@
 # RPG para celular e Galaxy Watch 8: plano do jogo
 
-> Rascunho 4, de 12/12/2026, feito a partir das suas respostas. Os itens marcados como *sugestão* são ideias minhas e podem mudar. Novidades desta versão: o combate com **3 habilidades de arma** (uma simples, uma forte e a **ult da arma**, que enche com uma barra de energia), além da habilidade do peito; a montagem da luta, no campo de treino do Piaro; e as lojas, que ficam como estavam, com duas cidades repetindo o tier.
+> Rascunho 5, de 13/12/2026, feito a partir das suas respostas. Os itens marcados como *sugestão* são ideias minhas e podem mudar. Novidades desta versão: **a história completa**, com o elenco, os atos e o final, em [docs/HISTORIA.md](docs/HISTORIA.md); as **73 cenas de diálogo** do jogo, em [docs/DIALOGOS.md](docs/DIALOGOS.md); e os **retratos** dos 12 personagens que mais falam. Na versão anterior, a luta passou para o próprio terreno do mapa (veja [Luta no terreno](#luta-no-terreno)).
 
 ## Resumo
 
@@ -19,24 +19,35 @@
 
 ## A história
 
-**Premissa.** Um camponês, ou uma camponesa, treina com **Piaro**, um velho mestre do Vale do Trigo que já foi um guerreiro lendário. Pouco depois, o herói sobrevive a um ataque de demônios à sua vila e recebe poderes da deusa **Paimon** para matar o Rei Demônio. Só que o Rei Demônio não pode morrer enquanto os 4 Arquidemônios estiverem vivos, e cada Arquidemônio não pode morrer enquanto os seus 2 Altos Demônios estiverem vivos.
+A história inteira está em [docs/HISTORIA.md](docs/HISTORIA.md), e as falas de todas as cenas, em [docs/DIALOGOS.md](docs/DIALOGOS.md). Aqui fica o resumo.
 
-**A reviravolta.** Quando o herói mata o Rei Demônio, descobre que a Deusa também é maligna. Ela quer transformá-lo no próximo Rei Demônio, porque um herói forte ameaça o poder dela. O Rei Demônio que ele acabou de matar era o herói anterior, que teve o mesmo destino. O camponês desce ao Reino dos Mortos para resgatar a alma desse antigo herói, e os dois sobem juntos ao Altar dos Céus para enfrentar a Deusa.
+**Em uma frase.** Um camponês, ou uma camponesa, recebe os poderes da deusa **Paimon** para matar o Rei Demônio e descobre que é a próxima colheita dela. O lema do jogo é *quem mata o rei herda a coroa*.
 
-**Final.** O camponês vence, toma o lugar da Deusa e cria um mundo de paz, quebrando o ciclo.
+**A premissa.** O herói tem 17 anos, mora em Vila Aurora com a avó, a **Vó Cida**, e o irmão caçula, **Tito**, e treina com **Piaro**, um velho mestre que já lutou com a lança. No Dia da Aurora, demônios atacam a vila, e Paimon desce num feixe de luz para dar a bênção ao herói: a Marca da Aurora, um sol dourado na mão. Só que o Rei Demônio não pode morrer enquanto houver um selo de pé: os 4 Arquidemônios e os seus 8 Altos Demônios.
 
-**Piaro** lutou ao lado do herói anterior, o atual Rei Demônio, e sabe mais do que conta. **Paimon**, na demonologia, é um dos reis do inferno, então o nome já anuncia a reviravolta para quem conhece. O nome é de domínio público, mas muita gente o conhece pela mascote de Genshin Impact.
+**O ciclo, que o jogador descobre aos poucos.** O Rei Demônio é sempre o herói anterior. Cada demônio da cadeia que o herói mata enche a Marca, e quando ele mata o rei com a Marca cheia, a coroa se forma sobre a cabeça dele. Os quatro companheiros mais próximos viram os novos Arquidemônios. Assim, nenhum herói forte ameaça a Deusa, e o medo que o novo rei espalha faz o mundo rezar para ela. "Vocês plantam trigo. Eu planto heróis. E colho reis." Este é o 41º ciclo.
+
+**O elenco.**
+
+- **Os Quatro Fiéis**, os companheiros que a Igreja manda juntar: **Clara**, aprendiz do templo e amiga de infância (a fé); **Dario**, mercenário de machado (a justiça); **Dona Fartura**, cozinheira de frigideira (a generosidade); e **Bia Mão-Leve**, ladra de adagas (a prudência). Cada um espelha um companheiro do herói anterior, que hoje é um Arquidemônio, e corre o risco de virar o próximo.
+- **Morvhan**, o Rei Demônio, foi **Elian**, o herói de 45 anos atrás e irmão mais velho da Vó Cida. A coroa não o deixa falar da Deusa: quando tenta, a palavra sai embaralhada na caixa de texto.
+- **Piaro** viu a Marca de Elian ficar vermelha na véspera da última luta e fugiu. Treina os jovens da vila porque sabe que o próximo herói vai sair dali.
+- **Aurélio**, o rival, campeão da Igreja, mata um Alto Demônio sem ter a Marca inteira e vira o próximo, na frente do herói. É a primeira vez que o jogador vê a regra do ciclo.
+- E mais: **Frei Anselmo**, que escreve a *Crônica dos Selos* (a frase que abre cada capítulo é dele); o **Hierofante Ambrósio**, o único humano que sabe a verdade; e um povo com nome em cada cidade.
+
+**O final.** Depois de matar o rei, o herói desce ao Reino dos Mortos, solta a alma de Elian e sobe com ele ao Altar dos Céus. O poder do dragão, o Coração do Dragão, quebra a coroa. O herói diz "Não" à última oferta da Deusa, toma o lugar dela e apaga a Marca do mundo. No epílogo, um ano depois, Vila Aurora festeja a colheita sem o Dia da Aurora.
 
 ### Atos
 
-| Ato | Onde | O que acontece |
+| Parte | Onde | O que acontece |
 | --- | --- | --- |
-| Prólogo | Vale do Trigo | Piaro treina o camponês (é o tutorial de batalha) e, no fim do treino, o jogador escolhe a primeira classe. Depois, demônios atacam a vila e Paimon dá os poderes ao camponês |
-| I. A jornada | Regiões 1 a 5 | Missões contra demônios inferiores e médios. O herói descobre a cadeia de selos. *Sugestão:* ele encontra o Rei Demônio, que se mostra imortal e o poupa, uma pista do que vem depois |
-| II. Os quatro selos | Regiões 6 a 10 e as 4 regiões dos Arquidemônios | Os 4 castelos, em qualquer ordem, e a escolha de um dos 4 Altos Dragões |
-| III. A queda do Rei | Castelo do Rei Demônio | Luta contra o Rei, que agora pode morrer, e a revelação da Deusa |
-| IV. O Reino dos Mortos | Reino dos Mortos | Resgate do antigo herói, que passa a lutar ao lado do jogador |
-| Final | Altar dos Céus | Batalha em várias fases contra a Deusa, seguida do final e dos créditos |
+| Prólogo: A Colheita | Vale do Trigo (níveis 1 a 4) | O treino com Piaro (é o tutorial da luta) e a escolha da primeira classe. Depois, o ataque à vila, a bênção de Paimon e a partida, com Clara |
+| Ato I: A Marca da Aurora | Regiões 1 a 5 | Bia, Dario e Dona Fartura entram no grupo. O Rei Demônio ataca Valcoroa, se mostra imortal e poupa o herói: "Volte quando estiver cheio". No fim, Aurélio vira o novo Carniceiro |
+| Ato II: Os Doze Selos | Regiões 6 a 10 e os 4 castelos | Os castelos, em qualquer ordem, e a prova de um dos 4 Altos Dragões. Em cada castelo, uma lembrança da viagem de Elian. Na véspera, Piaro conta tudo |
+| Ato III: A Queda do Rei | Castelo do Eclipse | A Galeria dos Reis, a luta contra Morvhan, a coroa sobre o herói e a morte de Piaro: "Dessa vez eu não fujo" |
+| Ato IV: O Reino dos Mortos | Reino dos Mortos | O resgate da alma de Elian. Em Valcoroa, os companheiros contam a verdade ao povo |
+| Final: O Altar dos Céus | Altar dos Céus | A luta em 3 fases contra a Deusa e a última escolha: "Não" ou "NÃO" |
+| Epílogo: A Festa da Colheita | Vila Aurora, um ano depois | O mundo muda conforme o dragão escolhido |
 
 ## O mundo: 17 áreas
 
@@ -132,6 +143,14 @@ A deusa é **Paimon** e o mestre é **Piaro**. Os outros nomes são *sugestões*
 | Altos Dragões | **Ignavar** (fogo), **Hjalmira** (gelo), **Voltheron** (tempestade) e **Nerissa** (marés) |
 | Regiões e cidades | As da tabela de [regiões](#10-regiões-comuns) |
 | Vendedores | Os da tabela de [lojas](#lojas) |
+| A família do herói | **Vó Cida**, a avó, irmã caçula de Elian, e **Tito**, o irmão de 9 anos |
+| Os Quatro Fiéis | **Clara**, **Dario**, **Dona Fartura** e **Bia Mão-Leve** |
+| O rival | **Aurélio**, Cavaleiro da Aurora |
+| A Igreja | **Hierofante Ambrósio**, em Valcoroa, e **Madre Celestina**, em Vila Aurora |
+| Aliados | **Frei Anselmo**, Gilda, Rei Ormundo, Vovó Carvalha, Vovô Grum, Comandante Brígida e Barnabé, o barqueiro |
+| Os nomes humanos dos Arquidemônios | Karel (Karzog), Bartolo (Vorag), Mamede (Mamrak) e Lúcia (Lucendra) |
+| Outros vilões | Fagulho, o Diabrete-Mor; Grilhão, o Carcereiro; e o Rei que Você Seria |
+| Castelo do Rei Demônio | **Castelo do Eclipse** |
 
 ## Classes e armas
 
@@ -301,7 +320,7 @@ A aparência vale para todas as telas: mapa, batalha e diálogos. O equipamento 
 4. **Região:** um mapa em pixel art com 3 a 6 pontos, como vila, missões, castelo e covil. Toque num ponto e o herói vai até ele.
 5. **Vila:** estalagem (para curar), loja de equipamento (veja [Lojas](#lojas)), quadro de missões e templo da Deusa.
 6. **Luta:** no próprio mapa da região, com a câmera afastada, o herói e os monstros se movendo em tempo real. No relógio, a vida e a magia acompanham a borda redonda da tela, e os botões de habilidade ficam embaixo.
-7. **Diálogos:** caixa de texto com o retrato do personagem em pixel art. Toque para avançar.
+7. **Diálogos:** caixa de texto com o retrato do personagem em pixel art, sobre o mapa com a luz da cena (dia, fim de tarde, noite ou o feixe da Deusa). Toque para avançar. Quando o jogador escolhe a resposta, as opções aparecem na caixa, com uma seta.
 8. **Menu:** status, equipamento (com o herói grande, mostrando cada peça), classes e proficiências, habilidades (a montagem da luta, no campo de treino), itens, selos e opções.
 
 ### Luta no terreno
@@ -468,7 +487,7 @@ Enquanto o teste fechado não termina, o teste interno da Play Store já permite
 
 | Etapa | Entrega |
 | --- | --- |
-| 0. Prova de visual | Prints no tamanho real do relógio e do celular: mapa, luta no terreno (com um GIF), diálogo, criação do personagem, loja e o herói com os equipamentos. Servem para você aprovar o estilo antes de eu produzir o resto da arte |
+| 0. Prova de visual | Prints no tamanho real do relógio e do celular: mapa, luta no terreno (com um GIF), diálogos com os retratos, criação do personagem, loja e o herói com os equipamentos. Servem para você aprovar o estilo antes de eu produzir o resto da arte |
 | v0.1, a primeira versão jogável | Prólogo com o mestre e a escolha da classe, a luta no terreno, as 10 classes com os bônus, as habilidades até a proficiência 4 e as ults das armas, regiões 1 e 2, missões, loja, um castelo completo (2 Altos Demônios e o Arquidemônio), salvamento e os APKs do relógio e do celular em Releases, com o guia de instalação |
 | v0.2 | Regiões 3 a 6, o segundo castelo e as habilidades até a proficiência 8 |
 | v0.3 | Regiões 7 a 10, castelos 3 e 4, os 4 Altos Dragões com as especializações e a proficiência 10 |
@@ -482,12 +501,16 @@ Enquanto o teste fechado não termina, o teste interno da Play Store já permite
    - o Rei Demônio é o antigo herói, corrompido pela Deusa;
    - no Reino dos Mortos e na luta final, o antigo herói luta junto e age sozinho;
    - a classe escolhida no treino é só a primeira, e depois o herói pode usar qualquer arma.
-2. **Nomes:** aprovar ou trocar as minhas sugestões da seção [Nomes](#nomes), das regiões, das cidades e dos vendedores.
-3. **O dragão** é obrigatório ou opcional antes do Castelo do Rei Demônio?
-4. **Som:** só vibração, ou também efeitos sonoros e música, que dariam para desligar?
-5. **Ritmo da batalha:** depois de jogar a primeira versão, ajustamos o tempo dos avisos no chão, a velocidade dos monstros e quanto de energia cada coisa dá para a ult.
+2. **Nomes:** aprovar ou trocar as minhas sugestões da seção [Nomes](#nomes), das regiões, das cidades e dos vendedores, e os nomes novos da história.
+3. **O dragão:** a história passou a depender dele, porque é o Coração do Dragão que quebra a coroa no final. Por isso, a minha sugestão é que ele seja obrigatório antes do Castelo do Eclipse. Fica assim?
+4. **Piaro morre no Ato III**, protegendo o herói, e reaparece no Reino dos Mortos. Fica assim?
+5. **Os companheiros** ficam só na história, ou dão também um bônus passivo (*sugestão:* a Clara cura depois da luta, o Dario dá dano, a Dona Fartura melhora a poção e a Bia acha mais ouro)?
+6. **Som:** só vibração, ou também efeitos sonoros e música, que dariam para desligar?
+7. **Ritmo da batalha:** depois de jogar a primeira versão, ajustamos o tempo dos avisos no chão, a velocidade dos monstros e quanto de energia cada coisa dá para a ult.
 
-**Decidido nesta versão:**
+**Já decidido:**
 
+- **História:** a história completa está em [docs/HISTORIA.md](docs/HISTORIA.md), e as cenas já estão no jogo, com o texto de cada fala ([docs/DIALOGOS.md](docs/DIALOGOS.md)). Os nomes novos continuam como sugestão (decisão 2).
+- **Luta:** no próprio terreno do mapa da região, com a câmera afastada, como você escolheu.
 - **Lojas:** ficam as 10 cidades com vendedor, e Forja Funda e Vila Geada repetem o tier da cidade anterior.
 - **Combate:** o herói leva 3 habilidades de arma (uma simples, uma forte e a ult), além da ativa do peito. Cada classe tem 3 simples e 3 fortes, e a ult é de cada arma: 71 ults, contando a do forcado. A ult enche com uma barra de energia, e as outras têm recarga.

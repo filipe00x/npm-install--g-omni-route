@@ -5,6 +5,7 @@ import io.github.filipe00x.rpg.arte.Arma
 import io.github.filipe00x.rpg.arte.Conjunto
 import io.github.filipe00x.rpg.arte.Empunhada
 import io.github.filipe00x.rpg.arte.Equipamento
+import io.github.filipe00x.rpg.arte.Genero
 import io.github.filipe00x.rpg.arte.Heroi
 import io.github.filipe00x.rpg.arte.Interface
 import io.github.filipe00x.rpg.arte.Personagens
@@ -20,6 +21,7 @@ import io.github.filipe00x.rpg.combate.Montagem
 import io.github.filipe00x.rpg.combate.Piloto
 import io.github.filipe00x.rpg.gfx.Imagem
 import io.github.filipe00x.rpg.gfx.Pincel
+import io.github.filipe00x.rpg.historia.Historia
 import io.github.filipe00x.rpg.itens.Loja
 import io.github.filipe00x.rpg.mundo.Regiao
 import io.github.filipe00x.rpg.mundo.ValeDoTrigo
@@ -116,6 +118,31 @@ class TelasTest {
             if (!ap.redondo) {
                 assertTudoDesenhado(mapa, "Mapa", ap)
                 assertTudoDesenhado(fala, "Diálogo", ap)
+            }
+        }
+    }
+
+    /**
+     * Todas as falas da história, com o retrato de quem fala (ou sem retrato), em cada luz e em cada
+     * página, desenhadas em todos os aparelhos. No celular, a tela fica inteira desenhada.
+     */
+    @Test
+    fun dialogosDaHistoria() {
+        val heroina = Aparencia("Lia", genero = Genero.HEROINA)
+        var n = 0
+        for (cena in Historia.cenas) for (fala in cena.falas) {
+            val luz = Luz.entries[n++ % Luz.entries.size]
+            for (ap in relogios + celulares) {
+                val primeira = TelaDialogo.daFala(ValeDoTrigo.mapa, heroiNoMapa, fala, heroina, cena.parte.titulo, luz = luz)
+                val paginas = primeira.paginas(ap)
+                // As escolhas aparecem uma vez cada, na ordem, no fim da fala.
+                val opcoes = paginas.flatten().filter { it.opcao >= 0 }.map { it.opcao }
+                assertEquals(fala.escolhas.indices.toList(), opcoes, "escolhas de ${cena.id} em ${ap.nome}")
+                for (pg in paginas.indices) {
+                    val tela = TelaDialogo.daFala(ValeDoTrigo.mapa, heroiNoMapa, fala, heroina, cena.parte.titulo, pagina = pg, luz = luz)
+                    val img = desenhar(ap) { tela.desenhar(it, ap) }
+                    if (!ap.redondo) assertTudoDesenhado(img, "Fala de ${cena.id}", ap)
+                }
             }
         }
     }

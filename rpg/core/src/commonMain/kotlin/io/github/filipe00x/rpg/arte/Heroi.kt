@@ -125,13 +125,16 @@ enum class RoupaInicial(val nome: String, val descricao: String) {
 
 /** Aparência escolhida antes da jornada. Vale para todas as telas. */
 class Aparencia(
-    val nome: String = "Herói",
+    nome: String = "Herói",
     val pele: TomDePele = TomDePele.DOURADA,
     val cabelo: CorDoCabelo = CorDoCabelo.CASTANHO,
     val roupa: RoupaInicial = RoupaInicial.LENHADOR,
     val genero: Genero = Genero.HEROI,
     val penteado: Penteado = Penteado.ESPETADO,
 ) {
+    /** O nome do herói, sem espaços nas pontas e com no máximo [MAXIMO_DO_NOME] letras. */
+    val nome: String = nome.trim().take(MAXIMO_DO_NOME)
+
     /** Os desenhos usam a pele e o cabelo padrão; estas trocas põem as cores escolhidas. */
     internal val trocas: Map<Int, Int> by lazy {
         buildMap {
@@ -140,6 +143,11 @@ class Aparencia(
                 put(Cor.rgb(DesenhosDoHeroi.CABELO_PADRAO[i]), Cor.rgb(cabelo.rampa[i]))
             }
         }
+    }
+
+    companion object {
+        /** O nome tem no máximo 10 letras, para caber na etiqueta e nas falas do relógio. */
+        const val MAXIMO_DO_NOME = 10
     }
 }
 

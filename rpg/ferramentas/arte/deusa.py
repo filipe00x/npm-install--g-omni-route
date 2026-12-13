@@ -1,5 +1,6 @@
 """Retrato da Deusa (40x40): coroa de raios de sol, gema na testa, cabelo prateado,
-olhos dourados, vestido branco com gola de ouro e manto azul estrelado. Sem auréola, sem asas."""
+olhos dourados, vestido branco com gola de ouro e manto azul estrelado. Sem auréola, sem asas.
+No jogo, sai com o mesmo contorno escuro dos outros retratos (com_contorno)."""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from previas import caminho_previa
@@ -36,6 +37,7 @@ for x, y, c in [(3, 5, 0xFFFFFF), (35, 4, 0xFFF4C0), (6, 17, 0xB8B8E8), (37, 15,
     px(x, y, c)
 for x, y in [(35, 4), (3, 5)]:
     for dx, dy in [(-1, 0), (1, 0), (0, -1), (0, 1)]: px(x + dx, y + dy, 0x7C7CC4)
+FUNDO = [linha[:] for linha in img]      # o céu, guardado para achar o contorno da figura
 
 # 2. Coroa de raios: um leque de pontas douradas, longas e curtas, saindo de trás da cabeça.
 cx, cy = 20.0, 13.0
@@ -158,6 +160,17 @@ px(16, 22, 0xF4B0A4); px(24, 22, 0xF4B0A4)
 # 10. Brincos de ouro em gota.
 for x in (13, 27):
     px(x, 22, OURO[2]); px(x, 23, OURO[1]); px(x, 24, GEMA[2]); px(x, 25, GEMA[0])
+
+def com_contorno(cor=0x140E1C):
+    """O retrato com o contorno escuro por fora da figura, como os outros retratos (retratos.py)."""
+    figura = {(x, y) for y in range(H) for x in range(W) if img[y][x] != FUNDO[y][x]}
+    out = [linha[:] for linha in img]
+    for y in range(H):
+        for x in range(W):
+            if (x, y) not in figura and any((x + dx, y + dy) in figura for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                out[y][x] = cor
+    return out
+
 
 def salvar(arq, zoom=8):
     out = Image.new('RGB', (W * zoom, H * zoom))

@@ -62,9 +62,9 @@ internal val CENAS_DO_ATO_IV: List<Cena> = listOf(
     },
     cena("ato4.cinza", Parte.ATO_IV, "Os Campos de Cinza", "Campos de Cinza") {
         INABA diz "{nome}! Eu avisei que os espantalhos andavam! Ninguém acreditou! Pelo menos aqui não tem espantalho."
-        ROLANDO diz "{nome}. Me desculpa. Eu queria tanto ser o escolhido que nunca perguntei pra quê."
-        ROLANDO diz "Não foi a escuridão que me queimou. Foi a luz."
-        ROLANDO diz "Toma o meu berrante. Quando precisar, toca. Não espera tudo estar perdido, como eu."
+        LEONEL diz "{nome}. Me desculpa. Eu queria tanto ser o escolhido que nunca perguntei pra quê."
+        LEONEL diz "Não foi a escuridão que me queimou. Foi a luz."
+        LEONEL diz "Toma o meu berrante. Quando precisar, toca. Não espera tudo estar perdido, como eu."
         MAMORU diz "O escudo de Valcoroa, às suas ordens. Pela última vez. A ponte é por aqui."
         KOJI diz "Toma. Pão de alma. Não enche a barriga, mas enche o resto."
         ZENJI diz "A Ruri não tá aqui. A Deusa ficou com ela lá em cima. Tudo tem preço, lembra?"

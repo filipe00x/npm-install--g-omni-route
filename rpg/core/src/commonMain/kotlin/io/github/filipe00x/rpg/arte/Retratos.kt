@@ -22,7 +22,7 @@ object Retratos {
         Personagem.LOURENCO -> DesenhosDePersonagens.RETRATO_ANSELMO.sprite
         Personagem.JULIUS -> DesenhosDePersonagens.RETRATO_ELIAN.sprite
         Personagem.YUTO -> DesenhosDePersonagens.RETRATO_TITO.sprite
-        Personagem.ROLANDO -> DesenhosDePersonagens.RETRATO_AURELIO.sprite
+        Personagem.LEONEL -> DesenhosDePersonagens.RETRATO_LEONEL.sprite
         else -> null
     }
 

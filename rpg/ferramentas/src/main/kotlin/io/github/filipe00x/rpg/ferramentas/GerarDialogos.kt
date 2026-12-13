@@ -106,18 +106,28 @@ fun documentoDosDialogos(): String = buildString {
     linha("## Antes das lutas com chefe")
     linha()
     linha(
-        "Antes da luta com cada um dos ${Chefe.entries.size} demônios da cadeia, uma cena curta mostra que a luta é com um chefe: " +
+        "Antes da luta com um demônio da cadeia, uma cena curta mostra que a luta é com um chefe: " +
             "o letreiro traz o posto, o nome e o título (ou o castelo), e o demônio provoca o herói. " +
+            "São ${Chefe.entries.size} apresentações. " +
             "Veja o [catalogo-chefes.png](prova-visual/catalogo-chefes.png) e o [chefe-relogio.gif](prova-visual/chefe-relogio.gif).",
     )
     linha()
     tabela(
         listOf("Chefe", "Posto", "Título ou castelo", "A provocação"),
-        Chefe.entries.map { c -> listOf("**${c.nome}**", c.nomeDoPosto, c.titulo, paraLer(c.fala)) },
+        Chefe.entries.map { c ->
+            val nome = c.antes?.let { "**${c.nome}** (entra como ${it.nome}, ${it.titulo})" } ?: "**${c.nome}**"
+            listOf(nome, c.nomeDoPosto, c.titulo, paraLer(c.fala))
+        },
     )
     linha()
-    linha(
-        "Pela história, o herói não chega a lutar com o Rhazor: na Ala do Carniceiro, no fim do Ato I, quem está no lugar dele é " +
-            "Rolando (veja as [decisões em aberto](HISTORIA.md#decisões)).",
-    )
+    for (c in Chefe.entries) {
+        val antes = c.antes ?: continue
+        linha(
+            "Pela história, o herói não chega a lutar com o ${c.selo.nome}: na Ala do Carniceiro, no fim do Ato I, quem está no lugar dele é " +
+                "${antes.nome}, já virando ${c.titulo}. O letreiro dele entra com as cores frias da Aurora " +
+                "(\"${antes.posto} · ${antes.nome} · ${antes.titulo}\"), racha em brasa e quebra em cacos num clarão, " +
+                "e volta como o de demônio (\"${c.nomeDoPosto} · ${c.nome} · ${c.titulo}\"). " +
+                "Veja o [chefe-leonel.gif](prova-visual/chefe-leonel.gif).",
+        )
+    }
 }

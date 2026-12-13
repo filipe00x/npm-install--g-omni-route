@@ -29,6 +29,11 @@ import kotlin.math.sqrt
  * tela treme. Depois entra o letreiro, com o posto, o nome e o título, e por fim ele provoca o herói. O
  * fogo do chão e as brasas não param.
  *
+ * Quem era outra coisa antes de virar demônio ([Chefe.antes], o Leonel) entra com o letreiro de quem era,
+ * nas cores frias da Aurora. O letreiro racha em brasa ([RACHA]), quebra num clarão com outro tranco
+ * ([QUEBRA]), e a cena inteira vira para as cores do pecado, com o letreiro de demônio. A provocação
+ * espera por isso ([ATRASO_DA_TROCA]).
+ *
  * A tela só depende do [tempo], em segundos desde o começo: o jogo desenha um quadro de cada vez, e um
  * toque pula para o fim ([duracao]). No relógio, a provocação toma o lugar do letreiro; no celular, os
  * dois ficam, entre as faixas pretas de cinema.
@@ -38,13 +43,21 @@ class TelaDoChefe(val chefe: Chefe, val aparencia: Aparencia, val tempo: Float) 
     /** A provocação, já com o nome e o gênero do herói. */
     val fala: String = Texto.montar(chefe.fala, aparencia.nome, aparencia.genero)
 
+    /** Quanto a provocação espera a mais para o letreiro rachar e trocar (só de quem tem [Chefe.antes]). */
+    private val atraso = if (chefe.antes != null) ATRASO_DA_TROCA else 0f
+
+    /** Quando a provocação começa a ser escrita. No relógio, o letreiro já fechou. */
+    val inicioDaFala: Float get() = INICIO_DA_FALA + atraso
+
     /** Quando a provocação termina de ser escrita. */
-    val fimDaFala: Float get() = INICIO_DA_FALA + fala.length / LETRAS_POR_SEGUNDO
+    val fimDaFala: Float get() = inicioDaFala + fala.length / LETRAS_POR_SEGUNDO
 
     /** Se a apresentação acabou e o jogo espera o toque para começar a luta. */
     val prontaParaLutar: Boolean get() = tempo >= fimDaFala + ESPERA_DEPOIS_DA_FALA
 
-    private val cores = coresDo(chefe)
+    /** As cores do pecado. Quem troca de letreiro começa nas da Aurora e vira no clarão da troca. */
+    private val ira = coresDo(chefe)
+    private val cores = if (chefe.antes == null) ira else misturar(CORES_DA_AURORA, ira, fase(QUEBRA, QUEBRA + VIRA_A_COR))
     private val figura = Figura.de(chefe)
 
     fun desenhar(p: Pincel, ap: Aparelho) = if (ap.redondo) relogio(p, ap) else celular(p, ap)
@@ -96,12 +109,19 @@ class TelaDoChefe(val chefe: Chefe, val aparencia: Aparencia, val tempo: Float) 
     /** Começa rápido e chega devagar. */
     private fun suave(k: Float) = 1f - (1f - k) * (1f - k) * (1f - k)
 
-    /** O tranco do clarão: a cena treme forte e vai parando. */
+    /** O tranco do clarão: a cena treme forte e vai parando. Quem troca de letreiro treme de novo na troca. */
     private fun tremor(): Pair<Int, Int> {
-        val k = (tempo - REVELACAO) / TREMOR
+        val (x1, y1) = tranco(REVELACAO, 3.2f)
+        if (chefe.antes == null) return x1 to y1
+        val (x2, y2) = tranco(QUEBRA, 2.6f)
+        return (x1 + x2) to (y1 + y2)
+    }
+
+    private fun tranco(inicio: Float, forca: Float): Pair<Int, Int> {
+        val k = (tempo - inicio) / TREMOR
         if (k < 0f || k >= 1f) return 0 to 0
-        val forca = 3.2f * (1f - k) * (1f - k)
-        return (sin(k * 47f) * forca).roundToInt() to (cos(k * 37f) * forca * 0.7f).roundToInt()
+        val f = forca * (1f - k) * (1f - k)
+        return (sin(k * 47f) * f).roundToInt() to (cos(k * 37f) * f * 0.7f).roundToInt()
     }
 
     /** Depois do tranco, o chefe respira: sobe e desce um pixel. */
@@ -131,7 +151,8 @@ class TelaDoChefe(val chefe: Chefe, val aparencia: Aparencia, val tempo: Float) 
             val (tx, ty) = tremor()
             p.deslocado(tx, ty) {
                 selo(p, cx, cy, raioDoSelo)
-                onda(p, cx, cy, raioDoSelo)
+                onda(p, cx, cy, raioDoSelo, REVELACAO, cores[4])
+                if (chefe.antes != null) onda(p, cx, cy, raioDoSelo, QUEBRA, ira[4])
                 fogo(p, x, largura, chao, zoom)
                 sombra(p, fx, chao, zoom)
                 desenharChefe(p, fx, fy + respiro() * zoom, zoom)
@@ -215,12 +236,12 @@ class TelaDoChefe(val chefe: Chefe, val aparencia: Aparencia, val tempo: Float) 
         }
     }
 
-    /** A onda do clarão, que sai de trás do chefe e se apaga. */
-    private fun onda(p: Pincel, cx: Int, cy: Int, raio: Int) {
-        val k = (tempo - REVELACAO) / 0.45f
+    /** A onda do clarão que começa em [inicio], que sai de trás do chefe e se apaga. */
+    private fun onda(p: Pincel, cx: Int, cy: Int, raio: Int, inicio: Float, base: Int) {
+        val k = (tempo - inicio) / 0.45f
         if (k < 0f || k >= 1f) return
         val r = raio * (0.35f + 1.3f * suave(k))
-        val cor = Cor.comAlfa(Cor.misturar(cores[4], Paleta.BRANCO, 0.4f), (230 * (1f - k)).toInt())
+        val cor = Cor.comAlfa(Cor.misturar(base, Paleta.BRANCO, 0.4f), (230 * (1f - k)).toInt())
         val limite = r.toInt() + 2
         for (yy in -limite..limite) {
             for (xx in -limite..limite) {
@@ -361,16 +382,25 @@ class TelaDoChefe(val chefe: Chefe, val aparencia: Aparencia, val tempo: Float) 
             val cor = Cor.misturar(cores[4], Paleta.BRANCO, 0.45f)
             p.retangulo(x, y, largura, altura, Cor.comAlfa(cor, (165 * (1f - c) * (1f - c)).toInt()))
         }
+        // Na quebra, um clarão quente e forte, que esconde as cores virando por baixo dele.
+        val q = (tempo - QUEBRA) / CLARAO_DA_QUEBRA
+        if (chefe.antes != null && q in 0f..1f) {
+            val cor = Cor.misturar(ira[4], Paleta.BRANCO, 0.55f)
+            p.retangulo(x, y, largura, altura, Cor.comAlfa(cor, (230 * (1f - q) * (1f - q)).toInt()))
+        }
     }
 
     // ------------------------------------------------------------------ o letreiro e a fala
 
-    /** O letreiro: uma faixa escura que abre do meio, com o posto, o nome grande e o título. */
+    /**
+     * O letreiro: uma faixa escura que abre do meio, com o posto, o nome grande e o título. Quem tem
+     * [Chefe.antes] entra com o letreiro de quem era, que racha, quebra em cacos e dá lugar ao de demônio.
+     */
     private fun letreiro(p: Pincel, ap: Aparelho, y: Int) {
         val abre = suave(fase(INICIO_DO_LETREIRO, INICIO_DO_LETREIRO + ABRE_O_LETREIRO))
         if (abre <= 0f) return
         // No relógio, o letreiro fecha antes da fala, que fica no lugar dele.
-        val fecha = if (ap.redondo) fase(INICIO_DA_FALA - FECHA_O_LETREIRO, INICIO_DA_FALA) else 0f
+        val fecha = if (ap.redondo) fase(inicioDaFala - FECHA_O_LETREIRO, inicioDaFala) else 0f
         if (fecha >= 1f) return
         val meio = y + ALTURA_DO_LETREIRO / 2
         val meia = ((ALTURA_DO_LETREIRO / 2f) * abre * (1f - suave(fecha))).roundToInt().coerceAtLeast(1)
@@ -380,13 +410,86 @@ class TelaDoChefe(val chefe: Chefe, val aparencia: Aparencia, val tempo: Float) 
         p.linhaH(0, meio + meia, w, cores[3])
         p.linhaH(0, meio - meia, w, Cor.comAlfa(cores[1], 200))
         p.linhaH(0, meio + meia - 1, w, Cor.comAlfa(cores[1], 200))
-        val entra = suave(fase(INICIO_DO_LETREIRO + ABRE_O_LETREIRO * 0.5f, INICIO_DO_LETREIRO + ABRE_O_LETREIRO + 0.25f))
-        if (entra <= 0f) return
-        val desliza = ((1f - entra) * 40f).roundToInt()
+        val antes = chefe.antes
+        val trocou = antes == null || tempo >= QUEBRA
+        val entra = if (antes != null && trocou) {
+            suave(fase(QUEBRA, QUEBRA + 0.3f))
+        } else {
+            suave(fase(INICIO_DO_LETREIRO + ABRE_O_LETREIRO * 0.5f, INICIO_DO_LETREIRO + ABRE_O_LETREIRO + 0.25f))
+        }
+        if (entra > 0f) {
+            // O letreiro de demônio entra pelo lado contrário; enquanto o velho racha, as letras tremem.
+            val desliza = ((1f - entra) * 40f).roundToInt() * (if (antes != null && trocou) -1 else 1)
+            val racha = if (antes != null && !trocou) fase(RACHA, QUEBRA) else 0f
+            val treme = if (racha > 0f) (sin(tempo * 73f) * (0.6f + 1.6f * racha)).roundToInt() else 0
+            val posto = if (trocou) chefe.nomeDoPosto else antes!!.posto
+            val nome = if (trocou) chefe.nome else antes!!.nome
+            val titulo = if (trocou) chefe.titulo else antes!!.titulo
+            val brilho = if (antes != null && trocou) QUEBRA + 0.4f else BRILHO_DO_NOME
+            p.recortado(0, meio - meia, w, 2 * meia) {
+                posto(p, ap, posto, ap.centroX + desliza + treme, y)
+                nome(p, nome, ap.centroX - desliza - treme, y + 15, fatorDoNome(nome, ap, y), brilho)
+                titulo(p, ap, titulo, ap.centroX + desliza + treme, y + 31)
+            }
+        }
+        if (antes != null) {
+            rachaduras(p, ap.centroX, meio, meia, w)
+            cacos(p, meio, meia, w)
+        }
+    }
+
+    /**
+     * As rachaduras do letreiro de quem o chefe era: saem do meio e correm para os lados, tortas, em
+     * brasa, até ele quebrar.
+     */
+    private fun rachaduras(p: Pincel, cx: Int, meio: Int, meia: Int, w: Int) {
+        val k = fase(RACHA, QUEBRA)
+        if (k <= 0f || tempo >= QUEBRA) return
+        val brasa = ira[4]
+        val volta = Cor.comAlfa(ira[2], 210)
         p.recortado(0, meio - meia, w, 2 * meia) {
-            posto(p, ap, ap.centroX + desliza, y)
-            nome(p, ap.centroX - desliza, y + 15, fatorDoNome(chefe, ap, y))
-            titulo(p, ap, ap.centroX + desliza, y + 31)
+            for (i in 0 until RACHADURAS) {
+                val lado = if (i % 2 == 0) 1 else -1
+                var x = cx + ((sorte(i, 7) - 0.5f) * 14f).roundToInt()
+                var yy = meio + ((sorte(i, 8) - 0.5f) * meia).roundToInt()
+                val alcance = (w / 2 + 8) * (0.4f + 0.6f * sorte(i, 9)) * suave(k)
+                var andou = 0f
+                var j = 0
+                while (andou < alcance) {
+                    val passo = 3 + (sorte(i, 20 + j) * 4f).toInt()
+                    val nx = x + lado * passo
+                    val ny = (yy + ((sorte(i, 40 + j) - 0.5f) * 6f).roundToInt()).coerceIn(meio - meia + 1, meio + meia - 2)
+                    p.linha(x, yy - 1, nx, ny - 1, volta)
+                    p.linha(x, yy + 1, nx, ny + 1, volta)
+                    p.linha(x, yy, nx, ny, brasa)
+                    x = nx
+                    yy = ny
+                    andou += passo
+                    j++
+                }
+            }
+        }
+    }
+
+    /** No clarão da troca, o letreiro velho se parte em cacos que voam e caem. */
+    private fun cacos(p: Pincel, meio: Int, meia: Int, w: Int) {
+        val t = tempo - QUEBRA
+        if (t < 0f || t > VOAM_OS_CACOS) return
+        val vida = 1f - t / VOAM_OS_CACOS
+        val cor = Cor.comAlfa(Cor.misturar(CORES_DA_AURORA[1], Paleta.PRETO, 0.2f), (240 * vida).toInt())
+        val beira = Cor.comAlfa(CORES_DA_AURORA[3], (240 * vida).toInt())
+        val brasa = Cor.comAlfa(ira[4], (240 * vida).toInt())
+        for (i in 0 until CACOS) {
+            val x0 = sorte(i, 11) * w
+            val y0 = meio + (sorte(i, 12) - 0.5f) * 2f * meia
+            val vx = (sorte(i, 13) - 0.5f) * 110f
+            val vy = (if (y0 < meio) -1f else 1f) * (25f + 60f * sorte(i, 14))
+            val x = (x0 + vx * t).roundToInt()
+            val y = (y0 + vy * t + 170f * t * t).roundToInt()
+            val lado = 2 + (sorte(i, 15) * 4f).toInt()
+            p.retangulo(x, y, lado, lado - 1, cor)
+            p.linhaH(x, y, lado, beira)
+            if (i % 3 == 0) p.ponto(x + lado - 1, y + lado - 2, brasa)
         }
     }
 
@@ -394,8 +497,8 @@ class TelaDoChefe(val chefe: Chefe, val aparencia: Aparencia, val tempo: Float) 
      * O posto, em letras pequenas e espaçadas (juntas, se espaçadas não couberem), com um traço de cada
      * lado quando cabe.
      */
-    private fun posto(p: Pincel, ap: Aparelho, cx: Int, y: Int) {
-        val texto = chefe.nomeDoPosto.uppercase()
+    private fun posto(p: Pincel, ap: Aparelho, posto: String, cx: Int, y: Int) {
+        val texto = posto.uppercase()
         val f = Fontes.mini
         val util = larguraUtil(ap, y + 3, y + 9)
         val extra = if (larguraEspacada(texto, f, 1) <= util) 1 else 0
@@ -410,11 +513,11 @@ class TelaDoChefe(val chefe: Chefe, val aparencia: Aparencia, val tempo: Float) 
 
     /**
      * O nome em maiúsculas, ampliado [fator] vezes, com degradê de cima para baixo (do claro para a cor do
-     * pecado), contorno e sombra. Logo depois de entrar, um brilho atravessa as letras.
+     * pecado), contorno e sombra. Em [brilho], logo depois de entrar, um brilho atravessa as letras.
      */
-    private fun nome(p: Pincel, cx: Int, topo: Int, fator: Int) {
+    private fun nome(p: Pincel, nome: String, cx: Int, topo: Int, fator: Int, brilho: Float) {
         val f = Fontes.normal
-        val texto = chefe.nome.uppercase()
+        val texto = nome.uppercase()
         val extra = if (fator > 1) 1 else 0
         val largura = larguraEspacada(texto, f, extra)
         val img = Imagem(largura, f.altura)
@@ -429,7 +532,7 @@ class TelaDoChefe(val chefe: Chefe, val aparencia: Aparencia, val tempo: Float) 
         acesos { ix, iy -> p.retangulo(x0 + ix * fator, y0 + iy * fator + 1, fator + 1, fator + 1, sombra) }
         acesos { ix, iy -> p.retangulo(x0 + ix * fator - 1, y0 + iy * fator - 1, fator + 2, fator + 2, contorno) }
         val alturaDasLetras = f.alturaMaiuscula * fator - 1f
-        val passa = fase(BRILHO_DO_NOME, BRILHO_DO_NOME + 0.5f)
+        val passa = fase(brilho, brilho + 0.5f)
         val faixa = -12f + (largura * fator + 30f) * passa
         acesos { ix, iy ->
             for (sy in 0 until fator) {
@@ -446,11 +549,11 @@ class TelaDoChefe(val chefe: Chefe, val aparencia: Aparencia, val tempo: Float) 
     }
 
     /** O título, com um losango de cada lado quando cabe (no relógio menor, o mais longo vai sem eles). */
-    private fun titulo(p: Pincel, ap: Aparelho, cx: Int, y: Int) {
+    private fun titulo(p: Pincel, ap: Aparelho, titulo: String, cx: Int, y: Int) {
         val f = Fontes.normal
-        val largura = f.largura(chefe.titulo)
+        val largura = f.largura(titulo)
         val x = cx - largura / 2
-        p.texto(chefe.titulo, x, y, Paleta.TEXTO, f, sombra = Paleta.PRETO)
+        p.texto(titulo, x, y, Paleta.TEXTO, f, sombra = Paleta.PRETO)
         if (largura + 2 * LOSANGO > larguraUtil(ap, y, y + 10)) return
         val meio = y + f.topoMaiuscula + f.alturaMaiuscula / 2
         losango(p, x - 6, meio, cores[3])
@@ -459,7 +562,7 @@ class TelaDoChefe(val chefe: Chefe, val aparencia: Aparencia, val tempo: Float) 
 
     /** O pedaço de [linhas] que já foi escrito, à razão de [LETRAS_POR_SEGUNDO]. */
     private fun digitadas(linhas: List<String>): List<String> {
-        var resta = ((tempo - INICIO_DA_FALA) * LETRAS_POR_SEGUNDO).toInt()
+        var resta = ((tempo - inicioDaFala) * LETRAS_POR_SEGUNDO).toInt()
         return linhas.map { linha ->
             val parte = linha.take(resta.coerceAtLeast(0))
             resta -= linha.length + 1
@@ -469,11 +572,11 @@ class TelaDoChefe(val chefe: Chefe, val aparencia: Aparencia, val tempo: Float) 
 
     /** No relógio, a fala fica onde ficam as do diálogo, na faixa mais larga do círculo. */
     private fun falaNoRelogio(p: Pincel, ap: Aparelho) {
-        if (tempo < INICIO_DA_FALA) return
+        if (tempo < inicioDaFala) return
         val largura = TelaDialogo.larguraDaCaixa(ap)
         val linhas = quebrarFala(fala, ap)
         val n = linhasDaFala(fala, ap)
-        val entra = suave(fase(INICIO_DA_FALA, INICIO_DA_FALA + 0.2f))
+        val entra = suave(fase(inicioDaFala, inicioDaFala + 0.2f))
         // A caixa fica onde a dos diálogos fica; se a fala passar de uma página, ela cresce para cima.
         val acima = (n - TelaDialogo.linhasPorPagina(ap)).coerceAtLeast(0) * Componentes.LINHA
         val y = ap.centroY - 6 - acima + ((1f - entra) * 8f).roundToInt()
@@ -485,10 +588,10 @@ class TelaDoChefe(val chefe: Chefe, val aparencia: Aparencia, val tempo: Float) 
 
     /** No celular, a fala fica embaixo do letreiro, com o aviso de tocar para lutar. */
     private fun falaNoCelular(p: Pincel, ap: Aparelho, y: Int, linhas: Int) {
-        if (tempo < INICIO_DA_FALA) return
+        if (tempo < inicioDaFala) return
         val largura = ap.largura - 12
         val texto = quebrarFala(fala, ap)
-        val entra = suave(fase(INICIO_DA_FALA, INICIO_DA_FALA + 0.2f))
+        val entra = suave(fase(inicioDaFala, inicioDaFala + 0.2f))
         val yy = y + ((1f - entra) * 8f).roundToInt()
         val altura = Componentes.caixaDeTexto(p, 6, yy, largura, digitadas(texto), linhas, nome = chefe.nome)
         if (piscando()) p.textoCentro("Toque para lutar", ap.centroX, y + altura + 12, Paleta.TEXTO, sombra = Paleta.PRETO)
@@ -510,8 +613,26 @@ class TelaDoChefe(val chefe: Chefe, val aparencia: Aparencia, val tempo: Float) 
         const val FECHA_O_LETREIRO = 0.22f
         private const val BRILHO_DO_NOME = 1.95f
 
-        /** Quando a provocação começa a ser escrita. No relógio, o letreiro já fechou. */
+        /**
+         * Quando a provocação começa a ser escrita, se o letreiro não troca. No relógio, o letreiro já
+         * fechou. Quem troca de letreiro começa [ATRASO_DA_TROCA] depois (veja [inicioDaFala]).
+         */
         const val INICIO_DA_FALA = 3.3f
+
+        /** Quem troca de letreiro: ele começa a rachar em [RACHA] e quebra em [QUEBRA], com outro clarão. */
+        const val RACHA = 2.6f
+        const val QUEBRA = 3.05f
+        const val ATRASO_DA_TROCA = 1.4f
+        private const val VIRA_A_COR = 0.12f
+        private const val CLARAO_DA_QUEBRA = 0.4f
+        private const val VOAM_OS_CACOS = 0.7f
+        private const val RACHADURAS = 7
+        private const val CACOS = 26
+
+        /** As cores frias da Aurora, de quem o chefe era antes da troca, da mais escura à mais clara. */
+        private val CORES_DA_AURORA = intArrayOf(0x060A14, 0x101C34, 0x22385E, 0x5E7EAE, 0xC4D6F0).map { Cor.rgb(it) }.toIntArray()
+
+        private fun misturar(de: IntArray, para: IntArray, t: Float) = IntArray(de.size) { Cor.misturar(de[it], para[it], t) }
         const val LETRAS_POR_SEGUNDO = 30f
         private const val ESPERA_DEPOIS_DA_FALA = 0.3f
 
@@ -584,24 +705,33 @@ class TelaDoChefe(val chefe: Chefe, val aparencia: Aparencia, val tempo: Float) 
             if (ap.redondo) 2 * ap.meiaLarguraNaFaixa(y0, y1) - 2 * MARGEM else ap.largura - 2 * MARGEM
 
         /** Quantas vezes o nome é ampliado no letreiro em [y]: 2 se couber; se não, 1. */
-        fun fatorDoNome(chefe: Chefe, ap: Aparelho, y: Int = yDoLetreiro(ap)): Int {
-            val largura = larguraEspacada(chefe.nome.uppercase(), Fontes.normal, 1)
+        fun fatorDoNome(chefe: Chefe, ap: Aparelho, y: Int = yDoLetreiro(ap)): Int = fatorDoNome(chefe.nome, ap, y)
+
+        private fun fatorDoNome(nome: String, ap: Aparelho, y: Int): Int {
+            val largura = larguraEspacada(nome.uppercase(), Fontes.normal, 1)
             return if (2 * largura + 2 <= larguraUtil(ap, y + 14, y + 30)) 2 else 1
         }
 
         /** O y do letreiro no aparelho (no celular, o do chefe cuja fala tem mais linhas não muda nada). */
         private fun yDoLetreiro(ap: Aparelho) = if (ap.redondo) yDoLetreiroNoRelogio(ap) else 0
 
-        /** O que não cabe no letreiro de [chefe] no aparelho, mesmo com o nome no tamanho normal. */
+        /**
+         * O que não cabe no letreiro de [chefe] no aparelho, mesmo com o nome no tamanho normal (nos dois
+         * letreiros, se ele troca).
+         */
         fun problemasDoLetreiro(chefe: Chefe, ap: Aparelho): List<String> {
+            val erros = problemas(chefe.nomeDoPosto, chefe.nome, chefe.titulo, ap).toMutableList()
+            val antes = chefe.antes
+            if (antes != null) erros += problemas(antes.posto, antes.nome, antes.titulo, ap).map { "antes da troca, $it" }
+            return erros
+        }
+
+        private fun problemas(posto: String, nome: String, titulo: String, ap: Aparelho): List<String> {
             val y = yDoLetreiro(ap)
             val erros = mutableListOf<String>()
-            val posto = larguraEspacada(chefe.nomeDoPosto.uppercase(), Fontes.mini, 0)
-            if (posto > larguraUtil(ap, y + 3, y + 9)) erros += "o posto (${chefe.nomeDoPosto}) não cabe"
-            val nome = Fontes.normal.largura(chefe.nome.uppercase()) + 2
-            if (nome > larguraUtil(ap, y + 14, y + 30)) erros += "o nome não cabe"
-            val titulo = Fontes.normal.largura(chefe.titulo) + 2
-            if (titulo > larguraUtil(ap, y + 31, y + 41)) erros += "o título (${chefe.titulo}) não cabe"
+            if (larguraEspacada(posto.uppercase(), Fontes.mini, 0) > larguraUtil(ap, y + 3, y + 9)) erros += "o posto ($posto) não cabe"
+            if (Fontes.normal.largura(nome.uppercase()) + 2 > larguraUtil(ap, y + 14, y + 30)) erros += "o nome ($nome) não cabe"
+            if (Fontes.normal.largura(titulo) + 2 > larguraUtil(ap, y + 31, y + 41)) erros += "o título ($titulo) não cabe"
             return erros
         }
 

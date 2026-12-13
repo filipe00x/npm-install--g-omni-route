@@ -13,6 +13,7 @@ object FigurasDosChefes {
     /** A figura de [chefe], com o deslocamento dela na grade. */
     fun de(chefe: Chefe): Peca = when (chefe) {
         Chefe.RHAZOR -> DesenhosDosChefes.RHAZOR
+        Chefe.LEONEL -> DesenhosDosChefes.LEONEL
         Chefe.SKARNA -> DesenhosDosChefes.SKARNA
         Chefe.KARZOG -> DesenhosDosChefes.KARZOG
         Chefe.BULGOR -> DesenhosDosChefes.BULGOR
@@ -28,11 +29,13 @@ object FigurasDosChefes {
     }
 
     /**
-     * Os olhos de [chefe] (ou o que faz as vezes deles, como o olho de luz do Varion), na grade de
-     * [LADO]×[LADO], com x e y seguidos. São a única coisa acesa na silhueta, antes do clarão.
+     * Os olhos de [chefe] (ou o que faz as vezes deles, como o olho de luz do Varion; o Leonel tem um
+     * olho azul de gente e um em brasa), na grade de [LADO]×[LADO], com x e y seguidos. São a única coisa
+     * acesa na silhueta, antes do clarão.
      */
     fun olhos(chefe: Chefe): IntArray = when (chefe) {
         Chefe.RHAZOR -> DesenhosDosChefes.OLHOS_RHAZOR
+        Chefe.LEONEL -> DesenhosDosChefes.OLHOS_LEONEL
         Chefe.SKARNA -> DesenhosDosChefes.OLHOS_SKARNA
         Chefe.KARZOG -> DesenhosDosChefes.OLHOS_KARZOG
         Chefe.BULGOR -> DesenhosDosChefes.OLHOS_BULGOR

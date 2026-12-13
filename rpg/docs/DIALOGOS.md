@@ -4,7 +4,7 @@
 > mude as cenas em `core/.../historia` e rode `gradle :ferramentas:run`, que refaz este arquivo e os prints.
 > O enredo inteiro, com os segredos de cada personagem, está no [HISTORIA.md](HISTORIA.md).
 
-São 77 cenas e 369 falas, de 51 personagens. Em 4 falas, o jogador escolhe a resposta.
+São 78 cenas e 379 falas, de 51 personagens. Em 5 falas, o jogador escolhe a resposta.
 
 **Como ler**
 
@@ -19,18 +19,18 @@ São 77 cenas e 369 falas, de 51 personagens. Em 4 falas, o jogador escolhe a re
 | Personagem | Quem é | Falas | Retrato |
 | --- | --- | --- | --- |
 | **Piaro** | O mestre, que lutou ao lado de Julius 45 anos atrás | 48 | Sim |
-| **Akari** | Aprendiz do Templo da Aurora e amiga de infância do herói | 24 | Sim |
+| **Crônica** | A voz da Crônica dos Selos, escrita por Frei Lourenço | 25 |  |
+| **Akari** | Aprendiz do Templo da Aurora e amiga de infância do herói | 25 | Sim |
 | **Caio** (o herói) | O herói ou a heroína, com o nome escolhido na criação | 21 |  |
-| **Crônica** | A voz da Crônica dos Selos, escrita por Frei Lourenço | 20 |  |
 | **Kazan** | Mercenário da Guilda de Valcoroa, nascido nos Campos Escarlates | 20 | Sim |
 | **Moll** | Moll Mão-Leve, batedora de carteiras do Beco das Gaivotas | 20 | Sim |
+| **Dona Berta** | A cozinheira meio-ogra da carroça-taverna Panela Feliz | 16 | Sim |
 | **Paimon** | A Senhora da Aurora, a Deusa | 16 | Sim |
-| **Dona Berta** | A cozinheira meio-ogra da carroça-taverna Panela Feliz | 15 | Sim |
 | **Vó Ume** | A avó do herói, irmã caçula de Julius | 14 | Sim |
+| **Sir Leonel** | Cavaleiro da Aurora, o Prometido da Igreja, com a Luz Menor e o berrante | 12 | Sim |
 | **Frei Lourenço** | Copista do Grande Templo, que lê as palavras antigas, e autor da Crônica dos Selos | 12 | Sim |
 | **Diabolus** | O Rei Demônio | 12 | Sim |
 | **Julius** | O herói anterior, que foi o Rei Demônio | 10 | Sim |
-| **Sir Rolando** | Cavaleiro da Aurora, o Prometido da Igreja, com a Luz Menor e o berrante | 9 | Sim |
 | **Yuto** | O irmão caçula do herói, de 9 anos | 8 | Sim |
 | **Voltheron** | O Alto Dragão da Tempestade | 7 |  |
 | **Nerissa** | A Alta Dragoa das Marés | 7 |  |
@@ -296,9 +296,9 @@ Os retratos estão no [catalogo-retratos.png](prova-visual/catalogo-retratos.png
 
 *Praça de Valcoroa.*
 
-**Sir Rolando:** Então é você. O lavrador *(A lavradora)* da Marca. O Hierofante disse que a Senhora tem senso de humor.
+**Sir Leonel:** Então é você. O lavrador *(A lavradora)* da Marca. O Hierofante disse que a Senhora tem senso de humor.
 
-**Sir Rolando:** A Igreja me criou pra ser o escolhido. Treinei a vida inteira. Você colheu trigo. Fique fora do meu caminho.
+**Sir Leonel:** A Igreja me criou pra ser o escolhido. Treinei a vida inteira. Você colheu trigo. Fique fora do meu caminho.
 
 **Akari:** Ele é sempre assim?
 
@@ -324,7 +324,7 @@ Os retratos estão no [catalogo-retratos.png](prova-visual/catalogo-retratos.png
 
 **Diabolus:** Valcoroa. Sempre cheia de estátuas de heróis. Nenhuma de rei.
 
-**Sir Rolando:** Pela Senhora da Aurora! Morra, monstro!
+**Sir Leonel:** Pela Senhora da Aurora! Morra, monstro!
 
 **Diabolus:** Imortal, cavaleiro. Enquanto houver selos, eu não caio. Nem por você, nem por ninguém.
 
@@ -422,23 +422,50 @@ Os retratos estão no [catalogo-retratos.png](prova-visual/catalogo-retratos.png
 
 ### A Ala do Carniceiro
 
-*Fortaleza Escarlate.*
+*Fortaleza Escarlate.* Antes da luta com Leonel.
 
 **Kazan:** Os Campos Escarlates. Os mortos levantam toda noite pra lutar de novo. Meu pai tá em algum lugar aí.
 
 > *Do meio dos Campos, soou um berrante: o dos Cavaleiros da Aurora, que só se toca quando tudo está perdido.*
 
-**Sir Rolando:** Vocês ouviram... Eu toquei tarde demais. Fiquem longe! O Carniceiro caiu pela minha espada!
+> *Na Ala do Carniceiro, Rhazor estava caído, com uma espada no peito. Ao lado dele, de joelhos, Sir Leonel.*
 
-**Sir Rolando:** A luz... está entrando em mim... por que dói? Senhora? SENHORA?
+**Sir Leonel:** Vocês ouviram... Eu toquei tarde demais. Fiquem longe! O Carniceiro caiu pela minha espada!
 
-> *A armadura de Rolando rachou. Por dentro, o cavaleiro já era outra coisa: o novo Carniceiro.*
+**Sir Leonel:** Olhem o pescoço dele. Um berrante da Aurora, igual ao meu. Ele também foi cavaleiro, Caio.
 
-**Sir Rolando:** A luz... queima... por dentro...
+**Sir Leonel:** A luz... está entrando em mim... por que dói? Senhora? SENHORA?
+
+> *A armadura de Leonel rachou. A pele ficou cinza, e o braço da espada inchou como o de Rhazor.*
+
+**Akari:** Leonel, solta esse cutelo! Por favor!
+
+### Tarde demais
+
+*Fortaleza Escarlate.* Depois da luta com Leonel.
+
+> *O cutelo caiu. A máscara de osso rachou ao meio, e por baixo dela o olho de Leonel era azul de novo.*
+
+**Sir Leonel:** Eu fiz tudo o que a Igreja mandou. Rezei, jejuei, matei o demônio... e a luz me deu isto.
+
+**Sir Leonel:** Eu sempre quis que alguém viesse quando eu tocasse. Vocês vieram. Tarde, como eu.
+
+- ▸ Não foi tarde
+- ▸ Descansa
+
+**Sir Leonel:** A luz... queima... por dentro...
+
+> *O corpo virou cinza, e o primeiro selo se partiu. Do berrante, não sobrou nada. Nem cinza.*
+
+> *Na mão de Caio, a Marca ficou um pouco mais laranja.*
 
 **Akari:** A Madre diz que a luz só queima quem tem trevas no coração.
 
 **Kazan:** Ou a fé dele tinha dente.
+
+**Dona Berta:** Menino orgulhoso. Era só ter pedido ajuda. Ninguém precisa enfrentar demônio sozinho.
+
+> *Em Valcoroa, a Igreja anunciou que faltou fé a Sir Leonel. Os sinos não tocaram por ele.*
 
 ## Ato II: Os Doze Selos
 
@@ -819,11 +846,11 @@ Os retratos estão no [catalogo-retratos.png](prova-visual/catalogo-retratos.png
 
 **Seu Inaba:** Caio! Eu avisei que os espantalhos andavam! Ninguém acreditou! Pelo menos aqui não tem espantalho.
 
-**Sir Rolando:** Caio. Me desculpa. Eu queria tanto ser o escolhido que nunca perguntei pra quê.
+**Sir Leonel:** Caio. Me desculpa. Eu queria tanto ser o escolhido que nunca perguntei pra quê.
 
-**Sir Rolando:** Não foi a escuridão que me queimou. Foi a luz.
+**Sir Leonel:** Não foi a escuridão que me queimou. Foi a luz.
 
-**Sir Rolando:** Toma o meu berrante. Quando precisar, toca. Não espera tudo estar perdido, como eu.
+**Sir Leonel:** Toma o meu berrante. Quando precisar, toca. Não espera tudo estar perdido, como eu.
 
 **Mamoru:** O escudo de Valcoroa, às suas ordens. Pela última vez. A ponte é por aqui.
 
@@ -927,7 +954,7 @@ Os retratos estão no [catalogo-retratos.png](prova-visual/catalogo-retratos.png
 
 *Altar dos Céus.*
 
-> *No alto da Escada, Caio tocou o berrante de Rolando. Desta vez, antes de tudo estar perdido.*
+> *No alto da Escada, Caio tocou o berrante de Leonel. Desta vez, antes de tudo estar perdido.*
 
 > *Responderam quatro rugidos. Os companheiros vinham no dragão, e os outros três dragões vinham junto.*
 
@@ -1180,11 +1207,12 @@ Os retratos estão no [catalogo-retratos.png](prova-visual/catalogo-retratos.png
 
 ## Antes das lutas com chefe
 
-Antes da luta com cada um dos 13 demônios da cadeia, uma cena curta mostra que a luta é com um chefe: o letreiro traz o posto, o nome e o título (ou o castelo), e o demônio provoca o herói. Veja o [catalogo-chefes.png](prova-visual/catalogo-chefes.png) e o [chefe-relogio.gif](prova-visual/chefe-relogio.gif).
+Antes da luta com um demônio da cadeia, uma cena curta mostra que a luta é com um chefe: o letreiro traz o posto, o nome e o título (ou o castelo), e o demônio provoca o herói. São 14 apresentações. Veja o [catalogo-chefes.png](prova-visual/catalogo-chefes.png) e o [chefe-relogio.gif](prova-visual/chefe-relogio.gif).
 
 | Chefe | Posto | Título ou castelo | A provocação |
 | --- | --- | --- | --- |
 | **Rhazor** | Alto Demônio da Ira | o Carniceiro | Carne nova no gancho! Fica parado *(parada)*, que eu corto reto. |
+| **Leonel** (entra como Sir Leonel, o Prometido) | Alto Demônio da Ira | o Novo Carniceiro | Corre, Caio... Eu não consigo parar o braço. |
 | **Skarna** | Alta Demônia da Ira | a Lâmina Rubra | Marquei você. Agora eu nunca mais esqueço. |
 | **Karzog** | Arquidemônio da Ira | Fortaleza Escarlate | Grite à vontade, Caio. Ninguém vem. Ninguém nunca vem. |
 | **Bulgor** | Alto Demônio da Gula | o Inchado | Pequeno *(Pequena)*... cheiroso *(cheirosa)*... cabe inteiro *(inteira)*. |
@@ -1198,4 +1226,4 @@ Antes da luta com cada um dos 13 demônios da cadeia, uma cena curta mostra que 
 | **Lucendra** | Arquidemônia da Soberba | Torre de Obsidiana | Ajoelhe, Caio. Daqui de cima, todo mundo ajoelha. |
 | **Diabolus** | Rei Demônio | Castelo do Eclipse | Lute de verdade, Caio. Ela está olhando. |
 
-Pela história, o herói não chega a lutar com o Rhazor: na Ala do Carniceiro, no fim do Ato I, quem está no lugar dele é Rolando (veja as [decisões em aberto](HISTORIA.md#decisões)).
+Pela história, o herói não chega a lutar com o Rhazor: na Ala do Carniceiro, no fim do Ato I, quem está no lugar dele é Sir Leonel, já virando o Novo Carniceiro. O letreiro dele entra com as cores frias da Aurora ("Cavaleiro da Aurora · Sir Leonel · o Prometido"), racha em brasa e quebra em cacos num clarão, e volta como o de demônio ("Alto Demônio da Ira · Leonel · o Novo Carniceiro"). Veja o [chefe-leonel.gif](prova-visual/chefe-leonel.gif).

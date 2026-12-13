@@ -208,17 +208,28 @@ class HistoriaTest {
                     if ('{' in fala || '}' in fala || '|' in fala) add("${c.name} (${g.name}): sobrou marca em \"$fala\"")
                     for (ch in fala) if (!Fontes.normal.tem(ch)) add("${c.name}: a fonte não tem '$ch'")
                 }
-                for (ch in c.nome.uppercase() + c.titulo) if (!Fontes.normal.tem(ch)) add("${c.name}: a fonte não tem '$ch'")
-                for (ch in c.nomeDoPosto.uppercase()) if (!Fontes.mini.tem(ch)) add("${c.name}: a fonte pequena não tem '$ch'")
+                val antes = c.antes
+                val nomes = c.nome.uppercase() + c.titulo + (if (antes == null) "" else antes.nome.uppercase() + antes.titulo)
+                for (ch in nomes) if (!Fontes.normal.tem(ch)) add("${c.name}: a fonte não tem '$ch'")
+                for (ch in c.nomeDoPosto.uppercase() + (antes?.posto?.uppercase() ?: "")) {
+                    if (!Fontes.mini.tem(ch)) add("${c.name}: a fonte pequena não tem '$ch'")
+                }
+                // Quem é do elenco (o Leonel) tem, no letreiro de antes da troca, o nome que tem na história.
                 val doElenco = Personagem.entries.find { it.name == c.name }
-                if (doElenco != null && doElenco.nome != c.nome) add("${c.name}: no elenco é ${doElenco.nome}")
+                val nomeDeGente = antes?.nome ?: c.nome
+                if (doElenco != null && doElenco.nome != nomeDeGente) add("${c.name}: no elenco é ${doElenco.nome}")
             }
         }
         assertTrue(erros.isEmpty(), erros.joinToString("\n"))
-        assertEquals(8, Chefe.entries.count { it.posto == Posto.ALTO_DEMONIO })
-        assertEquals(4, Chefe.entries.count { it.posto == Posto.ARQUIDEMONIO })
-        assertEquals(1, Chefe.entries.count { it.posto == Posto.REI_DEMONIO })
-        for (p in Pecado.entries) assertEquals(3, Chefe.entries.count { it.pecado == p }, p.nome)
+        // Os selos: o Leonel luta pelo do Rhazor, que ele herdou. São 8 Altos Demônios, 4 Arquidemônios e o Rei.
+        val selos = Chefe.entries.map { it.selo }.distinct()
+        assertEquals(Chefe.RHAZOR, Chefe.LEONEL.selo)
+        assertEquals(Chefe.entries.size - 1, selos.size)
+        assertEquals(8, selos.count { it.posto == Posto.ALTO_DEMONIO })
+        assertEquals(4, selos.count { it.posto == Posto.ARQUIDEMONIO })
+        assertEquals(1, selos.count { it.posto == Posto.REI_DEMONIO })
+        for (p in Pecado.entries) assertEquals(3, selos.count { it.pecado == p }, p.nome)
+        for (c in Chefe.entries) assertEquals(c.selo.pecado, c.pecado, c.name)
         assertEquals("Alta Demônia da Ganância", Chefe.MIDRA.nomeDoPosto)
         assertEquals("Arquidemônia da Soberba", Chefe.LUCENDRA.nomeDoPosto)
     }

@@ -259,7 +259,7 @@ class TelasTest {
         val f = Fontes.normal
         val nomeLargo = ('A'..'Z').maxBy { f.glifo(it).largura } +
             ('a'..'z').maxBy { f.glifo(it).largura }.toString().repeat(Aparencia.MAXIMO_DO_NOME - 1)
-        val tempos = listOf(0f, 0.3f, 0.7f, 1.06f, 1.2f, 1.5f, 2.4f, 3.2f, 3.6f, 9f)
+        val tempos = listOf(0f, 0.3f, 0.7f, 1.06f, 1.2f, 1.5f, 2.4f, 2.85f, 3.15f, 3.6f, 4.5f, 9f)
         val erros = mutableListOf<String>()
         for (chefe in Chefe.entries) {
             for (ap in relogios + celulares) {
@@ -283,6 +283,32 @@ class TelasTest {
         // No celular comum, o chefe vai ampliado; no de 16:9, mais baixo, no tamanho normal.
         assertEquals(2, TelaDoChefe.zoomNoCelular(celulares[0]))
         assertEquals(1, TelaDoChefe.zoomNoCelular(celulares[2]))
+    }
+
+    /**
+     * Quem troca de letreiro (o Leonel) mostra o de antes por um tempo, racha e troca, e o letreiro de
+     * demônio ainda fica um segundo antes da fala, que espera por ele. Os outros não esperam nada.
+     */
+    @Test
+    fun oLetreiroQueTrocaDaTempoDeLer() {
+        val quemTroca = Chefe.entries.filter { it.antes != null }
+        assertEquals(listOf(Chefe.LEONEL), quemTroca)
+        assertTrue(TelaDoChefe.RACHA >= TelaDoChefe.INICIO_DO_LETREIRO + TelaDoChefe.ABRE_O_LETREIRO + 0.8f)
+        for (chefe in Chefe.entries) {
+            val tela = TelaDoChefe(chefe, aparencia, 0f)
+            if (chefe.antes == null) {
+                assertEquals(TelaDoChefe.INICIO_DA_FALA, tela.inicioDaFala, chefe.nome)
+            } else {
+                assertTrue(TelaDoChefe.QUEBRA > TelaDoChefe.RACHA)
+                assertTrue(TelaDoChefe.QUEBRA + 1f <= tela.inicioDaFala - TelaDoChefe.FECHA_O_LETREIRO, chefe.nome)
+            }
+        }
+        // O letreiro muda mesmo: antes e depois da troca, o desenho da faixa é outro.
+        val ap = celulares[0]
+        val antes = desenhar(ap) { p -> TelaDoChefe(Chefe.LEONEL, aparencia, 2.4f).desenhar(p, ap) }
+        val depois = desenhar(ap) { p -> TelaDoChefe(Chefe.LEONEL, aparencia, 4.5f).desenhar(p, ap) }
+        val diferentes = antes.pixels.indices.count { antes.pixels[it] != depois.pixels[it] }
+        assertTrue(diferentes > antes.pixels.size / 4, "só $diferentes pixels mudaram na troca")
     }
 
     /** A apresentação termina com o aviso de tocar para lutar, e um toque antes disso pula para lá. */

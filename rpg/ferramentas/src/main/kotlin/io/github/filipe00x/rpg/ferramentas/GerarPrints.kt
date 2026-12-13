@@ -186,6 +186,7 @@ private val AMOSTRAS = listOf(
     Amostra("habilidades-detalhes", "A habilidade marcada", soRelogio = true) { p, ap -> habilidades(detalhes = true).desenhar(p, ap) },
     Amostra("chefe-silhueta", "Chefe: a silhueta sobe") { p, ap -> apresentacao(Chefe.DIABOLUS, 0.85f).desenhar(p, ap) },
     Amostra("chefe-letreiro", "Chefe: o letreiro") { p, ap -> apresentacao(Chefe.SERAPHEL, 2.4f).desenhar(p, ap) },
+    Amostra("chefe-troca", "Chefe: o letreiro racha") { p, ap -> apresentacao(Chefe.LEONEL, 2.85f).desenhar(p, ap) },
     Amostra("chefe-fala", "Chefe: a provocação") { p, ap -> apresentacao(Chefe.VARION).desenhar(p, ap) },
 )
 
@@ -210,6 +211,7 @@ fun main(args: Array<String>) {
     salvar(folhaDosCelulares(doCelular, celular), File(pasta, "resumo-celular.png"))
     gifDaLuta(relogio44, File(pasta, "luta-relogio.gif"))
     gifDoChefe(Chefe.DIABOLUS, relogio44, File(pasta, "chefe-relogio.gif"))
+    gifDoChefe(Chefe.LEONEL, relogio44, File(pasta, "chefe-leonel.gif"))
     salvar(folhaDosChefes(relogio44), File(pasta, "catalogo-chefes.png"))
     salvar(catalogo("Aparência: herói e heroína", fileirasDaAparencia()), File(pasta, "catalogo-aparencia.png"))
     salvar(catalogo("Os 21 conjuntos de armadura (tier 4)", fileirasDasArmaduras()), File(pasta, "catalogo-armaduras.png"))
@@ -410,8 +412,8 @@ private fun aroDoRelogio(g: java.awt.Graphics2D, x: Int, y: Int, d: Int, aro: In
 }
 
 /**
- * Os 13 chefes no relógio de 44 mm, no instante do letreiro, em 4 colunas, com o dobro da resolução
- * lógica (a imagem do relógio de verdade tem o triplo).
+ * Os chefes no relógio de 44 mm, no instante do letreiro, em 4 colunas, com o dobro da resolução lógica
+ * (a imagem do relógio de verdade tem o triplo). Quem troca de letreiro aparece já com o de demônio.
  */
 private fun folhaDosChefes(tela: Tela): BufferedImage {
     val escala = 2
@@ -424,12 +426,13 @@ private fun folhaDosChefes(tela: Tela): BufferedImage {
     val fileiras = (Chefe.entries.size + colunas - 1) / colunas
     val topo = 110
     val (folha, g) = novaFolha(vao + colunas * passoX, topo + fileiras * passoY + 10)
-    g.drawImage(rotulo("Os 13 chefes: o letreiro da apresentação, no relógio de 44 mm", Paleta.TEXTO, 3), vao, 36, null)
+    g.drawImage(rotulo("Os ${Chefe.entries.size} chefes: o letreiro da apresentação, no relógio de 44 mm", Paleta.TEXTO, 3), vao, 36, null)
     for ((i, c) in Chefe.entries.withIndex()) {
         val x = vao + (i % colunas) * passoX
         val y = topo + (i / colunas) * passoY
         aroDoRelogio(g, x, y, d, aro)
-        val amostra = Amostra(c.name, c.nome) { p, ap -> apresentacao(c, 2.4f).desenhar(p, ap) }
+        val tempo = if (c.antes != null) TelaDoChefe.QUEBRA + 0.9f else 2.4f
+        val amostra = Amostra(c.name, c.nome) { p, ap -> apresentacao(c, tempo).desenhar(p, ap) }
         g.drawImage(ampliar(renderizar(amostra, tela), tela, escala, foraTransparente = true), x + aro, y + aro, null)
         val r = rotulo("${c.nome}, ${c.nomeDoPosto}", Paleta.DESTAQUE, 2)
         g.drawImage(r, x + aro + d / 2 - r.width / 2, y + d + 2 * aro + 14, null)
@@ -571,7 +574,7 @@ private fun fileirasDosRetratos(): List<Fileira> {
             "Vila Aurora e Valcoroa",
             listOf(
                 r(Personagem.VO_UME, "A avó"), r(Personagem.YUTO, "O irmão"), r(Personagem.LOURENCO, "O cronista"),
-                r(Personagem.ROLANDO, "O rival"),
+                r(Personagem.LEONEL, "O rival"),
             ),
         ),
         Fileira(

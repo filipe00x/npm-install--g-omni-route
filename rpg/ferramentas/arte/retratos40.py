@@ -1055,11 +1055,11 @@ def tito():
 
 
 # =================================================================================================
-# Aurélio, Cavaleiro da Aurora: nobre de Valcoroa, cabelo dourado penteado para trás, olhos azuis
+# Sir Leonel, Cavaleiro da Aurora: nobre de Valcoroa, cabelo dourado penteado para trás, olhos azuis
 # de gelo, sorriso de quem já venceu e armadura dourada. Fundo: o sol da Igreja num estandarte azul.
 # =================================================================================================
 
-def aurelio():
+def leonel():
     q = Quadro()
     AZUL = [0x0A1236, 0x101C4C, 0x1A2C6A, 0x26408A]
     cx, cy = 20.0, 15.0
@@ -1130,7 +1130,7 @@ RETRATOS = {
     'ANSELMO': (anselmo, 'Frei Anselmo: tonsura, óculos, pena atrás da orelha e tinta na bochecha; as estantes da biblioteca.'),
     'ELIAN': (elian, 'Elian, a alma: tons de fantasma, os olhos âmbar da Cida e o corpo que vira névoa; o Reino dos Mortos.'),
     'TITO': (tito, 'Tito, 9 anos: redemoinho, curativo no nariz, sorriso banguela e a espada de pau; o trigal com os vagalumes.'),
-    'AURELIO': (aurelio, 'Aurélio, Cavaleiro da Aurora: cabelo dourado, olhos de gelo e armadura dourada; o sol da Igreja.'),
+    'LEONEL': (leonel, 'Sir Leonel, Cavaleiro da Aurora: cabelo dourado, olhos de gelo e armadura dourada; o sol da Igreja.'),
 }
 
 # O contorno de cada retrato: escuro, menos o da alma de Elian, que brilha.

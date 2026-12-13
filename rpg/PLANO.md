@@ -1,6 +1,6 @@
 # RPG para celular e Galaxy Watch 8: plano do jogo
 
-> Rascunho 7, de 13/12/2026, feito a partir das suas respostas. Os itens marcados como *sugestão* são ideias minhas e podem mudar. Novidades desta versão: as suas respostas sobre **os nomes**, que ficam como estão; sobre **o estilo novo**, aprovado em 4 fases, com a luta caprichada também; e sobre **os demônios**, que ficam como estão, com o **Seraphel** mais detalhado. E já está no jogo a **apresentação dos chefes**, a cena antes de cada luta com chefe ([catalogo-chefes.png](docs/prova-visual/catalogo-chefes.png) e [chefe-relogio.gif](docs/prova-visual/chefe-relogio.gif)). Na versão anterior, entraram a prova do dragão, os companheiros na luta, a morte do Piaro, os cinco personagens repensados e os 13 demônios da cadeia desenhados de corpo inteiro, em 128×128 ([demonios.png](docs/prova-visual/demonios.png)). A história completa está em [docs/HISTORIA.md](docs/HISTORIA.md), e as cenas de diálogo do jogo, hoje 77 cenas e 369 falas, em [docs/DIALOGOS.md](docs/DIALOGOS.md).
+> Rascunho 8, de 13/12/2026, feito a partir das suas respostas. Os itens marcados como *sugestão* são ideias minhas e podem mudar. Novidades desta versão: o rival agora se chama **Sir Leonel**, e o **fim do Ato I** ficou pronto. O Leonel virando o novo Carniceiro tem desenho de 128×128 e uma apresentação em que o letreiro de Cavaleiro da Aurora racha e quebra no de Alto Demônio da Ira ([chefe-leonel.gif](docs/prova-visual/chefe-leonel.gif)), e a Ala do Carniceiro ganhou a cena de depois da luta, *Tarde demais*. Na versão anterior, entraram as suas respostas sobre os nomes, o estilo novo e os demônios, e a apresentação dos chefes, a cena antes de cada luta com chefe ([catalogo-chefes.png](docs/prova-visual/catalogo-chefes.png) e [chefe-relogio.gif](docs/prova-visual/chefe-relogio.gif)). A história completa está em [docs/HISTORIA.md](docs/HISTORIA.md), e as cenas de diálogo do jogo, hoje 78 cenas e 379 falas, em [docs/DIALOGOS.md](docs/DIALOGOS.md).
 
 ## Resumo
 
@@ -32,7 +32,7 @@ A história inteira está em [docs/HISTORIA.md](docs/HISTORIA.md), e as falas de
 - **Os Quatro Fiéis**, os companheiros que a Igreja manda juntar: **Akari**, aprendiz do templo e amiga de infância (a fé); **Kazan**, mercenário de machado (a justiça); **Dona Berta**, cozinheira meio-ogra, de frigideira (a generosidade); e **Moll Mão-Leve**, batedora de carteiras, de adagas (a prudência). Cada um espelha um companheiro do herói anterior, que hoje é um Arquidemônio, e corre o risco de virar o próximo. Na luta, cada um dá um bônus passivo ao herói e, nas lutas importantes, luta ao lado dele.
 - **Diabolus**, o Rei Demônio, foi **Julius**, o herói de 45 anos atrás e irmão mais velho da Vó Ume. Como Júlio César, que recusou a coroa três vezes, ele disse "não" à Deusa por três noites e aceitou na quarta. A coroa não o deixa falar da Deusa: quando tenta, a palavra sai embaralhada na caixa de texto.
 - **Piaro** viu a Marca de Julius ficar vermelha na véspera da última luta e fugiu. Treina os jovens da vila porque sabe que o próximo herói vai sair dali. No Ato III, é o único que a luz da Deusa não prende, e morre quebrando a coroa com a lança que largou na fuga.
-- **Sir Rolando**, o rival, "o Prometido" da Igreja, mata um Alto Demônio sem ter a Marca inteira e vira o próximo, na frente do herói. É a primeira vez que o jogador vê a regra do ciclo. Como o Rolando da canção de gesta, toca o berrante tarde demais.
+- **Sir Leonel**, o rival, "o Prometido" da Igreja, mata um Alto Demônio sem ter a Marca inteira e vira o próximo, na frente do herói. É a primeira vez que o jogador vê a regra do ciclo. Orgulhoso demais para pedir ajuda, toca o berrante tarde demais.
 - E mais: **Frei Lourenço**, que prova que a profecia foi alterada e escreve a *Crônica dos Selos* (a frase que abre cada capítulo é dele); o **Hierofante Enso**, o único humano que sabe a verdade; e um povo com nome em cada cidade.
 
 **O final.** Quando o herói mata o rei, a coroa se forma sobre ele, mas o Coração do Dragão e a lança do Piaro a quebram. O herói cai no Reino dos Mortos, solta a alma de Julius e sobe com ele ao Altar dos Céus. Lá, diz "Não" à última oferta da Deusa, toma o lugar dela e apaga a Marca do mundo. No epílogo, um ano depois, Vila Aurora festeja a colheita sem o Dia da Aurora.
@@ -42,10 +42,10 @@ A história inteira está em [docs/HISTORIA.md](docs/HISTORIA.md), e as falas de
 | Parte | Onde | O que acontece |
 | --- | --- | --- |
 | Prólogo: A Colheita | Vale do Trigo (níveis 1 a 4) | O treino com Piaro (é o tutorial da luta) e a escolha da primeira classe. Depois, o ataque à vila, a bênção de Paimon e a partida, com Akari |
-| Ato I: A Marca da Aurora | Regiões 1 a 5 | Kazan e Dona Berta entram no grupo, e a Moll rouba a bolsa do herói. O Rei Demônio ataca Valcoroa, se mostra imortal e poupa o herói: "Volte quando estiver cheio". No fim, Sir Rolando vira o novo Carniceiro |
+| Ato I: A Marca da Aurora | Regiões 1 a 5 | Kazan e Dona Berta entram no grupo, e a Moll rouba a bolsa do herói. O Rei Demônio ataca Valcoroa, se mostra imortal e poupa o herói: "Volte quando estiver cheio". No fim, Sir Leonel vira o novo Carniceiro |
 | Ato II: Os Doze Selos | Regiões 6 a 10 e os 4 castelos | A Moll entra no grupo. Os castelos, em qualquer ordem, e a prova obrigatória de um dos 4 Altos Dragões. Em cada castelo, uma lembrança da viagem de Julius. Na véspera, Piaro conta tudo |
 | Ato III: A Queda do Rei | Castelo do Eclipse | A Galeria dos Reis, a luta contra Diabolus, a coroa sobre o herói e a morte de Piaro, que a quebra com a lança: "Dessa vez eu não fujo" |
-| Ato IV: O Reino dos Mortos | Reino dos Mortos | O resgate da alma de Julius, e o berrante de Sir Rolando. Em Valcoroa, os companheiros contam a verdade ao povo |
+| Ato IV: O Reino dos Mortos | Reino dos Mortos | O resgate da alma de Julius, e o berrante de Sir Leonel. Em Valcoroa, os companheiros contam a verdade ao povo |
 | Final: O Altar dos Céus | Altar dos Céus | A luta em 3 fases contra a Deusa e a última escolha: "Não" ou "NÃO" |
 | Epílogo: A Festa da Colheita | Vila Aurora, um ano depois | O mundo muda conforme o dragão escolhido |
 
@@ -130,7 +130,7 @@ São 5 castelos: 4 com um Arquidemônio e os seus 2 Altos Demônios em cada um, 
 
 ## Nomes
 
-A deusa é **Paimon**, o mestre é **Piaro** e o Rei Demônio é **Diabolus**. A maior parte das pessoas do mundo tem nomes de mangá, como você pediu, e cada um quer dizer alguma coisa. Os cinco que você pediu para repensar ganharam nomes europeus, como nos animes de fantasia medieval, cada um inspirado numa figura histórica ou lendária parecida com ele: **Julius** (Júlio César), **Dona Berta** (Berta Pé-Grande), **Moll Mão-Leve** (Moll Cutpurse), **Sir Rolando** (Rolando, o paladino) e **Frei Lourenço** (Lorenzo Valla). A lista completa, com o significado e a inspiração, está em [docs/HISTORIA.md](docs/HISTORIA.md#os-nomes). Os demônios, os dragões, os anões e os elfos têm nomes de outros povos. Você decidiu manter os nomes como estão:
+A deusa é **Paimon**, o mestre é **Piaro** e o Rei Demônio é **Diabolus**. A maior parte das pessoas do mundo tem nomes de mangá, como você pediu, e cada um quer dizer alguma coisa. Os cinco que você pediu para repensar ganharam nomes europeus, como nos animes de fantasia medieval, cada um inspirado numa figura histórica ou lendária parecida com ele: **Julius** (Júlio César), **Dona Berta** (Berta Pé-Grande), **Moll Mão-Leve** (Moll Cutpurse), **Sir Leonel** (Leonel, o cavaleiro do Graal) e **Frei Lourenço** (Lorenzo Valla). A lista completa, com o significado e a inspiração, está em [docs/HISTORIA.md](docs/HISTORIA.md#os-nomes). Os demônios, os dragões, os anões e os elfos têm nomes de outros povos. Você decidiu manter os nomes como estão:
 
 | Quem | Nome |
 | --- | --- |
@@ -146,7 +146,7 @@ A deusa é **Paimon**, o mestre é **Piaro** e o Rei Demônio é **Diabolus**. A
 | Vendedores | Os da tabela de [lojas](#lojas) |
 | A família do herói | **Vó Ume**, a avó, irmã caçula de Julius, e **Yuto**, o irmão de 9 anos |
 | Os Quatro Fiéis | **Akari**, **Kazan**, **Dona Berta** e **Moll Mão-Leve** |
-| O rival | **Sir Rolando**, o Prometido, Cavaleiro da Aurora |
+| O rival | **Sir Leonel**, o Prometido, Cavaleiro da Aurora |
 | A Igreja | **Hierofante Enso**, em Valcoroa, e **Madre Ayame**, em Vila Aurora |
 | Aliados | **Frei Lourenço**, Raika, Rei Hidemaro, Vovó Carvalha, Vovô Grum, Comandante Tomoe e Rokumon, o barqueiro |
 | Os nomes humanos dos Arquidemônios | Mamoru (Karzog), Koji (Vorag), Zenji (Mamrak) e Ruri (Lucendra) |
@@ -321,7 +321,7 @@ A aparência vale para todas as telas: mapa, batalha e diálogos. O equipamento 
 4. **Região:** um mapa em pixel art com 3 a 6 pontos, como vila, missões, castelo e covil. Toque num ponto e o herói vai até ele.
 5. **Vila:** estalagem (para curar), loja de equipamento (veja [Lojas](#lojas)), quadro de missões e templo da Deusa.
 6. **Luta:** no próprio mapa da região, com a câmera afastada, o herói e os monstros se movendo em tempo real. No relógio, a vida e a magia acompanham a borda redonda da tela, e os botões de habilidade ficam embaixo.
-7. **Antes da luta com chefe:** uma cena de uns 5 segundos mostra que a luta é com um chefe. A tela escurece, o selo do demônio se desenha atrás dele, e a silhueta sobe do escuro só com os olhos acesos. Um clarão e um tranco revelam o desenho de 128×128, com fogo no chão e brasas subindo, e o letreiro mostra o posto, o nome e o título, na cor do pecado. Por fim, o chefe provoca o herói pelo nome. No relógio, a fala fica no lugar do letreiro; no celular, entre faixas de cinema, o chefe aparece em dobro, e a fala fica embaixo do letreiro. Um toque pula para o fim. As provocações estão em [docs/DIALOGOS.md](docs/DIALOGOS.md#antes-das-lutas-com-chefe).
+7. **Antes da luta com chefe:** uma cena de uns 5 segundos mostra que a luta é com um chefe. A tela escurece, o selo do demônio se desenha atrás dele, e a silhueta sobe do escuro só com os olhos acesos. Um clarão e um tranco revelam o desenho de 128×128, com fogo no chão e brasas subindo, e o letreiro mostra o posto, o nome e o título, na cor do pecado. Por fim, o chefe provoca o herói pelo nome. O Leonel, que luta no lugar do Rhazor no fim do Ato I, entra com o letreiro de Cavaleiro da Aurora, nas cores frias da Aurora; o letreiro racha em brasa, quebra em cacos num clarão, e volta como o de Alto Demônio da Ira. No relógio, a fala fica no lugar do letreiro; no celular, entre faixas de cinema, o chefe aparece em dobro, e a fala fica embaixo do letreiro. Um toque pula para o fim. As provocações estão em [docs/DIALOGOS.md](docs/DIALOGOS.md#antes-das-lutas-com-chefe).
 8. **Diálogos:** caixa de texto com o retrato do personagem em pixel art, sobre o mapa com a luz da cena (dia, fim de tarde, noite ou o feixe da Deusa). Toque para avançar. Quando o jogador escolhe a resposta, as opções aparecem na caixa, com uma seta.
 9. **Menu:** status, equipamento (com o herói grande, mostrando cada peça), classes e proficiências, habilidades (a montagem da luta, no campo de treino), itens, selos e opções.
 
@@ -510,19 +510,19 @@ Enquanto o teste fechado não termina, o teste interno da Play Store já permite
    - o Rei Demônio é o antigo herói, corrompido pela Deusa;
    - no Reino dos Mortos e na luta final, o antigo herói luta junto e age sozinho;
    - a classe escolhida no treino é só a primeira, e depois o herói pode usar qualquer arma.
-2. **As habilidades e os bônus de cada demônio:** os 13 chefes vão ter habilidades e bônus próprios na luta. Você disse que vamos decidir isso depois. Quando for a hora, eu proponho uma lista para cada um, ligada ao pecado e ao jeito dele; a coluna "Na luta" do [HISTORIA.md](docs/HISTORIA.md#os-vilões) é um começo.
-3. **A luta da Ala do Carniceiro:** pela história, no fim do Ato I o herói enfrenta Rolando, já virando o novo Carniceiro, e não o Rhazor. A apresentação do Rhazor está pronta, mas nenhuma luta a usa. *Sugestão:* desenhar o Rolando nessa hora, com a armadura dos Cavaleiros da Aurora rachando por baixo do avental e dos ganchos, e dar a ele uma apresentação própria, em que o letreiro troca "Sir Rolando" por "o Carniceiro".
-4. **Som:** só vibração, ou também efeitos sonoros e música, que dariam para desligar?
-5. **Ritmo da batalha:** depois de jogar a primeira versão, ajustamos o tempo dos avisos no chão, a velocidade dos monstros e quanto de energia cada coisa dá para a ult.
+2. **As habilidades e os bônus de cada demônio:** os 13 chefes e o Leonel vão ter habilidades e bônus próprios na luta. Você disse que vamos decidir isso depois. Quando for a hora, eu proponho uma lista para cada um, ligada ao pecado e ao jeito dele; a coluna "Na luta" do [HISTORIA.md](docs/HISTORIA.md#os-vilões) é um começo.
+3. **Som:** só vibração, ou também efeitos sonoros e música, que dariam para desligar?
+4. **Ritmo da batalha:** depois de jogar a primeira versão, ajustamos o tempo dos avisos no chão, a velocidade dos monstros e quanto de energia cada coisa dá para a ult.
 
 **Já decidido:**
 
 - **O estilo novo:** aprovado, nas 4 fases de [Visual](#visual), com a luta caprichada também. A apresentação dos chefes, da fase 2, já está no jogo.
 - **Os demônios ficam como estão:** o Diabolus mantém a coroa em raios e a máscara de ouro, e o Seraphel manteve o desenho, agora com mais detalhes.
+- **A luta da Ala do Carniceiro:** no fim do Ato I, o herói enfrenta Sir Leonel (era Rolando), já virando o novo Carniceiro, com desenho e apresentação próprios. A cena foi dividida em duas: *A Ala do Carniceiro*, antes da luta, e *Tarde demais*, depois, em que o jogador escolhe o que responder a Leonel antes de ele morrer. A apresentação do Rhazor continua pronta, mas nenhuma luta a usa.
 - **O dragão:** é obrigatório antes do Castelo do Eclipse. A prova é um duelo em que o dragão não usa toda a força, e ninguém morre.
 - **Piaro** morre no Ato III, numa morte preparada desde o prólogo: é o único que a luz da Deusa não prende, e quebra a coroa com a lança.
 - **Os companheiros** dão um bônus passivo ao herói e lutam ao lado dele nas lutas importantes.
-- **Os nomes ficam como estão:** o Rei Demônio é Diabolus, e o herói que ele foi, Julius. Os outros quatro que você marcou viraram Dona Berta, Moll Mão-Leve, Sir Rolando e Frei Lourenço. O resto do elenco continua com nomes de mangá, e ficam também os nomes dos demônios, dos dragões, das regiões, das cidades e do castelo.
+- **Os nomes ficam como estão:** o Rei Demônio é Diabolus, e o herói que ele foi, Julius. Os outros quatro que você marcou viraram Dona Berta, Moll Mão-Leve, Sir Leonel e Frei Lourenço. O resto do elenco continua com nomes de mangá, e ficam também os nomes dos demônios, dos dragões, das regiões, das cidades e do castelo.
 - **História:** a história completa está em [docs/HISTORIA.md](docs/HISTORIA.md), e as cenas já estão no jogo, com o texto de cada fala ([docs/DIALOGOS.md](docs/DIALOGOS.md)). O elenco ganhou nomes de mangá, cada um com um significado, e os cinco repensados ganharam nomes de inspiração medieval.
 - **Luta:** no próprio terreno do mapa da região, com a câmera afastada, como você escolheu.
 - **Lojas:** ficam as 10 cidades com vendedor, e Forja Funda e Vila Geada repetem o tier da cidade anterior.

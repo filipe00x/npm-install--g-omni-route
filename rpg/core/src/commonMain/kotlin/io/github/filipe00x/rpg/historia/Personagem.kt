@@ -24,7 +24,7 @@ enum class Personagem(val nome: String, val quem: String) {
     MOLL("Moll", "Moll Mão-Leve, batedora de carteiras do Beco das Gaivotas"),
 
     // Valcoroa
-    ROLANDO("Sir Rolando", "Cavaleiro da Aurora, o Prometido da Igreja, com a Luz Menor e o berrante"),
+    LEONEL("Sir Leonel", "Cavaleiro da Aurora, o Prometido da Igreja, com a Luz Menor e o berrante"),
     LOURENCO("Frei Lourenço", "Copista do Grande Templo, que lê as palavras antigas, e autor da Crônica dos Selos"),
     ENSO("Hierofante", "Enso, o sumo sacerdote, que guarda o Livro dos Ciclos"),
     RAIKA("Raika", "A chefe da Guilda dos Aventureiros"),

@@ -2,7 +2,7 @@ package io.github.filipe00x.rpg.historia
 
 import io.github.filipe00x.rpg.historia.Personagem.*
 
-/** Ato I, A Marca da Aurora: as regiões 1 a 5, o ataque a Valcoroa e a queda de Rolando. */
+/** Ato I, A Marca da Aurora: as regiões 1 a 5, o ataque a Valcoroa e a queda de Leonel. */
 internal val CENAS_DO_ATO_I: List<Cena> = listOf(
     cena("ato1.sussurros", Parte.ATO_I, "Os sussurros", "Bosque dos Sussurros") {
         AKARI diz "Ouviu? As árvores estão falando. Dizem que o bosque guarda a voz de quem passa por ele."
@@ -25,9 +25,9 @@ internal val CENAS_DO_ATO_I: List<Cena> = listOf(
         KAZAN diz "Tá. Você bate bem, pra quem segura enxada. Eu vou junto. Pelo pagamento, não pela Deusa."
         RAIKA diz "E ninguém me chama de Raika-chan. O último que chamou tá limpando estábulo até hoje."
     },
-    cena("ato1.aurelio", Parte.ATO_I, "O Cavaleiro da Aurora", "Praça de Valcoroa") {
-        ROLANDO diz "Então é você. {O lavrador|A lavradora} da Marca. O Hierofante disse que a Senhora tem senso de humor."
-        ROLANDO diz "A Igreja me criou pra ser o escolhido. Treinei a vida inteira. Você colheu trigo. Fique fora do meu caminho."
+    cena("ato1.leonel", Parte.ATO_I, "O Cavaleiro da Aurora", "Praça de Valcoroa") {
+        LEONEL diz "Então é você. {O lavrador|A lavradora} da Marca. O Hierofante disse que a Senhora tem senso de humor."
+        LEONEL diz "A Igreja me criou pra ser o escolhido. Treinei a vida inteira. Você colheu trigo. Fique fora do meu caminho."
         AKARI diz "Ele é sempre assim?"
         KAZAN diz "Não. Às vezes ele é pior."
     },
@@ -40,7 +40,7 @@ internal val CENAS_DO_ATO_I: List<Cena> = listOf(
     cena("ato1.rei", Parte.ATO_I, "O Rei Demônio", "Praça de Valcoroa, em chamas") {
         HIDEMARO diz "O Rei Demônio! Guardas! Guardas! ...Alguém me ajuda a sair debaixo do trono?"
         DIABOLUS diz "Valcoroa. Sempre cheia de estátuas de heróis. Nenhuma de rei."
-        ROLANDO diz "Pela Senhora da Aurora! Morra, monstro!"
+        LEONEL diz "Pela Senhora da Aurora! Morra, monstro!"
         DIABOLUS diz "Imortal, cavaleiro. Enquanto houver selos, eu não caio. Nem por você, nem por ninguém."
         DIABOLUS diz "Mostre a mão, {nome}. ...Essa marca. Então ela já escolheu."
         DIABOLUS diz "Ainda não. Volte quando estiver {cheio|cheia}."
@@ -92,14 +92,27 @@ internal val CENAS_DO_ATO_I: List<Cena> = listOf(
         VOLTHERON diz "BASTA! Você caiu, levantou e não fugiu. E eu segurei o sopro: se não segurasse, não sobrava montanha."
         VOLTHERON diz "Toma o meu coração. Ele bate mais alto que qualquer coroa."
     },
-    cena("ato1.carniceiro", Parte.ATO_I, "A Ala do Carniceiro", "Fortaleza Escarlate") {
+    cena("ato1.carniceiro", Parte.ATO_I, "A Ala do Carniceiro", "Fortaleza Escarlate", nota = "Antes da luta com Leonel.") {
         KAZAN diz "Os Campos Escarlates. Os mortos levantam toda noite pra lutar de novo. Meu pai tá em algum lugar aí."
         NARRADOR diz "Do meio dos Campos, soou um berrante: o dos Cavaleiros da Aurora, que só se toca quando tudo está perdido."
-        ROLANDO diz "Vocês ouviram... Eu toquei tarde demais. Fiquem longe! O Carniceiro caiu pela minha espada!"
-        ROLANDO diz "A luz... está entrando em mim... por que dói? Senhora? SENHORA?"
-        NARRADOR diz "A armadura de Rolando rachou. Por dentro, o cavaleiro já era outra coisa: o novo Carniceiro."
-        ROLANDO diz "A luz... queima... por dentro..."
+        NARRADOR diz "Na Ala do Carniceiro, Rhazor estava caído, com uma espada no peito. Ao lado dele, de joelhos, Sir Leonel."
+        LEONEL diz "Vocês ouviram... Eu toquei tarde demais. Fiquem longe! O Carniceiro caiu pela minha espada!"
+        LEONEL diz "Olhem o pescoço dele. Um berrante da Aurora, igual ao meu. Ele também foi cavaleiro, {nome}."
+        LEONEL diz "A luz... está entrando em mim... por que dói? Senhora? SENHORA?"
+        NARRADOR diz "A armadura de Leonel rachou. A pele ficou cinza, e o braço da espada inchou como o de Rhazor."
+        AKARI diz "Leonel, solta esse cutelo! Por favor!"
+    },
+    cena("ato1.tarde", Parte.ATO_I, "Tarde demais", "Fortaleza Escarlate", nota = "Depois da luta com Leonel.") {
+        NARRADOR diz "O cutelo caiu. A máscara de osso rachou ao meio, e por baixo dela o olho de Leonel era azul de novo."
+        LEONEL diz "Eu fiz tudo o que a Igreja mandou. Rezei, jejuei, matei o demônio... e a luz me deu isto."
+        LEONEL diz "Eu sempre quis que alguém viesse quando eu tocasse. Vocês vieram. Tarde, como eu."
+        escolha("Não foi tarde", "Descansa")
+        LEONEL diz "A luz... queima... por dentro..."
+        NARRADOR diz "O corpo virou cinza, e o primeiro selo se partiu. Do berrante, não sobrou nada. Nem cinza."
+        NARRADOR diz "Na mão de {nome}, a Marca ficou um pouco mais laranja."
         AKARI diz "A Madre diz que a luz só queima quem tem trevas no coração."
         KAZAN diz "Ou a fé dele tinha dente."
+        BERTA diz "Menino orgulhoso. Era só ter pedido ajuda. Ninguém precisa enfrentar demônio sozinho."
+        NARRADOR diz "Em Valcoroa, a Igreja anunciou que faltou fé a Sir Leonel. Os sinos não tocaram por ele."
     },
 )

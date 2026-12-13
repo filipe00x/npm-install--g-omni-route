@@ -5,7 +5,7 @@ import io.github.filipe00x.rpg.historia.Personagem.*
 /** O final, no Altar dos Céus, e o epílogo, na Festa da Colheita do ano seguinte. */
 internal val CENAS_DO_FINAL: List<Cena> = listOf(
     cena("final.altar", Parte.FINAL, "O Altar dos Céus", "Altar dos Céus") {
-        NARRADOR diz "No alto da Escada, {nome} tocou o berrante de Rolando. Desta vez, antes de tudo estar perdido."
+        NARRADOR diz "No alto da Escada, {nome} tocou o berrante de Leonel. Desta vez, antes de tudo estar perdido."
         NARRADOR diz "Responderam quatro rugidos. Os companheiros vinham no dragão, e os outros três dragões vinham junto."
         PAIMON diz "Vieram pela escada dos mortos. Que mau gosto."
         JULIUS diz "Olá, Senhora. Lembra de mim? Você me deu uma coroa. Eu vim devolver."

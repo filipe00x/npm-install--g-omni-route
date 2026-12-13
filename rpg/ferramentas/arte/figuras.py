@@ -2738,6 +2738,419 @@ def varion():
     return r
 
 
+# ---------------------------------------------------------------- Leonel, o novo Carniceiro
+
+def leonel():
+    """Sir Leonel no meio da transformação no novo Carniceiro (Ira), no fim do Ato I. Metade ainda é o
+    Cavaleiro da Aurora, de pé: a armadura de aço, o cabelo dourado penteado para trás, um olho azul de
+    gelo, com a sobrancelha de quem não entende por que dói, e a mão de cá que finca a espada no chão,
+    como se pudesse se segurar nela. A outra metade já é o Carniceiro: a máscara de crânio de javali
+    cresce por cima do rosto, com a presa e o olho em brasa, e a crina toma o lugar do cabelo; o braço
+    de lá estourou a braçadeira, inchado e cinza de cadáver, preso em correntes, e ergue o cutelo do
+    Rhazor; o gancho de carne fura a ombreira rachada, e o casco fendido racha o escarpe. O avental de
+    couro está costurado por cima da sobreveste creme, e o berrante rachado pende do cinto. O brasão do
+    peito queimou até ficar preto: pelas rachaduras escapa a brasa da Ira, que queima por dentro. Nada
+    de luz dourada: o que brilha nele é brasa."""
+    r = Retrato(S, S)
+    rnd = random.Random(90)
+    FUNDO = [0xC2B8AE, 0xCFC6BC, 0xDBD3CA, 0xE6E0D8]
+    ACO = [0x1C1D26, 0x333543, 0x52566A, 0x787D92, 0xA2A8BA, 0xCCD1DE]
+    LATAO = [0x3A2A16, 0x5C4422, 0x7E6232]
+    PELE = [0x5E3C38, 0x9A6C60, 0xC8967E, 0xE6BCA2]
+    LOURO = [0x6E4A16, 0xB08030, 0xDCB44E, 0xF6DC86]
+    GELO = [0x2A5A9A, 0x6AA8E0]
+    CARNE = [0x1A1218, 0x2E2228, 0x46363A, 0x625052, 0x806A68]
+    OSSO = [0x6E6656, 0x9E9680, 0xCEC6AE, 0xF2ECD8]
+    COURO = [0x140E0A, 0x261A12, 0x3E2C1C, 0x5A4028]
+    TAB = [0x5A5044, 0x857A66, 0xAEA288, 0xD2C6AA]
+    CAPA = [0x0C0E1C, 0x151B34, 0x20294C, 0x2F3B66]
+    SANGUE = [0x4A060C, 0x8A1218, 0xC02028, 0xF0503C]
+    BRASA = [0x5A1A08, 0x9A3410, 0xD85A1C, 0xF68A3A, 0xFFC090]
+    FERRUGEM = [0x5A2E16, 0x8E4E26]
+    QUEIMADO = [COURO[0], COURO[1], CARNE[1]]
+    CICATRIZ = 0x9A5A5E
+    ficha_alto(r, FUNDO, SELO_IRA, cy=30, raio=24, sombra=(64, 121, 40))
+    escurece = escuros(ACO, LATAO, PELE, LOURO, CARNE, OSSO, COURO, TAB, CAPA, SANGUE)
+    nucleos = set()     # o miolo da brasa, que esquenta o que está em volta
+    V4 = ((1, 0), (-1, 0), (0, 1), (0, -1))
+
+    # As peças, na ordem em que ganham a linha umas contra as outras: o que é fino e claro (corrente,
+    # gancho) vem antes do que está embaixo dele, para a linha escura cair em volta, e não em cima.
+    capa = r.peca('pano', linha=CAPA[0])
+    crina = r.peca('couro', linha=COURO[0])
+    cutelos = r.peca('aco', linha=ACO[0])
+    canela = r.peca('carne', linha=CARNE[0])
+    casco = r.peca('couro', linha=COURO[0])
+    pernas = r.peca('aco', linha=ACO[0])
+    joelhos = r.peca('aco', linha=ACO[0], entre_si=True, linha_mesmo=ACO[0])
+    estouro = r.peca('carne', linha=CARNE[0])
+    peito = r.peca('aco', linha=ACO[0])
+    sobreveste = r.peca('pano', linha=TAB[0])
+    avental = r.peca('pano', linha=COURO[0])
+    cinto = r.peca('couro', linha=COURO[0])
+    berrante = r.peca('osso', linha=OSSO[0])
+    espada = r.peca('aco', linha=ACO[0], entre_si=True, linha_mesmo=ACO[0])
+    braco_c = r.peca('aco', linha=ACO[0], entre_si=True, linha_mesmo=ACO[0])
+    elos = r.peca('aco', linha=None)
+    braco_d = r.peca('carne', linha=CARNE[0])
+    restos = r.peca('aco', linha=ACO[0])
+    maos = r.peca('carne', linha=CARNE[0])
+    ganchos = r.peca('aco', linha=None)
+    ombros = r.peca('aco', linha=ACO[0], entre_si=True, linha_mesmo=ACO[0])
+    pescoco = r.peca('pele', linha=PELE[0])
+    gorjal = r.peca('aco', linha=ACO[0], entre_si=True, linha_mesmo=ACO[0])
+    rosto = r.peca('pele', linha=PELE[0])
+    cabelo = r.peca('cabelo', linha=LOURO[0])
+    presa = r.peca('osso', linha=OSSO[0])
+    mascara = r.peca('osso', linha=OSSO[0])
+    gotas = r.peca('carne', linha=None)
+
+    def placa(peca, pts, raio=2.4, rampa=ACO[1:6]):
+        """Uma placa de armadura (ou de carne) com volume."""
+        px = poligono(pts) if isinstance(pts, list) else set(pts)
+        r.pintar(peca, px, rampa[len(rampa) // 2])
+        volume(r, peca, px, rampa, raio=raio)
+        return px
+
+    def brasa(pix, peca, miolo=False):
+        """A brasa da Ira, que vaza pelas rachaduras (o pixel continua da sua peça)."""
+        pix = {q for q in pix if r.dono.get(q) == peca.id}
+        r.recolorir(pix, BRASA[4] if miolo else BRASA[3], so_de=[peca])
+        if miolo:
+            nucleos.update(pix)
+        return pix
+
+    def de(peca, pix):
+        return {q for q in pix if r.dono.get(q) == peca.id}
+
+    def costura(pts, pecas, linha=CICATRIZ, ponto=CARNE[0]):
+        risco(r, curva(pts, 6), linha, pecas)
+        lista = sorted(linha_grossa(curva(pts, 6), 0.5), key=lambda q: (q[1], q[0]))
+        for i, (x, y) in enumerate(lista):
+            if i % 3 == 0:
+                r.recolorir([(x - 1, y), (x + 1, y)], ponto, so_de=pecas)
+
+    # ---- a capa azul da Igreja, atrás de tudo: rasgada, e o sangue já subiu pela barra
+    forma = [(46, 34), (82, 34), (90, 44), (95, 62), (99, 84), (102, 109), (97, 103.4), (93.6, 112), (88.4, 103), (84, 110.6),
+             (79, 104), (49, 104), (44, 110.6), (39.6, 103), (34.4, 112), (31, 103.4), (26, 109), (29, 84), (33, 62), (38, 44)]
+    cpix = pol(r, capa, forma, CAPA[2])
+    tinge(r, [(64, 34), (82, 34), (90, 44), (95, 62), (99, 84), (102, 112), (64, 112)], CAPA[1], [capa])
+    for (a, b) in (((41, 48), (34, 104)), ((87, 48), (94, 104)), ((45, 60), (41, 104)), ((83, 60), (88, 104))):
+        risco(r, [a, b], CAPA[0], [capa])
+    risco(r, [(39, 50), (31.6, 100)], CAPA[3], [capa])
+    for (x, y) in cpix:
+        lim = 101 + 2.0 * math.sin(x * 0.7) + 1.2 * math.sin(x * 1.9 + 1)
+        if y > lim + 2 or (y > lim and bayer(x, y) < (y - lim) / 2):
+            r.recolorir([(x, y)], SANGUE[0] if r.cor[(x, y)] in (CAPA[2], CAPA[3]) else CAPA[0], so_de=[capa])
+
+    # ---- a crina de javali, que toma o lugar do cabelo do lado de lá e desce pela nuca, penteada para trás
+    juba = pol(r, crina, [(66, 11.6), (72.6, 9.6), (78, 13), (80, 20.6), (79, 28.4), (75, 34), (69.6, 35), (67.6, 28)], COURO[1])
+    volume(r, crina, juba, [COURO[0], COURO[0], COURO[1], COURO[2]], raio=3.0)
+    for (bx, by, tx, ty, w, cv) in ((69, 11.6, 76.6, 4.4, 1.8, -1.0), (72.6, 13, 82, 8.6, 2.0, -1.0), (75, 16.6, 85.6, 15, 2.2, -0.8),
+                                    (76.6, 21.6, 87.6, 22.6, 2.2, -0.4), (76.4, 26, 86.6, 30, 2.0, 0.2), (74.6, 30, 83, 36.6, 2.0, 0.4),
+                                    (71.4, 32.6, 77.4, 40.4, 1.8, 0.6), (74, 19, 80, 17.4, 1.4, 0.0), (73.6, 25, 80.4, 26.6, 1.4, 0.0)):
+        espinho(r, crina, (bx, by), (tx, ty), w, [COURO[0], COURO[0], COURO[1], COURO[3], COURO[3]], curva_=cv)
+
+    # ---- o cutelo do Rhazor, erguido pelo braço de lá e jogado para trás: o cabo sai do dorso, e o fio,
+    # sujo de sangue, fica para fora
+    def gira(pts, ang=-0.5, cx=108, cy=33):
+        c, s = math.cos(ang), math.sin(ang)
+        return [(cx + (x - cx) * c - (y - cy) * s, cy + (x - cx) * s + (y - cy) * c) for x, y in pts]
+    lp = pol(r, cutelos, gira([(110.4, 4.6), (124.6, 6.4), (124.4, 24), (109.4, 25.6)]), ACO[3])
+    tinge(r, gira([(110.4, 4.6), (112.4, 4.8), (111.6, 25.4), (109.4, 25.6)]), ACO[2], [cutelos])
+    risco(r, gira([(110.6, 5.4), (109.8, 24.8)]), ACO[4], [cutelos])
+    tinge(r, gira([(121.6, 6.1), (124.6, 6.4), (124.4, 24), (121.4, 24.3)]), ACO[4], [cutelos])
+    risco(r, gira([(124, 7), (123.8, 23.4)]), ACO[5], [cutelos])
+    tinge(r, gira([(113, 16), (121.4, 15), (121.4, 24.3), (112.2, 25.3)]), ACO[2], [cutelos])
+    for (sx, sy, sa) in ((116, 10, 1.8), (114, 19, 0.2), (119, 14, 2.8)):
+        (gx, gy), = gira([(sx, sy)])
+        r.recolorir(rachaduras([(gx, gy, sa - 0.3)], lp, random.Random(int(sx * 2 + sy)), passos=(3, 6), jitter=0.9), FERRUGEM[0], so_de=[cutelos])
+    (fx_, fy_), = gira([(115.6, 8.6)])
+    for q in elipse(fx_, fy_, 1.6, 1.6):
+        r.cor.pop(q, None)
+        r.dono.pop(q, None)
+    r.recolorir(linha_grossa(gira([(123.6, 10), (123.4, 20)]), 1.0), SANGUE[1], so_de=[cutelos])
+    for (x0, y, x1) in ((122.6, 12, 117), (122.6, 16.4, 119), (122.6, 19.6, 116.4)):
+        pts_ = gira([(x0, y), (x1, y + 0.6)])
+        r.recolorir(linha_grossa(pts_, 0.6), SANGUE[1], so_de=[cutelos])
+        r.recolorir([(int(pts_[1][0]), int(pts_[1][1]))], SANGUE[2], so_de=[cutelos])
+    r.pintar(cutelos, linha_grossa(gira([(108.4, 40), (110.4, 25)]), 2.2), COURO[2])
+    r.pintar(cutelos, linha_grossa(gira([(108.6, 26.6), (112.4, 26.2)]), 1.6), ACO[1])
+    (gx, gy), = gira([(124.2, 22)])
+    for (dx_, y0, y1) in ((0, 0, 6), (-2, 1, 4)):
+        r.pintar(gotas, linha_grossa([(gx + dx_, gy + y0), (gx + dx_, gy + y1)], 0.6), SANGUE[1])
+
+    # ---- as pernas: a de cá ainda é do cavaleiro; na de lá, a greva rachou, a carne inchou, e o casco
+    # fendido estourou o escarpe
+    placa(pernas, [(50.4, 70), (61, 70), (60.6, 92), (51.4, 92)], raio=3.0)
+    placa(pernas, [(67, 70), (77.6, 70), (76.6, 92), (67.4, 92)], raio=3.0)
+    placa(pernas, [(51.6, 96), (59.6, 96), (59.8, 101), (58.8, 112), (52.6, 112), (51.2, 101)], raio=2.4)
+    risco(r, [(54, 97), (53.8, 111)], ACO[4], [pernas])
+    placa(pernas, [(51.6, 111), (59, 111), (59.8, 115), (59.4, 120.8), (46, 120.8), (46.6, 117), (49.6, 115)], raio=1.8)
+    for (y, x0) in ((114, 49), (117, 46.6)):
+        risco(r, [(x0, y), (59.2, y)], ACO[1], [pernas])
+        risco(r, [(x0 + 0.6, y - 1), (59.2, y - 1)], ACO[4], [pernas])
+    cn = pol(r, canela, [(67.6, 96), (79, 96), (81, 102), (79.6, 110.6), (68.4, 110.6), (67, 102)], CARNE[3])
+    volume(r, canela, cn, CARNE[1:5], raio=3.0)
+    risco(r, curva([(76, 98), (78.4, 103), (76.6, 109)], 4), CARNE[1], [canela])
+    costura([(77, 97), (79.4, 102)], [canela])
+    placa(pernas, [(67.8, 96.6), (73.4, 96.6), (72.4, 100.6), (73.6, 104.4), (72.2, 108), (73, 111), (68.8, 111), (67.6, 104)], raio=2.0)
+    brasa({q for q in cn if any(r.dono.get((q[0] + dx, q[1])) == pernas.id for dx in (1, -1))}, canela)
+    placa(pernas, [(68.4, 110.4), (76.4, 110.4), (79.6, 113.4), (82.4, 117), (82, 120.8), (68, 120.8), (67.6, 115)], raio=1.8)
+    for dedo in ([(69.4, 113.6), (73.8, 113.6), (73.6, 117.4), (72.8, 121.6), (68.2, 121.6), (68.4, 117.4)],
+                 [(75.6, 113.6), (80.4, 114.2), (82.8, 118), (82.8, 121.6), (76.6, 121.6), (75.8, 117.4)]):
+        dp = pol(r, casco, dedo, COURO[1])
+        volume(r, casco, dp, COURO, raio=1.4)
+        r.recolorir({q for q in dp if (q[0], q[1] - 1) not in dp or (q[0] - 1, q[1]) not in dp}, COURO[3], so_de=[casco])
+    for q in [(74, y) for y in range(116, 122)] + [(75, y) for y in range(117, 122)]:
+        r.cor.pop(q, None)
+        r.dono.pop(q, None)
+    for (cx_, cy_, lado) in ((55.6, 93.6, -1), (72.4, 93.6, 1)):
+        jp = elipse(cx_, cy_, 3.8, 3.0)
+        r.pintar(joelhos, jp, ACO[3])
+        volume(r, joelhos, jp, ACO[1:6], raio=1.6)
+        asa = poligono(mecha((cx_ + lado * 2.4, cy_ - 0.2), (cx_ + lado * 6.4, cy_ - 1.6), 1.6, 0.0, bojo=0.6))
+        r.pintar(joelhos, asa, ACO[2])
+        volume(r, joelhos, asa, ACO[1:6], raio=1.0)
+        r.recolorir([(int(cx_), int(cy_))], LATAO[2], so_de=[joelhos])
+    brasa(rachaduras([(72.4, 93.6, 0.8), (72, 95, 2.4)], elipse(72.4, 93.6, 3.8, 3.0), random.Random(3), passos=(2, 4)), joelhos)
+
+    # ---- o peitoral de aço: o brasão queimou até ficar preto, e a brasa racha o aço de dentro para fora;
+    # do lado de lá, a carne estourou a placa
+    tronco = poligono(sim([(64, 33.4), (57, 33.6), (51, 35.8), (48.6, 42), (49.2, 50), (51.4, 57), (55.6, 61.8), (64, 63)]))
+    buraco = elipse(73.4, 53.6, 3.4, 4.6)
+    for (b_, p_) in (((73.4, 49.6), (75.6, 45.4)), ((76.4, 52), (79.6, 50)), ((71, 57), (68.4, 59.8)), ((70.4, 51), (67.4, 49.4))):
+        buraco |= poligono(mecha(b_, p_, 1.2, 0.0, bojo=0.4))
+    buraco &= tronco
+    pp = placa(peito, tronco - buraco, raio=6.0)
+    risco(r, [(64, 35), (64, 60)], ACO[4], [peito])
+    risco(r, [(65, 35), (65, 60)], ACO[2], [peito])
+    for arco_ in ([(51, 40), (56, 37), (61, 36.4)], [(52.4, 54.6), (56.4, 58.4), (61, 59.6)]):
+        for a_ in (arco_, esp(arco_)):
+            risco(r, curva(a_, 4), ACO[2], [peito])
+    beira = {q for q in pp if any((q[0] + dx, q[1] + dy) in buraco for dx, dy in V4)}
+    r.recolorir({q for q in beira if q[0] < 73.4 or q[1] < 53}, ACO[5], so_de=[peito])
+    queimado = elipse(60.4, 45, 4.4, 4.8)
+    for (b_, p_) in (((58.4, 41.4), (57.4, 37.6)), ((62, 41.4), (63.4, 38)), ((63.4, 44), (66, 41.6))):
+        queimado |= poligono(mecha(b_, p_, 1.4, 0.3, bojo=0.5))
+    for q in queimado & pp:
+        d = math.hypot((q[0] + 0.5 - 60.4) / 4.4, (q[1] + 0.5 - 45) / 4.8)
+        c = QUEIMADO[0] if d < 0.7 else (QUEIMADO[1] if d < 1.0 or bayer(*q) < 0.55 else QUEIMADO[2])
+        r.recolorir([q], c, so_de=[peito])
+    trincas = rachaduras([(60.4, 45, a) for a in (-0.2, 0.8, 2.3, 3.7, 5.2)], pp, random.Random(31), passos=(5, 9))
+    trincas |= rachaduras([(73.4, 53.6, a) for a in (2.4, 3.6)], pp, random.Random(32), passos=(3, 6))
+    r.recolorir(trincas, BRASA[2], so_de=[peito])
+    brasa({q for q in trincas if math.hypot(q[0] + 0.5 - 60.4, q[1] + 0.5 - 45) < 6.4 or math.hypot(q[0] + 0.5 - 73.4, q[1] + 0.5 - 53.6) < 6}, peito)
+    brasa({(60, 44), (61, 44), (60, 45), (61, 45), (59, 45), (60, 46)}, peito, miolo=True)
+    r.pintar(estouro, buraco, CARNE[3])
+    volume(r, estouro, buraco, CARNE[1:5], raio=2.6)
+    brasa(rachaduras([(73.4, 53.6, 1.0), (73.4, 53.6, 4.2)], buraco, random.Random(7), passos=(2, 4)), estouro)
+    brasa({(73, 53), (73, 54)}, estouro, miolo=True)
+    for (x, y0, y1) in ((70, 58, 62), (76.6, 57, 61), (68, 50, 53)):
+        r.recolorir(linha_grossa([(x, y0), (x, y1)], 0.7) & pp, SANGUE[1], so_de=[peito])
+
+    # ---- a sobreveste creme da Aurora, rasgada; do lado de lá, o avental do Carniceiro costurado por cima
+    sp = pol(r, sobreveste, [(49.4, 64), (78.6, 64), (79.6, 76), (80.6, 88), (77, 85), (74.6, 91), (70.6, 86), (67.4, 92), (64, 86.4),
+                             (60.4, 91.6), (57, 85.6), (53.6, 91), (50, 85), (47.4, 89), (48.4, 76)], TAB[2])
+    volume(r, sobreveste, sp, TAB, raio=5.0)
+    for pts in ([(53, 67), (52.2, 76), (53.4, 88)], [(57.6, 67), (58.6, 77), (57.4, 85)], [(61.6, 68), (61, 78), (61.8, 89)]):
+        risco(r, curva(pts, 4), TAB[1], [sobreveste])
+        risco(r, curva([(x - 1, y) for x, y in pts], 4), TAB[3], [sobreveste])
+    for (x, y) in sp:
+        lim = 82 + 2.4 * math.sin(x * 0.9) + 1.4 * math.sin(x * 2.3)
+        if y > lim + 2 or (y > lim and bayer(x, y) < (y - lim) / 2):
+            r.recolorir([(x, y)], SANGUE[1] if r.cor[(x, y)] in (TAB[2], TAB[3]) else SANGUE[0], so_de=[sobreveste])
+    av = pol(r, avental, [(64.6, 64), (78.6, 64), (80.2, 78), (82.2, 96), (77.4, 92), (73, 99), (69.4, 92.6), (64.8, 97)], COURO[2])
+    volume(r, avental, av, COURO, raio=5.0)
+    costura([(64.8, 65), (64.4, 80), (64.8, 100)], [avental, sobreveste], linha=COURO[0], ponto=OSSO[1])
+    rm = random.Random(4)
+    for (x0, y0, x1, y1) in ((78, 66, 68, 78), (77, 80, 69, 88)):
+        for k in range(8):
+            t = k / 7
+            x, y = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t
+            gota = elipse(x + rm.uniform(-1, 1), y + rm.uniform(-1, 1), 1.4 * (1 - t) + 0.6, 1.1 * (1 - t) + 0.5) & av
+            r.recolorir(gota, SANGUE[2] if t < 0.5 else SANGUE[1], so_de=[avental])
+    for (x, y0, y1) in ((70, 76, 92), (76, 84, 98), (67, 70, 80)):
+        r.recolorir(linha_grossa([(x, y0), (x, y1)], 0.8) & av, SANGUE[1], so_de=[avental])
+        r.recolorir([(x, y0)], SANGUE[3], so_de=[avental])
+    mao_s = elipse(72.6, 89, 2.4, 2.8)
+    for k, dx in enumerate((-1.8, -0.6, 0.6, 1.8)):
+        mao_s |= linha_grossa([(72.6 + dx, 86.6), (72.6 + dx * 1.2, 82.4 - (1 if k in (1, 2) else 0))], 1.1)
+    mao_s |= linha_grossa([(74.8, 89), (77, 87)], 1.1)
+    r.recolorir(mao_s & av, SANGUE[1], so_de=[avental])
+
+    # ---- o cinto, com a fivela de latão gasto, e o berrante rachado da Aurora pendurado nele
+    pol(r, cinto, [(48.4, 60.6), (79.6, 60.6), (80.2, 65.6), (47.8, 65.6)], COURO[2])
+    risco(r, [(49, 61.2), (79, 61.2)], COURO[3], [cinto])
+    pol(r, cinto, [(60.6, 60), (67.4, 60), (67.4, 66.2), (60.6, 66.2)], LATAO[1])
+    r.recolorir(poligono([(62.4, 61.8), (65.6, 61.8), (65.6, 64.4), (62.4, 64.4)]), COURO[0], so_de=[cinto])
+    r.recolorir([(61, 60), (62, 60), (63, 60), (61, 61)], LATAO[2], so_de=[cinto])
+    for (a, b) in (((74.6, 65.4), (77.6, 70.6)), ((80, 65.4), (84.6, 73.6))):
+        r.pintar(cinto, linha_grossa([a, b], 1.0), COURO[1])
+    caminho_b = curva([(74.4, 68.6), (79, 73.4), (85, 74.8), (90.6, 71.2)], 6)
+    bp = tubo_pintado(r, berrante, caminho_b, lambda t: 0.9 + t * 2.6, OSSO)
+    for (q, (t, s_, nx, ny)) in bp.items():
+        if r.dono.get(q) == berrante.id and (any(abs(t - c) < 0.045 for c in (0.3, 0.62)) or t > 0.92):
+            r.recolorir([q], LATAO[2] if s_ < -0.2 else LATAO[1], so_de=[berrante])
+    (ax, ay), (bx, by) = caminho_b[-2], caminho_b[-1]
+    dx, dy = bx - ax, by - ay
+    comp = math.hypot(dx, dy) or 1
+    ux, uy = dx / comp, dy / comp
+    boca = {(x, y) for x in range(84, 96) for y in range(64, 78)
+            if (((x + 0.5 - bx) * ux + (y + 0.5 - by) * uy) / 1.0) ** 2 + (((x + 0.5 - bx) * -uy + (y + 0.5 - by) * ux) / 2.6) ** 2 <= 1}
+    r.pintar(berrante, boca, LATAO[1])
+    r.recolorir({q for q in boca if ((q[0] + 0.5 - bx) * -uy + (q[1] + 0.5 - by) * ux) ** 2 < 2.6}, COURO[0], so_de=[berrante])
+    r.recolorir(linha_grossa([(83, 72.6), (84.4, 74.4), (83.6, 75.6), (85, 77)], 0.6), OSSO[0], so_de=[berrante])
+
+    # ---- a espada longa, fincada no chão: a mão de cá ainda se segura nela
+    lamina = poligono([(33.4, 74.4), (37, 74.4), (35.8, 110), (34.3, 121), (32.9, 110)])
+    r.pintar(espada, lamina, ACO[3])
+    for (x, y) in lamina:
+        ex = 35.2 - (y - 74) * 0.03
+        c = ACO[4] if x + 0.5 < ex - 0.5 else (ACO[1] if x + 0.5 < ex + 0.5 and y < 104 else ACO[2])
+        r.recolorir([(x, y)], c, so_de=[espada])
+    for (x, y0, y1) in ((35, 80, 89), (34, 96, 104)):
+        r.recolorir(linha_grossa([(x, y0), (x - 0.2, y1)], 0.7), SANGUE[1], so_de=[espada])
+    r.pintar(espada, linha_grossa([(28.4, 73.6), (42, 72.8)], 1.8), LATAO[1])
+    risco(r, [(28.6, 72.8), (41.8, 72)], LATAO[2], [espada])
+    r.pintar(espada, [(27, 72), (27, 71), (43, 71), (43, 70)], LATAO[1])
+    r.pintar(espada, linha_grossa([(35.4, 60), (35.2, 72)], 1.8), COURO[2])
+    for y in (62, 64, 66, 68, 70):
+        r.recolorir([(34, y), (35, y), (36, y)], COURO[1], so_de=[espada])
+    pomo = elipse(35.5, 59, 2.0, 1.8)
+    r.pintar(espada, pomo, LATAO[1])
+    r.recolorir({q for q in pomo if q[0] < 35 and q[1] < 59}, LATAO[2], so_de=[espada])
+    for (x, y) in ((31, 121), (30, 122), (37, 121), (38, 122), (29, 121)):
+        r.f(x, y, 0x8A8076)
+
+    # ---- o braço de cá, ainda de cavaleiro: a braçadeira, a cotoveleira e a manopla na empunhadura
+    sup = tubo_pintado(r, braco_c, curva([(47.4, 42), (44.4, 48.6), (41.2, 54.6)], 5), lambda t: 4.4 - t * 0.4, ACO[1:6])
+    inf = tubo_pintado(r, braco_c, curva([(41.2, 54.6), (38.6, 59.6), (36.6, 64.4)], 5), lambda t: 4.0 - t * 0.5, ACO[1:6])
+    for px_, n_ in ((sup, 3), (inf, 2)):
+        r.recolorir({q for q, v in px_.items() if (v[0] * n_) % 1 < 0.12 and v[0] > 0.1}, ACO[1], so_de=[braco_c])
+    cot = elipse(41, 55, 3.6, 3.2)
+    r.pintar(braco_c, cot, ACO[3])
+    volume(r, braco_c, cot, ACO[1:6], raio=1.8)
+    asa = poligono(mecha((38.4, 55.6), (33.4, 52.4), 2.0, 0.0, bojo=0.6))
+    r.pintar(braco_c, asa, ACO[2])
+    volume(r, braco_c, asa, ACO[1:6], raio=1.2)
+    r.recolorir([(41, 55)], LATAO[2], so_de=[braco_c])
+    manopla = elipse(35.4, 67.4, 3.4, 3.8)
+    r.pintar(braco_c, manopla, ACO[3])
+    volume(r, braco_c, manopla, ACO[1:6], raio=2.0)
+    for y in (66, 68, 70):
+        risco(r, [(32.6, y), (37.4, y + 0.4)], ACO[1], [braco_c])
+    risco(r, [(32.8, 64.2), (37.2, 64.4)], LATAO[1], [braco_c])
+
+    # ---- o braço de lá já é do Carniceiro: inchado e cinza de cadáver, estourou a braçadeira, está preso
+    # em correntes e ergue o cutelo
+    sup_d = tubo_pintado(r, braco_d, curva([(80, 41), (90.6, 46.4), (100.6, 53.4)], 6),
+                         lambda t: 6.0 + 1.6 * math.sin(math.pi * min(1.0, t * 1.15)), CARNE[1:5])
+    ante_d = tubo_pintado(r, braco_d, curva([(100.6, 53.4), (105.4, 45.6), (107.6, 37)], 6), lambda t: 7.6 - t * 1.8, CARNE[1:5])
+    costura([(84, 40), (90, 44), (95, 49)], [braco_d])
+    risco(r, curva([(83, 46.4), (91, 50.4), (97, 56)], 4), CARNE[1], [braco_d])
+    r.recolorir(rachaduras([(88, 48, 0.4), (96, 52, 0.6)], de(braco_d, sup_d), random.Random(12), passos=(4, 7)), SANGUE[0], so_de=[braco_d])
+    aberto = set()
+    for (q, (t, s_, nx, ny)) in ante_d.items():
+        if r.dono.get(q) != braco_d.id or not (0.16 < t < 0.84):
+            continue
+        dz = abs(s_ - 0.1 - 0.32 * math.sin(t * 15))
+        if dz >= 0.26:
+            borda_l = t < 0.2 or t > 0.8
+            r.pintar(restos, [q], LATAO[1] if borda_l else (ACO[4] if s_ < -0.5 else (ACO[3] if s_ < 0.15 else ACO[2])))
+        else:
+            aberto.add(q)
+    brasa({q for q in aberto if abs(ante_d[q][1] - 0.1 - 0.32 * math.sin(ante_d[q][0] * 15)) < 0.1}, braco_d)
+    brasa({q for q in aberto if abs(ante_d[q][1] - 0.1 - 0.32 * math.sin(ante_d[q][0] * 15)) < 0.04}, braco_d, miolo=True)
+    corrente(r, elos, (100, 41), (114, 35.6), [ACO[3], ACO[2]], elo=2.4)
+    corrente(r, elos, (93.4, 57), (108, 51), [ACO[3], ACO[2]], elo=2.4)
+    corrente(r, elos, (98, 58), (95.4, 75), [ACO[3], ACO[2]], elo=2.4)
+    m2 = elipse(108, 33.4, 5.4, 4.8)
+    r.pintar(maos, m2, CARNE[3])
+    volume(r, maos, m2, CARNE[1:5], raio=2.4)
+    for y in (31.6, 34.6):
+        risco(r, [(104, y), (112, y + 0.6)], CARNE[1], [maos])
+
+    # ---- as ombreiras: a de cá inteira, com o friso de latão gasto; a de lá rachou, furada pelo gancho de carne
+    om = [(54.4, 33.2), (48.6, 30.8), (42, 32.2), (37.4, 37.4), (36.6, 45.4), (39.6, 49.6), (45.4, 48.4), (51, 43.2)]
+    quebra = poligono([(83, 41), (88, 37.6), (92.6, 41), (92, 50), (84, 49), (86.4, 45)])
+    op_l = placa(ombros, om, raio=4.0)
+    op_r = placa(ombros, poligono(esp(om)) - quebra, raio=4.0)
+    for dy in (4.6, 8.8):
+        lam_ = [(51.6, 33.6 + dy), (46.4, 31.4 + dy), (40.6, 33 + dy), (37.6, 37 + dy)]
+        for a_ in (lam_, esp(lam_)):
+            risco(r, curva(a_, 4), ACO[1], [ombros])
+            risco(r, curva([(x, y_ - 1) for x, y_ in a_], 4), ACO[4], [ombros])
+    r.recolorir({q for q in op_l if (q[0], q[1] + 1) not in op_l}, LATAO[1], so_de=[ombros])
+    r.recolorir({q for q in op_r if (q[0], q[1] + 1) not in op_r and q[0] < 82}, LATAO[0], so_de=[ombros])
+    tr_o = rachaduras([(80, 36, 0.4), (78, 44, 0.8)], op_r, random.Random(15), passos=(4, 7))
+    r.recolorir(tr_o, BRASA[2], so_de=[ombros])
+    brasa({q for q in tr_o if math.hypot(q[0] + 0.5 - 80, q[1] + 0.5 - 40) < 4}, ombros)
+    gancho = linha_grossa(curva([(79, 38.4), (79.6, 31.6), (83.6, 28.6), (87.4, 31.4), (86.4, 36.4), (84, 37.6)], 5), 1.6)
+    r.pintar(ganchos, gancho, FERRUGEM[0])
+    r.recolorir({q for q in gancho if (q[0] - 1, q[1] - 1) not in gancho or (q[0], q[1] - 1) not in gancho}, FERRUGEM[1], so_de=[ganchos])
+    r.recolorir([(84, 37), (83, 37)], ACO[4], so_de=[ganchos])
+    r.pintar(gotas, [(84, 39), (84, 40), (85, 42), (79, 40), (79, 41)], SANGUE[1])
+
+    # ---- o pescoço e o gorjal
+    pol(r, pescoco, [(61, 27), (67, 27), (67.4, 32.6), (60.6, 32.6)], PELE[1])
+    r.recolorir({(x_, y_) for x_ in range(64, 68) for y_ in range(27, 33)}, CARNE[3], so_de=[pescoco])
+    placa(gorjal, sim([(64, 30.4), (60, 30.6), (56.6, 32.4), (55.4, 35.6), (58.4, 37.2), (64, 37.6)]), raio=2.4)
+    risco(r, [(57.4, 31.6), (70.6, 31.6)], LATAO[1], [gorjal])
+
+    # ---- a cabeça: metade ainda é o Leonel, de olho azul de gelo e cabelo dourado penteado para trás; na
+    # outra metade, a máscara de crânio de javali cresce por cima, com a presa e o olho em brasa
+    fp = elipse(64, 22.4, 5.8, 7.4)
+    r.pintar(rosto, fp, PELE[2])
+    volume(r, rosto, fp, PELE, raio=3.0)
+    r.recolorir([(59, 22)], OSSO[3], so_de=[rosto])
+    r.recolorir([(60, 22)], GELO[1], so_de=[rosto])
+    r.recolorir([(61, 22)], GELO[0], so_de=[rosto])
+    r.recolorir([(59, 21), (60, 21), (61, 21)], COURO[1], so_de=[rosto])
+    r.recolorir([(59, 23), (60, 23), (61, 23)], PELE[1], so_de=[rosto])
+    r.recolorir([(58, 20), (59, 19), (60, 19), (61, 18)], LOURO[1], so_de=[rosto])
+    r.recolorir([(62, 25), (63, 22), (63, 23), (63, 24)], PELE[1], so_de=[rosto])
+    r.recolorir([(60, 27), (61, 27), (62, 27), (63, 27)], COURO[1], so_de=[rosto])
+    r.recolorir([(61, 28), (62, 28)], SANGUE[0], so_de=[rosto])
+    cab = {q for q in elipse(64, 17.4, 7.0, 6.8) if q[1] < 17} | poligono([(57.6, 13.4), (55.6, 18), (55.6, 24.4), (56.8, 29), (58.8, 29.4), (58.8, 20), (60, 17)])
+    r.pintar(cabelo, cab, LOURO[2])
+    volume(r, cabelo, cab, LOURO, raio=3.0)
+    for pts in ([(61, 16.6), (58.6, 13), (57.6, 11.6)], [(64, 16.6), (62.4, 12.6), (61.6, 10.8)], [(58.6, 18), (56.6, 21), (56.8, 26)]):
+        risco(r, curva(pts, 4), LOURO[1], [cabelo])
+    risco(r, curva([(60, 12.4), (57.6, 14.6), (56.6, 18)], 4), LOURO[3], [cabelo])
+    r.pintar(cabelo, poligono(mecha((61.4, 15.6), (59.4, 21.6), 1.0, 0.6)), LOURO[2])
+    for q in cab:
+        if q[0] > 67 or (q[0] > 65 and bayer(*q) < (q[0] - 65) / 2.0):
+            r.recolorir([q], COURO[2] if r.cor.get(q) in (LOURO[2], LOURO[3]) else COURO[1], so_de=[cabelo])
+    borda_m = [(64.6, 13.6), (65.6, 17), (64.2, 19.4), (65.2, 22), (63.8, 24.6), (65, 27.2), (63.6, 30.6)]
+    mp = pol(r, mascara, borda_m + [(66.6, 32.6), (70.8, 30.4), (71.4, 24.6), (71, 18.4), (69, 14.6)], OSSO[2])
+    volume(r, mascara, mp, OSSO, raio=2.4)
+    focinho = poligono([(65.6, 26), (70, 25.4), (73.4, 27.4), (73.6, 31.6), (69, 33.6), (65, 32.2)])
+    r.pintar(mascara, focinho, OSSO[2])
+    volume(r, mascara, focinho, OSSO, raio=1.6)
+    r.recolorir(elipse(71.4, 29.8, 1.9, 1.9), OSSO[3], so_de=[mascara])
+    r.recolorir([(71, 30), (72, 30), (71, 31)], COURO[0], so_de=[mascara])
+    for k in range(3):
+        r.recolorir([(66 + k * 2, 32), (66 + k * 2, 33)], COURO[0], so_de=[mascara])
+    espinho(r, presa, (70.4, 31.6), (82.6, 20), 2.2, [OSSO[0], OSSO[1], OSSO[2], OSSO[3], OSSO[3]], curva_=-2.4)
+    r.recolorir(poligono([(65.2, 20.6), (70.6, 18.4), (70.2, 22.4), (66.2, 23.8)]), COURO[0], so_de=[mascara])
+    risco(r, [(65.2, 19.6), (70.6, 17.4)], OSSO[3], [mascara])
+    r.recolorir(rachaduras([(68, 15, 1.4), (70, 25, 1.8)], mp, random.Random(9), passos=(3, 6)), OSSO[0], so_de=[mascara])
+    olho_d = {(67, 22), (68, 22)}
+    r.recolorir([(67, 22)], BRASA[4], so_de=[mascara])
+    r.recolorir([(68, 22)], BRASA[3], so_de=[mascara])
+    nucleos.update(olho_d)
+    brasa({q for q in fp if r.dono.get(q) == rosto.id and any(r.dono.get((q[0] + dx, q[1] + dy)) == mascara.id for dx, dy in V4)}, rosto)
+    r.recolorir(rachaduras([(62, 17, 3.4), (62, 26, 2.8)], de(rosto, fp), random.Random(21), passos=(2, 4)), CARNE[4], so_de=[rosto])
+
+    borda_escura(r, [p_ for p_ in r.pecas if p_ not in (gotas, elos, ganchos)], escurece)
+    escuro = {COURO[0], COURO[1], CARNE[0], CARNE[1], CARNE[2], ACO[0], ACO[1]}
+    halo(r, nucleos, [lambda x, y, c: SANGUE[0] if c in escuro else c], no_fundo=False)
+    particulas(r, rnd, 22, (4, 4, 124, 118), [SANGUE[1], SANGUE[2], BRASA[2], BRASA[3]])
+    r.olhos = {(60, 22), (61, 22)} | olho_d
+    return r
+
+
 # ---------------------------------------------------------------- registro
 
 FIGURAS = {
@@ -2754,6 +3167,7 @@ FIGURAS = {
     'MIDRA': (midra, 'Midra, a Moedeira'),
     'SERAPHEL': (seraphel, 'Seraphel, o Espelho'),
     'VARION': (varion, 'Varion, o Cavaleiro sem Rosto'),
+    'LEONEL': (leonel, 'Leonel, o Novo Carniceiro'),
 }
 
 

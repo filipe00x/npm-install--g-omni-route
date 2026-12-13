@@ -594,8 +594,8 @@ internal object DesenhosDePersonagens {
         )
     }
 
-    /** Aurélio, Cavaleiro da Aurora: cabelo dourado, olhos de gelo e armadura dourada; o sol da Igreja. */
-    val RETRATO_AURELIO: Peca by lazy {
+    /** Sir Leonel, Cavaleiro da Aurora: cabelo dourado, olhos de gelo e armadura dourada; o sol da Igreja. */
+    val RETRATO_LEONEL: Peca by lazy {
         peca(
             0, 0,
             "0A1236 101C4C 140E1C 1A2C6A 2A5A9A 4E3A1C 5A5872 6AA8E0 6E4A0E 6E4A16 8A3A40 8A5444 8A6A30 8E90AC B08030 B8861C C0C4DA C89078 C8A050 E0B850 ECBCA0 F0C434 F0D890 FFE2CC FFE48A FFF6D0 FFFFFF",

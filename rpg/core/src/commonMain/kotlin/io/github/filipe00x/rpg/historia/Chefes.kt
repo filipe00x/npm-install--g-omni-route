@@ -16,14 +16,22 @@ enum class Posto {
 }
 
 /**
+ * Quem um chefe era antes de virar demônio, para o letreiro que racha e troca: as mesmas três linhas do
+ * letreiro (o posto, o nome e o título).
+ */
+class Identidade(val posto: String, val nome: String, val titulo: String)
+
+/**
  * Os chefes que têm a apresentação antes da luta: os 8 Altos Demônios e os 4 Arquidemônios (os doze
- * selos do Ato II) e o Rei Demônio. Estão na ordem dos castelos, cada Arquidemônio depois dos seus dois
- * Altos Demônios.
+ * selos) e o Rei Demônio. Estão na ordem dos castelos, cada Arquidemônio depois dos seus dois Altos
+ * Demônios. O Leonel vem logo depois do Rhazor: no fim do Ato I, ele mata o Rhazor, vira o novo
+ * Carniceiro e é com ele que o herói luta pelo selo (veja [selo]).
  *
  * O letreiro da apresentação tem três linhas: o [nomeDoPosto] em cima, o [nome] grande e o [titulo]
  * embaixo. O título é o apelido dos Altos Demônios e, nos Arquidemônios e no Rei, o castelo onde a luta
  * acontece. [fala] é a provocação antes da luta, com as mesmas marcas das falas da história (veja
- * [Texto]): `{nome}` e `{parado|parada}`.
+ * [Texto]): `{nome}` e `{parado|parada}`. Quem tem [antes] entra com o letreiro de quem era, que racha e
+ * troca pelo de demônio.
  */
 enum class Chefe(
     val nome: String,
@@ -32,10 +40,16 @@ enum class Chefe(
     val pecado: Pecado?,
     val feminino: Boolean,
     val fala: String,
+    val antes: Identidade? = null,
 ) {
     RHAZOR(
         "Rhazor", "o Carniceiro", Posto.ALTO_DEMONIO, Pecado.IRA, feminino = false,
         "Carne nova no gancho! Fica {parado|parada}, que eu corto reto.",
+    ),
+    LEONEL(
+        "Leonel", "o Novo Carniceiro", Posto.ALTO_DEMONIO, Pecado.IRA, feminino = false,
+        "Corre, {nome}... Eu não consigo parar o braço.",
+        antes = Identidade("Cavaleiro da Aurora", "Sir Leonel", "o Prometido"),
     ),
     SKARNA(
         "Skarna", "a Lâmina Rubra", Posto.ALTO_DEMONIO, Pecado.IRA, feminino = true,
@@ -86,6 +100,12 @@ enum class Chefe(
         "Lute de verdade, {nome}. Ela está olhando.",
     ),
     ;
+
+    /**
+     * O selo que cai quando o chefe morre. O do Leonel é o do Rhazor: quem mata um Alto Demônio sem a
+     * Marca inteira vira o próximo no lugar dele, com o selo junto.
+     */
+    val selo: Chefe get() = if (this == LEONEL) RHAZOR else this
 
     /** A linha de cima do letreiro: "Alto Demônio da Ira", "Arquidemônia da Soberba" ou "Rei Demônio". */
     val nomeDoPosto: String

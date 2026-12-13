@@ -13,16 +13,16 @@ object Retratos {
     fun de(quem: Personagem): Sprite? = when (quem) {
         Personagem.PAIMON -> Personagens.RETRATO_DEUSA
         Personagem.PIARO -> DesenhosDePersonagens.RETRATO_PIARO.sprite
-        Personagem.CLARA -> DesenhosDePersonagens.RETRATO_CLARA.sprite
-        Personagem.DARIO -> DesenhosDePersonagens.RETRATO_DARIO.sprite
-        Personagem.BIA -> DesenhosDePersonagens.RETRATO_BIA.sprite
-        Personagem.FARTURA -> DesenhosDePersonagens.RETRATO_FARTURA.sprite
-        Personagem.VO_CIDA -> DesenhosDePersonagens.RETRATO_VO_CIDA.sprite
+        Personagem.AKARI -> DesenhosDePersonagens.RETRATO_CLARA.sprite
+        Personagem.KAZAN -> DesenhosDePersonagens.RETRATO_DARIO.sprite
+        Personagem.KAMOME -> DesenhosDePersonagens.RETRATO_BIA.sprite
+        Personagem.MOMOKO -> DesenhosDePersonagens.RETRATO_FARTURA.sprite
+        Personagem.VO_UME -> DesenhosDePersonagens.RETRATO_VO_CIDA.sprite
         Personagem.MORVHAN -> DesenhosDePersonagens.RETRATO_MORVHAN.sprite
-        Personagem.ANSELMO -> DesenhosDePersonagens.RETRATO_ANSELMO.sprite
-        Personagem.ELIAN -> DesenhosDePersonagens.RETRATO_ELIAN.sprite
-        Personagem.TITO -> DesenhosDePersonagens.RETRATO_TITO.sprite
-        Personagem.AURELIO -> DesenhosDePersonagens.RETRATO_AURELIO.sprite
+        Personagem.FUMIO -> DesenhosDePersonagens.RETRATO_ANSELMO.sprite
+        Personagem.HARUTO -> DesenhosDePersonagens.RETRATO_ELIAN.sprite
+        Personagem.YUTO -> DesenhosDePersonagens.RETRATO_TITO.sprite
+        Personagem.MASARU -> DesenhosDePersonagens.RETRATO_AURELIO.sprite
         else -> null
     }
 

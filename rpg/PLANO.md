@@ -23,29 +23,29 @@ A história inteira está em [docs/HISTORIA.md](docs/HISTORIA.md), e as falas de
 
 **Em uma frase.** Um camponês, ou uma camponesa, recebe os poderes da deusa **Paimon** para matar o Rei Demônio e descobre que é a próxima colheita dela. O lema do jogo é *quem mata o rei herda a coroa*.
 
-**A premissa.** O herói tem 17 anos, mora em Vila Aurora com a avó, a **Vó Cida**, e o irmão caçula, **Tito**, e treina com **Piaro**, um velho mestre que já lutou com a lança. No Dia da Aurora, demônios atacam a vila, e Paimon desce num feixe de luz para dar a bênção ao herói: a Marca da Aurora, um sol dourado na mão. Só que o Rei Demônio não pode morrer enquanto houver um selo de pé: os 4 Arquidemônios e os seus 8 Altos Demônios.
+**A premissa.** O herói tem 17 anos, mora em Vila Aurora com a avó, a **Vó Ume**, e o irmão caçula, **Yuto**, e treina com **Piaro**, um velho mestre que já lutou com a lança. No Dia da Aurora, demônios atacam a vila, e Paimon desce num feixe de luz para dar a bênção ao herói: a Marca da Aurora, um sol dourado na mão. Só que o Rei Demônio não pode morrer enquanto houver um selo de pé: os 4 Arquidemônios e os seus 8 Altos Demônios.
 
 **O ciclo, que o jogador descobre aos poucos.** O Rei Demônio é sempre o herói anterior. Cada demônio da cadeia que o herói mata enche a Marca, e quando ele mata o rei com a Marca cheia, a coroa se forma sobre a cabeça dele. Os quatro companheiros mais próximos viram os novos Arquidemônios. Assim, nenhum herói forte ameaça a Deusa, e o medo que o novo rei espalha faz o mundo rezar para ela. "Vocês plantam trigo. Eu planto heróis. E colho reis." Este é o 41º ciclo.
 
 **O elenco.**
 
-- **Os Quatro Fiéis**, os companheiros que a Igreja manda juntar: **Clara**, aprendiz do templo e amiga de infância (a fé); **Dario**, mercenário de machado (a justiça); **Dona Fartura**, cozinheira de frigideira (a generosidade); e **Bia Mão-Leve**, ladra de adagas (a prudência). Cada um espelha um companheiro do herói anterior, que hoje é um Arquidemônio, e corre o risco de virar o próximo.
-- **Morvhan**, o Rei Demônio, foi **Elian**, o herói de 45 anos atrás e irmão mais velho da Vó Cida. A coroa não o deixa falar da Deusa: quando tenta, a palavra sai embaralhada na caixa de texto.
-- **Piaro** viu a Marca de Elian ficar vermelha na véspera da última luta e fugiu. Treina os jovens da vila porque sabe que o próximo herói vai sair dali.
-- **Aurélio**, o rival, campeão da Igreja, mata um Alto Demônio sem ter a Marca inteira e vira o próximo, na frente do herói. É a primeira vez que o jogador vê a regra do ciclo.
-- E mais: **Frei Anselmo**, que escreve a *Crônica dos Selos* (a frase que abre cada capítulo é dele); o **Hierofante Ambrósio**, o único humano que sabe a verdade; e um povo com nome em cada cidade.
+- **Os Quatro Fiéis**, os companheiros que a Igreja manda juntar: **Akari**, aprendiz do templo e amiga de infância (a fé); **Kazan**, mercenário de machado (a justiça); **Dona Momoko**, cozinheira de frigideira (a generosidade); e **Kamome Mão-Leve**, ladra de adagas (a prudência). Cada um espelha um companheiro do herói anterior, que hoje é um Arquidemônio, e corre o risco de virar o próximo.
+- **Morvhan**, o Rei Demônio, foi **Haruto**, o herói de 45 anos atrás e irmão mais velho da Vó Ume. A coroa não o deixa falar da Deusa: quando tenta, a palavra sai embaralhada na caixa de texto.
+- **Piaro** viu a Marca de Haruto ficar vermelha na véspera da última luta e fugiu. Treina os jovens da vila porque sabe que o próximo herói vai sair dali.
+- **Masaru**, o rival, campeão da Igreja, mata um Alto Demônio sem ter a Marca inteira e vira o próximo, na frente do herói. É a primeira vez que o jogador vê a regra do ciclo.
+- E mais: **Frei Fumio**, que escreve a *Crônica dos Selos* (a frase que abre cada capítulo é dele); o **Hierofante Enso**, o único humano que sabe a verdade; e um povo com nome em cada cidade.
 
-**O final.** Depois de matar o rei, o herói desce ao Reino dos Mortos, solta a alma de Elian e sobe com ele ao Altar dos Céus. O poder do dragão, o Coração do Dragão, quebra a coroa. O herói diz "Não" à última oferta da Deusa, toma o lugar dela e apaga a Marca do mundo. No epílogo, um ano depois, Vila Aurora festeja a colheita sem o Dia da Aurora.
+**O final.** Depois de matar o rei, o herói desce ao Reino dos Mortos, solta a alma de Haruto e sobe com ele ao Altar dos Céus. O poder do dragão, o Coração do Dragão, quebra a coroa. O herói diz "Não" à última oferta da Deusa, toma o lugar dela e apaga a Marca do mundo. No epílogo, um ano depois, Vila Aurora festeja a colheita sem o Dia da Aurora.
 
 ### Atos
 
 | Parte | Onde | O que acontece |
 | --- | --- | --- |
-| Prólogo: A Colheita | Vale do Trigo (níveis 1 a 4) | O treino com Piaro (é o tutorial da luta) e a escolha da primeira classe. Depois, o ataque à vila, a bênção de Paimon e a partida, com Clara |
-| Ato I: A Marca da Aurora | Regiões 1 a 5 | Bia, Dario e Dona Fartura entram no grupo. O Rei Demônio ataca Valcoroa, se mostra imortal e poupa o herói: "Volte quando estiver cheio". No fim, Aurélio vira o novo Carniceiro |
-| Ato II: Os Doze Selos | Regiões 6 a 10 e os 4 castelos | Os castelos, em qualquer ordem, e a prova de um dos 4 Altos Dragões. Em cada castelo, uma lembrança da viagem de Elian. Na véspera, Piaro conta tudo |
+| Prólogo: A Colheita | Vale do Trigo (níveis 1 a 4) | O treino com Piaro (é o tutorial da luta) e a escolha da primeira classe. Depois, o ataque à vila, a bênção de Paimon e a partida, com Akari |
+| Ato I: A Marca da Aurora | Regiões 1 a 5 | Kamome, Kazan e Dona Momoko entram no grupo. O Rei Demônio ataca Valcoroa, se mostra imortal e poupa o herói: "Volte quando estiver cheio". No fim, Masaru vira o novo Carniceiro |
+| Ato II: Os Doze Selos | Regiões 6 a 10 e os 4 castelos | Os castelos, em qualquer ordem, e a prova de um dos 4 Altos Dragões. Em cada castelo, uma lembrança da viagem de Haruto. Na véspera, Piaro conta tudo |
 | Ato III: A Queda do Rei | Castelo do Eclipse | A Galeria dos Reis, a luta contra Morvhan, a coroa sobre o herói e a morte de Piaro: "Dessa vez eu não fujo" |
-| Ato IV: O Reino dos Mortos | Reino dos Mortos | O resgate da alma de Elian. Em Valcoroa, os companheiros contam a verdade ao povo |
+| Ato IV: O Reino dos Mortos | Reino dos Mortos | O resgate da alma de Haruto. Em Valcoroa, os companheiros contam a verdade ao povo |
 | Final: O Altar dos Céus | Altar dos Céus | A luta em 3 fases contra a Deusa e a última escolha: "Não" ou "NÃO" |
 | Epílogo: A Festa da Colheita | Vila Aurora, um ano depois | O mundo muda conforme o dragão escolhido |
 
@@ -129,12 +129,12 @@ São 5 castelos: 4 com um Arquidemônio e os seus 2 Altos Demônios em cada um, 
 
 ## Nomes
 
-A deusa é **Paimon** e o mestre é **Piaro**. Os outros nomes são *sugestões* minhas, para você aprovar ou trocar:
+A deusa é **Paimon** e o mestre é **Piaro**. As pessoas do mundo têm nomes de mangá, como você pediu, e cada um quer dizer alguma coisa (a lista com o significado está em [docs/HISTORIA.md](docs/HISTORIA.md#os-nomes)). Os demônios, os dragões, os anões e os elfos têm nomes de outros povos. Os outros nomes são *sugestões* minhas, para você aprovar ou trocar:
 
 | Quem | Sugestão |
 | --- | --- |
 | Título do jogo | **Crônica dos Selos**. Outras opções: O Ciclo de Paimon, Os Cinco Castelos e Herdeiros da Deusa |
-| Rei Demônio | **Morvhan**. O nome de herói dele era **Elian**, e é assim que ele volta a se chamar no Reino dos Mortos |
+| Rei Demônio | **Morvhan**. O nome de herói dele era **Haruto**, e é assim que ele volta a se chamar no Reino dos Mortos |
 | Arquidemônios | **Karzog**, da Ira; **Vorag**, da Gula; **Mamrak**, da Ganância; e **Lucendra**, da Soberba |
 | Altos Demônios de Karzog | Rhazor, o Carniceiro, e Skarna, a Lâmina Rubra |
 | Altos Demônios de Vorag | Bulgor, o Inchado, e Vessa, a Sanguessuga |
@@ -143,12 +143,12 @@ A deusa é **Paimon** e o mestre é **Piaro**. Os outros nomes são *sugestões*
 | Altos Dragões | **Ignavar** (fogo), **Hjalmira** (gelo), **Voltheron** (tempestade) e **Nerissa** (marés) |
 | Regiões e cidades | As da tabela de [regiões](#10-regiões-comuns) |
 | Vendedores | Os da tabela de [lojas](#lojas) |
-| A família do herói | **Vó Cida**, a avó, irmã caçula de Elian, e **Tito**, o irmão de 9 anos |
-| Os Quatro Fiéis | **Clara**, **Dario**, **Dona Fartura** e **Bia Mão-Leve** |
-| O rival | **Aurélio**, Cavaleiro da Aurora |
-| A Igreja | **Hierofante Ambrósio**, em Valcoroa, e **Madre Celestina**, em Vila Aurora |
-| Aliados | **Frei Anselmo**, Gilda, Rei Ormundo, Vovó Carvalha, Vovô Grum, Comandante Brígida e Barnabé, o barqueiro |
-| Os nomes humanos dos Arquidemônios | Karel (Karzog), Bartolo (Vorag), Mamede (Mamrak) e Lúcia (Lucendra) |
+| A família do herói | **Vó Ume**, a avó, irmã caçula de Haruto, e **Yuto**, o irmão de 9 anos |
+| Os Quatro Fiéis | **Akari**, **Kazan**, **Dona Momoko** e **Kamome Mão-Leve** |
+| O rival | **Masaru**, Cavaleiro da Aurora |
+| A Igreja | **Hierofante Enso**, em Valcoroa, e **Madre Ayame**, em Vila Aurora |
+| Aliados | **Frei Fumio**, Raika, Rei Hidemaro, Vovó Carvalha, Vovô Grum, Comandante Tomoe e Rokumon, o barqueiro |
+| Os nomes humanos dos Arquidemônios | Mamoru (Karzog), Koji (Vorag), Zenji (Mamrak) e Ruri (Lucendra) |
 | Outros vilões | Fagulho, o Diabrete-Mor; Grilhão, o Carcereiro; e o Rei que Você Seria |
 | Castelo do Rei Demônio | **Castelo do Eclipse** |
 
@@ -272,16 +272,16 @@ Cada cidade tem um vendedor de equipamento, que vende as 70 armas e as 84 peças
 
 | Cidade | Vendedor | Tier |
 | --- | --- | --- |
-| Vila Aurora | Tobias, ferreiro | T1 |
-| Aldeia do Musgo | Ilsa, curtidora | T2 |
-| Valcoroa | Mestre Aldo, armeiro do rei | T3 |
-| Brumal | Marta, tecelã | T4 |
+| Vila Aurora | Tetsu, ferreiro | T1 |
+| Aldeia do Musgo | Hisa, curtidora | T2 |
+| Valcoroa | Mestre Bizen, armeiro do rei | T3 |
+| Brumal | Tsumugi, tecelã | T4 |
 | Forja Funda | Brom, ferreiro anão | T4 |
-| Porto Gaivota | Capitã Vera, mercadora do porto | T5 |
+| Porto Gaivota | Capitã Isana, mercadora do porto | T5 |
 | Oásis Dourado | Zahir, mercador de caravana | T6 |
-| Vila Geada | Olga, peleira | T6 |
+| Vila Geada | Shimo, peleira | T6 |
 | Refúgio de Aeloria | Elarin, armeiro élfico | T7 |
-| Forte da Cinza | Ferrus, o último ferreiro | T8 |
+| Forte da Cinza | Ittetsu, o último ferreiro | T8 |
 
 **Na tela da loja**, o vendedor fica atrás do balcão e o herói, na frente, já vestido com a peça escolhida. As abas são Armas, Placas, Couro e Tecido. Os atributos aparecem em verde quando são melhores que os da peça que o herói usa no mesmo espaço e em vermelho quando são piores. No relógio, a bezel troca a peça e um toque mostra a habilidade inteira; nas armas, outro toque mostra a ult que a arma dá. No celular, cabe a lista das peças do conjunto (ou das 7 armas da classe), a habilidade (nas armas, o benefício e a ult) e o botão de comprar.
 
@@ -501,16 +501,16 @@ Enquanto o teste fechado não termina, o teste interno da Play Store já permite
    - o Rei Demônio é o antigo herói, corrompido pela Deusa;
    - no Reino dos Mortos e na luta final, o antigo herói luta junto e age sozinho;
    - a classe escolhida no treino é só a primeira, e depois o herói pode usar qualquer arma.
-2. **Nomes:** aprovar ou trocar as minhas sugestões da seção [Nomes](#nomes), das regiões, das cidades e dos vendedores, e os nomes novos da história.
+2. **Nomes:** o elenco já tem nomes de mangá. Falta aprovar ou trocar as minhas sugestões da seção [Nomes](#nomes) para os demônios, os dragões, as regiões, as cidades e o castelo.
 3. **O dragão:** a história passou a depender dele, porque é o Coração do Dragão que quebra a coroa no final. Por isso, a minha sugestão é que ele seja obrigatório antes do Castelo do Eclipse. Fica assim?
 4. **Piaro morre no Ato III**, protegendo o herói, e reaparece no Reino dos Mortos. Fica assim?
-5. **Os companheiros** ficam só na história, ou dão também um bônus passivo (*sugestão:* a Clara cura depois da luta, o Dario dá dano, a Dona Fartura melhora a poção e a Bia acha mais ouro)?
+5. **Os companheiros** ficam só na história, ou dão também um bônus passivo (*sugestão:* a Akari cura depois da luta, o Kazan dá dano, a Dona Momoko melhora a poção e a Kamome acha mais ouro)?
 6. **Som:** só vibração, ou também efeitos sonoros e música, que dariam para desligar?
 7. **Ritmo da batalha:** depois de jogar a primeira versão, ajustamos o tempo dos avisos no chão, a velocidade dos monstros e quanto de energia cada coisa dá para a ult.
 
 **Já decidido:**
 
-- **História:** a história completa está em [docs/HISTORIA.md](docs/HISTORIA.md), e as cenas já estão no jogo, com o texto de cada fala ([docs/DIALOGOS.md](docs/DIALOGOS.md)). Os nomes novos continuam como sugestão (decisão 2).
+- **História:** a história completa está em [docs/HISTORIA.md](docs/HISTORIA.md), e as cenas já estão no jogo, com o texto de cada fala ([docs/DIALOGOS.md](docs/DIALOGOS.md)). O elenco ganhou nomes de mangá, cada um com um significado.
 - **Luta:** no próprio terreno do mapa da região, com a câmera afastada, como você escolheu.
 - **Lojas:** ficam as 10 cidades com vendedor, e Forja Funda e Vila Geada repetem o tier da cidade anterior.
 - **Combate:** o herói leva 3 habilidades de arma (uma simples, uma forte e a ult), além da ativa do peito. Cada classe tem 3 simples e 3 fortes, e a ult é de cada arma: 71 ults, contando a do forcado. A ult enche com uma barra de energia, e as outras têm recarga.

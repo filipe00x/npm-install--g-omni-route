@@ -7,45 +7,45 @@ package io.github.filipe00x.rpg.historia
  */
 enum class Personagem(val nome: String, val quem: String) {
     HEROI("{nome}", "O herói ou a heroína, com o nome escolhido na criação"),
-    NARRADOR("Crônica", "A voz da Crônica dos Selos, escrita por Frei Anselmo"),
+    NARRADOR("Crônica", "A voz da Crônica dos Selos, escrita por Frei Fumio"),
 
     // Vila Aurora
-    VO_CIDA("Vó Cida", "A avó do herói, irmã caçula de Elian"),
-    TITO("Tito", "O irmão caçula do herói, de 9 anos"),
-    PIARO("Piaro", "O mestre, que lutou ao lado de Elian 45 anos atrás"),
-    CELESTINA("Madre Celestina", "A sacerdotisa do Templo da Aurora"),
-    TOBIAS("Tobias", "O ferreiro de Vila Aurora"),
-    JUCA("Seu Juca", "Lavrador que jura que os espantalhos andam de noite"),
+    VO_UME("Vó Ume", "A avó do herói, irmã caçula de Haruto"),
+    YUTO("Yuto", "O irmão caçula do herói, de 9 anos"),
+    PIARO("Piaro", "O mestre, que lutou ao lado de Haruto 45 anos atrás"),
+    AYAME("Madre Ayame", "A sacerdotisa do Templo da Aurora"),
+    TETSU("Tetsu", "O ferreiro de Vila Aurora"),
+    INABA("Seu Inaba", "Lavrador que jura que os espantalhos andam de noite"),
 
     // Os Quatro Fiéis
-    CLARA("Clara", "Aprendiz do Templo da Aurora e amiga de infância do herói"),
-    DARIO("Dario", "Mercenário da Guilda de Valcoroa, nascido nos Campos Escarlates"),
-    FARTURA("Dona Fartura", "A cozinheira da carroça-taverna Panela Feliz"),
-    BIA("Bia", "Bia Mão-Leve, ladra do Beco das Gaivotas"),
+    AKARI("Akari", "Aprendiz do Templo da Aurora e amiga de infância do herói"),
+    KAZAN("Kazan", "Mercenário da Guilda de Valcoroa, nascido nos Campos Escarlates"),
+    MOMOKO("Dona Momoko", "A cozinheira da carroça-taverna Panela Feliz"),
+    KAMOME("Kamome", "Kamome Mão-Leve, ladra do Beco das Gaivotas"),
 
     // Valcoroa
-    AURELIO("Aurélio", "Cavaleiro da Aurora, campeão da Igreja, com a Luz Menor"),
-    ANSELMO("Frei Anselmo", "Historiador do Grande Templo e autor da Crônica dos Selos"),
-    AMBROSIO("Hierofante", "Ambrósio, o sumo sacerdote, que guarda o Livro dos Ciclos"),
-    GILDA("Gilda", "A chefe da Guilda dos Aventureiros"),
-    ORMUNDO("Rei Ormundo", "O rei de Valcoroa"),
-    ALDO("Mestre Aldo", "O armeiro do rei"),
+    MASARU("Masaru", "Cavaleiro da Aurora, campeão da Igreja, com a Luz Menor"),
+    FUMIO("Frei Fumio", "Historiador do Grande Templo e autor da Crônica dos Selos"),
+    ENSO("Hierofante", "Enso, o sumo sacerdote, que guarda o Livro dos Ciclos"),
+    RAIKA("Raika", "A chefe da Guilda dos Aventureiros"),
+    HIDEMARO("Rei Hidemaro", "O rei de Valcoroa"),
+    BIZEN("Mestre Bizen", "O armeiro do rei"),
 
     // O povo das outras cidades
     CARVALHA("Vovó Carvalha", "O carvalho que fala, no Bosque dos Sussurros"),
     SUSSURRO("Sussurro", "Uma voz de 45 anos atrás, guardada nas árvores do bosque"),
-    ILSA("Ilsa", "A curtidora da Aldeia do Musgo"),
-    MARTA("Marta", "A tecelã de Brumal, que tece a Tapeçaria das Eras"),
-    TAINHA("Seu Tainha", "Pescador de Brumal, contador de histórias"),
+    HISA("Hisa", "A curtidora da Aldeia do Musgo"),
+    TSUMUGI("Tsumugi", "A tecelã de Brumal, que tece a Tapeçaria das Eras"),
+    SABA("Seu Saba", "Pescador de Brumal, contador de histórias"),
     BROM("Brom", "O ferreiro anão de Forja Funda"),
     GRUM("Vovô Grum", "Anão de 300 anos, que já viu sete heróis"),
-    VERA("Capitã Vera", "A mercadora do porto de Porto Gaivota"),
-    TIAO("Tião do Farol", "O faroleiro de Porto Gaivota"),
+    ISANA("Capitã Isana", "A mercadora do porto de Porto Gaivota"),
+    TERUO("Teruo do Farol", "O faroleiro de Porto Gaivota"),
     ZAHIR("Zahir", "Mercador de caravana do Oásis Dourado, que compra histórias"),
-    OLGA("Olga", "A peleira de Vila Geada"),
+    SHIMO("Shimo", "A peleira de Vila Geada"),
     ELARIN("Elarin", "O armeiro élfico do Refúgio de Aeloria"),
-    FERRUS("Ferrus", "O último ferreiro, no Forte da Cinza"),
-    BRIGIDA("Brígida", "A comandante do Forte da Cinza"),
+    ITTETSU("Ittetsu", "O último ferreiro, no Forte da Cinza"),
+    TOMOE("Tomoe", "A comandante do Forte da Cinza"),
 
     // Os dragões
     VOLTHERON("Voltheron", "O Alto Dragão da Tempestade"),
@@ -65,10 +65,10 @@ enum class Personagem(val nome: String, val quem: String) {
     SOMBRA("Sombra", "O Rei que Você Seria: a sombra do herói com a coroa"),
 
     // O Reino dos Mortos
-    BARNABE("Barnabé", "O barqueiro do Reino dos Mortos"),
-    ELIAN("Elian", "O herói anterior, que foi o Rei Demônio"),
-    KAREL("Karel", "O homem que foi Karzog, capitão da guarda de Valcoroa"),
-    BARTOLO("Bartolo", "O homem que foi Vorag, cozinheiro do grupo de Elian"),
-    MAMEDE("Mamede", "O homem que foi Mamrak, fundador da Casa do Beco"),
-    LUCIA("Lúcia", "A mulher que foi Lucendra, sacerdotisa do grupo de Elian"),
+    ROKUMON("Rokumon", "O barqueiro do Reino dos Mortos"),
+    HARUTO("Haruto", "O herói anterior, que foi o Rei Demônio"),
+    MAMORU("Mamoru", "O homem que foi Karzog, capitão da guarda de Valcoroa"),
+    KOJI("Koji", "O homem que foi Vorag, cozinheiro do grupo de Haruto"),
+    ZENJI("Zenji", "O homem que foi Mamrak, fundador da Casa do Beco"),
+    RURI("Ruri", "A mulher que foi Lucendra, sacerdotisa do grupo de Haruto"),
 }

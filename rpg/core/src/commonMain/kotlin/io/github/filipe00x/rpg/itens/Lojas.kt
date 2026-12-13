@@ -47,16 +47,16 @@ class Loja(val regiao: Regiao) {
         }
 
         private fun vendedorDa(r: Regiao): Pair<String, String> = when (r) {
-            Regiao.VALE_DO_TRIGO -> "Tobias" to "ferreiro"
-            Regiao.BOSQUE_DOS_SUSSURROS -> "Ilsa" to "curtidora"
-            Regiao.ESTRADA_REAL -> "Mestre Aldo" to "armeiro do rei"
-            Regiao.LAGOS_DE_NEVOA -> "Marta" to "tecelã"
+            Regiao.VALE_DO_TRIGO -> "Tetsu" to "ferreiro"
+            Regiao.BOSQUE_DOS_SUSSURROS -> "Hisa" to "curtidora"
+            Regiao.ESTRADA_REAL -> "Mestre Bizen" to "armeiro do rei"
+            Regiao.LAGOS_DE_NEVOA -> "Tsumugi" to "tecelã"
             Regiao.MONTES_DE_FERRO -> "Brom" to "ferreiro anão"
-            Regiao.COSTA_DAS_GAIVOTAS -> "Capitã Vera" to "mercadora do porto"
+            Regiao.COSTA_DAS_GAIVOTAS -> "Capitã Isana" to "mercadora do porto"
             Regiao.DESERTO_DE_AMBAR -> "Zahir" to "mercador de caravana"
-            Regiao.TUNDRA_DE_CRISTAL -> "Olga" to "peleira"
+            Regiao.TUNDRA_DE_CRISTAL -> "Shimo" to "peleira"
             Regiao.RUINAS_DE_AELORIA -> "Elarin" to "armeiro élfico"
-            Regiao.TERRAS_DE_CINZA -> "Ferrus" to "o último ferreiro"
+            Regiao.TERRAS_DE_CINZA -> "Ittetsu" to "o último ferreiro"
         }
     }
 }

@@ -84,24 +84,24 @@ internal object Vendedores {
     fun aparencia(r: Regiao): Pair<Aparencia, Equipamento> {
         fun v(c: Conjunto) = Vestido(c)
         return when (r) {
-            Regiao.VALE_DO_TRIGO -> Aparencia("Tobias", TomDePele.MORENA, CorDoCabelo.GRISALHO, RoupaInicial.LENHADOR) to Equipamento()
-            Regiao.BOSQUE_DOS_SUSSURROS -> Aparencia("Ilsa", TomDePele.CLARA, CorDoCabelo.RUIVO, RoupaInicial.ANDARILHO, Genero.HEROINA, Penteado.TRANCA) to
+            Regiao.VALE_DO_TRIGO -> Aparencia("Tetsu", TomDePele.MORENA, CorDoCabelo.GRISALHO, RoupaInicial.LENHADOR) to Equipamento()
+            Regiao.BOSQUE_DOS_SUSSURROS -> Aparencia("Hisa", TomDePele.CLARA, CorDoCabelo.RUIVO, RoupaInicial.ANDARILHO, Genero.HEROINA, Penteado.TRANCA) to
                 Equipamento(peito = v(Conjunto.RASTREADOR))
-            Regiao.ESTRADA_REAL -> Aparencia("Aldo", TomDePele.ROSADA, CorDoCabelo.GRISALHO, penteado = Penteado.CHANEL) to
+            Regiao.ESTRADA_REAL -> Aparencia("Bizen", TomDePele.ROSADA, CorDoCabelo.GRISALHO, penteado = Penteado.CHANEL) to
                 Equipamento(peito = v(Conjunto.CAVALEIRO))
-            Regiao.LAGOS_DE_NEVOA -> Aparencia("Marta", TomDePele.DOURADA, CorDoCabelo.PRETO, genero = Genero.HEROINA, penteado = Penteado.COQUE) to
+            Regiao.LAGOS_DE_NEVOA -> Aparencia("Tsumugi", TomDePele.DOURADA, CorDoCabelo.PRETO, genero = Genero.HEROINA, penteado = Penteado.COQUE) to
                 Equipamento(peito = v(Conjunto.VIAJANTE))
             Regiao.MONTES_DE_FERRO -> Aparencia("Brom", TomDePele.BRONZE, CorDoCabelo.RUIVO) to
                 Equipamento(peito = v(Conjunto.VANGUARDA))
-            Regiao.COSTA_DAS_GAIVOTAS -> Aparencia("Vera", TomDePele.MORENA, CorDoCabelo.PRETO, genero = Genero.HEROINA, penteado = Penteado.LONGO) to
+            Regiao.COSTA_DAS_GAIVOTAS -> Aparencia("Isana", TomDePele.MORENA, CorDoCabelo.PRETO, genero = Genero.HEROINA, penteado = Penteado.LONGO) to
                 Equipamento(cabeca = v(Conjunto.CORSARIO), peito = v(Conjunto.CORSARIO))
             Regiao.DESERTO_DE_AMBAR -> Aparencia("Zahir", TomDePele.ESCURA, CorDoCabelo.PRETO) to
                 Equipamento(cabeca = v(Conjunto.NOMADE), peito = v(Conjunto.NOMADE))
-            Regiao.TUNDRA_DE_CRISTAL -> Aparencia("Olga", TomDePele.CLARA, CorDoCabelo.LOIRO, genero = Genero.HEROINA, penteado = Penteado.TRANCA) to
+            Regiao.TUNDRA_DE_CRISTAL -> Aparencia("Shimo", TomDePele.CLARA, CorDoCabelo.LOIRO, genero = Genero.HEROINA, penteado = Penteado.TRANCA) to
                 Equipamento(peito = v(Conjunto.LOBO))
             Regiao.RUINAS_DE_AELORIA -> Aparencia("Elarin", TomDePele.CLARA, CorDoCabelo.GRISALHO, penteado = Penteado.LONGO) to
                 Equipamento(peito = v(Conjunto.ARQUIMAGO))
-            Regiao.TERRAS_DE_CINZA -> Aparencia("Ferrus", TomDePele.ESCURA, CorDoCabelo.GRISALHO) to
+            Regiao.TERRAS_DE_CINZA -> Aparencia("Ittetsu", TomDePele.ESCURA, CorDoCabelo.GRISALHO) to
                 Equipamento(peito = v(Conjunto.OBSIDIANA))
         }
     }

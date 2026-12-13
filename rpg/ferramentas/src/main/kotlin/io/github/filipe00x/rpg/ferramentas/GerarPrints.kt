@@ -165,7 +165,7 @@ private val AMOSTRAS = listOf(
     Amostra("dialogo-piaro", "Piaro no morro") { p, ap -> fala("prologo.morro", 4, Luz.ENTARDECER, ap).desenhar(p, ap) },
     Amostra("dialogo-cida", "A despedida da avó") { p, ap -> fala("prologo.partida", 8, Luz.DIA, ap).desenhar(p, ap) },
     Amostra("dialogo-morvhan", "O Rei não consegue dizer") { p, ap -> fala("ato3.morvhan", 2, Luz.NOITE, ap, quadro = 1).desenhar(p, ap) },
-    Amostra("dialogo-fartura", "Dona Fartura no acampamento") { p, ap -> fala("acampamento.fartura", 3, Luz.NOITE, ap).desenhar(p, ap) },
+    Amostra("dialogo-fartura", "Dona Momoko no acampamento") { p, ap -> fala("acampamento.momoko", 3, Luz.NOITE, ap).desenhar(p, ap) },
     Amostra("loja", "Loja da cidade") { p, ap -> loja().desenhar(p, ap) },
     Amostra("loja-habilidade", "Loja: a habilidade", soRelogio = true) { p, ap -> loja(detalhes = true).desenhar(p, ap) },
     Amostra("loja-armas", "Loja: as armas") { p, ap -> loja(secao = SecaoDaLoja.ARMAS, grupo = 0).desenhar(p, ap) },
@@ -493,21 +493,21 @@ private fun fileirasDosRetratos(): List<Fileira> {
         Fileira(
             "O mestre e os Quatro Fiéis",
             listOf(
-                r(Personagem.PIARO, "O mestre"), r(Personagem.CLARA, "A fé"), r(Personagem.DARIO, "A justiça"),
-                r(Personagem.FARTURA, "A generosidade"), r(Personagem.BIA, "A prudência"),
+                r(Personagem.PIARO, "O mestre"), r(Personagem.AKARI, "A fé"), r(Personagem.KAZAN, "A justiça"),
+                r(Personagem.MOMOKO, "A generosidade"), r(Personagem.KAMOME, "A prudência"),
             ),
         ),
         Fileira(
             "Vila Aurora e Valcoroa",
             listOf(
-                r(Personagem.VO_CIDA, "A avó"), r(Personagem.TITO, "O irmão"), r(Personagem.ANSELMO, "O cronista"),
-                r(Personagem.AURELIO, "O rival"),
+                r(Personagem.VO_UME, "A avó"), r(Personagem.YUTO, "O irmão"), r(Personagem.FUMIO, "O cronista"),
+                r(Personagem.MASARU, "O rival"),
             ),
         ),
         Fileira(
             "A Deusa, o Rei e o herói que ele foi",
             listOf(
-                r(Personagem.PAIMON, "A Senhora da Aurora"), r(Personagem.MORVHAN, "O Rei Demônio"), r(Personagem.ELIAN, "A alma"),
+                r(Personagem.PAIMON, "A Senhora da Aurora"), r(Personagem.MORVHAN, "O Rei Demônio"), r(Personagem.HARUTO, "A alma"),
             ),
         ),
     )

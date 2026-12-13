@@ -12,20 +12,21 @@ internal val CENAS_DO_ACAMPAMENTO: List<Cena> = listOf(
     cena("acampamento.kazan", Parte.ACAMPAMENTO, "Kazan: a família", "Acampamento", nota = "Ato I.") {
         KAZAN diz "Minha mãe fazia pão de milho. Meu pai consertava cerca. Minha irmã roubava o meu cavalo de pau."
         KAZAN diz "Um dia os mortos levantaram. Eu tinha dez anos. Fui o único que correu rápido o bastante."
-        KAZAN diz "Não conta pra ninguém que eu falei disso. Principalmente pra Kamome. Ela cobra pelos segredos."
+        KAZAN diz "Não conta pra ninguém que eu falei disso. Principalmente pra Moll. Ela cobra pelos segredos."
     },
-    cena("acampamento.momoko", Parte.ACAMPAMENTO, "Dona Momoko: o ensopado", "Acampamento", nota = "Ato I.") {
-        MOMOKO diz "Quer saber o segredo do meu ensopado? Cebola, louro e paciência. E uma pitada de pimenta-do-reino, pra dar coragem."
-        MOMOKO diz "Quem me ensinou foi o cozinheiro do outro herói. Ele dizia: barriga cheia não briga com ninguém."
+    cena("acampamento.berta", Parte.ACAMPAMENTO, "Dona Berta: o ensopado", "Acampamento", nota = "Ato I.") {
+        BERTA diz "Quer saber o segredo do meu ensopado? Cebola, louro e paciência. E uma pitada de pimenta-do-reino, pra dar coragem."
+        BERTA diz "Quem me ensinou foi o cozinheiro do outro herói. Ele dizia: barriga cheia não briga com ninguém."
         KAZAN diz "Eu brigo de barriga cheia."
-        MOMOKO diz "Você briga até dormindo, meu filho."
+        BERTA diz "Você briga até dormindo, meu filho."
     },
-    cena("acampamento.kamome", Parte.ACAMPAMENTO, "Kamome: a Casa do Beco", "Acampamento", nota = "Ato II.") {
-        KAMOME diz "Na Casa do Beco tem onze crianças. O telhado da cozinha pinga. A menor quer ser ladra igual a mim."
-        KAMOME diz "Eu disse pra ela ser tesoureira. É a mesma coisa, só que com chapéu."
-        KAMOME diz "Se eu morrer nessa história, alguém leva o meu dinheiro pra lá. Você, Kazan."
+    cena("acampamento.moll", Parte.ACAMPAMENTO, "Moll: a Casa do Beco", "Acampamento", nota = "Ato II.") {
+        MOLL diz "Na Casa do Beco tem onze crianças. O telhado da cozinha pinga. A menor quer ser ladra igual a mim."
+        MOLL diz "Eu disse pra ela ser tesoureira. É a mesma coisa, só que com chapéu."
+        MOLL diz "Tá vendo este caderno? Tudo o que eu já roubei: de quem, quanto e quando. Um dia eu devolvo. Com juros."
+        MOLL diz "Se eu morrer nessa história, alguém leva o meu dinheiro pra lá. Você, Kazan."
         KAZAN diz "Por que eu?"
-        KAMOME diz "Porque você é o único aqui que não sabe roubar. Ainda."
+        MOLL diz "Porque você é o único aqui que não sabe roubar. Ainda."
     },
     cena("acampamento.akari2", Parte.ACAMPAMENTO, "Akari: a dúvida", "Acampamento", nota = "Ato II, depois da Torre de Obsidiana.") {
         AKARI diz "Ela sabia as minhas orações, {nome}. Palavra por palavra. Como a Lucendra sabia?"
@@ -64,7 +65,7 @@ internal val CENAS_DO_POVO: List<Cena> = listOf(
         BIZEN diz "Por decreto real, este machado é excelente. Por decreto real, o preço também."
         RAIKA diz "Missão nova no quadro. E não, não paga em bênção."
         HIDEMARO diz "O Hierofante diz que tudo vai bem. Então tudo vai bem. Não vai? Vai. Claro que vai."
-        FUMIO diz "Já leu a minha última nota de rodapé? Tem quarenta páginas. É a melhor parte do livro."
+        LOURENCO diz "Já leu a minha última nota de rodapé? Tem quarenta páginas. É a melhor parte do livro."
     },
     cena("povo.brumal", Parte.POVO, "Brumal", "Brumal") {
         TSUMUGI diz "Falta um painel na tapeçaria: o seu. Ainda não sei se te teço de herói ou de outra coisa."

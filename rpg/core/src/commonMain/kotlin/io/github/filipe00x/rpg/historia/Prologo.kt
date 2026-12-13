@@ -9,7 +9,7 @@ internal val CENAS_DO_PROLOGO: List<Cena> = listOf(
         HEROI diz "Bom dia, vó. Quem abriu o galinheiro?"
         YUTO diz "Não fui eu! ...Eu só queria ver se ela sabia voar."
         VO_UME diz "Galinha não voa, Yuto. Galinha foge. Igual homem quando tem louça pra lavar."
-        VO_UME diz "Hoje é Festa da Colheita e Dia da Aurora. Quarenta e cinco anos que o seu tio-avô Haruto subiu aos céus."
+        VO_UME diz "Hoje é Festa da Colheita e Dia da Aurora. Quarenta e cinco anos que o seu tio-avô Julius subiu aos céus."
         YUTO diz "E hoje o Mestre Piaro vai te treinar! Posso ver? Posso? Eu levo a minha espada!"
         VO_UME diz "Pode, se voltar inteiro. E você, {nome}, traz o trigo antes do pôr do sol. A festa não espera ninguém."
     },
@@ -34,7 +34,7 @@ internal val CENAS_DO_PROLOGO: List<Cena> = listOf(
     cena("prologo.festa", Parte.PROLOGO, "A festa", "Praça de Vila Aurora, ao entardecer") {
         AYAME diz "Há quarenta e cinco anos, um filho desta vila matou o Rei Demônio e subiu aos céus para servir à Senhora."
         AYAME diz "Aurora já deu três heróis ao mundo. Que a Deusa nos olhe com carinho, e que a colheita seja farta!"
-        VO_UME diz "Aquele do retrato é o meu irmão. Haruto. Tinha o seu sorriso, {nome}. E o mesmo gênio ruim."
+        VO_UME diz "Aquele do retrato é o meu irmão. Julius. Tinha o seu sorriso, {nome}. E o mesmo gênio ruim."
         TETSU diz "C-Akari! Que vestido... quer dizer, que templo bonito. O vestido também. Eu vou embora."
         AKARI diz "O Tetsu é um amor. Pena que só sabe conversar com bigorna."
         AKARI diz "Viu o Mestre Piaro? Foi embora de novo. Todo ano ele some no Dia da Aurora."
@@ -81,7 +81,7 @@ internal val CENAS_DO_PROLOGO: List<Cena> = listOf(
         PIARO diz "...De novo, não."
         HEROI diz "Mestre? O que foi?"
         PIARO diz "Nada. Coisa de velho. Vai, que a estrada não anda sozinha."
-        VO_UME diz "Toma. Era do Haruto. Ele usava esse lenço no dia em que partiu."
+        VO_UME diz "Toma. Era do Julius. Ele usava esse lenço no dia em que partiu."
         VO_UME diz "Ele não voltou. Você volta. Tá ouvindo, {nome}? VOLTA."
         YUTO diz "Quando eu crescer, eu vou ser herói igual a você!"
         PIARO diz "Tomara que não, Yuto. Tomara que não."

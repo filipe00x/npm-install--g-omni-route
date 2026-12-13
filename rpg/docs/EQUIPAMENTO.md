@@ -459,13 +459,13 @@ São 10 cidades e 8 tiers: Forja Funda e Vila Geada repetem o tier da cidade ant
 
 | Região | Níveis | Cidade | Vendedor | Tier | Nível mínimo do tier |
 | --- | --- | --- | --- | --- | --- |
-| 1. Vale do Trigo | 1 a 4 | Vila Aurora | Tobias, ferreiro | T1 (quartzo) | 1 |
-| 2. Bosque dos Sussurros | 3 a 7 | Aldeia do Musgo | Ilsa, curtidora | T2 (âmbar) | 3 |
-| 3. Estrada Real | 6 a 10 | Valcoroa | Mestre Aldo, armeiro do rei | T3 (jade) | 6 |
-| 4. Lagos de Névoa | 9 a 13 | Brumal | Marta, tecelã | T4 (safira) | 9 |
+| 1. Vale do Trigo | 1 a 4 | Vila Aurora | Tetsu, ferreiro | T1 (quartzo) | 1 |
+| 2. Bosque dos Sussurros | 3 a 7 | Aldeia do Musgo | Hisa, curtidora | T2 (âmbar) | 3 |
+| 3. Estrada Real | 6 a 10 | Valcoroa | Mestre Bizen, armeiro do rei | T3 (jade) | 6 |
+| 4. Lagos de Névoa | 9 a 13 | Brumal | Tsumugi, tecelã | T4 (safira) | 9 |
 | 5. Montes de Ferro | 12 a 16 | Forja Funda | Brom, ferreiro anão | T4 (safira) | 9 |
-| 6. Costa das Gaivotas | 15 a 19 | Porto Gaivota | Capitã Vera, mercadora do porto | T5 (ametista) | 15 |
+| 6. Costa das Gaivotas | 15 a 19 | Porto Gaivota | Capitã Isana, mercadora do porto | T5 (ametista) | 15 |
 | 7. Deserto de Âmbar | 18 a 23 | Oásis Dourado | Zahir, mercador de caravana | T6 (rubi) | 18 |
-| 8. Tundra de Cristal | 22 a 27 | Vila Geada | Olga, peleira | T6 (rubi) | 18 |
+| 8. Tundra de Cristal | 22 a 27 | Vila Geada | Shimo, peleira | T6 (rubi) | 18 |
 | 9. Ruínas de Aeloria | 26 a 31 | Refúgio de Aeloria | Elarin, armeiro élfico | T7 (topázio) | 26 |
-| 10. Terras de Cinza | 30 a 35 | Forte da Cinza | Ferrus, o último ferreiro | T8 (diamante) | 30 |
+| 10. Terras de Cinza | 30 a 35 | Forte da Cinza | Ittetsu, o último ferreiro | T8 (diamante) | 30 |

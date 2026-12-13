@@ -163,9 +163,9 @@ private val AMOSTRAS = listOf(
         fala("prologo.bencao", 2, Luz.FEIXE, ap, ultimaPagina = true).desenhar(p, ap)
     },
     Amostra("dialogo-piaro", "Piaro no morro") { p, ap -> fala("prologo.morro", 4, Luz.ENTARDECER, ap).desenhar(p, ap) },
-    Amostra("dialogo-cida", "A despedida da avó") { p, ap -> fala("prologo.partida", 8, Luz.DIA, ap).desenhar(p, ap) },
-    Amostra("dialogo-morvhan", "O Rei não consegue dizer") { p, ap -> fala("ato3.morvhan", 2, Luz.NOITE, ap, quadro = 1).desenhar(p, ap) },
-    Amostra("dialogo-fartura", "Dona Momoko no acampamento") { p, ap -> fala("acampamento.momoko", 3, Luz.NOITE, ap).desenhar(p, ap) },
+    Amostra("dialogo-ume", "A despedida da avó") { p, ap -> fala("prologo.partida", 8, Luz.DIA, ap).desenhar(p, ap) },
+    Amostra("dialogo-diabolus", "O Rei não consegue dizer") { p, ap -> fala("ato3.diabolus", 2, Luz.NOITE, ap, quadro = 1).desenhar(p, ap) },
+    Amostra("dialogo-berta", "Dona Berta no acampamento") { p, ap -> fala("acampamento.berta", 3, Luz.NOITE, ap).desenhar(p, ap) },
     Amostra("loja", "Loja da cidade") { p, ap -> loja().desenhar(p, ap) },
     Amostra("loja-habilidade", "Loja: a habilidade", soRelogio = true) { p, ap -> loja(detalhes = true).desenhar(p, ap) },
     Amostra("loja-armas", "Loja: as armas") { p, ap -> loja(secao = SecaoDaLoja.ARMAS, grupo = 0).desenhar(p, ap) },
@@ -494,20 +494,20 @@ private fun fileirasDosRetratos(): List<Fileira> {
             "O mestre e os Quatro Fiéis",
             listOf(
                 r(Personagem.PIARO, "O mestre"), r(Personagem.AKARI, "A fé"), r(Personagem.KAZAN, "A justiça"),
-                r(Personagem.MOMOKO, "A generosidade"), r(Personagem.KAMOME, "A prudência"),
+                r(Personagem.BERTA, "A generosidade"), r(Personagem.MOLL, "A prudência"),
             ),
         ),
         Fileira(
             "Vila Aurora e Valcoroa",
             listOf(
-                r(Personagem.VO_UME, "A avó"), r(Personagem.YUTO, "O irmão"), r(Personagem.FUMIO, "O cronista"),
-                r(Personagem.MASARU, "O rival"),
+                r(Personagem.VO_UME, "A avó"), r(Personagem.YUTO, "O irmão"), r(Personagem.LOURENCO, "O cronista"),
+                r(Personagem.ROLANDO, "O rival"),
             ),
         ),
         Fileira(
             "A Deusa, o Rei e o herói que ele foi",
             listOf(
-                r(Personagem.PAIMON, "A Senhora da Aurora"), r(Personagem.MORVHAN, "O Rei Demônio"), r(Personagem.HARUTO, "A alma"),
+                r(Personagem.PAIMON, "A Senhora da Aurora"), r(Personagem.DIABOLUS, "O Rei Demônio"), r(Personagem.JULIUS, "A alma"),
             ),
         ),
     )

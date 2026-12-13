@@ -7,12 +7,12 @@ package io.github.filipe00x.rpg.historia
  */
 enum class Personagem(val nome: String, val quem: String) {
     HEROI("{nome}", "O herói ou a heroína, com o nome escolhido na criação"),
-    NARRADOR("Crônica", "A voz da Crônica dos Selos, escrita por Frei Fumio"),
+    NARRADOR("Crônica", "A voz da Crônica dos Selos, escrita por Frei Lourenço"),
 
     // Vila Aurora
-    VO_UME("Vó Ume", "A avó do herói, irmã caçula de Haruto"),
+    VO_UME("Vó Ume", "A avó do herói, irmã caçula de Julius"),
     YUTO("Yuto", "O irmão caçula do herói, de 9 anos"),
-    PIARO("Piaro", "O mestre, que lutou ao lado de Haruto 45 anos atrás"),
+    PIARO("Piaro", "O mestre, que lutou ao lado de Julius 45 anos atrás"),
     AYAME("Madre Ayame", "A sacerdotisa do Templo da Aurora"),
     TETSU("Tetsu", "O ferreiro de Vila Aurora"),
     INABA("Seu Inaba", "Lavrador que jura que os espantalhos andam de noite"),
@@ -20,12 +20,12 @@ enum class Personagem(val nome: String, val quem: String) {
     // Os Quatro Fiéis
     AKARI("Akari", "Aprendiz do Templo da Aurora e amiga de infância do herói"),
     KAZAN("Kazan", "Mercenário da Guilda de Valcoroa, nascido nos Campos Escarlates"),
-    MOMOKO("Dona Momoko", "A cozinheira da carroça-taverna Panela Feliz"),
-    KAMOME("Kamome", "Kamome Mão-Leve, ladra do Beco das Gaivotas"),
+    BERTA("Dona Berta", "A cozinheira meio-ogra da carroça-taverna Panela Feliz"),
+    MOLL("Moll", "Moll Mão-Leve, batedora de carteiras do Beco das Gaivotas"),
 
     // Valcoroa
-    MASARU("Masaru", "Cavaleiro da Aurora, campeão da Igreja, com a Luz Menor"),
-    FUMIO("Frei Fumio", "Historiador do Grande Templo e autor da Crônica dos Selos"),
+    ROLANDO("Sir Rolando", "Cavaleiro da Aurora, o Prometido da Igreja, com a Luz Menor e o berrante"),
+    LOURENCO("Frei Lourenço", "Copista do Grande Templo, que lê as palavras antigas, e autor da Crônica dos Selos"),
     ENSO("Hierofante", "Enso, o sumo sacerdote, que guarda o Livro dos Ciclos"),
     RAIKA("Raika", "A chefe da Guilda dos Aventureiros"),
     HIDEMARO("Rei Hidemaro", "O rei de Valcoroa"),
@@ -55,7 +55,7 @@ enum class Personagem(val nome: String, val quem: String) {
 
     // Os vilões
     PAIMON("Paimon", "A Senhora da Aurora, a Deusa"),
-    MORVHAN("Morvhan", "O Rei Demônio"),
+    DIABOLUS("Diabolus", "O Rei Demônio"),
     FAGULHO("Fagulho", "O Diabrete-Mor, chefe do ataque a Vila Aurora"),
     KARZOG("Karzog", "O Arquidemônio da Ira"),
     VORAG("Vorag", "O Arquidemônio da Gula"),
@@ -66,9 +66,9 @@ enum class Personagem(val nome: String, val quem: String) {
 
     // O Reino dos Mortos
     ROKUMON("Rokumon", "O barqueiro do Reino dos Mortos"),
-    HARUTO("Haruto", "O herói anterior, que foi o Rei Demônio"),
+    JULIUS("Julius", "O herói anterior, que foi o Rei Demônio"),
     MAMORU("Mamoru", "O homem que foi Karzog, capitão da guarda de Valcoroa"),
-    KOJI("Koji", "O homem que foi Vorag, cozinheiro do grupo de Haruto"),
+    KOJI("Koji", "O homem que foi Vorag, cozinheiro do grupo de Julius"),
     ZENJI("Zenji", "O homem que foi Mamrak, fundador da Casa do Beco"),
-    RURI("Ruri", "A mulher que foi Lucendra, sacerdotisa do grupo de Haruto"),
+    RURI("Ruri", "A mulher que foi Lucendra, sacerdotisa do grupo de Julius"),
 }

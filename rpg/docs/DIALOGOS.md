@@ -4,7 +4,7 @@
 > mude as cenas em `core/.../historia` e rode `gradle :ferramentas:run`, que refaz este arquivo e os prints.
 > O enredo inteiro, com os segredos de cada personagem, está no [HISTORIA.md](HISTORIA.md).
 
-São 73 cenas e 344 falas, de 51 personagens. Em 4 falas, o jogador escolhe a resposta.
+São 77 cenas e 369 falas, de 51 personagens. Em 4 falas, o jogador escolhe a resposta.
 
 **Como ler**
 
@@ -18,56 +18,56 @@ São 73 cenas e 344 falas, de 51 personagens. Em 4 falas, o jogador escolhe a re
 
 | Personagem | Quem é | Falas | Retrato |
 | --- | --- | --- | --- |
-| **Piaro** | O mestre, que lutou ao lado de Elian 45 anos atrás | 42 | Sim |
-| **Clara** | Aprendiz do Templo da Aurora e amiga de infância do herói | 24 | Sim |
+| **Piaro** | O mestre, que lutou ao lado de Julius 45 anos atrás | 48 | Sim |
+| **Akari** | Aprendiz do Templo da Aurora e amiga de infância do herói | 24 | Sim |
 | **Caio** (o herói) | O herói ou a heroína, com o nome escolhido na criação | 21 |  |
-| **Dario** | Mercenário da Guilda de Valcoroa, nascido nos Campos Escarlates | 20 | Sim |
-| **Bia** | Bia Mão-Leve, ladra do Beco das Gaivotas | 19 | Sim |
-| **Dona Fartura** | A cozinheira da carroça-taverna Panela Feliz | 15 | Sim |
-| **Paimon** | A Senhora da Aurora, a Deusa | 15 | Sim |
-| **Crônica** | A voz da Crônica dos Selos, escrita por Frei Anselmo | 14 |  |
-| **Vó Cida** | A avó do herói, irmã caçula de Elian | 14 | Sim |
-| **Frei Anselmo** | Historiador do Grande Templo e autor da Crônica dos Selos | 12 | Sim |
-| **Morvhan** | O Rei Demônio | 12 | Sim |
-| **Elian** | O herói anterior, que foi o Rei Demônio | 10 | Sim |
-| **Tito** | O irmão caçula do herói, de 9 anos | 8 | Sim |
-| **Aurélio** | Cavaleiro da Aurora, campeão da Igreja, com a Luz Menor | 8 | Sim |
-| **Seu Juca** | Lavrador que jura que os espantalhos andam de noite | 6 |  |
-| **Madre Celestina** | A sacerdotisa do Templo da Aurora | 5 |  |
-| **Hierofante** | Ambrósio, o sumo sacerdote, que guarda o Livro dos Ciclos | 5 |  |
+| **Crônica** | A voz da Crônica dos Selos, escrita por Frei Lourenço | 20 |  |
+| **Kazan** | Mercenário da Guilda de Valcoroa, nascido nos Campos Escarlates | 20 | Sim |
+| **Moll** | Moll Mão-Leve, batedora de carteiras do Beco das Gaivotas | 20 | Sim |
+| **Paimon** | A Senhora da Aurora, a Deusa | 16 | Sim |
+| **Dona Berta** | A cozinheira meio-ogra da carroça-taverna Panela Feliz | 15 | Sim |
+| **Vó Ume** | A avó do herói, irmã caçula de Julius | 14 | Sim |
+| **Frei Lourenço** | Copista do Grande Templo, que lê as palavras antigas, e autor da Crônica dos Selos | 12 | Sim |
+| **Diabolus** | O Rei Demônio | 12 | Sim |
+| **Julius** | O herói anterior, que foi o Rei Demônio | 10 | Sim |
+| **Sir Rolando** | Cavaleiro da Aurora, o Prometido da Igreja, com a Luz Menor e o berrante | 9 | Sim |
+| **Yuto** | O irmão caçula do herói, de 9 anos | 8 | Sim |
+| **Voltheron** | O Alto Dragão da Tempestade | 7 |  |
+| **Nerissa** | A Alta Dragoa das Marés | 7 |  |
+| **Hjalmira** | A Alta Dragoa do Gelo | 7 |  |
+| **Ignavar** | O Alto Dragão do Fogo | 7 |  |
+| **Seu Inaba** | Lavrador que jura que os espantalhos andam de noite | 6 |  |
+| **Madre Ayame** | A sacerdotisa do Templo da Aurora | 5 |  |
+| **Hierofante** | Enso, o sumo sacerdote, que guarda o Livro dos Ciclos | 5 |  |
 | **Zahir** | Mercador de caravana do Oásis Dourado, que compra histórias | 5 |  |
-| **Voltheron** | O Alto Dragão da Tempestade | 5 |  |
-| **Ignavar** | O Alto Dragão do Fogo | 5 |  |
 | **Mamrak** | O Arquidemônio da Ganância | 5 |  |
 | **Vovó Carvalha** | O carvalho que fala, no Bosque dos Sussurros | 4 |  |
-| **Marta** | A tecelã de Brumal, que tece a Tapeçaria das Eras | 4 |  |
+| **Tsumugi** | A tecelã de Brumal, que tece a Tapeçaria das Eras | 4 |  |
 | **Vovô Grum** | Anão de 300 anos, que já viu sete heróis | 4 |  |
-| **Nerissa** | A Alta Dragoa das Marés | 4 |  |
-| **Hjalmira** | A Alta Dragoa do Gelo | 4 |  |
 | **Karzog** | O Arquidemônio da Ira | 4 |  |
 | **Lucendra** | A Arquidemônia da Soberba | 4 |  |
-| **Tobias** | O ferreiro de Vila Aurora | 3 |  |
-| **Gilda** | A chefe da Guilda dos Aventureiros | 3 |  |
-| **Rei Ormundo** | O rei de Valcoroa | 3 |  |
-| **Capitã Vera** | A mercadora do porto de Porto Gaivota | 3 |  |
+| **Tetsu** | O ferreiro de Vila Aurora | 3 |  |
+| **Raika** | A chefe da Guilda dos Aventureiros | 3 |  |
+| **Rei Hidemaro** | O rei de Valcoroa | 3 |  |
+| **Capitã Isana** | A mercadora do porto de Porto Gaivota | 3 |  |
 | **Elarin** | O armeiro élfico do Refúgio de Aeloria | 3 |  |
 | **Vorag** | O Arquidemônio da Gula | 3 |  |
-| **Barnabé** | O barqueiro do Reino dos Mortos | 3 |  |
+| **Rokumon** | O barqueiro do Reino dos Mortos | 3 |  |
 | **Sussurro** | Uma voz de 45 anos atrás, guardada nas árvores do bosque | 2 |  |
 | **Brom** | O ferreiro anão de Forja Funda | 2 |  |
-| **Olga** | A peleira de Vila Geada | 2 |  |
+| **Shimo** | A peleira de Vila Geada | 2 |  |
 | **Fagulho** | O Diabrete-Mor, chefe do ataque a Vila Aurora | 2 |  |
 | **Sombra** | O Rei que Você Seria: a sombra do herói com a coroa | 2 |  |
-| **Karel** | O homem que foi Karzog, capitão da guarda de Valcoroa | 2 |  |
-| **Bartolo** | O homem que foi Vorag, cozinheiro do grupo de Elian | 2 |  |
-| **Mamede** | O homem que foi Mamrak, fundador da Casa do Beco | 2 |  |
-| **Lúcia** | A mulher que foi Lucendra, sacerdotisa do grupo de Elian | 2 |  |
-| **Mestre Aldo** | O armeiro do rei | 1 |  |
-| **Ilsa** | A curtidora da Aldeia do Musgo | 1 |  |
-| **Seu Tainha** | Pescador de Brumal, contador de histórias | 1 |  |
-| **Tião do Farol** | O faroleiro de Porto Gaivota | 1 |  |
-| **Ferrus** | O último ferreiro, no Forte da Cinza | 1 |  |
-| **Brígida** | A comandante do Forte da Cinza | 1 |  |
+| **Mamoru** | O homem que foi Karzog, capitão da guarda de Valcoroa | 2 |  |
+| **Koji** | O homem que foi Vorag, cozinheiro do grupo de Julius | 2 |  |
+| **Zenji** | O homem que foi Mamrak, fundador da Casa do Beco | 2 |  |
+| **Ruri** | A mulher que foi Lucendra, sacerdotisa do grupo de Julius | 2 |  |
+| **Mestre Bizen** | O armeiro do rei | 1 |  |
+| **Hisa** | A curtidora da Aldeia do Musgo | 1 |  |
+| **Seu Saba** | Pescador de Brumal, contador de histórias | 1 |  |
+| **Teruo do Farol** | O faroleiro de Porto Gaivota | 1 |  |
+| **Ittetsu** | O último ferreiro, no Forte da Cinza | 1 |  |
+| **Tomoe** | A comandante do Forte da Cinza | 1 |  |
 | **Grilhão** | O Carcereiro do Reino dos Mortos | 1 |  |
 
 Os retratos estão no [catalogo-retratos.png](prova-visual/catalogo-retratos.png).
@@ -80,21 +80,21 @@ Os retratos estão no [catalogo-retratos.png](prova-visual/catalogo-retratos.png
 
 ### Acorda!
 
-*Casa da Vó Cida, de manhã.*
+*Casa da Vó Ume, de manhã.*
 
-**Vó Cida:** Acorda, Caio! O sol já levantou, o galo já cantou e a Rainha já fugiu de novo.
+**Vó Ume:** Acorda, Caio! O sol já levantou, o galo já cantou e a Rainha já fugiu de novo.
 
 **Caio:** Bom dia, vó. Quem abriu o galinheiro?
 
-**Tito:** Não fui eu! ...Eu só queria ver se ela sabia voar.
+**Yuto:** Não fui eu! ...Eu só queria ver se ela sabia voar.
 
-**Vó Cida:** Galinha não voa, Tito. Galinha foge. Igual homem quando tem louça pra lavar.
+**Vó Ume:** Galinha não voa, Yuto. Galinha foge. Igual homem quando tem louça pra lavar.
 
-**Vó Cida:** Hoje é Festa da Colheita e Dia da Aurora. Quarenta e cinco anos que o seu tio-avô Elian subiu aos céus.
+**Vó Ume:** Hoje é Festa da Colheita e Dia da Aurora. Quarenta e cinco anos que o seu tio-avô Julius subiu aos céus.
 
-**Tito:** E hoje o Mestre Piaro vai te treinar! Posso ver? Posso? Eu levo a minha espada!
+**Yuto:** E hoje o Mestre Piaro vai te treinar! Posso ver? Posso? Eu levo a minha espada!
 
-**Vó Cida:** Pode, se voltar inteiro. E você, Caio, traz o trigo antes do pôr do sol. A festa não espera ninguém.
+**Vó Ume:** Pode, se voltar inteiro. E você, Caio, traz o trigo antes do pôr do sol. A festa não espera ninguém.
 
 ### O treino
 
@@ -108,9 +108,9 @@ Os retratos estão no [catalogo-retratos.png](prova-visual/catalogo-retratos.png
 
 **Piaro:** Viu o chão ficar vermelho? É o golpe chegando. Saia de cima. Se sair no último instante, melhor ainda.
 
-**Tito:** Saiu no último instante! Mestre, viu? Saiu no último instante!
+**Yuto:** Saiu no último instante! Mestre, viu? Saiu no último instante!
 
-**Piaro:** Eu vi, Tito. Eu tenho dois olhos. Velhos, mas dois.
+**Piaro:** Eu vi, Yuto. Eu tenho dois olhos. Velhos, mas dois.
 
 **Piaro:** Agora, a escolha. Esse baú tem as armas de gente que eu conheci. Pegue a que combinar com você.
 
@@ -124,29 +124,29 @@ Os retratos estão no [catalogo-retratos.png](prova-visual/catalogo-retratos.png
 
 *Trigal de Vila Aurora.*
 
-**Seu Juca:** Socorro! Javali no trigal! Comeu o meu chapéu, Caio! Com a minha cabeça quase dentro!
+**Seu Inaba:** Socorro! Javali no trigal! Comeu o meu chapéu, Caio! Com a minha cabeça quase dentro!
 
-**Seu Juca:** Você é bom nisso, hein? Agora, se um espantalho piscar pra você, corre. Eles andam de noite.
+**Seu Inaba:** Você é bom nisso, hein? Agora, se um espantalho piscar pra você, corre. Eles andam de noite.
 
-**Caio:** Seu Juca, espantalho não anda.
+**Caio:** Seu Inaba, espantalho não anda.
 
-**Seu Juca:** Não anda na sua frente. Por educação.
+**Seu Inaba:** Não anda na sua frente. Por educação.
 
 ### A festa
 
 *Praça de Vila Aurora, ao entardecer.*
 
-**Madre Celestina:** Há quarenta e cinco anos, um filho desta vila matou o Rei Demônio e subiu aos céus para servir à Senhora.
+**Madre Ayame:** Há quarenta e cinco anos, um filho desta vila matou o Rei Demônio e subiu aos céus para servir à Senhora.
 
-**Madre Celestina:** Aurora já deu três heróis ao mundo. Que a Deusa nos olhe com carinho, e que a colheita seja farta!
+**Madre Ayame:** Aurora já deu três heróis ao mundo. Que a Deusa nos olhe com carinho, e que a colheita seja farta!
 
-**Vó Cida:** Aquele do retrato é o meu irmão. Elian. Tinha o seu sorriso, Caio. E o mesmo gênio ruim.
+**Vó Ume:** Aquele do retrato é o meu irmão. Julius. Tinha o seu sorriso, Caio. E o mesmo gênio ruim.
 
-**Tobias:** C-Clara! Que vestido... quer dizer, que templo bonito. O vestido também. Eu vou embora.
+**Tetsu:** C-Akari! Que vestido... quer dizer, que templo bonito. O vestido também. Eu vou embora.
 
-**Clara:** O Tobias é um amor. Pena que só sabe conversar com bigorna.
+**Akari:** O Tetsu é um amor. Pena que só sabe conversar com bigorna.
 
-**Clara:** Viu o Mestre Piaro? Foi embora de novo. Todo ano ele some no Dia da Aurora.
+**Akari:** Viu o Mestre Piaro? Foi embora de novo. Todo ano ele some no Dia da Aurora.
 
 ### O morro
 
@@ -158,7 +158,7 @@ Os retratos estão no [catalogo-retratos.png](prova-visual/catalogo-retratos.png
 
 **Piaro:** Porque eu conheci o rapaz do retrato. E ele não ia gostar dessa festa.
 
-**Piaro:** Escuta uma coisa, Caio. E não conta pra Cida.
+**Piaro:** Escuta uma coisa, Caio. E não conta pra Ume.
 
 **Piaro:** Se um dia o céu te oferecer alguma coisa... pergunte o preço.
 
@@ -166,17 +166,17 @@ Os retratos estão no [catalogo-retratos.png](prova-visual/catalogo-retratos.png
 
 **Piaro:** É. É o que todo mundo acha.
 
-**Tito:** Caio! Mestre! Olha quanto vagalume dourado no trigal! Parece que o céu caiu!
+**Yuto:** Caio! Mestre! Olha quanto vagalume dourado no trigal! Parece que o céu caiu!
 
-**Piaro:** Vagalumes dourados... Tito! Pra casa. Agora.
+**Piaro:** Vagalumes dourados... Yuto! Pra casa. Agora.
 
 ### O ataque
 
 *Vila Aurora em chamas.*
 
-**Seu Juca:** Eu avisei! EU AVISEI! Os espantalhos tão andando!
+**Seu Inaba:** Eu avisei! EU AVISEI! Os espantalhos tão andando!
 
-**Vó Cida:** Sai da minha horta, bicho feio! Essa vassoura já matou cobra maior que você!
+**Vó Ume:** Sai da minha horta, bicho feio! Essa vassoura já matou cobra maior que você!
 
 **Fagulho:** Que cheirinho bom de trigo queimado! Queima, queima, que a noite é longa!
 
@@ -184,9 +184,9 @@ Os retratos estão no [catalogo-retratos.png](prova-visual/catalogo-retratos.png
 
 **Piaro:** Argh... Não para, Caio! Ainda tenho um braço. Já lutei com menos.
 
-**Tito:** Caio! Socorro! Tem fogo em volta! Eu não consigo sair!
+**Yuto:** Caio! Socorro! Tem fogo em volta! Eu não consigo sair!
 
-**Caio:** Tito! Aguenta! Eu tô indo!
+**Caio:** Yuto! Aguenta! Eu tô indo!
 
 ### A bênção
 
@@ -205,7 +205,7 @@ Os retratos estão no [catalogo-retratos.png](prova-visual/catalogo-retratos.png
 
 **Fagulho:** Essa luz?! Ninguém me disse que ela vinha tão cedo!
 
-**Tito:** Você brilhou, Caio! Você brilhou inteiro!
+**Yuto:** Você brilhou, Caio! Você brilhou inteiro!
 
 > *No morro, um cavaleiro sem rosto assistia. Quando a luz desceu, ele se curvou, como quem cumprimenta a dona da casa.*
 
@@ -222,11 +222,11 @@ Os retratos estão no [catalogo-retratos.png](prova-visual/catalogo-retratos.png
 
 *Portão de Vila Aurora, de manhã.*
 
-**Madre Celestina:** A Marca da Aurora! A Senhora escolheu de novo um filho *(uma filha)* de Aurora!
+**Madre Ayame:** A Marca da Aurora! A Senhora escolheu de novo um filho *(uma filha)* de Aurora!
 
-**Madre Celestina:** A doutrina pede que o herói não viaje só. Clara, minha filha, você será a primeira dos Quatro Fiéis.
+**Madre Ayame:** A doutrina pede que o herói não viaje só. Akari, minha filha, você será a primeira dos Quatro Fiéis.
 
-**Clara:** Eu? ...Eu vou! Alguém tem que garantir que Caio coma direito.
+**Akari:** Eu? ...Eu vou! Alguém tem que garantir que Caio coma direito.
 
 **Piaro:** Me mostra a mão, Caio.
 
@@ -236,13 +236,13 @@ Os retratos estão no [catalogo-retratos.png](prova-visual/catalogo-retratos.png
 
 **Piaro:** Nada. Coisa de velho. Vai, que a estrada não anda sozinha.
 
-**Vó Cida:** Toma. Era do Elian. Ele usava esse lenço no dia em que partiu.
+**Vó Ume:** Toma. Era do Julius. Ele usava esse lenço no dia em que partiu.
 
-**Vó Cida:** Ele não voltou. Você volta. Tá ouvindo, Caio? VOLTA.
+**Vó Ume:** Ele não voltou. Você volta. Tá ouvindo, Caio? VOLTA.
 
-**Tito:** Quando eu crescer, eu vou ser herói igual a você!
+**Yuto:** Quando eu crescer, eu vou ser herói igual a você!
 
-**Piaro:** Tomara que não, Tito. Tomara que não.
+**Piaro:** Tomara que não, Yuto. Tomara que não.
 
 ## Ato I: A Marca da Aurora
 
@@ -254,11 +254,11 @@ Os retratos estão no [catalogo-retratos.png](prova-visual/catalogo-retratos.png
 
 *Bosque dos Sussurros.*
 
-**Clara:** Ouviu? As árvores estão falando. Dizem que o bosque guarda a voz de quem passa por ele.
+**Akari:** Ouviu? As árvores estão falando. Dizem que o bosque guarda a voz de quem passa por ele.
 
 **Sussurro:** ...nenhum de nós volta sozinho. Jura? Jura...
 
-**Sussurro:** ...Bartolo, para de comer o pão da viagem...
+**Sussurro:** ...Koji, para de comer o pão da viagem...
 
 **Vovó Carvalha:** Mais... um... com... a... marca.
 
@@ -272,85 +272,85 @@ Os retratos estão no [catalogo-retratos.png](prova-visual/catalogo-retratos.png
 
 *Ninho da Tecelã de Sombras.*
 
-**Clara:** As crianças estão bem! Foram os vagalumes, Caio. A Deusa mandou os vagalumes pra te guiar até elas.
+**Akari:** As crianças estão bem! Foram os vagalumes, Caio. A Deusa mandou os vagalumes pra te guiar até elas.
 
 **Caio:** As crianças disseram que foram os vagalumes que levaram elas até a aranha.
 
-**Clara:** ...A Senhora escreve certo por linhas tortas.
+**Akari:** ...A Senhora escreve certo por linhas tortas.
 
 ### O Escolhido
 
 *Guilda de Valcoroa.*
 
-**Gilda:** Bem-vindo à Guilda. Aqui ninguém é escolhido de ninguém. Aqui a gente escolhe o pagamento.
+**Raika:** Bem-vindo à Guilda. Aqui ninguém é escolhido de ninguém. Aqui a gente escolhe o pagamento.
 
-**Dario:** Então esse é o Escolhido? A Deusa mandou um lavrador *(uma lavradora)*. Que generosa.
+**Kazan:** Então esse é o Escolhido? A Deusa mandou um lavrador *(uma lavradora)*. Que generosa.
 
-**Dario:** Enterrei a minha família nos Campos Escarlates. Nenhuma deusa desceu lá. Vamos ver o que você sabe fazer.
+**Kazan:** Enterrei a minha família nos Campos Escarlates. Nenhuma deusa desceu lá. Vamos ver o que você sabe fazer.
 
-**Dario:** Tá. Você bate bem, pra quem segura enxada. Eu vou junto. Pelo pagamento, não pela Deusa.
+**Kazan:** Tá. Você bate bem, pra quem segura enxada. Eu vou junto. Pelo pagamento, não pela Deusa.
 
-**Gilda:** E ninguém me chama de Gilda da Guilda. O último que chamou tá limpando estábulo até hoje.
+**Raika:** E ninguém me chama de Raika-chan. O último que chamou tá limpando estábulo até hoje.
 
 ### O Cavaleiro da Aurora
 
 *Praça de Valcoroa.*
 
-**Aurélio:** Então é você. O lavrador *(A lavradora)* da Marca. O Hierofante disse que a Senhora tem senso de humor.
+**Sir Rolando:** Então é você. O lavrador *(A lavradora)* da Marca. O Hierofante disse que a Senhora tem senso de humor.
 
-**Aurélio:** Treinei a vida inteira pra isto. Você colheu trigo. Fique fora do meu caminho.
+**Sir Rolando:** A Igreja me criou pra ser o escolhido. Treinei a vida inteira. Você colheu trigo. Fique fora do meu caminho.
 
-**Clara:** Ele é sempre assim?
+**Akari:** Ele é sempre assim?
 
-**Dario:** Não. Às vezes ele é pior.
+**Kazan:** Não. Às vezes ele é pior.
 
 ### A bolsa
 
 *Mercado de Valcoroa.*
 
-**Bia:** Opa! Desculpa, esbarrei! ...E obrigada pela bolsa!
+**Moll:** Opa! Desculpa, esbarrei! ...E obrigada pela bolsa!
 
 **Caio:** Ei! Volta aqui!
 
-**Bia:** Pelos telhados, camponês *(camponesa)*! Se me pegar, eu devolvo. Com juros!
+**Moll:** Pelos telhados, camponês *(camponesa)*! Se me pegar, eu devolvo. Com juros!
 
-**Bia:** Quase, hein? Gostei de você. Até a próxima!
+**Moll:** Quase, hein? Gostei de você. Até a próxima!
 
 ### O Rei Demônio
 
 *Praça de Valcoroa, em chamas.*
 
-**Rei Ormundo:** O Rei Demônio! Guardas! Guardas! ...Alguém me ajuda a sair debaixo do trono?
+**Rei Hidemaro:** O Rei Demônio! Guardas! Guardas! ...Alguém me ajuda a sair debaixo do trono?
 
-**Morvhan:** Valcoroa. Sempre cheia de estátuas de heróis. Nenhuma de rei.
+**Diabolus:** Valcoroa. Sempre cheia de estátuas de heróis. Nenhuma de rei.
 
-**Aurélio:** Pela Senhora da Aurora! Morra, monstro!
+**Sir Rolando:** Pela Senhora da Aurora! Morra, monstro!
 
-**Morvhan:** Imortal, cavaleiro. Enquanto houver selos, eu não caio. Nem por você, nem por ninguém.
+**Diabolus:** Imortal, cavaleiro. Enquanto houver selos, eu não caio. Nem por você, nem por ninguém.
 
-**Morvhan:** Mostre a mão, Caio. ...Essa marca. Então ela já escolheu.
+**Diabolus:** Mostre a mão, Caio. ...Essa marca. Então ela já escolheu.
 
-**Morvhan:** Ainda não. Volte quando estiver cheio *(cheia)*.
+**Diabolus:** Ainda não. Volte quando estiver cheio *(cheia)*.
 
 **Caio:** Você queimou a minha vila!
 
-**Morvhan:** Não fui eu que queimei a sua vila.
+**Diabolus:** Não fui eu que queimei a sua vila.
 
-**Morvhan:** E diga ao Piaro que eu ainda guardo a lança dele.
+**Diabolus:** E diga ao Piaro que eu ainda guardo a lança dele.
 
 ### Doze selos e uma coroa
 
 *Biblioteca do Grande Templo.*
 
-**Frei Anselmo:** Visitas! Cuidado com essa pilha, ela tem trezentos anos e um péssimo humor.
+**Frei Lourenço:** Visitas! Cuidado com essa pilha, ela tem trezentos anos e um péssimo humor.
 
-**Frei Anselmo:** O rei não morre enquanto houver um Arquidemônio vivo. E nenhum Arquidemônio morre com os seus dois Altos Demônios vivos.
+**Frei Lourenço:** O rei não morre enquanto houver um Arquidemônio vivo. E nenhum Arquidemônio morre com os seus dois Altos Demônios vivos.
 
-**Frei Anselmo:** Doze selos e uma coroa. A profecia diz: 'Quebra os doze selos, e a coroa cairá diante do mais digno.'
+**Frei Lourenço:** Doze selos e uma coroa. A profecia diz: 'Quebra os doze selos, e a coroa cairá diante do mais digno.'
 
-**Frei Anselmo:** Curioso, aliás. Li a crônica de cada herói da Aurora. Nenhum tem túmulo. Todos 'subiram aos céus'.
+**Frei Lourenço:** Curioso, aliás. Li a crônica de cada herói da Aurora. Nenhum tem túmulo. Todos 'subiram aos céus'.
 
-**Frei Anselmo:** Isso vai numa nota de rodapé. Eu adoro uma nota de rodapé.
+**Frei Lourenço:** Isso vai numa nota de rodapé. Eu adoro uma nota de rodapé.
 
 **Hierofante:** Herói não precisa de rodapé, frei. Precisa de fé.
 
@@ -360,31 +360,31 @@ Os retratos estão no [catalogo-retratos.png](prova-visual/catalogo-retratos.png
 
 *Brumal.*
 
-**Dona Fartura:** Chega mais, meu filho! Tem sopa pra todo mundo, e quem disser que tá sem fome come em dobro.
+**Dona Berta:** Chega mais, meu filho! Tem sopa pra todo mundo, e quem disser que tá sem fome come em dobro.
 
-**Dona Fartura:** Esse é o herói? Tá magro demais pra salvar o mundo. Senta. Come.
+**Dona Berta:** Esse é o herói? Tá magro demais pra salvar o mundo. Senta. Come.
 
-**Dona Fartura:** Eu já passei fome, sabe? No tempo do outro herói. Um cozinheiro grandão me deu o último pão dele.
+**Dona Berta:** Eu já passei fome, sabe? Ninguém dava pão pra menina meio-ogra. Um cozinheiro grandão me deu o dele.
 
-**Dona Fartura:** Nunca esqueci. Desde então, ninguém passa fome perto da minha panela.
+**Dona Berta:** Nunca esqueci. Desde então, ninguém passa fome perto da minha panela.
 
-**Dona Fartura:** Vão pro brejo? Então eu vou junto. Herói de barriga vazia não acerta nem porta.
+**Dona Berta:** Vão pro brejo? Então eu vou junto. Herói de barriga vazia não acerta nem porta.
 
-**Clara:** Três dos Quatro Fiéis! O Hierofante vai ficar tão feliz.
+**Akari:** Três dos Quatro Fiéis! O Hierofante vai ficar tão feliz.
 
-**Dario:** Toda vez que a Igreja fica feliz, eu conto os meus dedos.
+**Kazan:** Toda vez que a Igreja fica feliz, eu conto os meus dedos.
 
 ### A Tapeçaria das Eras
 
-*Casa da Marta, em Brumal.*
+*Casa da Tsumugi, em Brumal.*
 
-**Marta:** Chega perto, que os meus olhos já não alcançam. Minha família tece esta tapeçaria há séculos.
+**Tsumugi:** Chega perto, que os meus olhos já não alcançam. Minha família tece esta tapeçaria há séculos.
 
-**Marta:** Um painel pra cada herói da Aurora. E, depois de cada herói, um Rei Demônio. Assim é o mundo.
+**Tsumugi:** Um painel pra cada herói da Aurora. E, depois de cada herói, um Rei Demônio. Assim é o mundo.
 
 **Caio:** Os reis têm as mesmas cores dos heróis.
 
-**Marta:** Têm? Deve ser falta de linha. Lã vermelha é cara.
+**Tsumugi:** Têm? Deve ser falta de linha. Lã vermelha é cara.
 
 ### Sete heróis
 
@@ -396,7 +396,7 @@ Os retratos estão no [catalogo-retratos.png](prova-visual/catalogo-retratos.png
 
 **Vovô Grum:** Os reis demônios também nunca pagaram. Engraçado, né? ...Engraçado.
 
-**Brom:** De Vila Aurora? Amigo do Tobias? Aquele que faz ferradura? Hah! Isto aqui é forja de verdade.
+**Brom:** De Vila Aurora? Amigo do Tetsu? Aquele que faz ferradura? Hah! Isto aqui é forja de verdade.
 
 ### O Dragão da Tempestade
 
@@ -406,29 +406,39 @@ Os retratos estão no [catalogo-retratos.png](prova-visual/catalogo-retratos.png
 
 **Voltheron:** A sua deusa cheira a enxofre, pequeno. Sempre cheirou.
 
-**Clara:** Blasfêmia! A Senhora é luz!
+**Akari:** Blasfêmia! A Senhora é luz!
 
 **Voltheron:** O raio também é luz, menina. E queima.
 
-**Voltheron:** Dragão não luta guerra de homem. Mas posso dar o meu coração a um de vocês. Prove que merece.
+**Voltheron:** Dragão não luta guerra de homem. Mas dou o meu coração a quem me aguentar. Sozinho. E eu não mato quem testo.
+
+### A prova de Voltheron
+
+*Pico da Tempestade.* Só se o herói escolher Voltheron, agora ou no Ato II. O dragão para quando a vida dele chega a um terço.
+
+**Voltheron:** BASTA! Você caiu, levantou e não fugiu. E eu segurei o sopro: se não segurasse, não sobrava montanha.
+
+**Voltheron:** Toma o meu coração. Ele bate mais alto que qualquer coroa.
 
 ### A Ala do Carniceiro
 
 *Fortaleza Escarlate.*
 
-**Dario:** Os Campos Escarlates. Os mortos levantam toda noite pra lutar de novo. Meu pai tá em algum lugar aí.
+**Kazan:** Os Campos Escarlates. Os mortos levantam toda noite pra lutar de novo. Meu pai tá em algum lugar aí.
 
-**Aurélio:** Fiquem longe! Este dever é meu! O Carniceiro caiu pela minha espada!
+> *Do meio dos Campos, soou um berrante: o dos Cavaleiros da Aurora, que só se toca quando tudo está perdido.*
 
-**Aurélio:** A luz... está entrando em mim... por que dói? Senhora? SENHORA?
+**Sir Rolando:** Vocês ouviram... Eu toquei tarde demais. Fiquem longe! O Carniceiro caiu pela minha espada!
 
-> *A armadura de Aurélio rachou. Por dentro, o cavaleiro já era outra coisa: o novo Carniceiro.*
+**Sir Rolando:** A luz... está entrando em mim... por que dói? Senhora? SENHORA?
 
-**Aurélio:** A luz... queima... por dentro...
+> *A armadura de Rolando rachou. Por dentro, o cavaleiro já era outra coisa: o novo Carniceiro.*
 
-**Clara:** A Madre diz que a luz só queima quem tem trevas no coração.
+**Sir Rolando:** A luz... queima... por dentro...
 
-**Dario:** Ou a fé dele tinha dente.
+**Akari:** A Madre diz que a luz só queima quem tem trevas no coração.
+
+**Kazan:** Ou a fé dele tinha dente.
 
 ## Ato II: Os Doze Selos
 
@@ -440,19 +450,19 @@ Os retratos estão no [catalogo-retratos.png](prova-visual/catalogo-retratos.png
 
 *Porto Gaivota.*
 
-**Capitã Vera:** Olha quem caiu na minha rede! A Mão-Leve, roubando o meu próprio navio. Que audácia. Eu gosto.
+**Capitã Isana:** Olha quem caiu na minha rede! A Mão-Leve, roubando o meu próprio navio. Que audácia. Eu gosto.
 
-**Bia:** Ei! O camponês *(A camponesa)* da bolsa! Paga a minha fiança? Eu te devolvo. Com juros.
+**Moll:** Ei! O camponês *(A camponesa)* da bolsa! Paga a minha fiança? Eu te devolvo. Com juros.
 
-**Bia:** Fechado. Eu vou junto até pagar a dívida. E os juros. E os juros dos juros.
+**Moll:** Fechado. Eu vou junto até pagar a dívida. E os juros. E os juros dos juros.
 
-**Bia:** Tudo o que eu ganho vai pra Casa do Beco, em Valcoroa. É um orfanato. Quem fundou foi um tal de Mamede.
+**Moll:** Tudo o que eu ganho vai pra Casa do Beco, em Valcoroa. É um orfanato. Quem fundou foi um tal de Zenji.
 
-**Bia:** Partiu com o Herói da Aurora e nunca voltou. Igual a todo mundo que vale a pena.
+**Moll:** Partiu com o Herói da Aurora e nunca voltou. Igual a todo mundo que vale a pena.
 
-**Clara:** Carta do Templo! O Hierofante diz que os Quatro Fiéis estão reunidos. Que honra!
+**Akari:** Carta do Templo! O Hierofante diz que os Quatro Fiéis estão reunidos. Que honra!
 
-**Bia:** Quatro Fiéis? Ninguém me disse que tinha cargo. Paga quanto?
+**Moll:** Quatro Fiéis? Ninguém me disse que tinha cargo. Paga quanto?
 
 ### A Dragoa das Marés
 
@@ -462,7 +472,17 @@ Os retratos estão no [catalogo-retratos.png](prova-visual/catalogo-retratos.png
 
 **Nerissa:** As marés voltam. Os heróis também. Mas nunca como partiram... nunca como partiram.
 
-**Nerissa:** Salve os pescadores antes que a água suba, pequeno. É a minha prova. A água não espera.
+**Nerissa:** Me vença enquanto a maré sobe, pequeno, e salve os pescadores no caminho. A água não espera.
+
+### A prova de Nerissa
+
+*Gruta das Marés.* Só se o herói escolher Nerissa. A dragoa para quando a vida dela chega a um terço.
+
+**Nerissa:** Basta... basta. Você podia ter me vencido mais rápido. Preferiu tirar os pescadores da água.
+
+**Nerissa:** Eu nunca solto a maré inteira. Ela não sabe parar... não sabe parar.
+
+**Nerissa:** Leve o meu coração, pequeno. Ele sabe esperar a maré.
 
 ### Uma história por outra
 
@@ -484,9 +504,19 @@ Os retratos estão no [catalogo-retratos.png](prova-visual/catalogo-retratos.png
 
 **Caio:** Esse lenço... é igual ao meu.
 
-**Clara:** Muita gente usa lenço vermelho, Caio.
+**Akari:** Muita gente usa lenço vermelho, Caio.
 
 **Hjalmira:** A menina tem razão. Muita gente usa. Mas só um estava ali.
+
+### A prova de Hjalmira
+
+*Palácio de Gelo.* Só se o herói escolher Hjalmira. A dragoa ataca pelos reflexos e para quando a vida dela chega a um terço.
+
+**Hjalmira:** Basta. Você não atacou nenhum reflexo. Só a mim. Você sabe o que é verdade.
+
+**Hjalmira:** Usei um décimo da minha força. É lógico: um herói morto não serve para nada.
+
+**Hjalmira:** Leve o meu coração. Ele é frio, mas não esquece nada.
 
 ### O texto antigo
 
@@ -496,11 +526,11 @@ Os retratos estão no [catalogo-retratos.png](prova-visual/catalogo-retratos.png
 
 **Elarin:** Depois, a luz caiu do céu e queimou a cidade. Dizem que foi o último golpe dele. A luz não era dele.
 
-**Frei Anselmo:** Por todos os rodapés! O texto antigo da profecia! Diz: 'a coroa cairá SOBRE o mais digno.'
+**Frei Lourenço:** Por todos os rodapés! O texto antigo da profecia! Diz: 'a coroa cairá SOBRE o mais digno.'
 
-**Frei Anselmo:** Não 'diante'. 'Sobre'. ...Erro de copista. Com certeza. Erro de copista.
+**Frei Lourenço:** Não 'diante'. 'Sobre'. ...Erro de copista. Com certeza. Erro de copista.
 
-**Dario:** Frei, o senhor tá suando.
+**Kazan:** Frei, o senhor tá suando.
 
 ### O Dragão do Fogo
 
@@ -510,7 +540,15 @@ Os retratos estão no [catalogo-retratos.png](prova-visual/catalogo-retratos.png
 
 **Ignavar:** Não. Você ainda não quer. Ninguém quer, até ser tarde.
 
-**Ignavar:** Me vença, se quiser o meu coração. E não espere que eu facilite. Nunca facilitei pra ninguém.
+**Ignavar:** Me vença, se quiser o meu coração. Não vou soltar o fogo inteiro. Se soltasse, não sobrava nem a sua sombra.
+
+### A prova de Ignavar
+
+*Coração do Vulcão.* Só se o herói escolher Ignavar. No fim, ele quase solta o fogo inteiro, uma vez, e para.
+
+**Ignavar:** BASTA! ...Quase soltei o fogo inteiro. Faz mil anos que ninguém me obriga a isso.
+
+**Ignavar:** Você aguentou o pior de mim. Vai aguentar o que vem. Leve o meu coração.
 
 ### Karzog, da Ira
 
@@ -520,11 +558,11 @@ Os retratos estão no [catalogo-retratos.png](prova-visual/catalogo-retratos.png
 
 **Karzog:** Você, garoto do machado. Sinto a sua raiva daqui. É linda. Deixe ela crescer.
 
-**Dario:** Eu deixei. A vida inteira. E olha onde ela me trouxe: até você.
+**Kazan:** Eu deixei. A vida inteira. E olha onde ela me trouxe: até você.
 
-**Dario:** Hoje eu luto por eles. Não contra você.
+**Kazan:** Hoje eu luto por eles. Não contra você.
 
-**Karzog:** Karel... era esse o meu nome? Eu era o escudo... de alguém...
+**Karzog:** Mamoru... era esse o meu nome? Eu era o escudo... de alguém...
 
 **Karzog:** Diga ao Piaro... que eu teria fugido também.
 
@@ -534,13 +572,13 @@ Os retratos estão no [catalogo-retratos.png](prova-visual/catalogo-retratos.png
 
 **Vorag:** Fome... tanta fome... eu como, e como, e nada enche... por quê?
 
-**Dona Fartura:** Esse jeito de segurar a colher... Bartolo? É você, Bartolo?
+**Dona Berta:** Esse jeito de segurar a colher... Koji? É você, Koji?
 
-**Dona Fartura:** Você me deu o último pão quando eu tinha seis anos. Eu fiz o seu ensopado. Do jeito que você ensinava.
+**Dona Berta:** Você me deu o último pão quando eu tinha seis anos. Eu fiz o seu ensopado. Do jeito que você ensinava.
 
 **Vorag:** Esse cheiro... cebola... louro... e uma pitada de... de...
 
-**Dona Fartura:** De pimenta-do-reino. Você dizia que era pra dar coragem.
+**Dona Berta:** De pimenta-do-reino. Você dizia que era pra dar coragem.
 
 **Vorag:** Estou... satisfeito. Pela primeira vez em quarenta e cinco anos.
 
@@ -553,11 +591,11 @@ Os retratos estão no [catalogo-retratos.png](prova-visual/catalogo-retratos.png
 - ▸ Aceitar o ouro
 - ▸ Recusar
 
-**Bia:** Essa voz... o quadro na parede da Casa do Beco... Mamede? Você é o Mamede?
+**Moll:** Essa voz... o quadro na parede da Casa do Beco... Zenji? Você é o Zenji?
 
 **Mamrak:** A menina da casa do beco. Cresceu. O telhado da cozinha ainda pinga?
 
-**Bia:** Pinga. Eu pago o conserto todo mês. Com dinheiro roubado. Igual você ensinou.
+**Moll:** Pinga. Eu pago o conserto todo mês. Com dinheiro roubado. Igual você ensinou.
 
 **Mamrak:** Tudo tem preço, menina. Até a Deusa cobra o dela.
 
@@ -575,15 +613,15 @@ Os retratos estão no [catalogo-retratos.png](prova-visual/catalogo-retratos.png
 
 *Torre de Obsidiana.*
 
-**Lucendra:** A Senhora fala com você toda noite, não fala, Clara? Falava comigo também.
+**Lucendra:** A Senhora fala com você toda noite, não fala, Akari? Falava comigo também.
 
-**Clara:** Como você sabe o meu nome? Como você sabe das minhas orações?
+**Akari:** Como você sabe o meu nome? Como você sabe das minhas orações?
 
 **Lucendra:** 'Senhora, guie Caio. Senhora, hoje ele *(ela)* comeu pouco.' Que fofo. Ela me conta tudo, menina.
 
-> *O elmo de Varion caiu. Dentro não havia rosto. Só luz, a mesma luz do feixe que salvou Tito.*
+> *O elmo de Varion caiu. Dentro não havia rosto. Só luz, a mesma luz do feixe que salvou Yuto.*
 
-**Lucendra:** Ajoelhe, Caio. Todos ajoelham no fim. Elian ajoelhou.
+**Lucendra:** Ajoelhe, Caio. Todos ajoelham no fim. Julius ajoelhou.
 
 **Lucendra:** Eu aceitei... pra ficar ao lado dele. Pra sempre. ...Que tola.
 
@@ -591,11 +629,11 @@ Os retratos estão no [catalogo-retratos.png](prova-visual/catalogo-retratos.png
 
 *Biblioteca do Grande Templo.* Depois do 1º castelo, qualquer que seja.
 
-**Frei Anselmo:** Achei! O nome que o Arquidemônio disse antes de morrer. Está aqui, entre os companheiros do Herói da Aurora.
+**Frei Lourenço:** Achei! O nome que o Arquidemônio disse antes de morrer. Está aqui, entre os companheiros do Herói da Aurora.
 
-**Clara:** Deve ser outra pessoa com o mesmo nome.
+**Akari:** Deve ser outra pessoa com o mesmo nome.
 
-**Frei Anselmo:** Deve. Deve ser. Vou... fazer uma nota.
+**Frei Lourenço:** Deve. Deve ser. Vou... fazer uma nota.
 
 ### A confissão
 
@@ -603,7 +641,7 @@ Os retratos estão no [catalogo-retratos.png](prova-visual/catalogo-retratos.png
 
 **Caio:** Mestre. Os Arquidemônios eram os companheiros do meu tio-avô, não eram?
 
-**Piaro:** Eram meus amigos. Todos eles. Karel, Bartolo, Mamede, Lúcia. E o Elian.
+**Piaro:** Eram meus amigos. Todos eles. Mamoru, Koji, Zenji, Ruri. E o Julius.
 
 **Piaro:** Na véspera do castelo do rei, eu vi uma coisa. E fugi antes de o sol nascer. Larguei até a lança.
 
@@ -611,9 +649,9 @@ Os retratos estão no [catalogo-retratos.png](prova-visual/catalogo-retratos.png
 
 **Piaro:** Ainda não. Eu ainda não tenho coragem. Me perdoa.
 
-**Vó Cida:** Piaro! Tá aí no frio de novo? Entra, que eu fiz bolo. E você me deve uma dança há quarenta e cinco anos.
+**Vó Ume:** Piaro! Tá aí no frio de novo? Entra, que eu fiz bolo. E você me deve uma dança há quarenta e cinco anos.
 
-**Piaro:** E vou continuar devendo, Cida.
+**Piaro:** E vou continuar devendo, Ume.
 
 ### O sonho dos dragões
 
@@ -633,7 +671,7 @@ Os retratos estão no [catalogo-retratos.png](prova-visual/catalogo-retratos.png
 
 **Hierofante:** Povo de Valcoroa! Doze selos quebrados! O herói vai subir aos céus, como todos antes dele!
 
-**Bia:** 'Como todos antes dele.' Ele disse isso sorrindo. Conheço esse sorriso. É de quem já contou o dinheiro.
+**Moll:** 'Como todos antes dele.' Ele disse isso sorrindo. Conheço esse sorriso. É de quem já contou o dinheiro.
 
 ### A véspera
 
@@ -641,19 +679,21 @@ Os retratos estão no [catalogo-retratos.png](prova-visual/catalogo-retratos.png
 
 **Piaro:** Quarenta e cinco anos atrás, numa noite igual a esta, eu estava de vigia.
 
-**Piaro:** A Marca do Elian brilhou vermelha. E ele disse, dormindo: 'Sim, minha Senhora. Eu aceito.'
+**Piaro:** Três noites, o Julius falou dormindo. Três vezes ele disse não a alguém que eu não via.
+
+**Piaro:** Na quarta noite, a Marca brilhou vermelha. E ele disse: 'Sim, minha Senhora. Eu aceito.'
 
 **Piaro:** Eu não entendi. Fiquei com medo. E fugi antes de o sol nascer.
 
-**Piaro:** No dia seguinte, o rei caiu. E o Elian nunca mais voltou. Nem os outros.
+**Piaro:** No dia seguinte, o rei caiu. E o Julius nunca mais voltou. Nem os outros.
 
-**Clara:** A Senhora não... a Senhora nunca faria...
+**Akari:** A Senhora não... a Senhora nunca faria...
 
 **Piaro:** Eu não sei o que ela faria, menina. Só sei o que eu fiz. Me desculpem. Cada um de vocês.
 
-**Dario:** O senhor tá aqui agora. É o que conta.
+**Kazan:** O senhor tá aqui agora. É o que conta.
 
-**Dona Fartura:** E vai comer antes de dormir, que ninguém enfrenta rei de barriga vazia.
+**Dona Berta:** E vai comer antes de dormir, que ninguém enfrenta rei de barriga vazia.
 
 **Piaro:** Dessa vez eu não fujo.
 
@@ -667,37 +707,37 @@ Os retratos estão no [catalogo-retratos.png](prova-visual/catalogo-retratos.png
 
 *Castelo do Eclipse.*
 
-**Clara:** Retratos... de todos os reis demônios. Olhem as mãos deles.
+**Akari:** Retratos... de todos os reis demônios. Olhem as mãos deles.
 
-**Dario:** A marca. Todos têm a Marca da Aurora.
+**Kazan:** A marca. Todos têm a Marca da Aurora.
 
-**Bia:** O último... 'Elian, de Vila Aurora'. Caio... esse não é o seu tio-avô?
+**Moll:** O último... 'Julius, de Vila Aurora'. Caio... esse não é o seu tio-avô?
 
 **Piaro:** É ele. E aquela na parede é a minha lança. Quarenta e cinco anos. Ele guardou mesmo.
 
-### Morvhan
+### Diabolus
 
 *Sala do trono do Eclipse.*
 
-**Morvhan:** Você veio cheio *(cheia)*. Igual eu vim.
+**Diabolus:** Você veio cheio *(cheia)*. Igual eu vim.
 
-**Morvhan:** Piaro. Você ficou velho. E pegou a lança de volta. Que bom.
+**Diabolus:** Piaro. Você ficou velho. E pegou a lança de volta. Que bom.
 
-**Morvhan:** Não temos tempo. A ~~Deusa~~ está olhando. Ela sempre olha.
+**Diabolus:** Não temos tempo. A ~~Deusa~~ está olhando. Ela sempre olha.
 
-**Morvhan:** Lute. Lute de verdade. Se eu deixar você ganhar fácil, a ~~coroa~~ percebe.
+**Diabolus:** Lute. Lute de verdade. Se eu deixar você ganhar fácil, a ~~coroa~~ percebe.
 
-**Morvhan:** Dorme, trigo, dorme... que a Aurora vem te ver...
+**Diabolus:** Dorme, trigo, dorme... que a Aurora vem te ver...
 
-**Morvhan:** Agora. Rápido. Antes que ela venha.
+**Diabolus:** Agora. Rápido. Antes que ela venha.
 
-### Elian
+### Julius
 
 *Sala do trono do Eclipse.*
 
-**Elian:** Você tem os olhos da Cida. Diz pra ela... que o lenço ficou bem em você.
+**Julius:** Você tem os olhos da Ume. Diz pra ela... que o lenço ficou bem em você.
 
-**Elian:** Não deixa ela te coroar. Me procura lá embaixo.
+**Julius:** Não deixa ela te coroar. Me procura lá embaixo.
 
 ### A colheita
 
@@ -709,13 +749,13 @@ Os retratos estão no [catalogo-retratos.png](prova-visual/catalogo-retratos.png
 
 **Paimon:** Doze selos. Um rei caído. A Marca cheia. Agora, a coroa. Meu novo rei *(Minha nova rainha)*.
 
-**Clara:** Senhora? Por que os meus olhos estão queimando?
+**Akari:** Senhora? Por que os meus olhos estão queimando?
 
-**Dario:** O machado... tá pegando fogo na minha mão...
+**Kazan:** O machado... tá pegando fogo na minha mão...
 
-**Dona Fartura:** Que fome... que fome estranha...
+**Dona Berta:** Que fome... a fome de ogra que eu segurei a vida inteira... acordou...
 
-**Bia:** Os meus dedos tão virando ouro! ...Isso é ruim, né? Parece ruim.
+**Moll:** Os meus dedos tão virando ouro! ...Isso é ruim, né? Parece ruim.
 
 **Paimon:** Os Quatro Fiéis. Todo rei precisa de uma corte.
 
@@ -727,13 +767,31 @@ Os retratos estão no [catalogo-retratos.png](prova-visual/catalogo-retratos.png
 
 *Sala do trono do Eclipse.*
 
+> *A luz pesou sobre todos. Ninguém se mexia: nem Caio, nem os Quatro Fiéis. Só quem nunca aceitou nada da Deusa.*
+
+**Paimon:** Piaro. O que fugiu. Aonde você pensa que vai?
+
+**Piaro:** Você só segura quem você abençoou. Eu nunca aceitei nada seu. Nem quando era moço e burro.
+
+**Piaro:** Bater é fácil, Caio. O difícil é não apanhar.
+
+**Piaro:** Hoje eu apanho.
+
+> *A cada passo, a luz arrancava um pedaço dele. Piaro não parou.*
+
 > *O Coração do Dragão rugiu no peito de Caio, e a coroa parou no ar.*
 
 **Piaro:** Dessa vez eu não fujo!
 
-> *Piaro se jogou entre a luz e Caio. A lança brilhou uma vez. Depois, não havia mais Piaro.*
+> *A lança que Julius guardou por quarenta e cinco anos atravessou a coroa.*
 
 > *A coroa rachou e se quebrou. Por um instante, o rosto da Deusa também rachou. Por trás dele, havia chifres.*
+
+**Piaro:** Quarenta e cinco anos fugindo... disso? Hah.
+
+**Piaro:** Volta pra casa, Caio. E diz pra Ume que eu ainda devo aquela...
+
+> *Piaro se desfez em vagalumes. Não dourados: verdes, como os do trigal.*
 
 **Paimon:** Um velho e um dragão. Que inconveniente.
 
@@ -749,27 +807,29 @@ Os retratos estão no [catalogo-retratos.png](prova-visual/catalogo-retratos.png
 
 *Rio do Esquecimento.*
 
-**Barnabé:** Moeda pra travessia? ...Ah. Você tá vivo. Que coisa irregular.
+**Rokumon:** Moeda pra travessia? ...Ah. Você tá vivo. Que coisa irregular.
 
-**Barnabé:** Não bebe dessa água. O último vivo que bebeu tá até hoje procurando o próprio nome.
+**Rokumon:** Não bebe dessa água. O último vivo que bebeu tá até hoje procurando o próprio nome.
 
-**Barnabé:** Semana passada passou uma galinha por aqui. Viva, também. Que semana.
+**Rokumon:** Semana passada passou uma galinha por aqui. Viva, também. Que semana.
 
 ### Os Campos de Cinza
 
 *Campos de Cinza.*
 
-**Seu Juca:** Caio! Eu avisei que os espantalhos andavam! Ninguém acreditou! Pelo menos aqui não tem espantalho.
+**Seu Inaba:** Caio! Eu avisei que os espantalhos andavam! Ninguém acreditou! Pelo menos aqui não tem espantalho.
 
-**Aurélio:** Caio. Me desculpa. Eu queria tanto ser o escolhido que nunca perguntei pra quê.
+**Sir Rolando:** Caio. Me desculpa. Eu queria tanto ser o escolhido que nunca perguntei pra quê.
 
-**Aurélio:** Não foi a escuridão que me queimou. Foi a luz.
+**Sir Rolando:** Não foi a escuridão que me queimou. Foi a luz.
 
-**Karel:** O escudo de Valcoroa, às suas ordens. Pela última vez. A ponte é por aqui.
+**Sir Rolando:** Toma o meu berrante. Quando precisar, toca. Não espera tudo estar perdido, como eu.
 
-**Bartolo:** Toma. Pão de alma. Não enche a barriga, mas enche o resto.
+**Mamoru:** O escudo de Valcoroa, às suas ordens. Pela última vez. A ponte é por aqui.
 
-**Mamede:** A Lúcia não tá aqui. A Deusa ficou com ela lá em cima. Tudo tem preço, lembra?
+**Koji:** Toma. Pão de alma. Não enche a barriga, mas enche o resto.
+
+**Zenji:** A Ruri não tá aqui. A Deusa ficou com ela lá em cima. Tudo tem preço, lembra?
 
 ### Piaro
 
@@ -801,57 +861,57 @@ Os retratos estão no [catalogo-retratos.png](prova-visual/catalogo-retratos.png
 
 **Caio:** Manda, sim. Ela manda.
 
-### Elian e Piaro
+### Julius e Piaro
 
 *O fundo da Galeria.*
 
-**Elian:** Piaro. Você fugiu.
+**Julius:** Piaro. Você fugiu.
 
 **Piaro:** Fugi.
 
-**Elian:** Ainda bem. Alguém tinha que treinar o próximo.
+**Julius:** Ainda bem. Alguém tinha que treinar o próximo.
 
-**Elian:** Esse lenço... a Cida guardou? Ela tinha doze anos quando eu parti. Chorou no portão.
+**Julius:** Esse lenço... a Ume guardou? Ela tinha doze anos quando eu parti. Chorou no portão.
 
 **Caio:** Ela chora até hoje. Na frente do seu retrato.
 
-**Elian:** Então vamos dar um motivo melhor pra ela chorar. Eu vou com você.
+**Julius:** Então vamos dar um motivo melhor pra ela chorar. Eu vou com você.
 
 ### A Escada das Almas
 
 *A Escada das Almas.*
 
-**Karel:** Vão. A gente segura o Carcereiro.
+**Mamoru:** Vão. A gente segura o Carcereiro.
 
-**Bartolo:** E não vão com fome, viu?
+**Koji:** E não vão com fome, viu?
 
-**Mamede:** E não paguem nada pra ela. Nem um centavo.
+**Zenji:** E não paguem nada pra ela. Nem um centavo.
 
 **Piaro:** Vai, Caio. Dessa vez quem fica sou eu.
 
-**Piaro:** E diz pra Cida que eu ainda devo aquela dança.
+**Piaro:** E diz pra Ume que eu ainda devo aquela dança.
 
 ### Enquanto isso: a praça
 
 *Praça de Valcoroa.* Entre os capítulos do Ato IV.
 
-**Clara:** Povo de Valcoroa! A Senhora não é luz! Ela planta heróis e colhe reis! Eu sei, porque eu rezava pra ela!
+**Akari:** Povo de Valcoroa! A Senhora não é luz! Ela planta heróis e colhe reis! Eu sei, porque eu rezava pra ela!
 
 **Hierofante:** Prendam a herege!
 
-**Dario:** Pode tentar. A ponte é estreita, e eu tô de mau humor.
+**Kazan:** Pode tentar. A ponte é estreita, e eu tô de mau humor.
 
 ### Enquanto isso: o livro
 
 *Valcoroa.* Entre os capítulos do Ato IV.
 
-**Bia:** O Livro dos Ciclos. Quarenta heróis, quarenta reis. Tudo anotado, com data e assinatura.
+**Moll:** O Livro dos Ciclos. Quarenta heróis, quarenta reis. Tudo anotado, com data e assinatura.
 
-**Frei Anselmo:** Que caligrafia horrível. E que verdade horrível. Vou copiar tudo. Com notas de rodapé.
+**Frei Lourenço:** Que caligrafia horrível. E que verdade horrível. Vou copiar tudo. Com notas de rodapé.
 
-**Dona Fartura:** E eu conto em cada taverna. Prato de sopa, e a verdade de sobremesa.
+**Dona Berta:** E eu conto em cada taverna. Prato de sopa, e a verdade de sobremesa.
 
-**Rei Ormundo:** Abram os portões! Que os refugiados entrem! ...Eu também tô com medo. Mas pelo menos é um medo meu.
+**Rei Hidemaro:** Abram os portões! Que os refugiados entrem! ...Eu também tô com medo. Mas pelo menos é um medo meu.
 
 **Hierofante:** Senhora? Senhora, eles não rezam mais! Responda! Eu te servi a vida inteira!
 
@@ -867,9 +927,13 @@ Os retratos estão no [catalogo-retratos.png](prova-visual/catalogo-retratos.png
 
 *Altar dos Céus.*
 
+> *No alto da Escada, Caio tocou o berrante de Rolando. Desta vez, antes de tudo estar perdido.*
+
+> *Responderam quatro rugidos. Os companheiros vinham no dragão, e os outros três dragões vinham junto.*
+
 **Paimon:** Vieram pela escada dos mortos. Que mau gosto.
 
-**Elian:** Olá, Senhora. Lembra de mim? Você me deu uma coroa. Eu vim devolver.
+**Julius:** Olá, Senhora. Lembra de mim? Você me deu uma coroa. Eu vim devolver.
 
 **Ignavar:** O pacto era com uma deusa. Não estou vendo deusa nenhuma aqui.
 
@@ -881,11 +945,11 @@ Os retratos estão no [catalogo-retratos.png](prova-visual/catalogo-retratos.png
 
 > *A coroa de raios virou chifres. O manto estrelado abriu um buraco no céu.*
 
-**Lúcia:** Elian... me perdoa. Eu escolhi a Senhora. Escolhi errado.
+**Ruri:** Julius... me perdoa. Eu escolhi a Senhora. Escolhi errado.
 
-**Elian:** Eu te perdoei faz tempo, Lúcia. Agora segura ela pra gente.
+**Julius:** Eu te perdoei faz tempo, Ruri. Agora segura ela pra gente.
 
-**Lúcia:** Com prazer.
+**Ruri:** Com prazer.
 
 ### A última oferta
 
@@ -902,13 +966,13 @@ Os retratos estão no [catalogo-retratos.png](prova-visual/catalogo-retratos.png
 
 *Altar dos Céus.*
 
-**Elian:** Acabou. O trono é seu, Caio. O que vai fazer com ele?
+**Julius:** Acabou. O trono é seu, Caio. O que vai fazer com ele?
 
 **Caio:** A primeira coisa? Apagar essa marca. De mim e do mundo.
 
 > *Os selos se quebraram de uma vez. Os demônios feitos de medo sumiram como fumaça ao amanhecer.*
 
-**Elian:** Esperei quarenta e cinco anos pra ouvir isso. Agora eu posso dormir.
+**Julius:** Esperei quarenta e cinco anos pra ouvir isso. Agora eu posso dormir.
 
 ## Epílogo: A Festa da Colheita
 
@@ -920,87 +984,89 @@ Os retratos estão no [catalogo-retratos.png](prova-visual/catalogo-retratos.png
 
 *Praça de Vila Aurora.*
 
-**Clara:** Bem-vindo à Festa da Colheita, forasteiro *(forasteira)*! Este ano não tem Dia da Aurora. Só a festa.
+**Akari:** Bem-vindo à Festa da Colheita, forasteiro *(forasteira)*! Este ano não tem Dia da Aurora. Só a festa.
 
-**Tito:** Olha, moço *(moça)*! Espada de verdade! Quem fez foi o Tobias! ...O Brom ajudou.
+**Yuto:** Olha, moço *(moça)*! Espada de verdade! Quem fez foi o Tetsu! ...O Brom ajudou.
 
-**Tobias:** O B-Brom não ajudou! Ele só deu umas dicas. Muitas dicas. Todas boas.
+**Tetsu:** O B-Brom não ajudou! Ele só deu umas dicas. Muitas dicas. Todas boas.
 
-**Dona Fartura:** Quem tá com fome não paga! Quem não tá também não, que hoje é festa!
+**Dona Berta:** Quem tá com fome não paga! Quem não tá também não, que hoje é festa!
 
-**Bia:** Como tesoureira do reino, eu declaro: a festa tá no orçamento. Mais ou menos.
+**Moll:** Como tesoureira do reino, eu declaro: a festa tá no orçamento. Mais ou menos.
 
-**Dario:** Como capitão da guarda, eu declaro: ninguém toca na sopa antes do brinde ao herói.
+**Kazan:** Como capitão da guarda, eu declaro: ninguém toca na sopa antes do brinde ao herói.
 
-**Frei Anselmo:** E como cronista, eu declaro: a Crônica dos Selos está pronta. Ela termina numa colheita.
+**Frei Lourenço:** E como cronista, eu declaro: a Crônica dos Selos está pronta. Ela termina numa colheita.
 
-**Madre Celestina:** O templo agora é escola. As crianças aprendem a ler, e ninguém aprende a ter medo.
+**Madre Ayame:** O templo agora é escola. As crianças aprendem a ler, e ninguém aprende a ter medo.
 
-**Vó Cida:** Toca a música! Eu vou dançar. Sozinha? Não, minha filha. Não tô sozinha, não.
+**Vó Ume:** Toca a música! Eu vou dançar. Sozinha? Não, minha filha. Não tô sozinha, não.
 
-**Vó Cida:** Obrigada pela ajuda no trigo, moço *(moça)*. Volta ano que vem, tá? ...Eu sei que volta.
+**Vó Ume:** Obrigada pela ajuda no trigo, moço *(moça)*. Volta ano que vem, tá? ...Eu sei que volta.
 
 > *No trigal, ao amanhecer, os vagalumes eram verdes. Comuns. Só vagalumes.*
 
 ## Conversas no acampamento
 
-### Clara: a oração
+### Akari: a oração
 
 *Acampamento.* Ato I.
 
-**Clara:** Você reza, Caio? Eu rezo toda noite. Às vezes sinto que ela responde.
+**Akari:** Você reza, Caio? Eu rezo toda noite. Às vezes sinto que ela responde.
 
 **Caio:** E o que ela diz?
 
-**Clara:** Pergunta de você. Sempre de você. Se comeu, se dormiu, se ficou forte. Ela cuida de você, sabia?
+**Akari:** Pergunta de você. Sempre de você. Se comeu, se dormiu, se ficou forte. Ela cuida de você, sabia?
 
-### Dario: a família
-
-*Acampamento.* Ato I.
-
-**Dario:** Minha mãe fazia pão de milho. Meu pai consertava cerca. Minha irmã roubava o meu cavalo de pau.
-
-**Dario:** Um dia os mortos levantaram. Eu tinha dez anos. Fui o único que correu rápido o bastante.
-
-**Dario:** Não conta pra ninguém que eu falei disso. Principalmente pra Bia. Ela cobra pelos segredos.
-
-### Dona Fartura: o ensopado
+### Kazan: a família
 
 *Acampamento.* Ato I.
 
-**Dona Fartura:** Quer saber o segredo do meu ensopado? Cebola, louro e paciência. E uma pitada de pimenta-do-reino, pra dar coragem.
+**Kazan:** Minha mãe fazia pão de milho. Meu pai consertava cerca. Minha irmã roubava o meu cavalo de pau.
 
-**Dona Fartura:** Quem me ensinou foi o cozinheiro do outro herói. Ele dizia: barriga cheia não briga com ninguém.
+**Kazan:** Um dia os mortos levantaram. Eu tinha dez anos. Fui o único que correu rápido o bastante.
 
-**Dario:** Eu brigo de barriga cheia.
+**Kazan:** Não conta pra ninguém que eu falei disso. Principalmente pra Moll. Ela cobra pelos segredos.
 
-**Dona Fartura:** Você briga até dormindo, meu filho.
+### Dona Berta: o ensopado
 
-### Bia: a Casa do Beco
+*Acampamento.* Ato I.
+
+**Dona Berta:** Quer saber o segredo do meu ensopado? Cebola, louro e paciência. E uma pitada de pimenta-do-reino, pra dar coragem.
+
+**Dona Berta:** Quem me ensinou foi o cozinheiro do outro herói. Ele dizia: barriga cheia não briga com ninguém.
+
+**Kazan:** Eu brigo de barriga cheia.
+
+**Dona Berta:** Você briga até dormindo, meu filho.
+
+### Moll: a Casa do Beco
 
 *Acampamento.* Ato II.
 
-**Bia:** Na Casa do Beco tem onze crianças. O telhado da cozinha pinga. A menor quer ser ladra igual a mim.
+**Moll:** Na Casa do Beco tem onze crianças. O telhado da cozinha pinga. A menor quer ser ladra igual a mim.
 
-**Bia:** Eu disse pra ela ser tesoureira. É a mesma coisa, só que com chapéu.
+**Moll:** Eu disse pra ela ser tesoureira. É a mesma coisa, só que com chapéu.
 
-**Bia:** Se eu morrer nessa história, alguém leva o meu dinheiro pra lá. Você, Dario.
+**Moll:** Tá vendo este caderno? Tudo o que eu já roubei: de quem, quanto e quando. Um dia eu devolvo. Com juros.
 
-**Dario:** Por que eu?
+**Moll:** Se eu morrer nessa história, alguém leva o meu dinheiro pra lá. Você, Kazan.
 
-**Bia:** Porque você é o único aqui que não sabe roubar. Ainda.
+**Kazan:** Por que eu?
 
-### Clara: a dúvida
+**Moll:** Porque você é o único aqui que não sabe roubar. Ainda.
+
+### Akari: a dúvida
 
 *Acampamento.* Ato II, depois da Torre de Obsidiana.
 
-**Clara:** Ela sabia as minhas orações, Caio. Palavra por palavra. Como a Lucendra sabia?
+**Akari:** Ela sabia as minhas orações, Caio. Palavra por palavra. Como a Lucendra sabia?
 
-**Clara:** Eu contava tudo pra Senhora. Aonde a gente ia, quem a gente vencia. Tudo.
+**Akari:** Eu contava tudo pra Senhora. Aonde a gente ia, quem a gente vencia. Tudo.
 
-**Caio:** Você só rezou, Clara.
+**Caio:** Você só rezou, Akari.
 
-**Clara:** Eu sei. É isso que me dá medo.
+**Akari:** Eu sei. É isso que me dá medo.
 
 ## As cartas do Piaro
 
@@ -1008,21 +1074,21 @@ Os retratos estão no [catalogo-retratos.png](prova-visual/catalogo-retratos.png
 
 *Uma carta de Vila Aurora.* Ato I, depois de Valcoroa.
 
-**Piaro:** Caio. A Cida mandou dizer que a Rainha voltou e fugiu de novo. Eu mandei dizer que não me importo.
+**Piaro:** Caio. A Ume mandou dizer que a Rainha voltou e fugiu de novo. Eu mandei dizer que não me importo.
 
 **Piaro:** Ouvi falar de Valcoroa. Ouvi o recado. Não pergunte. Ainda não.
 
-**Vó Cida:** P.S.: Ele se importa, sim. Tá comendo pouco. Come você, Caio. Beijo da vó.
+**Vó Ume:** P.S.: Ele se importa, sim. Tá comendo pouco. Come você, Caio. Beijo da vó.
 
 ### A segunda carta
 
 *Uma carta de Vila Aurora.* Ato II.
 
-**Piaro:** O Tobias fez uma ferradura que ficou boa. Não conta pro Brom.
+**Piaro:** O Tetsu fez uma ferradura que ficou boa. Não conta pro Brom.
 
-**Piaro:** Cuida dos outros três. E da Clara. Principalmente da Clara. Quem reza muito, escuta muito.
+**Piaro:** Cuida dos outros três. E da Akari. Principalmente da Akari. Quem reza muito, escuta muito.
 
-**Vó Cida:** P.S.: O Tito fez uma espada de pau igual à sua arma. Dorme abraçado com ela. Volta logo.
+**Vó Ume:** P.S.: O Yuto fez uma espada de pau igual à sua arma. Dorme abraçado com ela. Volta logo.
 
 ## O povo das cidades
 
@@ -1030,17 +1096,17 @@ Os retratos estão no [catalogo-retratos.png](prova-visual/catalogo-retratos.png
 
 *Vila Aurora.*
 
-**Tobias:** B-bem-vindo à forja! Tudo T1, tudo honesto. O Brom de Forja Funda que se cuide.
+**Tetsu:** B-bem-vindo à forja! Tudo T1, tudo honesto. O Brom de Forja Funda que se cuide.
 
-**Seu Juca:** Espantalho de dia é bicho bobo. De noite é que ele mostra quem é.
+**Seu Inaba:** Espantalho de dia é bicho bobo. De noite é que ele mostra quem é.
 
-**Vó Cida:** Viu a Rainha por aí? Se vir, diz que o milho dela tá aqui e que eu não tô brava. Mentira, eu tô.
+**Vó Ume:** Viu a Rainha por aí? Se vir, diz que o milho dela tá aqui e que eu não tô brava. Mentira, eu tô.
 
 ### Aldeia do Musgo
 
 *Aldeia do Musgo.*
 
-**Ilsa:** Couro bom é couro de quem trabalha. Nobre usa veludo e chora quando chove.
+**Hisa:** Couro bom é couro de quem trabalha. Nobre usa veludo e chora quando chove.
 
 **Vovó Carvalha:** Volte... sempre... que quiser. Eu... não... vou... a lugar... nenhum.
 
@@ -1048,21 +1114,21 @@ Os retratos estão no [catalogo-retratos.png](prova-visual/catalogo-retratos.png
 
 *Valcoroa.*
 
-**Mestre Aldo:** Por decreto real, este machado é excelente. Por decreto real, o preço também.
+**Mestre Bizen:** Por decreto real, este machado é excelente. Por decreto real, o preço também.
 
-**Gilda:** Missão nova no quadro. E não, não paga em bênção.
+**Raika:** Missão nova no quadro. E não, não paga em bênção.
 
-**Rei Ormundo:** O Hierofante diz que tudo vai bem. Então tudo vai bem. Não vai? Vai. Claro que vai.
+**Rei Hidemaro:** O Hierofante diz que tudo vai bem. Então tudo vai bem. Não vai? Vai. Claro que vai.
 
-**Frei Anselmo:** Já leu a minha última nota de rodapé? Tem quarenta páginas. É a melhor parte do livro.
+**Frei Lourenço:** Já leu a minha última nota de rodapé? Tem quarenta páginas. É a melhor parte do livro.
 
 ### Brumal
 
 *Brumal.*
 
-**Marta:** Falta um painel na tapeçaria: o seu. Ainda não sei se te teço de herói ou de outra coisa.
+**Tsumugi:** Falta um painel na tapeçaria: o seu. Ainda não sei se te teço de herói ou de outra coisa.
 
-**Seu Tainha:** Já pesquei um peixe deste tamanho! E um templo! Com uma estátua de chifre! Ninguém acredita...
+**Seu Saba:** Já pesquei um peixe deste tamanho! E um templo! Com uma estátua de chifre! Ninguém acredita...
 
 ### Forja Funda
 
@@ -1076,11 +1142,11 @@ Os retratos estão no [catalogo-retratos.png](prova-visual/catalogo-retratos.png
 
 *Porto Gaivota.*
 
-**Capitã Vera:** Tudo tem preço no porto, até o vento. Pra você, preço de amigo: o dobro.
+**Capitã Isana:** Tudo tem preço no porto, até o vento. Pra você, preço de amigo: o dobro.
 
-**Capitã Vera:** Uma galinha com cara de dona do mundo embarcou no meu navio ontem. Pagou a passagem com um ovo.
+**Capitã Isana:** Uma galinha com cara de dona do mundo embarcou no meu navio ontem. Pagou a passagem com um ovo.
 
-**Tião do Farol:** Acendo o farol toda noite, pra quem não volta. Vai que um dia eles voltam.
+**Teruo do Farol:** Acendo o farol toda noite, pra quem não volta. Vai que um dia eles voltam.
 
 ### Oásis Dourado
 
@@ -1094,9 +1160,9 @@ Os retratos estão no [catalogo-retratos.png](prova-visual/catalogo-retratos.png
 
 *Vila Geada.*
 
-**Olga:** Frio. Compra.
+**Shimo:** Frio. Compra.
 
-**Olga:** Bom. Volta.
+**Shimo:** Bom. Volta.
 
 ### Refúgio de Aeloria
 
@@ -1108,7 +1174,7 @@ Os retratos estão no [catalogo-retratos.png](prova-visual/catalogo-retratos.png
 
 *Forte da Cinza.*
 
-**Ferrus:** O último ferreiro forja a última arma. Depois, descansa. Ainda não.
+**Ittetsu:** O último ferreiro forja a última arma. Depois, descansa. Ainda não.
 
-**Brígida:** Eu não acredito em herói. Acredito em muralha. Muralha não vira rei.
+**Tomoe:** Eu não acredito em herói. Acredito em muralha. Muralha não vira rei.
 

@@ -1,6 +1,6 @@
 # RPG para celular e Galaxy Watch 8: plano do jogo
 
-> Rascunho 5, de 13/12/2026, feito a partir das suas respostas. Os itens marcados como *sugestão* são ideias minhas e podem mudar. Novidades desta versão: **a história completa**, com o elenco, os atos e o final, em [docs/HISTORIA.md](docs/HISTORIA.md); as **73 cenas de diálogo** do jogo, em [docs/DIALOGOS.md](docs/DIALOGOS.md); e os **retratos** dos 12 personagens que mais falam. Na versão anterior, a luta passou para o próprio terreno do mapa (veja [Luta no terreno](#luta-no-terreno)).
+> Rascunho 6, de 13/12/2026, feito a partir das suas respostas. Os itens marcados como *sugestão* são ideias minhas e podem mudar. Novidades desta versão: as suas decisões sobre **a prova do dragão**, **os companheiros na luta** e **a morte do Piaro**; o Rei Demônio **Diabolus**, que foi **Julius**; os **cinco personagens repensados**, com nomes de inspiração medieval; e os **13 demônios** da cadeia desenhados de corpo inteiro, em 128×128 ([demonios.png](docs/prova-visual/demonios.png)). Na versão anterior, entraram a história completa, em [docs/HISTORIA.md](docs/HISTORIA.md), e as cenas de diálogo do jogo, hoje 77 cenas e 369 falas, em [docs/DIALOGOS.md](docs/DIALOGOS.md).
 
 ## Resumo
 
@@ -29,23 +29,23 @@ A história inteira está em [docs/HISTORIA.md](docs/HISTORIA.md), e as falas de
 
 **O elenco.**
 
-- **Os Quatro Fiéis**, os companheiros que a Igreja manda juntar: **Akari**, aprendiz do templo e amiga de infância (a fé); **Kazan**, mercenário de machado (a justiça); **Dona Momoko**, cozinheira de frigideira (a generosidade); e **Kamome Mão-Leve**, ladra de adagas (a prudência). Cada um espelha um companheiro do herói anterior, que hoje é um Arquidemônio, e corre o risco de virar o próximo.
-- **Morvhan**, o Rei Demônio, foi **Haruto**, o herói de 45 anos atrás e irmão mais velho da Vó Ume. A coroa não o deixa falar da Deusa: quando tenta, a palavra sai embaralhada na caixa de texto.
-- **Piaro** viu a Marca de Haruto ficar vermelha na véspera da última luta e fugiu. Treina os jovens da vila porque sabe que o próximo herói vai sair dali.
-- **Masaru**, o rival, campeão da Igreja, mata um Alto Demônio sem ter a Marca inteira e vira o próximo, na frente do herói. É a primeira vez que o jogador vê a regra do ciclo.
-- E mais: **Frei Fumio**, que escreve a *Crônica dos Selos* (a frase que abre cada capítulo é dele); o **Hierofante Enso**, o único humano que sabe a verdade; e um povo com nome em cada cidade.
+- **Os Quatro Fiéis**, os companheiros que a Igreja manda juntar: **Akari**, aprendiz do templo e amiga de infância (a fé); **Kazan**, mercenário de machado (a justiça); **Dona Berta**, cozinheira meio-ogra, de frigideira (a generosidade); e **Moll Mão-Leve**, batedora de carteiras, de adagas (a prudência). Cada um espelha um companheiro do herói anterior, que hoje é um Arquidemônio, e corre o risco de virar o próximo. Na luta, cada um dá um bônus passivo ao herói e, nas lutas importantes, luta ao lado dele.
+- **Diabolus**, o Rei Demônio, foi **Julius**, o herói de 45 anos atrás e irmão mais velho da Vó Ume. Como Júlio César, que recusou a coroa três vezes, ele disse "não" à Deusa por três noites e aceitou na quarta. A coroa não o deixa falar da Deusa: quando tenta, a palavra sai embaralhada na caixa de texto.
+- **Piaro** viu a Marca de Julius ficar vermelha na véspera da última luta e fugiu. Treina os jovens da vila porque sabe que o próximo herói vai sair dali. No Ato III, é o único que a luz da Deusa não prende, e morre quebrando a coroa com a lança que largou na fuga.
+- **Sir Rolando**, o rival, "o Prometido" da Igreja, mata um Alto Demônio sem ter a Marca inteira e vira o próximo, na frente do herói. É a primeira vez que o jogador vê a regra do ciclo. Como o Rolando da canção de gesta, toca o berrante tarde demais.
+- E mais: **Frei Lourenço**, que prova que a profecia foi alterada e escreve a *Crônica dos Selos* (a frase que abre cada capítulo é dele); o **Hierofante Enso**, o único humano que sabe a verdade; e um povo com nome em cada cidade.
 
-**O final.** Depois de matar o rei, o herói desce ao Reino dos Mortos, solta a alma de Haruto e sobe com ele ao Altar dos Céus. O poder do dragão, o Coração do Dragão, quebra a coroa. O herói diz "Não" à última oferta da Deusa, toma o lugar dela e apaga a Marca do mundo. No epílogo, um ano depois, Vila Aurora festeja a colheita sem o Dia da Aurora.
+**O final.** Quando o herói mata o rei, a coroa se forma sobre ele, mas o Coração do Dragão e a lança do Piaro a quebram. O herói cai no Reino dos Mortos, solta a alma de Julius e sobe com ele ao Altar dos Céus. Lá, diz "Não" à última oferta da Deusa, toma o lugar dela e apaga a Marca do mundo. No epílogo, um ano depois, Vila Aurora festeja a colheita sem o Dia da Aurora.
 
 ### Atos
 
 | Parte | Onde | O que acontece |
 | --- | --- | --- |
 | Prólogo: A Colheita | Vale do Trigo (níveis 1 a 4) | O treino com Piaro (é o tutorial da luta) e a escolha da primeira classe. Depois, o ataque à vila, a bênção de Paimon e a partida, com Akari |
-| Ato I: A Marca da Aurora | Regiões 1 a 5 | Kamome, Kazan e Dona Momoko entram no grupo. O Rei Demônio ataca Valcoroa, se mostra imortal e poupa o herói: "Volte quando estiver cheio". No fim, Masaru vira o novo Carniceiro |
-| Ato II: Os Doze Selos | Regiões 6 a 10 e os 4 castelos | Os castelos, em qualquer ordem, e a prova de um dos 4 Altos Dragões. Em cada castelo, uma lembrança da viagem de Haruto. Na véspera, Piaro conta tudo |
-| Ato III: A Queda do Rei | Castelo do Eclipse | A Galeria dos Reis, a luta contra Morvhan, a coroa sobre o herói e a morte de Piaro: "Dessa vez eu não fujo" |
-| Ato IV: O Reino dos Mortos | Reino dos Mortos | O resgate da alma de Haruto. Em Valcoroa, os companheiros contam a verdade ao povo |
+| Ato I: A Marca da Aurora | Regiões 1 a 5 | Kazan e Dona Berta entram no grupo, e a Moll rouba a bolsa do herói. O Rei Demônio ataca Valcoroa, se mostra imortal e poupa o herói: "Volte quando estiver cheio". No fim, Sir Rolando vira o novo Carniceiro |
+| Ato II: Os Doze Selos | Regiões 6 a 10 e os 4 castelos | A Moll entra no grupo. Os castelos, em qualquer ordem, e a prova obrigatória de um dos 4 Altos Dragões. Em cada castelo, uma lembrança da viagem de Julius. Na véspera, Piaro conta tudo |
+| Ato III: A Queda do Rei | Castelo do Eclipse | A Galeria dos Reis, a luta contra Diabolus, a coroa sobre o herói e a morte de Piaro, que a quebra com a lança: "Dessa vez eu não fujo" |
+| Ato IV: O Reino dos Mortos | Reino dos Mortos | O resgate da alma de Julius, e o berrante de Sir Rolando. Em Valcoroa, os companheiros contam a verdade ao povo |
 | Final: O Altar dos Céus | Altar dos Céus | A luta em 3 fases contra a Deusa e a última escolha: "Não" ou "NÃO" |
 | Epílogo: A Festa da Colheita | Vila Aurora, um ano depois | O mundo muda conforme o dragão escolhido |
 
@@ -92,7 +92,7 @@ Nomes e níveis são *sugestões*, menos a Vila Aurora. Cada região tem uma cid
 Com os nomes que eu sugiro (veja [Nomes](#nomes)):
 
 ```
-Morvhan, o Rei Demônio ........ imortal enquanto houver um Arquidemônio vivo
+Diabolus, o Rei Demônio ....... imortal enquanto houver um Arquidemônio vivo
 ├── Karzog, Arquidemônio da Ira ...... imortal enquanto houver um Alto Demônio dele vivo
 │   ├── Rhazor, o Carniceiro
 │   └── Skarna, a Lâmina Rubra
@@ -118,23 +118,24 @@ São 5 castelos: 4 com um Arquidemônio e os seus 2 Altos Demônios em cada um, 
 ## Os 4 Altos Dragões
 
 - Os dragões não tomam partido na guerra. Cada um vive num covil em uma das regiões comuns.
-- Para ganhar o poder de um dragão, o herói enfrenta a prova dele, que pode ser uma luta ou um desafio.
+- **A prova do dragão.** Para ganhar o poder de um dragão, o herói enfrenta a prova dele: um duelo, sozinho. O dragão não usa toda a força. Quando a vida dele chega a um terço, ele para e dá o poder, e ninguém morre: o herói não mata o dragão, e, se o herói cair, o dragão para a luta, e dá para tentar de novo sem perder nada. Cada prova tem uma regra própria: Voltheron luta na tempestade, com raios marcados no chão; Nerissa, na gruta onde a maré sobe, com pescadores para salvar; Hjalmira, num labirinto de espelhos, atacando pelos reflexos; e Ignavar, sem voar, quase solta o fogo inteiro no fim.
+- **O dragão é obrigatório** antes do Castelo do Eclipse: só um dragão atravessa o Abismo de Cinzas.
 - O herói só pode ter o poder de **um** dragão. Depois que ele aceita um, os outros três o recusam para sempre. A escolha muda as habilidades e dá motivo para jogar de novo.
 - **O poder do dragão é uma especialização.** Ele transforma a classe numa versão avançada, ligada ao dragão, com habilidades e visual novos. Como o herói troca de classe quando troca de arma, a especialização vale para as 10 classes. Com o Dragão do Fogo, por exemplo, o Espadachim vira um Espadachim de fogo e o Arqueiro, um Arqueiro de fogo.
 - Em cada classe, a especialização dá o elemento do dragão nos ataques, 1 bônus de classe a mais e 2 habilidades novas, liberadas na proficiência 10: uma simples e uma forte, que entram nas opções da montagem. O equipamento do herói ganha detalhes do dragão, como escamas e uma aura, e as ults das armas ganham o elemento dele.
 - *Sugestão de elementos e nomes:* Ignavar, o Dragão do Fogo (Terras de Cinza); Hjalmira, a Dragoa do Gelo (Tundra de Cristal); Voltheron, o Dragão da Tempestade (Montes de Ferro); e Nerissa, a Dragoa das Marés (Costa das Gaivotas). Os nomes das versões avançadas das classes ficam para quando chegarmos aos dragões.
 - **As armas ganham o dragão.** Depois da bênção, as armas do herói ganham traços do dragão que a deu, como escamas, a cor e a aura do elemento. Vale para as 70 armas, e o desenho de cada uma muda um pouco.
-- *Sugestão para a história:* o poder do dragão é o que impede a Deusa de transformar o herói no novo Rei Demônio, e por isso a escolha pesa no final. Para funcionar, o dragão teria de ser obrigatório antes do Castelo do Rei Demônio.
+- **Na história:** o poder do dragão, o Coração do Dragão, é o que impede a Deusa de transformar o herói no novo Rei Demônio, e por isso a escolha pesa no final.
 - *Sugestão para a batalha:* a Deusa é imune à Luz, o elemento dos poderes que ela mesma deu ao herói. Na luta final, quem faz a diferença são o poder do dragão e o antigo herói.
 
 ## Nomes
 
-A deusa é **Paimon** e o mestre é **Piaro**. As pessoas do mundo têm nomes de mangá, como você pediu, e cada um quer dizer alguma coisa (a lista com o significado está em [docs/HISTORIA.md](docs/HISTORIA.md#os-nomes)). Os demônios, os dragões, os anões e os elfos têm nomes de outros povos. Os outros nomes são *sugestões* minhas, para você aprovar ou trocar:
+A deusa é **Paimon**, o mestre é **Piaro** e o Rei Demônio é **Diabolus**. A maior parte das pessoas do mundo tem nomes de mangá, como você pediu, e cada um quer dizer alguma coisa. Os cinco que você pediu para repensar ganharam nomes europeus, como nos animes de fantasia medieval, cada um inspirado numa figura histórica ou lendária parecida com ele: **Julius** (Júlio César), **Dona Berta** (Berta Pé-Grande), **Moll Mão-Leve** (Moll Cutpurse), **Sir Rolando** (Rolando, o paladino) e **Frei Lourenço** (Lorenzo Valla). A lista completa, com o significado e a inspiração, está em [docs/HISTORIA.md](docs/HISTORIA.md#os-nomes). Os demônios, os dragões, os anões e os elfos têm nomes de outros povos. Os outros nomes são *sugestões* minhas, para você aprovar ou trocar:
 
 | Quem | Sugestão |
 | --- | --- |
 | Título do jogo | **Crônica dos Selos**. Outras opções: O Ciclo de Paimon, Os Cinco Castelos e Herdeiros da Deusa |
-| Rei Demônio | **Morvhan**. O nome de herói dele era **Haruto**, e é assim que ele volta a se chamar no Reino dos Mortos |
+| Rei Demônio | **Diabolus**, como você escolheu. O nome de herói dele era **Julius**, e é assim que ele volta a se chamar no Reino dos Mortos |
 | Arquidemônios | **Karzog**, da Ira; **Vorag**, da Gula; **Mamrak**, da Ganância; e **Lucendra**, da Soberba |
 | Altos Demônios de Karzog | Rhazor, o Carniceiro, e Skarna, a Lâmina Rubra |
 | Altos Demônios de Vorag | Bulgor, o Inchado, e Vessa, a Sanguessuga |
@@ -143,11 +144,11 @@ A deusa é **Paimon** e o mestre é **Piaro**. As pessoas do mundo têm nomes de
 | Altos Dragões | **Ignavar** (fogo), **Hjalmira** (gelo), **Voltheron** (tempestade) e **Nerissa** (marés) |
 | Regiões e cidades | As da tabela de [regiões](#10-regiões-comuns) |
 | Vendedores | Os da tabela de [lojas](#lojas) |
-| A família do herói | **Vó Ume**, a avó, irmã caçula de Haruto, e **Yuto**, o irmão de 9 anos |
-| Os Quatro Fiéis | **Akari**, **Kazan**, **Dona Momoko** e **Kamome Mão-Leve** |
-| O rival | **Masaru**, Cavaleiro da Aurora |
+| A família do herói | **Vó Ume**, a avó, irmã caçula de Julius, e **Yuto**, o irmão de 9 anos |
+| Os Quatro Fiéis | **Akari**, **Kazan**, **Dona Berta** e **Moll Mão-Leve** |
+| O rival | **Sir Rolando**, o Prometido, Cavaleiro da Aurora |
 | A Igreja | **Hierofante Enso**, em Valcoroa, e **Madre Ayame**, em Vila Aurora |
-| Aliados | **Frei Fumio**, Raika, Rei Hidemaro, Vovó Carvalha, Vovô Grum, Comandante Tomoe e Rokumon, o barqueiro |
+| Aliados | **Frei Lourenço**, Raika, Rei Hidemaro, Vovó Carvalha, Vovô Grum, Comandante Tomoe e Rokumon, o barqueiro |
 | Os nomes humanos dos Arquidemônios | Mamoru (Karzog), Koji (Vorag), Zenji (Mamrak) e Ruri (Lucendra) |
 | Outros vilões | Fagulho, o Diabrete-Mor; Grilhão, o Carcereiro; e o Rei que Você Seria |
 | Castelo do Rei Demônio | **Castelo do Eclipse** |
@@ -353,7 +354,8 @@ A luta de exemplo, jogada do começo à vitória, está em movimento em [`docs/p
 - **Fugir:** saindo da zona da luta, ou pelo menu de pausa, menos em lutas de chefe.
 - *Sugestão de elementos:* Luz, Trevas, Fogo, Gelo e Raio. Demônios são fracos contra Luz.
 - Efeitos fáceis de entender, cada um com o seu ícone: veneno, queimadura, sangramento, atordoado, lentidão, marca, maldição e escudo.
-- No Reino dos Mortos e na luta final, o antigo herói luta junto, controlado pelo jogo.
+- **Os companheiros:** cada um dá um bônus passivo ao herói (a Akari cura depois da luta, o Kazan dá mais dano em chefes, a Dona Berta melhora as poções e a Moll acha mais ouro) e, nas lutas importantes, luta ao lado dele, controlado pelo jogo. As lutas importantes são as dos chefes de região, dos Altos Demônios, dos Arquidemônios, do Rei Demônio e do final. Os companheiros não morrem: quando a vida deles acaba, ficam de joelhos até o fim da luta. Os detalhes estão em [docs/HISTORIA.md](docs/HISTORIA.md#os-companheiros-na-luta).
+- No Reino dos Mortos, o antigo herói, Julius, luta junto, controlado pelo jogo. Na luta final, lutam ele e os companheiros.
 - Duração: lutas comuns levam de 30 s a 1 min, e chefes de 2 a 4 min.
 
 **Os monstros do Vale do Trigo** usam o terreno de jeitos diferentes:
@@ -409,6 +411,8 @@ Cada missão tem de 2 a 5 passos, como lutas, eventos e baús, e dura de 1 a 3 m
 - Cada região tem a sua paleta (floresta, neve, vulcão...). Alguns inimigos são variações de cor de outros, como nos jogos da época.
 - **Como a arte é feita:** eu desenho os sprites pixel a pixel em scripts, na pasta `ferramentas/arte`. Os scripts sombreiam cada material e geram o código Kotlin com os desenhos; o jogo monta o herói em camadas e troca as cores da pele, do cabelo e do material na hora. *Opcional:* para chefes e retratos, dá para gerar ilustrações com a sua conta Higgsfield (gasta créditos seus) e convertê-las para pixel art.
 - A tela do relógio é AMOLED, e preto economiza bateria. Os menus têm fundo escuro, e só as cenas de mapa e batalha são coloridas.
+- **O estilo novo:** os 13 demônios da cadeia já têm desenho de corpo inteiro, em 128×128, num estilo de fantasia sombria, com mais detalhe e sombreado ([demonios.png](docs/prova-visual/demonios.png)). Os retratos do Piaro e do Diabolus, em 64×64, seguem o mesmo estilo. Levar o jogo inteiro para ele é uma das [decisões em aberto](#decisões-em-aberto).
+- **Demônio tem cara de demônio:** nada de auréola, sol ou luz dourada de templo neles. A luz fria que vaza de Varion é a luz da Deusa, e faz parte da história dele.
 
 ## Tecnologia
 
@@ -488,9 +492,9 @@ Enquanto o teste fechado não termina, o teste interno da Play Store já permite
 | Etapa | Entrega |
 | --- | --- |
 | 0. Prova de visual | Prints no tamanho real do relógio e do celular: mapa, luta no terreno (com um GIF), diálogos com os retratos, criação do personagem, loja e o herói com os equipamentos. Servem para você aprovar o estilo antes de eu produzir o resto da arte |
-| v0.1, a primeira versão jogável | Prólogo com o mestre e a escolha da classe, a luta no terreno, as 10 classes com os bônus, as habilidades até a proficiência 4 e as ults das armas, regiões 1 e 2, missões, loja, um castelo completo (2 Altos Demônios e o Arquidemônio), salvamento e os APKs do relógio e do celular em Releases, com o guia de instalação |
+| v0.1, a primeira versão jogável | Prólogo com o mestre e a escolha da classe, a luta no terreno, as 10 classes com os bônus, as habilidades até a proficiência 4 e as ults das armas, regiões 1 e 2, missões, loja, um castelo completo (2 Altos Demônios e o Arquidemônio), os companheiros que já estiverem no grupo, com o bônus e a luta ao lado do herói nos chefes, salvamento e os APKs do relógio e do celular em Releases, com o guia de instalação |
 | v0.2 | Regiões 3 a 6, o segundo castelo e as habilidades até a proficiência 8 |
-| v0.3 | Regiões 7 a 10, castelos 3 e 4, os 4 Altos Dragões com as especializações e a proficiência 10 |
+| v0.3 | Regiões 7 a 10, castelos 3 e 4, os 4 Altos Dragões com as provas e as especializações, e a proficiência 10 |
 | v0.4 | Castelo do Rei Demônio, a reviravolta, o Reino dos Mortos, o antigo herói, o Altar dos Céus e o final |
 | v1.0 | Balanceamento, efeitos sonoros, acabamento e o pacote da Play Store |
 
@@ -501,16 +505,23 @@ Enquanto o teste fechado não termina, o teste interno da Play Store já permite
    - o Rei Demônio é o antigo herói, corrompido pela Deusa;
    - no Reino dos Mortos e na luta final, o antigo herói luta junto e age sozinho;
    - a classe escolhida no treino é só a primeira, e depois o herói pode usar qualquer arma.
-2. **Nomes:** o elenco já tem nomes de mangá. Falta aprovar ou trocar as minhas sugestões da seção [Nomes](#nomes) para os demônios, os dragões, as regiões, as cidades e o castelo.
-3. **O dragão:** a história passou a depender dele, porque é o Coração do Dragão que quebra a coroa no final. Por isso, a minha sugestão é que ele seja obrigatório antes do Castelo do Eclipse. Fica assim?
-4. **Piaro morre no Ato III**, protegendo o herói, e reaparece no Reino dos Mortos. Fica assim?
-5. **Os companheiros** ficam só na história, ou dão também um bônus passivo (*sugestão:* a Akari cura depois da luta, o Kazan dá dano, a Dona Momoko melhora a poção e a Kamome acha mais ouro)?
-6. **Som:** só vibração, ou também efeitos sonoros e música, que dariam para desligar?
-7. **Ritmo da batalha:** depois de jogar a primeira versão, ajustamos o tempo dos avisos no chão, a velocidade dos monstros e quanto de energia cada coisa dá para a ult.
+2. **Nomes:** os cinco que você marcou já foram repensados (veja [Nomes](#nomes)). Falta decidir se o resto do elenco fica com nomes de mangá, como em *Black Clover*, onde Yami Sukehiro convive com Julius Novachrono, ou passa também para nomes medievais (a sugestão está em [docs/HISTORIA.md](docs/HISTORIA.md#os-cinco-repensados)). Continuam como sugestão os nomes dos demônios, dos dragões, das regiões, das cidades e do castelo.
+3. **O jogo no estilo novo:** os demônios de 128×128 mostram o estilo que você quer para o jogo todo. A minha proposta é fazer isso em 4 fases:
+   1. os retratos do elenco, em 64×64, no estilo do Piaro e do Diabolus;
+   2. a apresentação de cada chefe, com o desenho de 128×128 na tela antes da luta, e os chefes na luta com 64 a 96 pixels;
+   3. o herói, os equipamentos e os monstros comuns redesenhados com uns 32 pixels de altura (hoje o herói tem 20×22). Maiores que isso, eles tapariam o terreno na tela do relógio, e a luta depende de ver o chão;
+   4. os mapas, o chão e os efeitos, como o fogo, a luz e o sangue.
+4. **Dois demônios para conferir:** o Diabolus ainda tem a coroa em raios dourados e a máscara de ouro, como na referência que você mandou. Pela história, faz sentido, porque a coroa é da Deusa, o mesmo sol dourado da Marca. E o Seraphel, todo branco e de asas de cristal, parece um anjo, o que combina com a vaidade dele. Ficam assim, ou deixo os dois com mais cara de demônio?
+5. **Som:** só vibração, ou também efeitos sonoros e música, que dariam para desligar?
+6. **Ritmo da batalha:** depois de jogar a primeira versão, ajustamos o tempo dos avisos no chão, a velocidade dos monstros e quanto de energia cada coisa dá para a ult.
 
 **Já decidido:**
 
-- **História:** a história completa está em [docs/HISTORIA.md](docs/HISTORIA.md), e as cenas já estão no jogo, com o texto de cada fala ([docs/DIALOGOS.md](docs/DIALOGOS.md)). O elenco ganhou nomes de mangá, cada um com um significado.
+- **O dragão:** é obrigatório antes do Castelo do Eclipse. A prova é um duelo em que o dragão não usa toda a força, e ninguém morre.
+- **Piaro** morre no Ato III, numa morte preparada desde o prólogo: é o único que a luz da Deusa não prende, e quebra a coroa com a lança.
+- **Os companheiros** dão um bônus passivo ao herói e lutam ao lado dele nas lutas importantes.
+- **Os nomes:** o Rei Demônio é Diabolus, e o herói que ele foi, Julius. Os outros quatro que você marcou viraram Dona Berta, Moll Mão-Leve, Sir Rolando e Frei Lourenço.
+- **História:** a história completa está em [docs/HISTORIA.md](docs/HISTORIA.md), e as cenas já estão no jogo, com o texto de cada fala ([docs/DIALOGOS.md](docs/DIALOGOS.md)). O elenco ganhou nomes de mangá, cada um com um significado, e os cinco repensados ganharam nomes de inspiração medieval.
 - **Luta:** no próprio terreno do mapa da região, com a câmera afastada, como você escolheu.
 - **Lojas:** ficam as 10 cidades com vendedor, e Forja Funda e Vila Geada repetem o tier da cidade anterior.
 - **Combate:** o herói leva 3 habilidades de arma (uma simples, uma forte e a ult), além da ativa do peito. Cada classe tem 3 simples e 3 fortes, e a ult é de cada arma: 71 ults, contando a do forcado. A ult enche com uma barra de energia, e as outras têm recarga.

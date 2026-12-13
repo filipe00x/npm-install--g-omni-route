@@ -394,8 +394,8 @@ internal object DesenhosDePersonagens {
         )
     }
 
-    /** Morvhan, o Rei Demônio: a coroa de ferro negro, olhos vermelhos e uma lágrima escura; o eclipse. */
-    val RETRATO_MORVHAN: Peca by lazy {
+    /** Diabolus, o Rei Demônio: a coroa de ferro negro, olhos vermelhos e uma lágrima escura; o eclipse. */
+    val RETRATO_DIABOLUS: Peca by lazy {
         peca(
             0, 0,
             "06030A 08060E 0A0610 12061A 14080E 140E1C 151124 220A26 251E38 2A0A14 2A1430 2E2A34 3A0E2C 3A1E44 3A240C 3A2C40 3C3354 4A1424 5A0A14 5A5664 6A0A1A 6E2034 6E4A16 6E5C74 8A1020 8E8A9A A02A2A A290A8 A87A2A C01A2A C8BCC8 D0C2D4 E03040 E0B050 F0902E FF5A5A FFE2A0",

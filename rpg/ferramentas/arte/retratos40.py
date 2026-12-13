@@ -763,11 +763,11 @@ def vo_cida():
 
 
 # =================================================================================================
-# Morvhan, o Rei Demônio (Elian). Rosto magro e pálido, cabelo cinza comprido, a coroa de ferro
+# Diabolus, o Rei Demônio (Elian). Rosto magro e pálido, cabelo cinza comprido, a coroa de ferro
 # negro com a pedra vermelha, olhos vermelhos e tristes, uma lágrima escura. Fundo: o eclipse.
 # =================================================================================================
 
-def morvhan():
+def diabolus():
     q = Quadro()
     CEU = [0x06030A, 0x12061A, 0x220A26, 0x3A0E2C]
     for y in range(H):
@@ -1126,7 +1126,7 @@ RETRATOS = {
     'BIA': (bia, 'Bia Mão-Leve: capuz verde-mar, uma piscadela e a moeda no ar; os telhados de Valcoroa à noite.'),
     'FARTURA': (fartura, 'Dona Fartura rindo alto: lenço de bolinhas, argolas e a frigideira; a carroça-taverna Panela Feliz.'),
     'VO_CIDA': (vo_cida, 'Vó Cida: coque branco, óculos redondos e uma sobrancelha erguida; na parede, o retrato de Elian e a vela.'),
-    'MORVHAN': (morvhan, 'Morvhan, o Rei Demônio: a coroa de ferro negro, olhos vermelhos e uma lágrima escura; o eclipse.'),
+    'DIABOLUS': (diabolus, 'Diabolus, o Rei Demônio: a coroa de ferro negro, olhos vermelhos e uma lágrima escura; o eclipse.'),
     'ANSELMO': (anselmo, 'Frei Anselmo: tonsura, óculos, pena atrás da orelha e tinta na bochecha; as estantes da biblioteca.'),
     'ELIAN': (elian, 'Elian, a alma: tons de fantasma, os olhos âmbar da Cida e o corpo que vira névoa; o Reino dos Mortos.'),
     'TITO': (tito, 'Tito, 9 anos: redemoinho, curativo no nariz, sorriso banguela e a espada de pau; o trigal com os vagalumes.'),

@@ -15,14 +15,14 @@ object Retratos {
         Personagem.PIARO -> DesenhosDePersonagens.RETRATO_PIARO.sprite
         Personagem.AKARI -> DesenhosDePersonagens.RETRATO_CLARA.sprite
         Personagem.KAZAN -> DesenhosDePersonagens.RETRATO_DARIO.sprite
-        Personagem.KAMOME -> DesenhosDePersonagens.RETRATO_BIA.sprite
-        Personagem.MOMOKO -> DesenhosDePersonagens.RETRATO_FARTURA.sprite
+        Personagem.MOLL -> DesenhosDePersonagens.RETRATO_BIA.sprite
+        Personagem.BERTA -> DesenhosDePersonagens.RETRATO_FARTURA.sprite
         Personagem.VO_UME -> DesenhosDePersonagens.RETRATO_VO_CIDA.sprite
-        Personagem.MORVHAN -> DesenhosDePersonagens.RETRATO_MORVHAN.sprite
-        Personagem.FUMIO -> DesenhosDePersonagens.RETRATO_ANSELMO.sprite
-        Personagem.HARUTO -> DesenhosDePersonagens.RETRATO_ELIAN.sprite
+        Personagem.DIABOLUS -> DesenhosDePersonagens.RETRATO_DIABOLUS.sprite
+        Personagem.LOURENCO -> DesenhosDePersonagens.RETRATO_ANSELMO.sprite
+        Personagem.JULIUS -> DesenhosDePersonagens.RETRATO_ELIAN.sprite
         Personagem.YUTO -> DesenhosDePersonagens.RETRATO_TITO.sprite
-        Personagem.MASARU -> DesenhosDePersonagens.RETRATO_AURELIO.sprite
+        Personagem.ROLANDO -> DesenhosDePersonagens.RETRATO_AURELIO.sprite
         else -> null
     }
 

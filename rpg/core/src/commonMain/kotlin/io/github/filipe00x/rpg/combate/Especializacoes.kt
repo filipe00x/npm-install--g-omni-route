@@ -56,7 +56,7 @@ object CoracoesDosDragoes {
                 nosGolpes = "Os golpes dão choque: a cada 5 golpes que acertam, um raio pula do alvo para até 2 inimigos perto, com 50%.",
                 poder = "Bate mais alto que qualquer coroa: uma vez por luta, quando a vida cai abaixo de 25%, um trovão sai do herói, com 200% em volta, e ele fica 3 s sem levar dano.",
                 naUlt = "A ult vira raio e atordoa por 1 s quem ela acertar.",
-                naArma = "O metal fica branco como as escamas dele, com veias de raio douradas. A empunhadura ganha escamas escuras, e faíscas de ouro pulam em volta.",
+                naArma = "O metal fica branco como as escamas dele, com veias de raio douradas. A empunhadura ganha escamas de ouro, como a coroa, e faíscas pulam em volta.",
                 noFim = "As chuvas lavam os Campos Escarlates, e anões e humanos fazem as pazes. Os ventos levam os barcos.",
             ),
             Dragao.NERISSA to CoracaoDoDragao(

@@ -24,10 +24,10 @@ enum class CorDoDragao(
 ) {
     TEMPESTADE(
         "Tempestade",
-        // Branco como as escamas do Voltheron, com a sombra lilás, o ouro da coroa e o cabo escuro como a asa.
+        // Branco como as escamas do Voltheron, com a sombra lilás, e o cabo de escamas de ouro, como a coroa dele.
         metal = intArrayOf(0x2E2646, 0x6A6088, 0xA49EC2, 0xDCD8EC, 0xFFFDF4),
         acento = intArrayOf(0x8A5012, 0xE6A532, 0xFFE38A),
-        escama = intArrayOf(0x241C3A, 0x3C3258, 0x5E527E),
+        escama = intArrayOf(0x9A6A16, 0xDDAA34, 0xFFDF7E),
         veio = 0xFFCF40,
         aura = intArrayOf(0xFFC63A, 0xFFF3C4),
         particula = Particula.FAISCA,

@@ -1,6 +1,6 @@
 # RPG para celular e Galaxy Watch 8: plano do jogo
 
-> Rascunho 8, de 13/12/2026, feito a partir das suas respostas. Os itens marcados como *sugestão* são ideias minhas e podem mudar. Novidades desta versão: o rival agora se chama **Sir Leonel**, e o **fim do Ato I** ficou pronto. O Leonel virando o novo Carniceiro tem desenho de 128×128 e uma apresentação em que o letreiro de Cavaleiro da Aurora racha e quebra no de Alto Demônio da Ira ([chefe-leonel.gif](docs/prova-visual/chefe-leonel.gif)), e a Ala do Carniceiro ganhou a cena de depois da luta, *Tarde demais*. Na versão anterior, entraram as suas respostas sobre os nomes, o estilo novo e os demônios, e a apresentação dos chefes, a cena antes de cada luta com chefe ([catalogo-chefes.png](docs/prova-visual/catalogo-chefes.png) e [chefe-relogio.gif](docs/prova-visual/chefe-relogio.gif)). A história completa está em [docs/HISTORIA.md](docs/HISTORIA.md), e as cenas de diálogo do jogo, hoje 78 cenas e 379 falas, em [docs/DIALOGOS.md](docs/DIALOGOS.md).
+> Rascunho 9, de 14/12/2026, feito a partir das suas respostas. Os itens marcados como *sugestão* são ideias minhas e podem mudar. Novidades desta versão: os **chefes ganharam o jeito de lutar**. Cada um dos 13 tem a sua sala, as fases, os bônus, os golpes com a marca no chão, um ponto fraco e, em quase todas as lutas, um momento de um companheiro; está tudo em [docs/CHEFES.md](docs/CHEFES.md), gerado dos dados do jogo. Na versão anterior, o rival virou **Sir Leonel**, com desenho, apresentação ([chefe-leonel.gif](docs/prova-visual/chefe-leonel.gif)) e a cena de depois da luta, *Tarde demais*, e entrou a apresentação dos chefes, a cena antes de cada luta com chefe ([catalogo-chefes.png](docs/prova-visual/catalogo-chefes.png) e [chefe-relogio.gif](docs/prova-visual/chefe-relogio.gif)). A história completa está em [docs/HISTORIA.md](docs/HISTORIA.md), e as cenas de diálogo do jogo, hoje 78 cenas e 379 falas, em [docs/DIALOGOS.md](docs/DIALOGOS.md).
 
 ## Resumo
 
@@ -351,7 +351,7 @@ A luta de exemplo, jogada do começo à vitória, está em movimento em [`docs/p
 - **Poções:** um botão pequeno bebe uma poção, que cura 40% da vida.
 - **Vitória:** as moedas voam dos monstros para o herói, e a janela da vitória mostra o ouro da luta. O fogo que sobrou no trigo só queima o chão.
 - No relógio, os avisos no chão duram um pouco mais, porque a tela é pequena. *Sugestão:* uma opção de dificuldade deixa os avisos ainda mais longos.
-- Cada luta tem de 1 a 5 monstros comuns, ou um chefe com ajudantes. Os chefes têm várias fases e ataques maiores, como chuvas de fogo e ondas que cobrem metade da zona da luta.
+- Cada luta tem de 1 a 5 monstros comuns, ou um chefe com ajudantes. Os chefes têm várias fases e ataques maiores, como chuvas de fogo e ondas que cobrem metade da zona da luta. Além do círculo e da linha dos monstros comuns, eles marcam no chão leques, rodas em volta de si, cruzes, chuvas de círculos, metade da zona e a zona inteira, com um abrigo. Cada chefe tem a sua sala, os seus bônus e um ponto fraco; a lista completa está em [docs/CHEFES.md](docs/CHEFES.md).
 - **Fugir:** saindo da zona da luta, ou pelo menu de pausa, menos em lutas de chefe.
 - *Sugestão de elementos:* Luz, Trevas, Fogo, Gelo e Raio. Demônios são fracos contra Luz.
 - Efeitos fáceis de entender, cada um com o seu ícone: veneno, queimadura, sangramento, atordoado, lentidão, marca, maldição e escudo.
@@ -510,7 +510,7 @@ Enquanto o teste fechado não termina, o teste interno da Play Store já permite
    - o Rei Demônio é o antigo herói, corrompido pela Deusa;
    - no Reino dos Mortos e na luta final, o antigo herói luta junto e age sozinho;
    - a classe escolhida no treino é só a primeira, e depois o herói pode usar qualquer arma.
-2. **As habilidades e os bônus de cada demônio:** os 13 chefes e o Leonel vão ter habilidades e bônus próprios na luta. Você disse que vamos decidir isso depois. Quando for a hora, eu proponho uma lista para cada um, ligada ao pecado e ao jeito dele; a coluna "Na luta" do [HISTORIA.md](docs/HISTORIA.md#os-vilões) é um começo.
+2. **Os golpes e os bônus de cada demônio:** a proposta está em [docs/CHEFES.md](docs/CHEFES.md). São 13 lutas (o Leonel luta no lugar do Rhazor), com 77 golpes e 27 bônus ligados ao pecado e à história de cada um: 2 fases nos Altos Demônios e 3 nos Arquidemônios e no Rei, um ponto fraco por chefe e o momento de um companheiro em quase todas as lutas. Os testes conferem que a luta é justa: quanto mais forte o golpe, mais tempo a marca fica no chão, e nenhum tira mais de um terço da vida de uma vez. Falta você revisar e dizer o que mudar.
 3. **Som:** só vibração, ou também efeitos sonoros e música, que dariam para desligar?
 4. **Ritmo da batalha:** depois de jogar a primeira versão, ajustamos o tempo dos avisos no chão, a velocidade dos monstros e quanto de energia cada coisa dá para a ult.
 

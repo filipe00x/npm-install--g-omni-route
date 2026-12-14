@@ -163,7 +163,7 @@ Os companheiros não ficam só na história. Cada um dá ao herói um **bônus p
 
 **Os 8 Altos Demônios.** Nascem do pecado do seu Arquidemônio, e cada um é um lado dele.
 
-| Arquidemônio | Alto Demônio | O que é | Na luta (*sugestão*) |
+| Arquidemônio | Alto Demônio | O que é | Na luta |
 | --- | --- | --- | --- |
 | Karzog | **Rhazor, o Carniceiro** | A raiva que não pensa: um açougueiro morto-vivo e costurado, com máscara de caveira de javali, avental de couro sujo de sangue, ganchos de carne e cutelos | Avança em linha reta e não para; bate nas pedras como o javali. No fim do Ato I, quem o herói enfrenta no lugar dele é Sir Leonel, já virando o novo Carniceiro |
 | Karzog | **Skarna, a Lâmina Rubra** | A raiva que não esquece: uma duelista rápida | Marca o herói e o persegue; cada golpe que acerta deixa ela mais rápida |
@@ -171,8 +171,10 @@ Os companheiros não ficam só na história. Cada um dá ao herói um **bônus p
 | Vorag | **Vessa, a Sanguessuga** | A sede: uma bruxa que virou um corpo enorme de gomos de sanguessuga, com sangue brilhando entre as placas, capuz de anéis, boca de lampreia e, num buraco do peito, um coração roubado que ainda bate | Rouba vida a distância por um fio vermelho, que se quebra atrás de árvores |
 | Mamrak | **Kobrix, o Cobrador** | A dívida: um cobrador de pernas de pau e quatro braços, de chapéu torto, com um olho de moeda e o livro-caixa acorrentado ao corpo; escreve as dívidas com uma pena que pinga tinta vermelha | Cada golpe que o herói leva soma "juros" ao próximo |
 | Mamrak | **Midra, a Moedeira** | A cobiça: uma cunhadora de seis patas de ferro, com o corpo de moeda rachado por uma boca de dentes, um martelo de cunhar e uma tenaz com uma moeda em brasa; transforma gente em moeda | Chuva de moedas marcada no chão; as moedas que caem viram armadilhas |
-| Lucendra | **Seraphel, o Espelho** | A vaidade: um demônio de espelho | Copia o herói, com o mesmo equipamento e as mesmas habilidades |
-| Lucendra | **Varion, o Cavaleiro sem Rosto** | A obediência: um cavaleiro que está virando monstro. A armadura racha, e a luz fria da Deusa vaza pelas rachaduras, pelos antebraços, pelos cristais dos ombros e por um buraco no peito. O elmo, sem rosto, tem uma fenda de luz só | É ele quem assiste, do morro, ao ataque do prólogo. Derrotado, o elmo cai e não há rosto, só a luz da Deusa |
+| Lucendra | **Seraphel, o Espelho** | A vaidade: um demônio de espelho | Copia a arma e as habilidades do herói, mas só as que já o viu usar na luta. Cada crítico o faz parar para se olhar no espelho |
+| Lucendra | **Varion, o Cavaleiro sem Rosto** | A obediência: um cavaleiro que está virando monstro. A armadura racha, e a luz fria da Deusa vaza pelas rachaduras, pelos antebraços, pelos cristais dos ombros e por um buraco no peito. O elmo, sem rosto, tem uma fenda de luz só | É ele quem assiste, do morro, ao ataque do prólogo. A Luz o cura, em vez de machucar, e de tempos em tempos ele para, como quem ouve ordens. Derrotado, o elmo cai e não há rosto, só a luz da Deusa |
+
+**Como cada um luta.** Os golpes, os bônus, as fases e o ponto fraco de cada chefe estão no [CHEFES.md](CHEFES.md), gerado a partir dos dados do jogo. Cada luta usa a sala de um jeito (os pilares contra a corrida do Leonel, as árvores que cortam o fio da Vessa, as estátuas que abrigam do leilão do Mamrak) e tem um ponto fraco ligado ao pecado ou à história. Quase todas têm um momento de um companheiro: o Kazan larga o machado diante do Karzog, a Dona Berta serve o ensopado ao Vorag, a Moll rouba a chave do cofre do Mamrak, a Akari para de usar as orações da Igreja diante da Lucendra, e o Piaro acerta a coroa do Diabolus com a lança, como fará na morte dele. O Diabolus, uma vez na luta, segura o golpe que derrubaria o herói: "Ainda não."
 
 **Varion** é a pista mais forte antes do Ato III: o cavaleiro que comandou o ataque à vila não é feito de trevas, mas da luz de Paimon, uma luz fria, sem o dourado do disfarce. O ataque do prólogo foi armado para que a Deusa "salvasse" a vila e abençoasse o herói na frente de todos.
 
@@ -448,4 +450,4 @@ Os nomes ficam como estão, como você decidiu. A maior parte do elenco tem nome
 
 **Em aberto:**
 
-1. **As habilidades e os bônus de cada demônio na luta:** vamos decidir depois, como você disse. A coluna "Na luta" da tabela dos Altos Demônios é só um ponto de partida.
+1. **Os golpes e os bônus de cada demônio na luta:** a proposta está pronta no [CHEFES.md](CHEFES.md): 13 lutas, com as fases, os bônus, os golpes, o ponto fraco e o momento de um companheiro. Falta você revisar.

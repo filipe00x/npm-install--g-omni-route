@@ -220,18 +220,21 @@ fun main(args: Array<String>) {
     salvar(catalogo("O herói no mapa muda com o equipamento", fileirasDoMapa(), escala = 6), File(pasta, "catalogo-mapa.png"))
     salvar(folhaDasLojas(celular), File(pasta, "catalogo-lojas.png"))
     salvar(catalogo("Os retratos do diálogo", fileirasDosRetratos()), File(pasta, "catalogo-retratos.png"))
-    // Os documentos do equipamento, das habilidades e dos diálogos saem dos mesmos dados do jogo, ao
-    // lado da pasta dos prints.
+    // Os documentos do equipamento, das habilidades, dos diálogos e dos chefes saem dos mesmos dados do
+    // jogo, ao lado da pasta dos prints.
     val documento = File(pasta.absoluteFile.parentFile, "EQUIPAMENTO.md")
     documento.writeText(documentoDoEquipamento())
     val habilidades = File(pasta.absoluteFile.parentFile, "HABILIDADES.md")
     habilidades.writeText(documentoDasHabilidades())
     val dialogos = File(pasta.absoluteFile.parentFile, "DIALOGOS.md")
     dialogos.writeText(documentoDosDialogos())
+    val chefes = File(pasta.absoluteFile.parentFile, "CHEFES.md")
+    chefes.writeText(documentoDosChefes())
     println("Imagens geradas em ${pasta.absolutePath}")
     println("Documento do equipamento: ${documento.path}")
     println("Documento das habilidades: ${habilidades.path}")
     println("Documento dos diálogos: ${dialogos.path}")
+    println("Documento dos chefes: ${chefes.path}")
     for (t in listOf(relogio44, relogio40, celular)) println("  ${t.aparelho}")
 }
 

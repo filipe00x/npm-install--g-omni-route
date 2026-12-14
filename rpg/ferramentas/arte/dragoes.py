@@ -1,11 +1,15 @@
-"""Os 4 Altos Dragões em figuras de corpo inteiro 128x128, no mesmo estilo dos demônios (figuras.py): sem
-contorno preto, cada peça escurece a própria borda, sombreado em chapadas com a luz de cima, à esquerda, e
-a ficha clara atrás, com o disco do elemento. Dragão não é demônio: o elemento (o raio, a água, o gelo, o
-fogo) pode brilhar à vontade.
+"""Os 4 Altos Dragões em cenas de corpo inteiro, 128x128, com o mesmo kit dos demônios (anime.py e
+figuras.py): sem contorno preto; cada peça escurece a própria borda e marca a junta com as vizinhas;
+sombreado em chapadas, com a luz do lado que a cena pede (Ignavar é aceso por baixo, pela lava); sombras
+de uma peça na outra e um recorte de luz na borda. Dragão não é demônio: o elemento (o raio, a água, o
+gelo, o fogo) pode brilhar à vontade.
 
-Cada um tem a sua silhueta: Voltheron empinado, de asas abertas para cima; Nerissa, uma serpente do mar
-que sobe das ondas, de barbatanas no lugar das asas; Hjalmira sentada como uma estátua, de asas de
-cristal fechadas; Ignavar baixo e largo, agachado, com os tocos queimados das asas.
+Cada um tem a sua silhueta e o seu cenário: Voltheron, branco, com a coroa de lâminas de ouro e a asa
+erguida, debruçado na borda do Pico da Tempestade, olha o herói pequeno lá embaixo; Nerissa, a serpente
+do mar, sobe das ondas em S, com as cores e os leques de dedos do dragão-azul do mar, debaixo da lua;
+Hjalmira está sentada de lado como uma estátua no Palácio de Gelo, de asas de cristal fechadas, entre
+os espelhos e a aurora; e Ignavar, baixo e largo, de obsidiana rachada de lava e asas queimadas, ronda a
+caverna do vulcão.
 
 Rode na pasta rpg/:
   python3 ferramentas/arte/dragoes.py [NOMES]   gera a prévia em ferramentas/arte/previas
@@ -15,32 +19,13 @@ import os, sys, math, random
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from previas import caminho_previa
 from anime import (Retrato, poligono, elipse, linha_grossa, bezier, tom, mistura, bayer, rgb, contar_cores,
-                   tubo, normais_do_tubo, sombrear, halo, rachaduras, desenho, mecha)
+                   tubo, halo, rachaduras, desenho)
 from retratos import curva
-from figuras import (S, LUZ, sim, esp, pol, tinge, risco, volume, tubo_pintado, espinho, borda_escura, escuros,
-                     fundo_ficha, chao, particulas, disco, linguas, compor)
+from figuras import (S, LUZ, pol, tinge, risco, volume, tubo_pintado, espinho, borda_escura, escuros,
+                     particulas, disco, compor)
 
 
 # ---------------------------------------------------------------- ajudas dos dragões
-
-def um_tom(rampas):
-    """Mapa de cada cor para a cor um passo mais escura da mesma rampa."""
-    return escuros(*rampas)
-
-
-def escamas(r, pix, escurece, pecas=None, w=5, h=3, claros=None):
-    """Escamas em fileiras desencontradas: a borda de baixo de cada escama (um U) fica um tom mais escura.
-    Com [claros], só onde a cor é uma delas (a sombra fica lisa)."""
-    alvo = set()
-    for (x, y) in pix:
-        fila = y // h
-        u = (x + (w // 2) * (fila % 2)) % w
-        v = y % h
-        if (v == h - 1 and 0 < u < w - 1) or (v == h - 2 and u in (0, w - 1)):
-            if claros is None or r.cor.get((x, y)) in claros:
-                alvo.add((x, y))
-    r.recolorir(alvo, lambda x, y: escurece.get(r.cor[(x, y)], r.cor[(x, y)]), so_de=pecas)
-
 
 def escala(pts, cx, cy, k):
     """Os pontos aumentados (ou diminuídos) k vezes a partir de (cx, cy)."""
@@ -94,20 +79,6 @@ def asa(r, osso, pele, ombro, cotovelo, pulso, pontas, flanco, rampa_osso, paine
     return toda, [(pulso, p) for p in pontas]
 
 
-def veias(r, pele, regiao, dedos, rnd, cor, por_dedo=3, passos=(4, 9)):
-    """Veias finas que saem dos dedos para a pele da asa."""
-    sementes = []
-    for (a, b) in dedos:
-        ang = math.atan2(b[1] - a[1], b[0] - a[0])
-        for j in range(por_dedo):
-            t = 0.25 + 0.6 * (j + rnd.random() * 0.5) / por_dedo
-            x, y = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t
-            sementes.append((x, y, ang + rnd.choice((-1, 1)) * rnd.uniform(0.9, 1.4)))
-    pix = rachaduras(sementes, regiao, rnd, passos=passos, ramo=0.22, jitter=0.5)
-    r.recolorir(pix, cor, so_de=[pele])
-    return pix
-
-
 def zigue(a, b, n, amp, rnd):
     """Um raio em zigue-zague de a até b, com n quebras."""
     pts = [a]
@@ -122,319 +93,489 @@ def zigue(a, b, n, amp, rnd):
     return pts
 
 
-def garras(r, peca, mao, pontas, rampa, largura=1.3):
-    """Os dedos com as garras: cada uma sai da mão para a sua ponta."""
-    for p in pontas:
-        espinho(r, peca, mao, p, largura, rampa)
+def fechada(pts, n=6):
+    """Uma curva suave e fechada (Catmull-Rom) que passa por todos os pontos dados."""
+    m = len(pts)
+    saida = []
+    for i in range(m):
+        p0, p1, p2, p3 = pts[i - 1], pts[i], pts[(i + 1) % m], pts[(i + 2) % m]
+        for k in range(n):
+            t = k / n
+            t2, t3 = t * t, t * t * t
+            saida.append(tuple(0.5 * (2 * p1[j] + (-p0[j] + p2[j]) * t + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t2
+                                      + (-p0[j] + 3 * p1[j] - 3 * p2[j] + p3[j]) * t3) for j in (0, 1)))
+    return saida
 
 
 # ---------------------------------------------------------------- Voltheron, o Dragão da Tempestade
 
+def lamina(r, peca, pts, largura, rampa, luz=LUZ, ponta=0.8):
+    """Uma lâmina (chifre, espinho da coroa) ao longo de uma polilinha, afinando até a ponta: o lado da luz
+    claro, o outro escuro, o fio do meio num tom entre os dois e a ponta acesa. Com uma quebra no caminho,
+    fica torta como um raio."""
+    px = tubo(pts, lambda t: largura * max(0.0, 1 - t) ** 0.85 + 0.3)
+    for (x, y), (t, s, nx, ny) in px.items():
+        claro = (nx * luz[0] + ny * luz[1]) * s > 0
+        if t > ponta:
+            c = rampa[-1] if claro else rampa[3]
+        elif abs(s) < 0.34:
+            c = rampa[3] if claro else rampa[2]
+        else:
+            c = rampa[4] if claro else rampa[1]
+        r.pintar(peca, [(x, y)], c)
+    return set(px)
+
+
+def relampago(a, b, rnd, desvio, prof):
+    """Os pontos de um relâmpago de a até b: o meio de cada trecho se desvia para o lado, cada vez menos."""
+    if prof == 0:
+        return [a, b]
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    c = math.hypot(dx, dy) or 1
+    o = rnd.uniform(-desvio, desvio)
+    m = ((a[0] + b[0]) / 2 - dy / c * o, (a[1] + b[1]) / 2 + dx / c * o)
+    return relampago(a, m, rnd, desvio * 0.55, prof - 1)[:-1] + relampago(m, b, rnd, desvio * 0.55, prof - 1)
+
+
+def nuvens(r, bolos, rampa, luz, claro=None):
+    """Um banco de nuvens: cada bolo (cx, cy, rx, ry) é uma bola de algodão sombreada pela luz; o de depois
+    fica na frente. claro(x, y) soma luz (o clarão do raio)."""
+    L = math.sqrt(sum(c * c for c in luz))
+    lx, ly, lz = (c / L for c in luz)
+    for cx, cy, rx, ry in bolos:
+        for (x, y) in elipse(cx, cy, rx, ry):
+            nx, ny = (x + 0.5 - cx) / rx, (y + 0.5 - cy) / ry
+            nz = math.sqrt(max(0.0, 1 - nx * nx - ny * ny))
+            v = 0.5 + 0.5 * (nx * lx + ny * ly + nz * lz)
+            if claro:
+                v += claro(x, y)
+            r.f(x, y, tom(rampa, v * 0.92, x, y))
+
+
+HEROI = [
+    ".....hh....",
+    "....hhhh...",
+    "....hhhh...",
+    ".....hh....",
+    "...cbbbb...",
+    "..ccbbbbb..",
+    "..ccbbbb.s.",
+    ".cccbbbb.s.",
+    ".cccbbbb.s.",
+    ".ccc.bbb.s.",
+    "..c..bbb...",
+    ".....b.b...",
+    ".....b.b...",
+    ".....b.b...",
+    "....bb.bb..",
+]
+
+
 def voltheron():
-    """Voltheron, da Tempestade: orgulhoso, barulhento e impaciente; respeita quem não foge. Empinado no topo
-    do Pico da Tempestade, de asas abertas para cima, ruge para o céu e abre as garras para o herói.
-    Escamas de ardósia azul, a pele das asas violeta com as veias acesas como raios, chifres em zigue-zague
-    e a ponta da cauda em forma de raio. Atrás, a nuvem de tempestade, rachada por um raio; no chão, as
-    pedras de ferro que chamam os raios."""
+    """Voltheron, da Tempestade: orgulhoso, barulhento e impaciente; respeita quem não foge. Branco como a
+    nuvem de raio, com uma coroa de lâminas de ouro em volta da cabeça, os olhos de relâmpago e a asa
+    erguida, de pele escura com as veias acesas. Debruçado na borda do Pico da Tempestade, baixa a cabeça
+    para olhar o herói, pequeno lá embaixo, ao lado da pedra de ferro onde o raio cai."""
     r = Retrato(S, S)
     rnd = random.Random(7)
-    FUNDO = [0xA9AEC2, 0xB8BCCE, 0xC7CBDA, 0xD6D9E4]
-    NUVEM = [0x2A2E52, 0x363C68, 0x464F82, 0x5A649A]
-    SIL = 0x969AB0
-    ESCAMA = [0x0C0E20, 0x161A34, 0x20284C, 0x2E3A66, 0x40508A, 0x5A6CAA]
-    VENTRE = [0x46486A, 0x62658A, 0x8689AC, 0xACAFCC, 0xD0D3E8]
-    MEMBR = [0x20143A, 0x302052, 0x44306C, 0x5C468A, 0x765EA6]
-    CHIFRE = [0x2A2E42, 0x4A5066, 0x767D96, 0xAAB1C6, 0xDCE1EC]
-    ESPINHO = [0x161826, 0x2A2E44, 0x464C68, 0x727896, 0xA8AEC6]
-    RAIO = [0xB89028, 0xF2D050, 0xFFF0A0, 0xFFFFFF]
-    GARRA = [0x1C1C28, 0x3C3E50, 0x70728A, 0xB4B6CA, 0xE4E6F0]
-    BOCA = [0x1A0A18, 0x3A1430, 0x6A2848, 0x9C4668]
+    CEU = [0x15112A, 0x1C1634, 0x241D40, 0x2D244C, 0x382D5A, 0x46396A, 0x56487C, 0x6A5A90, 0x8270A6, 0xA090C0]
+    NUVEM = [0x120D20, 0x1A142C, 0x241C3A, 0x30264A, 0x3E335C, 0x50446E, 0x665A84, 0x8276A0]
+    MONTE = [0x1B152A, 0x251D37, 0x302744]
+    FERRO = [0x09070F, 0x110E1B, 0x1B1727, 0x262134, 0x332C44, 0x433C56, 0x5A536E, 0x7C7690]
+    ESCAMA = [0x2A2341, 0x484061, 0x6C6687, 0x948FAE, 0xBCB9D0, 0xE0DFEA, 0xFAF9FF]
+    SOMBRA = [0x110C20, 0x1A142B, 0x251E38]
+    OURO = [0x4A2808, 0x8A4E12, 0xC7841F, 0xEDB23A, 0xFFD96C, 0xFFF3C2]
+    OURO_LONGE = [0x2E1A0A, 0x5A3410, 0x8A5A1C, 0xB07C2A, 0xCF9C40, 0xE8C070]
+    MEMBR = [0x140E20, 0x1C152B, 0x261E38, 0x312846, 0x3E3456, 0x4E446A]
+    RAIO = [0x8C76DA, 0xBAAAF6, 0xE8E0FF, 0xFFFFFF]
+    OLHO = [0x0A4660, 0x1FB0DE, 0x96EEFF, 0xFFFFFF]
+    BOCA = [0x1A0816, 0x44122C, 0x762444]
+    GARRA = [0x1E1830, 0x3A3250, 0x655E80, 0xA29CBC, 0xDEDCEC]
 
-    fundo_ficha(r, FUNDO)
-    disco(r, 64, 44, 38, NUVEM)
-    # os raios que racham a nuvem, atrás dele
+    LV = (-0.74, -0.52, 0.42)  # a luz do raio, de lado
+
+    # ---- o céu de tempestade, mais claro embaixo, à esquerda, onde o raio cai
+    def clarao(x, y):
+        d = math.hypot((x - 6) * 0.9, (y - 78) * 1.1)
+        return 0.55 * max(0.0, 1 - d / 66) ** 1.6
+
+    def clarao2(x, y):
+        d = math.hypot(x - 116, (y - 14) * 1.2)
+        return 0.4 * max(0.0, 1 - d / 60) ** 1.4
+
+    r.fundo_por(lambda x, y: tom(CEU, 0.10 + 0.42 * (y / S) ** 1.3 + clarao(x, y) + clarao2(x, y) * 0.6, x, y))
+    rn = random.Random(5)
+    bolos = []
+    for i in range(11):
+        bolos.append((-8 + i * 14 + rn.uniform(-3, 3), rn.uniform(2, 8), rn.uniform(12, 16), rn.uniform(8, 11)))
+    for i in range(14):
+        bolos.append((-4 + i * 10 + rn.uniform(-3, 3), rn.uniform(13, 21), rn.uniform(6, 10), rn.uniform(4, 7)))
+    nuvens(r, bolos, NUVEM, (-0.6, 0.55, 0.6), claro=lambda x, y: clarao(x, y) * 0.9 + clarao2(x, y) - 0.12)
+    # a serra de ferro, longe
+    serra = [(0, 100), (5, 96), (11, 99), (19, 92), (26, 97), (33, 94), (41, 100), (50, 95), (58, 100), (68, 96),
+             (79, 101), (94, 97), (108, 102), (120, 98), (128, 100), (128, 112), (0, 112)]
+    r.f_pixels(poligono(serra), MONTE[1])
+    for a_, b_ in zip(serra, serra[1:-2]):
+        if b_[1] > a_[1]:
+            r.f_pixels(linha_grossa([a_, b_], 1.0), MONTE[2])
+
+    # ---- o raio, que cai na pedra de ferro ao lado do herói
     rr = random.Random(3)
-    brilho = set()
-    # os raios caem nas pedras de ferro, dos dois lados
-    for a, b, n in (((24, 62), (9, 101), 5), ((100, 50), (112.4, 70), 4)):
-        pts = zigue(a, b, n, 3.0, rr)
-        r.f_pixels(linha_grossa(pts, 2.2), RAIO[1])
-        r.f_pixels(linha_grossa(pts, 0.8), RAIO[3])
-        brilho |= linha_grossa(pts, 2.2)
-    halo(r, brilho, [lambda x, y, c: mistura(c, RAIO[2], 0.45)], na_figura=False)
-    chao(r, 123, 0x6C7084, 0x868A9E)
-    for pts in ([(2, 123), (5, 104), (9, 100), (13, 106), (16, 123)],
-                [(110, 123), (112, 108), (117, 99), (121, 103), (125, 123)],
-                [(18, 123), (21, 114), (25, 116), (27, 123)]):
-        r.f_pixels(poligono(pts), SIL)
+    caminho_raio = relampago((30, 8), (6, 77), rr, 9, 4)
+    ramos = []
+    for i in (3, 7, 11):
+        a_ = caminho_raio[i]
+        b_ = (a_[0] + rr.uniform(-14, 4), a_[1] + rr.uniform(8, 16))
+        ramos.append(relampago(a_, b_, rr, 3, 2))
+    brilho = linha_grossa(caminho_raio, 2.2)
+    for ramo in ramos:
+        brilho |= linha_grossa(ramo, 1.0)
+    halo(r, brilho, [lambda x, y, c: mistura(c, RAIO[1], 0.5), lambda x, y, c: mistura(c, RAIO[0], 0.3),
+                     lambda x, y, c: mistura(c, RAIO[0], 0.15)], na_figura=False)
+    for ramo in ramos:
+        r.f_pixels(linha_grossa(ramo, 1.0), RAIO[1])
+    r.f_pixels(linha_grossa(caminho_raio, 2.0), RAIO[2])
+    r.f_pixels(linha_grossa(caminho_raio, 0.9), RAIO[3])
 
-    escurece = escuros(ESCAMA, VENTRE, MEMBR, CHIFRE, GARRA, ESPINHO)
-    claros = set(ESCAMA[3:])
+    # ---- o platô de ferro e as pedras que chamam os raios
+    for y in range(104, S):
+        for x in range(S):
+            topo = 111 - x * 0.04
+            if y >= topo:
+                v = 0.62 - (y - topo) / 22 * 0.45 + clarao(x, y) * 0.7
+                r.f(x, y, tom(FERRO[1:7], v, x, y))
+    for x in range(S):
+        r.f(x, int(math.ceil(111 - x * 0.04)), FERRO[5])
+    rp = random.Random(9)
+    for _ in range(14):
+        x0, y0 = rp.uniform(0, 124), rp.uniform(113, 126)
+        r.f_pixels(linha_grossa([(x0, y0), (x0 + rp.uniform(4, 10), y0 - rp.uniform(-0.4, 0.4))], 1.0), FERRO[4])
+    pedra = [(0, 113), (0, 86), (2, 82), (5, 77.5), (7, 76.5), (9, 80), (10.5, 88), (12, 98), (14, 106), (16, 113)]
+    pp_ = poligono(pedra)
+    r.f_pixels(pp_, lambda x, y: FERRO[4] if x < 7 - (y - 78) * 0.05 else FERRO[2])
+    r.f_pixels(linha_grossa([(7, 79), (6, 90), (8, 101), (7, 112)], 1.0) & pp_, FERRO[1])
+    halo(r, {(6, 77), (7, 77), (6, 78)}, [RAIO[3], RAIO[2], lambda x, y, c: mistura(c, RAIO[1], 0.5)], na_figura=False)
+    pedra2 = [(36, 110), (38, 101), (40, 97), (42, 100), (44, 110)]
+    r.f_pixels(poligono(pedra2), lambda x, y: FERRO[3] if x < 40 else FERRO[2])
 
-    # ---- as asas, abertas para cima, atrás de tudo
-    osso = r.peca('escama', linha=ESCAMA[0])
+    for (x, y) in elipse(96, 116, 36, 4.5):
+        if r.dentro(x, y) and y >= 111 - x * 0.04:
+            r.f(x, y, FERRO[1] if bayer(x, y) < 0.8 else FERRO[2])
+
+    # ---- a chuva, que o vento empurra para a borda
+    for _ in range(46):
+        x0, y0 = rnd.uniform(0, 140), rnd.uniform(-6, 104)
+        comp = rnd.uniform(3, 6)
+        for (x, y) in linha_grossa([(x0, y0), (x0 - comp * 0.35, y0 + comp)], 1.0):
+            if r.dentro(x, y) and y < 106:
+                r.f(x, y, mistura(r.fundo[y][x], RAIO[2], 0.22))
+
+    # ---- o herói, pequeno, olhando para cima
+    cores_h = {'h': 0x0C0912, 'b': 0x0C0912, 'c': 0x2A0C1C, 's': 0xBDB8D0}
+    for j, linha in enumerate(HEROI):
+        for i, ch in enumerate(linha):
+            if ch != '.':
+                r.f(19 + i, 104 + j, cores_h[ch])
+    for j, linha in enumerate(HEROI):
+        i = min(k_ for k_, ch in enumerate(linha + 'x') if ch != '.')
+        if i < len(linha):
+            r.f(19 + i, 104 + j, 0x5A4C76)
+
+    # ---- a perna da frente do outro lado, na sombra, e o tronco
+    rampa_longe = [SOMBRA[0], SOMBRA[1], SOMBRA[2], ESCAMA[0], ESCAMA[1]]
+    longe = r.peca('escama', linha=SOMBRA[0], entre_si=True)
+    tubo_pintado(r, longe, curva([(100, 86), (104, 98), (100, 108)], 4), (5.6, 4.0), rampa_longe, luz=LV)
+    pe3 = r.peca('escama', linha=SOMBRA[0], entre_si=True)
+    unhas3 = r.peca('garra', linha=GARRA[0])
+    pe_de_garras(r, pe3, unhas3, (99, 110), [(89, 113.5), (93.5, 115), (98, 115.5)], rampa_longe[:4], GARRA)
+    tronco = r.peca('escama', linha=ESCAMA[0], entre_si=True, linha_mesmo=ESCAMA[1])
+    tp = pol(r, tronco, fechada([(76, 70), (81, 58), (92, 51), (108, 53), (122, 58), (132, 62), (132, 88), (118, 93),
+                                 (104, 95), (92, 95), (82, 90)]), ESCAMA[3])
+    volume(r, tronco, tp, ESCAMA[0:5], raio=9, luz=LV)
+    # a barriga na sombra funda, como a nuvem por baixo
+    r.recolorir({(x, y) for (x, y) in tp if y > 84 + (x - 80) * 0.05 + bayer(x, y) * 3},
+                lambda x, y: SOMBRA[2] if y < 90 + (x - 80) * 0.05 else SOMBRA[1], so_de=[tronco])
+
+    # ---- a perna de trás, agachada: a coxa, a canela para trás e o pé para a frente
+    coxa = r.peca('escama', linha=ESCAMA[0], entre_si=True, linha_mesmo=ESCAMA[1])
+    cxp = pol(r, coxa, fechada([(112, 66), (124, 62), (131, 68), (131, 82), (123, 92), (111, 94), (104, 87), (105, 74)]), ESCAMA[3])
+    volume(r, coxa, cxp, ESCAMA[0:5], raio=7, luz=LV)
+    canela = r.peca('escama', linha=ESCAMA[0], entre_si=True, linha_mesmo=ESCAMA[1])
+    tubo_pintado(r, canela, curva([(109, 88), (116, 96), (122, 101)], 4), (5.2, 3.6), ESCAMA[0:6], luz=LV)
+    metatarso = r.peca('escama', linha=ESCAMA[0], entre_si=True, linha_mesmo=ESCAMA[1])
+    tubo_pintado(r, metatarso, curva([(122, 100), (121, 106), (118, 111)], 4), (3.8, 3.0), ESCAMA[0:6], luz=LV)
+    pe2 = r.peca('escama', linha=ESCAMA[0], entre_si=True, linha_mesmo=ESCAMA[1])
+    unhas2 = r.peca('garra', linha=GARRA[0])
+    pe_de_garras(r, pe2, unhas2, (118, 112.5), [(107, 116), (111.5, 117.5), (116.5, 118)], ESCAMA[1:6], GARRA)
+
+    # ---- a asa erguida, de cotovelo para a frente, com a pele por cima das costas
+    osso = r.peca('escama', linha=ESCAMA[0], entre_si=True, linha_mesmo=ESCAMA[1])
     pele = r.peca('membrana', linha=MEMBR[0])
-    pele_toda = set()
-    dedos_todos = []
-    for lado in (1, -1):
-        m = (lambda pts: pts) if lado == 1 else esp
-        ombro, cotovelo, pulso = m([(52, 48), (40, 36), (31, 18)])
-        pontas = m([(16, 1), (5, 12), (2, 28), (7, 44)])
-        flanco = m([(47, 64)])[0]
-        paineis = [MEMBR[3], MEMBR[2], MEMBR[3], MEMBR[2]] if lado == 1 else [MEMBR[2], MEMBR[1], MEMBR[2], MEMBR[1]]
-        pix, dedos = asa(r, osso, pele, ombro, cotovelo, pulso, pontas, flanco, ESCAMA[1:6], paineis, k=0.3,
-                         raio_braco=(3.0, 2.0), raio_dedo=(1.5, 0.6))
-        pele_toda |= pix
-        dedos_todos += dedos
-        espinho(r, osso, (pulso[0], pulso[1] + 1), (pulso[0] + 4 * lado, pulso[1] - 8), 1.7, GARRA)
-    # as veias acesas da pele das asas, em zigue-zague como raios
+    ombro, cotovelo, pulso = (93, 57), (84, 30), (101, 5)
+    pontas = [(129, -6), (132, 23), (131, 50), (128, 73)]
+    flanco = (110, 60)
+    pele_pix, dedos = asa(r, osso, pele, ombro, cotovelo, pulso, pontas, flanco, ESCAMA[1:6],
+                          [MEMBR[2], MEMBR[1], MEMBR[2], MEMBR[1]], k=0.24, raio_braco=(4.0, 2.6), raio_dedo=(1.8, 0.8))
+    # a borda recortada um pouco mais clara, para a asa não sumir na nuvem
+    r.recolorir({q for q in pele_pix if r.dono.get(q) == pele.id and any(
+        (q[0] + dx, q[1] + dy) not in r.dono for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))}, 0x6A5E8C, so_de=[pele])
+    for q in [q for q in pele_pix if r.dono.get(q) == pele.id]:
+        dx, dy = q[0] + 0.5 - pulso[0], q[1] + 0.5 - pulso[1]
+        if math.hypot(dx, dy) > 16 and int(math.degrees(math.atan2(dy, dx)) * 0.9) % 4 == 0:
+            r.recolorir([q], escuros(MEMBR).get(r.cor[q], r.cor[q]), so_de=[pele])
+    talao = r.peca('garra', linha=OURO[0])
+    espinho(r, talao, (100, 7), (93, -2), 2.2, OURO)
     rv = random.Random(11)
-    for (a_, b_) in dedos_todos:
+    veio = set()
+    for (a_, b_) in dedos:
         ang = math.atan2(b_[1] - a_[1], b_[0] - a_[0])
-        for t0, lado_v in ((0.4, 1), (0.68, -1)):
+        for t0, lado_v in ((0.3, 1), (0.55, -1), (0.75, 1)):
             x0, y0 = a_[0] + (b_[0] - a_[0]) * t0, a_[1] + (b_[1] - a_[1]) * t0
-            ang_v = ang + lado_v * 0.9
-            comp = rv.uniform(6, 9)
+            ang_v = ang + lado_v * 1.0
+            comp = rv.uniform(7, 11)
             fim = (x0 + math.cos(ang_v) * comp, y0 + math.sin(ang_v) * comp)
-            veia = linha_grossa(zigue((x0, y0), fim, 3, 1.2, rv), 0.6) & (pele_toda - r.de(osso))
-            r.recolorir(veia, RAIO[1], so_de=[pele])
-            halo(r, veia, [lambda x, y, c: MEMBR[4] if c in MEMBR[1:4] else c], no_fundo=False, so_de=[pele])
+            veio |= linha_grossa(zigue((x0, y0), fim, 3, 1.3, rv), 0.7) & (pele_pix - r.de(osso))
+    halo(r, veio, [lambda x, y, c: MEMBR[5] if c in MEMBR[:5] else c, lambda x, y, c: MEMBR[4] if c in MEMBR[:4] else c],
+         no_fundo=False, so_de=[pele])
+    r.recolorir(veio, OURO[4], so_de=[pele])
 
-    # ---- a cauda, que dá a volta por trás da perna e termina num raio
-    cauda = r.peca('escama', linha=ESCAMA[0])
-    caminho = curva([(70, 86), (82, 100), (96, 110), (110, 111), (119, 102), (120, 91), (116, 84)], 6)
-    px = tubo_pintado(r, cauda, caminho, (6.5, 1.8), ESCAMA[0:5])
-    escamas(r, {q for q in px if r.dono.get(q) == cauda.id}, escurece, [cauda], claros=claros)
-    espinhos = r.peca('espinho', linha=ESPINHO[0])
-    for t0 in (0.18, 0.34, 0.5, 0.64, 0.76):
-        i = int(t0 * (len(caminho) - 1))
-        (x0, y0), (x1, y1) = caminho[i], caminho[i + 1]
+    # ---- o pescoço em arco, com as placas da garganta e as lâminas de ouro da nuca
+    pescoco = r.peca('escama', linha=ESCAMA[0], entre_si=True, linha_mesmo=ESCAMA[1])
+    cam_p = curva([(85, 68), (83, 55), (78, 45), (70, 38), (61, 36), (54, 40), (50, 47)], 8)
+    pp = tubo_pintado(r, pescoco, cam_p, (12, 7), ESCAMA[0:7], luz=LV)
+    garganta = {q for q, (t, s, nx, ny) in pp.items() if s < -0.45 and r.dono.get(q) == pescoco.id}
+    r.recolorir({q for q in garganta if int(pp[q][0] * 44) % 3 == 0},
+                lambda x, y: escuros(ESCAMA).get(r.cor[(x, y)], r.cor[(x, y)]), so_de=[pescoco])
+    nuca = r.peca('chifre', linha=OURO[0])
+    for t0, comp in ((0.18, 8), (0.32, 10), (0.46, 11), (0.6, 10), (0.72, 8)):
+        i = int(t0 * (len(cam_p) - 1))
+        (x0, y0), (x1, y1) = cam_p[i], cam_p[i + 1]
         d = math.hypot(x1 - x0, y1 - y0) or 1
-        nx, ny = (y1 - y0) / d, -(x1 - x0) / d
-        w = 6.5 + (1.8 - 6.5) * t0
-        espinho(r, espinhos, (x0 + nx * w * 0.5, y0 + ny * w * 0.5), (x0 + nx * (w + 5.6), y0 + ny * (w + 5.6)), 1.8, ESPINHO)
-    ponta = r.peca('chifre', linha=CHIFRE[0])
-    raio_c = [(113, 88), (109, 80), (114, 80.6), (110.6, 69), (123, 82.6), (117.6, 82), (121, 89.6)]
-    pol(r, ponta, raio_c, CHIFRE[3])
-    tinge(r, [(115.4, 79), (123, 82.6), (117.6, 82), (121, 89.6), (116, 89)], CHIFRE[2], [ponta])
-    nucleo = risco(r, [(113, 86), (115.4, 81.4), (113.4, 75)], RAIO[2], [ponta])
+        dx, dy = (x1 - x0) / d, (y1 - y0) / d
+        nx, ny = -dy, dx
+        w = 12 + (7 - 12) * t0
+        base = (x0 + nx * w * 0.7, y0 + ny * w * 0.7)
+        meio = (base[0] + nx * comp * 0.6, base[1] + ny * comp * 0.6)
+        ponta = (base[0] + (nx * 0.55 - dx * 0.85) * comp, base[1] + (ny * 0.55 - dy * 0.85) * comp)
+        lamina(r, nuca, bezier(base, meio, ponta, 6), 2.4, OURO)
 
-    # ---- as pernas de trás, arqueadas, agarradas na pedra
-    for lado in (1, -1):
-        m = (lambda pts: pts) if lado == 1 else esp
-        coxa = r.peca('escama', linha=ESCAMA[0])
-        cp = pol(r, coxa, m([(56, 75), (46, 76), (38, 83), (34, 93), (36.6, 101.6), (44, 104), (52, 99), (56.6, 88)]), ESCAMA[3])
-        volume(r, coxa, cp, ESCAMA[0:5], raio=4.4)
-        escamas(r, cp, escurece, [coxa], claros=claros)
-        canela = r.peca('escama', linha=ESCAMA[0])
-        tubo_pintado(r, canela, curva(m([(39, 99), (40, 108), (44.4, 114)]), 4), (4.4, 3.0), ESCAMA[0:5])
-        pe = r.peca('escama', linha=ESCAMA[0])
-        unhas = r.peca('garra', linha=GARRA[0])
-        pe_de_garras(r, pe, unhas, m([(44.6, 115.4)])[0], m([(37.6, 119.4), (43, 120.6), (49.6, 119.4)]),
-                     ESCAMA[1:5], GARRA)
-        joelho = r.peca('espinho', linha=ESPINHO[0])
-        espinho(r, joelho, m([(36.4, 94)])[0], m([(29, 90)])[0], 2.0, ESPINHO)
+    # ---- o ombro, o braço e o pé da frente, agarrado na borda
+    ombro_p = r.peca('escama', linha=ESCAMA[0], entre_si=True, linha_mesmo=ESCAMA[1])
+    op = pol(r, ombro_p, fechada([(78, 64), (86, 57), (95, 58), (100, 66), (99, 78), (95, 88), (88, 93), (81, 90),
+                                  (77, 80)]), ESCAMA[3])
+    volume(r, ombro_p, op, ESCAMA[0:7], raio=6, luz=LV)
+    antebraco = r.peca('escama', linha=ESCAMA[0], entre_si=True, linha_mesmo=ESCAMA[1])
+    tubo_pintado(r, antebraco, curva([(89, 88), (85, 99), (78, 107)], 4), (6.6, 4.8), ESCAMA[0:7], luz=LV)
+    pe = r.peca('escama', linha=ESCAMA[0], entre_si=True, linha_mesmo=ESCAMA[1])
+    unhas = r.peca('garra', linha=GARRA[0])
+    pe_de_garras(r, pe, unhas, (75, 110), [(62, 113.5), (66.5, 116), (72, 117.5)], ESCAMA[1:6], GARRA, raio=(2.8, 2.0))
+    esporas = r.peca('chifre', linha=OURO[0], entre_si=True)
+    for base, ponta in (((93, 87), (104, 85)), ((91, 92), (101, 96)), ((97, 62), (108, 57)), ((99, 68), (110, 67)),
+                        ((99, 75), (108, 78))):
+        meio = (base[0] + (ponta[0] - base[0]) * 0.5, base[1] + (ponta[1] - base[1]) * 0.5 - 1.5)
+        lamina(r, esporas, bezier(base, meio, ponta, 6), 2.2, OURO)
 
-    # ---- o tronco, de peito largo, com as placas do ventre
-    tronco = r.peca('escama', linha=ESCAMA[0])
-    tp = pol(r, tronco, sim([(64, 39), (56, 40), (48.6, 44.6), (45.6, 52), (46.4, 62), (49.6, 72), (53, 81), (57.4, 88), (64, 90)]), ESCAMA[3])
-    volume(r, tronco, tp, ESCAMA[0:5], raio=6.0)
-    escamas(r, tp, escurece, [tronco], claros=claros)
-    barriga = r.peca('ventre', linha=VENTRE[0])
-    bp = pol(r, barriga, sim([(64, 44), (59.6, 45), (56.6, 51), (56, 61), (56.8, 72), (58.8, 82), (64, 87.6)]), VENTRE[2])
-    placas(r, barriga, bp, VENTRE[1:5], passo=4, raio=3.5)
+    # ---- a cabeça, baixa, olhando o herói: desenhada de perfil e girada
+    k = 1.12
+    O = (53.0, 45.0)
+    ang = math.radians(140)
+    fx, fy = math.cos(ang), math.sin(ang)
+    ux, uy = -fy, fx
 
-    # ---- o pescoço, que sobe e vira a cabeça para o céu
-    pescoco = r.peca('escama', linha=ESCAMA[0])
-    caminho_p = curva([(64, 47), (65, 38), (66, 30), (64, 22)], 6)
-    npx = tubo_pintado(r, pescoco, caminho_p, (8.8, 5.6), ESCAMA[0:5])
-    escamas(r, set(npx) & r.de(pescoco), escurece, [pescoco], claros=claros)
-    garganta = r.peca('ventre', linha=VENTRE[0])
-    gp = {q for q, (t, s_, _, _) in npx.items() if 0.3 < s_ < 0.9 and r.dono.get(q) == pescoco.id}
-    r.pintar(garganta, gp, VENTRE[1])
-    placas(r, garganta, gp, VENTRE[0:4], passo=3, raio=1.6, fase=1)
-    nuca = r.peca('espinho', linha=ESPINHO[0])
-    for t0 in (0.12, 0.36, 0.6, 0.82):
-        i = int(t0 * (len(caminho_p) - 1))
-        x0, y0 = caminho_p[i]
-        w = 8.8 + (5.6 - 8.8) * t0
-        espinho(r, nuca, (x0 + w - 2.0, y0 + 1), (x0 + w + 5.0, y0 - 3.0), 2.0, ESPINHO)
+    def T(pts):
+        return [(O[0] + (x * fx + y * ux) * k, O[1] + (x * fy + y * uy) * k) for x, y in pts]
 
-    # ---- a cabeça de perfil, virada para a esquerda, rugindo para o céu
-    K, HX, HY = 1.14, 62, 22
-    def hd(pts):
-        return escala(pts, HX, HY, K)
-    boca = r.peca('boca', linha=None)
-    pol(r, boca, hd([(37.4, 21.6), (44, 22.4), (52, 23.4), (59.4, 25.4), (52, 27), (45, 29.4), (40, 31.6)]), BOCA[1])
-    tinge(r, hd([(44, 25.6), (52, 25.2), (58, 25.8), (50, 27.6), (44, 29)]), BOCA[3], [boca])
-    risco(r, hd([(45, 26.4), (54, 25.8)]), BOCA[2], [boca])
-    queixo = r.peca('escama', linha=ESCAMA[0])
-    qp = pol(r, queixo, hd([(59.6, 25), (52, 26.6), (45, 29), (39.6, 31.4), (38.6, 33.4), (42, 34.4), (50, 33), (57, 31), (62.4, 28)]), ESCAMA[3])
-    volume(r, queixo, qp, ESCAMA[1:5], raio=2.0)
-    risco(r, hd([(41, 34), (49.6, 32.8), (56.4, 30.6)]), VENTRE[3], [queixo])
-    cabeca = r.peca('escama', linha=ESCAMA[0])
-    cab = hd([(68.6, 17), (64.6, 12.6), (58.6, 11.6), (52.4, 13), (46, 14.6), (40, 16), (36, 17.6), (35, 19.6),
-              (37.4, 21.6), (44, 22.2), (52, 23.2), (59.6, 25), (66, 24.4), (69.4, 21)])
-    hp = pol(r, cabeca, cab, ESCAMA[3])
-    volume(r, cabeca, hp, ESCAMA[1:6], raio=3.0)
-    escamas(r, {q for q in hp if q[0] > 52}, escurece, [cabeca], w=3, h=2, claros=claros)
-    risco(r, hd([(37, 18.6), (46, 16), (52.6, 14.4)]), ESCAMA[5], [cabeca])
-    tinge(r, hd([(51.6, 14.4), (59.4, 13.2), (60.4, 16.8), (53, 17.6)]), ESCAMA[1], [cabeca])
-    olhos = set(pol(r, cabeca, hd([(53.4, 17.4), (58.8, 16.6), (58.2, 18.8), (54.2, 19.0)]), RAIO[1]))
-    xs = sorted(olhos)
-    r.recolorir(xs[len(xs) // 2:len(xs) // 2 + 2], RAIO[3], so_de=[cabeca])
-    r.recolorir([min(olhos)], ESCAMA[0], so_de=[cabeca])
-    r.recolorir([(int(x), int(y)) for x, y in hd([(38.4, 18.4), (39.4, 18.4)])], ESCAMA[0], so_de=[cabeca])
-    dentes = r.peca('dente', linha=None)
-    for x, alto in ((38.6, 3.4), (42, 2.0), (45.4, 2.4), (49, 2.0), (52.6, 2.8)):
-        pol(r, dentes, hd([(x - 0.9, 22.2 + (x - 38) * 0.06), (x + 0.9, 22.4 + (x - 38) * 0.06), (x + 0.1, 22.4 + alto)]), GARRA[4])
-    for x, alto in ((41.4, 3.2), (45, 2.2), (48.8, 2.2), (52.4, 2.0)):
-        y = 31.6 - (x - 40) * 0.36
-        pol(r, dentes, hd([(x - 0.9, y), (x + 0.9, y - 0.3), (x - 0.2, y - alto)]), GARRA[4])
-    chifres = r.peca('chifre', linha=CHIFRE[0])
-    for caminho_c, raio in ((hd([(60.6, 14), (66.6, 8.4), (64.8, 6.2), (71, 1.4), (70.4, -1)]), (3.0, 0.5)),
-                            (hd([(65.6, 17), (71.6, 13.4), (70.4, 11), (77, 8.6), (79.4, 6)]), (2.6, 0.5))):
-        cpx = tubo_pintado(r, chifres, caminho_c, lambda t, r0=raio[0], r1=raio[1]: r0 + (r1 - r0) * t, CHIFRE[1:5])
-        r.recolorir({q for q, v in cpx.items() if v[0] > 0.8}, RAIO[2], so_de=[chifres])
-    b_, p_ = hd([(41.6, 15.6), (41, 10.4)])
-    espinho(r, chifres, b_, p_, 1.4, CHIFRE)
-    for b_, p_ in ((( 67, 22), (77.6, 20.6)), ((66, 25), (75.4, 28.4)), ((63.6, 28.4), (69.4, 34))):
-        b2, p2 = hd([b_, p_])
-        espinho(r, nuca, b2, p2, 1.8, ESPINHO)
+    def em_leque(grau, comp, raio0=4.0, centro=(2.0, 0.5), varre=0.3):
+        """Uma lâmina que sai da nuca no ângulo dado e curva para trás."""
+        a0 = math.radians(grau)
+        a1 = math.radians(grau + (180 - grau) * varre)
+        cx, cy = centro
+        base = (cx + math.cos(a0) * raio0, cy + math.sin(a0) * raio0)
+        meio = (cx + math.cos(a0) * (raio0 + comp * 0.55), cy + math.sin(a0) * (raio0 + comp * 0.55))
+        return bezier(base, meio, (cx + math.cos(a1) * (raio0 + comp), cy + math.sin(a1) * (raio0 + comp)), 8)
 
-    # ---- os braços, para a frente, de garras abertas, com faíscas entre os dedos
-    faiscas = set()
-    for lado in (1, -1):
-        m = (lambda pts: pts) if lado == 1 else esp
-        braco = r.peca('escama', linha=ESCAMA[0])
-        tubo_pintado(r, braco, curva(m([(53, 49), (43, 57), (35.4, 67)]), 5), (5.6, 3.4), ESCAMA[0:5])
-        mao = r.peca('escama', linha=ESCAMA[0])
-        mp = pol(r, mao, elipse(*m([(34.4, 68.4)])[0], 3.4, 3.0), ESCAMA[3])
-        volume(r, mao, mp, ESCAMA[1:5], raio=1.6)
-        unhas = r.peca('garra', linha=GARRA[0])
-        pontas_g = m([(27.4, 66.4), (27.6, 71.6), (30.4, 75.4), (35.4, 76.6)])
-        garras(r, unhas, m([(33.6, 69)])[0], pontas_g, GARRA, largura=1.4)
-        for a_, b_ in zip(pontas_g, pontas_g[1:]):
-            faiscas |= linha_grossa(zigue(a_, b_, 3, 1.2, rr), 0.6)
-    for (x, y) in faiscas:
-        if (x, y) not in r.dono:
-            r.f(x, y, RAIO[2])
+    # a coroa de lâminas: as do outro lado, mais escuras, e as de cá, cada uma com o seu contorno
+    for grau, comp in ((150, 17), (196, 14)):
+        lamina(r, r.peca('chifre', linha=OURO_LONGE[0], entre_si=True), T(em_leque(grau, comp)), 2.6, OURO_LONGE)
+    lamina(r, r.peca('chifre', linha=OURO_LONGE[0], entre_si=True), T([(7, 8), (1, 13), (-6, 17), (-13, 24)]), 2.8, OURO_LONGE)
+    for grau, comp, larg in ((236, 12, 2.8), (212, 16, 3.0), (122, 18, 3.0), (172, 22, 3.4)):
+        lamina(r, r.peca('chifre', linha=OURO[0], entre_si=True), T(em_leque(grau, comp)), larg, OURO)
+    boca = r.peca('boca')
+    pol(r, boca, T([(10, -1.4), (26, -2.2), (31, -1.4), (26.5, -8.4), (16, -5.0), (8, -2.8)]), BOCA[1])
+    r.recolorir(set(poligono(T([(10, -1.4), (15, -1.8), (14, -4.2), (8, -2.8)]))), BOCA[0], so_de=[boca])
+    r.recolorir(set(poligono(T([(15, -4.4), (24, -6.6), (26, -7.8), (16, -5.6)]))), BOCA[2], so_de=[boca])
+    for x0 in (13.5, 17, 20.5, 24):
+        r.recolorir(linha_grossa(T([(x0, -1.4), (x0 + 0.4, -3.2)]), 1.0), ESCAMA[6], so_de=[boca])
+    r.recolorir(linha_grossa(T([(28, -1.2), (27.6, -4.4)]), 1.0), ESCAMA[6], so_de=[boca])
+    for x0 in (16, 20.5, 24.5):
+        y0 = -2.8 - (x0 - 8) * 0.3
+        r.recolorir(linha_grossa(T([(x0, y0 - 0.2), (x0 + 0.3, y0 + 1.4)]), 1.0), ESCAMA[5], so_de=[boca])
+    mand = r.peca('escama', linha=ESCAMA[0], entre_si=True, linha_mesmo=ESCAMA[1])
+    mp = pol(r, mand, T([(7, -2.6), (16, -4.6), (26.5, -8.0), (28, -9.6), (25, -11.6), (14, -11.2), (5, -9.6), (0, -6.4),
+                         (-1.5, -3.2)]), ESCAMA[3])
+    volume(r, mand, mp, ESCAMA[0:6], raio=3, luz=LV)
+    cranio = r.peca('escama', linha=ESCAMA[0], entre_si=True, linha_mesmo=ESCAMA[1])
+    cp = pol(r, cranio, T([(-3, -2.5), (-3.5, 2.5), (0, 6.5), (5, 9), (10, 10.2), (14, 8.4), (19, 6.6), (24, 5.8), (28, 5.2),
+                           (31, 3.8), (32.5, 1.5), (31.5, -1.2), (26, -2.2), (18, -2.0), (11, -1.4), (6, -2.6)]), ESCAMA[3])
+    volume(r, cranio, cp, ESCAMA[0:7], raio=4, luz=LV)
+    # os planos do rosto: o topo do focinho na luz, a bochecha e a órbita na sombra
+    tinge(r, T([(1, 7), (5, 9), (10, 10.2), (14, 8.4), (19, 6.6), (24, 5.8), (28, 5.2), (31, 3.8), (29.6, 2.8), (24, 4.0),
+                (17, 5.4), (11, 7.4), (5, 6.4)]), ESCAMA[5], [cranio])
+    tinge(r, T([(-2.5, -1.5), (4, -1.8), (9, 0.8), (17, 2.2), (17, 0.4), (11, -1.2), (6, -2.4), (0, -2.6)]), ESCAMA[2], [cranio])
+    tinge(r, T([(8.6, 3.4), (12.4, 6.0), (17.4, 5.8), (16.6, 3.0), (11.4, 2.4)]), ESCAMA[1], [cranio])
+    olho_p = r.peca('olho')
+    olhos = pol(r, olho_p, T([(10, 4.0), (12.6, 5.4), (16.2, 5.2), (15.2, 3.6), (11.6, 3.2)]), OLHO[1])
+    r.recolorir(set(poligono(T([(13, 4.0), (16.2, 5.2), (15.2, 3.6)]))), OLHO[3], so_de=[olho_p])
+    risco(r, T([(8.6, 7.2), (12.6, 7.6), (17, 6.6)]), ESCAMA[6], [cranio])
+    risco(r, T([(29, 2.6), (29.8, 2.4)]), ESCAMA[0], [cranio])
+    # o chifre grande de cá, por cima, e as esporas da bochecha, do queixo e do focinho
+    lamina(r, r.peca('chifre', linha=OURO[0], entre_si=True), T([(10, 8.6), (4, 13), (-3, 16), (-16, 23)]), 3.2, OURO)
+    for base, ponta, larg in (((4, -8), (-7, -17), 2.4), ((10, -10.4), (4, -19), 2.0), ((16, -11), (13, -16.4), 1.6),
+                              ((21, -11), (19.6, -15.4), 1.3), ((25, 6), (27.6, 10.6), 1.5)):
+        lamina(r, r.peca('chifre', linha=OURO[0], entre_si=True), T([base, ponta]), larg, OURO)
+    r.sombra_projetada([pescoco], [cranio, mand], 2, 2, lambda x, y, c: escuros(ESCAMA).get(c, c))
 
-    todas = [p_ for p_ in r.pecas if p_.material not in ('boca', 'dente')]
-    borda_escura(r, todas, escurece)
-    halo(r, olhos, [lambda x, y, c: RAIO[0] if c in ESCAMA[2:] else c], no_fundo=False, so_de=[cabeca])
-    halo(r, nucleo, [lambda x, y, c: RAIO[1] if c in CHIFRE else c], no_fundo=False, so_de=[ponta])
-    particulas(r, rnd, 46, (4, 2, 124, 118), [RAIO[1], RAIO[2], RAIO[3]])
+    um_passo = escuros(ESCAMA, rampa_longe)
+    r.sombra_projetada([tronco, coxa], [pele], 1, 3, lambda x, y, c: um_passo.get(c, c))
+    r.sombra_projetada([tronco, longe, pe3], [ombro_p, antebraco, pe], 3, 2, lambda x, y, c: um_passo.get(c, c))
+    r.sombra_projetada([tronco], [coxa, pescoco], 2, 1, lambda x, y, c: um_passo.get(c, c))
+
+    # ---- luz: o recorte claro do raio do lado esquerdo, o brilho dos olhos e as faíscas de ouro
+    corpo = [osso, coxa, canela, metatarso, pe2, tronco, pescoco, ombro_p, antebraco, pe, mand, cranio]
+    r.borda_de_luz(corpo, lambda x, y, c: RAIO[2] if c in ESCAMA[3:] else ESCAMA[4], lados=((-1, 0),))
+    halo(r, olhos, [lambda x, y, c: OLHO[1] if c in ESCAMA else c], no_fundo=False, so_de=[cranio])
+    rf = random.Random(21)
+    for a_, b_ in ((T([(-16, 23)])[0], T([(-21, 15)])[0]), (T([(-9, 21)])[0], T([(-20, 6)])[0]),
+                   (T([(29, 10.6)])[0], T([(35, 7)])[0]), (T([(28, -9.6)])[0], T([(34, -13)])[0])):
+        for (x, y) in linha_grossa(zigue(a_, b_, 4, 1.4, rf), 1.0):
+            if r.dentro(x, y) and (x, y) not in r.dono:
+                r.f(x, y, OURO[5])
+    particulas(r, rnd, 30, (2, 2, 126, 104), [OURO[3], OURO[4], OURO[5]])
     r.olhos = olhos
     return r
-
-
-def barbatana(r, peca, raiz, pontas, rampa, k=0.22, raios=True):
-    """Uma barbatana em leque: a pele entre a raiz e as pontas, recortada entre elas, e os raios (as
-    varetas) da raiz até cada ponta. Os gomos alternam dois tons."""
-    toda = set()
-    for i in range(len(pontas) - 1):
-        a, b = pontas[i], pontas[i + 1]
-        pts = [raiz, a] + recorte(a, b, raiz, k)[1:-1] + [b]
-        pix = poligono(pts)
-        r.pintar(peca, pix, rampa[2] if i % 2 == 0 else rampa[1])
-        toda |= pix
-    if raios:
-        for p in pontas:
-            r.recolorir(linha_grossa([raiz, p], 0.7) & toda, rampa[0], so_de=[peca])
-    return toda
-
-
-def crista(r, peca, caminho, de, ate, lado, altura, rampa, ondas=7):
-    """A crista de barbatana ao longo de um tubo (o caminho), de t=de a t=ate, do lado dado (1 ou -1):
-    a pele sai da borda do tubo, ondulada, com um raio em cada onda."""
-    n = len(caminho) - 1
-    borda, topo = [], []
-    passos = 24
-    for j in range(passos + 1):
-        t = de + (ate - de) * j / passos
-        i = min(n - 1, int(t * n))
-        (x0, y0), (x1, y1) = caminho[i], caminho[i + 1]
-        d = math.hypot(x1 - x0, y1 - y0) or 1
-        nx, ny = -(y1 - y0) / d * lado, (x1 - x0) / d * lado
-        cx, cy = caminho[i]
-        u = j / passos
-        r0 = altura[0][0] + (altura[1][0] - altura[0][0]) * u
-        h = (altura[0][1] + (altura[1][1] - altura[0][1]) * u) * (0.55 + 0.45 * abs(math.sin(u * ondas * math.pi)))
-        borda.append((cx + nx * r0, cy + ny * r0))
-        topo.append((cx + nx * (r0 + h), cy + ny * (r0 + h)))
-    pix = poligono(borda + list(reversed(topo)))
-    r.pintar(peca, pix, rampa[2])
-    for j in range(0, passos + 1, 2):
-        r.recolorir(linha_grossa([borda[j], topo[j]], 0.6) & pix, rampa[0], so_de=[peca])
-    r.recolorir({q for q in pix if any((q[0] + dx, q[1] + dy) not in pix and (q[0] + dx, q[1] + dy) not in r.dono
-                                       for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))}, rampa[3], so_de=[peca])
-    return pix
 
 
 # ---------------------------------------------------------------- Nerissa, a Dragoa das Marés
 
 def nerissa():
     """Nerissa, das Marés: calma, maternal e melancólica; fala como a maré, repetindo. Uma serpente do mar
-    que sobe das ondas em S, de barbatanas no lugar das asas: a crista ao longo das costas, os leques do
-    peito e as orelhas de barbatana, num azul fundo de mar. Escamas verde-mar, o ventre claro, uma pérola
-    na testa e bigodes longos que boiam. Olha para baixo, para o herói, de olhos meio fechados. Atrás, a
-    lua cheia sobre o mar; embaixo, as ondas, e bolhas subindo."""
+    que sobe das ondas em S, com uma cauda longa e fina como um chicote. As cores e os enfeites vêm do
+    dragão-azul do mar: as costas azul-cobalto com a risca escura no meio, os lados prateados, o ventre
+    branco e, no lugar das asas e das barbatanas, leques de dedos finos, azuis com um risco claro e a ponta
+    escura, que saem de uma almofada branca (nas costas, na cauda, no peito, nas orelhas e na bochecha).
+    Uma pérola na testa e bigodes longos que boiam; olha para baixo, para o herói, de olhos meio fechados.
+    Atrás, a lua cheia sobre o mar à noite; embaixo, as ondas com o brilho da lua e algumas bolhas."""
     r = Retrato(S, S)
     rnd = random.Random(19)
-    FUNDO = [0x9DBCC2, 0xAECAD0, 0xBFD8DC, 0xD0E4E6]
-    LUA = [0xC8BC96, 0xDAD0AE, 0xE8E0C4, 0xF6F0DC]
-    PEDRA = 0x86A4AC
-    ESCAMA = [0x082022, 0x0E3236, 0x16484A, 0x206262, 0x2E7E7A, 0x449C94]
-    VENTRE = [0x4C786A, 0x6C9884, 0x92BAA0, 0xBAD6BE, 0xDEEEDE]
-    PELE = [0x162E5C, 0x203F7A, 0x2E5494, 0x4A72B0, 0x7C9ED0, 0xB8D2EE]
+    NOITE = [0x03101A, 0x061A26, 0x0A2634, 0x0F3442, 0x164452, 0x1E5664]
+    LUA = [0xB6C2BC, 0xD2DCD4, 0xE8EEE6, 0xFAFCF4]
+    PEDRA = 0x04121A
+    ESCAMA = [0x0A0C3A, 0x121A5E, 0x1C2C8A, 0x2A44B6, 0x3E64D6, 0x5C88EA]
+    PRATA = [0x4A5C9A, 0x6E84BE, 0x96AADA, 0xBCCCEE, 0xE0E8FA, 0xF8FBFF]
+    VENTRE = [0x8090C4, 0xA6B6E0, 0xC8D4F2, 0xE6EDFB, 0xFFFFFF]
+    PELE = [0x0C1450, 0x16278E, 0x2A4AC8, 0x5A80E4, 0x9EBAF4, 0xE8F0FF]
     PEROLA = [0x8E9AB2, 0xC8D2E2, 0xF2F6FC, 0xFFFFFF]
-    AGUA = [0x184E5E, 0x246272, 0x33788A, 0x4C94A2, 0x8CC2CA, 0xEAF8F8]
+    AGUA = [0x04202A, 0x0A3240, 0x124656, 0x1C5E6E, 0x6AAAB6, 0xDDF4F4]
     OLHO = [0xC09A30, 0xF0D070, 0xFFF4C0]
 
-    fundo_ficha(r, FUNDO)
+    # a noite sobre o mar, mais clara em volta da lua, com estrelas
+    r.fundo_por(lambda x, y: tom(NOITE, 0.15 + 0.5 * (y / S) + 0.45 * max(0.0, 1 - math.hypot(x - 70, y - 42) / 70) ** 2, x, y))
+    for _ in range(40):
+        x, y = rnd.randint(0, 127), rnd.randint(0, 96)
+        if math.hypot(x - 70, y - 42) > 40:
+            r.f(x, y, rnd.choice([0x6E9CA8, 0xA8CCD4, 0xEAF6F6]))
+    halo(r, elipse(70, 42, 35, 35), [lambda x, y, c: mistura(c, LUA[0], 0.35), lambda x, y, c: mistura(c, LUA[0], 0.2),
+                                     lambda x, y, c: mistura(c, LUA[0], 0.1)], na_figura=False)
     disco(r, 70, 42, 35, LUA)
     # as pedras do mar no horizonte, dos dois lados
     for pts in ([(0, 108), (0, 90), (5, 84), (10, 86), (14, 96), (17, 108)],
                 [(104, 108), (108, 94), (113, 86), (118, 88), (122, 80), (128, 84), (128, 108)]):
         r.f_pixels(poligono(pts), PEDRA)
 
-    escurece = escuros(ESCAMA, VENTRE, PELE, PEROLA, AGUA)
-    claros = set(ESCAMA[3:])
+    escurece = escuros(ESCAMA, PRATA, VENTRE, PELE, PEROLA, AGUA)
+    rd = random.Random(23)
+    pra_prata = dict(zip(ESCAMA, PRATA))
 
-    # ---- o arco da cauda, à direita, que sai da água e termina num leque
+    def faixas(px, peca, _):
+        """As cores do dragão-azul sobre o tubo já sombreado: a risca escura no meio das costas, o azul dos
+        lados das costas e a faixa de prata antes do ventre."""
+        for q, (t, s_, _, _) in px.items():
+            if r.dono.get(q) != peca.id:
+                continue
+            c = r.cor[q]
+            if s_ < -0.7:
+                r.cor[q] = ESCAMA[max(0, ESCAMA.index(c) - 2)] if c in ESCAMA else c
+            elif -0.18 < s_ <= 0.36 and c in pra_prata:
+                r.cor[q] = pra_prata[c]
+
+    def leque(peca, raiz, ang, abertura, n, comp, almofada=2.2, larg=1.6):
+        """Um leque de dedos finos que saem de uma almofada branca, abertos em volta do ângulo dado: os do
+        meio mais longos, cada um azul na borda, com um risco claro no meio e a ponta azul-escura."""
+        for i in range(n):
+            u = i / (n - 1) - 0.5
+            a = ang + u * abertura + rd.uniform(-0.05, 0.05)
+            L = comp * (0.5 + 0.5 * math.cos(u * math.pi * 0.9)) * rd.uniform(0.88, 1.06)
+            ponta = (raiz[0] + math.cos(a) * L, raiz[1] + math.sin(a) * L)
+            dobra = a + u * 0.5
+            meio = (raiz[0] + math.cos(dobra) * L * 0.5, raiz[1] + math.sin(dobra) * L * 0.5)
+            px = tubo(bezier(raiz, meio, ponta, 8), lambda t: larg * (1 - 0.72 * t) + 0.25)
+            for (x, y), (t, s_, _, _) in px.items():
+                if t > 0.8:
+                    c = PELE[0] if t > 0.9 else PELE[1]
+                elif abs(s_) < 0.4 and t < 0.68:
+                    c = PELE[5] if t < 0.4 else PELE[4]
+                elif t < 0.22:
+                    c = PELE[4]
+                elif t < 0.4:
+                    c = PELE[3]
+                else:
+                    c = PELE[2] if s_ < 0 else PELE[1]
+                r.pintar(peca, [(x, y)], c)
+        ap = elipse(raiz[0], raiz[1], almofada, almofada)
+        r.pintar(peca, ap, PELE[5])
+        r.recolorir({q for q in ap if (q[0] + 0.5 - raiz[0]) + (q[1] + 0.5 - raiz[1]) > almofada * 0.6}, PELE[4], so_de=[peca])
+
+    def dedos_no_dorso(peca, caminho_, largura, t0, lado, n, comp):
+        """Um leque de dedos que sai das costas do tubo, no ponto t0 do caminho, aberto para fora."""
+        i = int(t0 * (len(caminho_) - 1))
+        (x0, y0), (x1, y1) = caminho_[i], caminho_[i + 1]
+        d = math.hypot(x1 - x0, y1 - y0) or 1
+        nx, ny = (y1 - y0) / d * lado, -(x1 - x0) / d * lado
+        w = largura(t0)
+        leque(peca, (x0 + nx * w * 0.6, y0 + ny * w * 0.6), math.atan2(ny, nx), 2.3, n, comp)
+
+    # ---- a cauda, à direita: sai da água, sobe e se enrola num chicote fino, com um leque de dedos
     cauda = r.peca('escama', linha=ESCAMA[0])
     caminho_c = curva([(92, 126), (95, 108), (105, 98), (115, 100), (120, 92), (121, 80)], 6)
-    cpx = tubo_pintado(r, cauda, caminho_c, (8.0, 2.4), ESCAMA[0:5])
-    escamas(r, {q for q in cpx if r.dono.get(q) == cauda.id}, escurece, [cauda], claros=claros)
-    fin_c = r.peca('pele', linha=PELE[0])
-    barbatana(r, fin_c, (121, 83), [(108, 62), (115, 58), (123, 60), (128, 70)], PELE[1:])
-    crista(r, fin_c, caminho_c, 0.16, 0.74, -1, ((7.2, 5.0), (3.2, 3.2)), PELE[1:], ondas=4)
+    caminho_c = caminho_c + curva([(121, 80), (119, 70), (113, 62), (106, 60)], 5)[1:]
+    cpx = tubo_pintado(r, cauda, caminho_c, lambda t: 8.0 * (1 - t) ** 1.2 + 0.5, ESCAMA[0:6])
+    faixas(cpx, cauda, 8.0)
+    leque_c = r.peca('pele', linha=PELE[0])
+    dedos_no_dorso(leque_c, caminho_c, lambda t: 8.0 * (1 - t) ** 1.2 + 0.5, 0.3, 1, 8, 15)
 
     # ---- o corpo em S, da água até a cabeça
     corpo = r.peca('escama', linha=ESCAMA[0])
     caminho = curva([(64, 27), (76, 36), (83, 52), (77, 65), (61, 71), (45, 75), (33, 87), (27, 102), (25, 126)], 7)
-    bpx = tubo_pintado(r, corpo, caminho, lambda t: 7.4 + 4.6 * t, ESCAMA[0:5])
-    escamas(r, {q for q in bpx if r.dono.get(q) == corpo.id}, escurece, [corpo], claros=claros)
+    bpx = tubo_pintado(r, corpo, caminho, lambda t: 7.4 + 4.6 * t, ESCAMA[0:6])
+    faixas(bpx, corpo, 0)
     ventre = r.peca('ventre', linha=VENTRE[0])
-    vp = {q for q, (t, s_, _, _) in bpx.items() if s_ > 0.32 and r.dono.get(q) == corpo.id}
+    vp = {q for q, (t, s_, _, _) in bpx.items() if s_ > 0.36 and r.dono.get(q) == corpo.id}
     r.pintar(ventre, vp, VENTRE[2])
     placas(r, ventre, vp, VENTRE[1:5], passo=3, raio=2.0)
-    fins = r.peca('pele', linha=PELE[0])
-    crista(r, fins, caminho, 0.05, 0.86, -1, ((7.4, 6.4), (11.4, 4.0)), PELE[1:], ondas=9)
+    for t0, n, comp in ((0.47, 10, 19), (0.74, 10, 19)):
+        dedos_no_dorso(r.peca('pele', linha=PELE[0]), caminho, lambda t: 7.4 + 4.6 * t, t0, 1, n, comp)
 
     # ---- o leque do peito, aberto para a direita
     peito = r.peca('pele', linha=PELE[0])
-    barbatana(r, peito, (84, 54), [(102, 30), (113, 36), (120, 48), (118, 61), (108, 70)], PELE[1:], k=0.24)
-    tubo_pintado(r, peito, [(81, 54), (88, 52)], (2.6, 1.6), ESCAMA[2:6])
+    leque(peito, (87, 52), -0.4, 2.6, 12, 27, almofada=2.8, larg=1.8)
 
     # ---- a cabeça de perfil, virada para a esquerda, olhando para baixo
     K, HX, HY = 1.26, 68, 26
     def hd(pts):
         return escala(pts, HX, HY, K)
     orelha = r.peca('pele', linha=PELE[0])
-    barbatana(r, orelha, hd([(67, 20)])[0], hd([(76, 5), (84, 8), (89, 16), (87, 25)]), PELE[1:], k=0.26)
-    barbatana(r, orelha, hd([(63.4, 17)])[0], hd([(60.4, 5), (66, 3.4), (71.6, 6)]), PELE[1:], k=0.2)
+    leque(orelha, hd([(67, 20)])[0], -0.6, 1.8, 7, 15, almofada=1.8, larg=1.3)
+    leque(orelha, hd([(63.4, 17)])[0], -1.5, 1.2, 5, 10, almofada=1.4, larg=1.1)
     chifres = r.peca('perola', linha=PEROLA[0])
     for b_, p_ in (((60, 16), (70, 9)), ((64, 18), (75, 14))):
         b2, p2 = hd([b_, p_])
@@ -444,7 +585,6 @@ def nerissa():
               (44, 31.6), (51, 31.2), (58, 30.4), (64, 29.6), (69.6, 27)])
     hp = pol(r, cabeca, cab, ESCAMA[3])
     volume(r, cabeca, hp, ESCAMA[1:6], raio=3.4)
-    escamas(r, {q for q in hp if q[0] > 56}, escurece, [cabeca], w=3, h=2, claros=claros)
     risco(r, hd([(38, 27), (44, 22), (50, 18.4)]), ESCAMA[5], [cabeca])
     # a boca fechada, com um canto de sorriso triste, e o queixo claro
     risco(r, hd([(38.6, 30.4), (46, 29.6), (54, 29.4), (58.6, 28.2)]), ESCAMA[0], [cabeca])
@@ -452,9 +592,9 @@ def nerissa():
     risco(r, hd([(40, 31.6), (52, 31.4)]), VENTRE[3], [cabeca])
     narina = [(int(x), int(y)) for x, y in hd([(39.6, 26.8), (40.4, 26.8)])]
     r.recolorir(narina, ESCAMA[0], so_de=[cabeca])
-    # a bochecha de barbatana
+    # o leque da bochecha
     bochecha = r.peca('pele', linha=PELE[0])
-    barbatana(r, bochecha, hd([(60, 27)])[0], hd([(66, 33), (70, 31), (73, 27)]), PELE[1:], k=0.2, raios=False)
+    leque(bochecha, hd([(61, 28)])[0], 0.7, 1.4, 6, 7, almofada=1.6, larg=1.2)
     # o olho meio fechado, de pálpebra pesada, olhando para baixo, para o herói
     tinge(r, hd([(47.6, 19.6), (56.6, 18.2), (57.6, 20.6), (49, 21.6)]), ESCAMA[2], [cabeca])
     risco(r, hd([(47.4, 19), (56, 17.6)]), ESCAMA[5], [cabeca])
@@ -485,6 +625,7 @@ def nerissa():
         wp = pol(r, agua, topo + [(130, 130), (-2, 130)], cor)
         espuma = {(x, y) for (x, y) in wp if (x, y - 1) not in wp}
         r.recolorir(espuma, AGUA[5], so_de=[agua])
+        r.recolorir({(x, y) for (x, y) in wp if 52 < x < 90 and (x * 3 + y * 5) % 7 == 0 and y < y0 + 6}, AGUA[4], so_de=[agua])
         r.recolorir({(x, y + 1) for (x, y) in espuma if (x * 7) % 5 < 2}, AGUA[4], so_de=[agua])
 
     todas = [p_ for p_ in r.pecas if p_.material not in ('agua', 'bigode')]
@@ -492,8 +633,8 @@ def nerissa():
     halo(r, olhos, [lambda x, y, c: OLHO[0] if c in ESCAMA[1:] else c], no_fundo=False, so_de=[cabeca])
     # as bolhas que sobem: anéis claros com um brilho
     rb = random.Random(5)
-    for _ in range(26):
-        x, y = rb.randint(4, 124), rb.randint(6, 104)
+    for _ in range(14):
+        x, y = rb.randint(4, 124), rb.randint(84, 104)
         grande = rb.random() < 0.45
         caixa = [(x + dx, y + dy) for dx in range(-2, 3) for dy in range(-2, 3)]
         if any(q in r.dono for q in caixa):
@@ -553,164 +694,211 @@ def flocos(r, rnd, n, caixa, cores):
 # ---------------------------------------------------------------- Hjalmira, a Dragoa do Gelo
 
 def hjalmira():
-    """Hjalmira, do Gelo: fria, lógica e antiquíssima; guarda as lembranças do mundo no gelo. Sentada como
-    uma estátua no Palácio de Gelo, de pescoço erguido e cabeça de frente, olha de cima para o herói. As
-    asas de cristal ficam fechadas atrás dela como um manto; os chifres são uma coroa de gelo. Escamas
-    branco-azuladas, o ventre prateado, os olhos de gelo aceso. A cauda dá a volta pela frente das patas.
-    Atrás, o disco de gelo com o floco; no chão, os cristais e a neve."""
+    """Hjalmira, do Gelo: fria, lógica e antiquíssima; guarda as lembranças do mundo no gelo. Sentada de lado
+    como uma estátua no Palácio de Gelo, de peito alto e pescoço erguido, baixa a cabeça para olhar o herói,
+    de olhos meio fechados. Escamas azul-geleira, o ventre de prata, uma coroa de chifres de cristal e as asas
+    de cristal fechadas nas costas, com pingentes de gelo na borda. A cauda dá a volta pela frente das
+    patas. Atrás, os espelhos altos do palácio e a aurora no céu da noite; o chão liso de gelo reflete tudo."""
     r = Retrato(S, S)
     rnd = random.Random(23)
-    FUNDO = [0xACBCCC, 0xBCCAD8, 0xCCD8E4, 0xDCE6EE]
-    DISCO = [0x1C2C4C, 0x243A62, 0x304C7A, 0x426292]
-    ESCAMA = [0x14243E, 0x203858, 0x30507A, 0x4A6E9A, 0x7092BC, 0xA6C2DE]
-    VENTRE = [0x5C6A8C, 0x8290B0, 0xA8B4CE, 0xCCD6E8, 0xEEF2FA]
-    GELO = [0x1E4A78, 0x2E6496, 0x4886B8, 0x70ACD6, 0xA6D2EE, 0xE2F6FF]
-    GARRA = [0x2A3448, 0x4A5672, 0x7A88A6, 0xB4C2D8, 0xE8F0FA]
-    OLHO = [0x3AA8C8, 0x8AE4F4, 0xE4FCFF]
+    NOITE = [0x04060F, 0x070B1C, 0x0B1229, 0x101A36, 0x172446, 0x203056]
+    AURORA = [0x1A7C6E, 0x34C4A0, 0x86F2CC, 0x5236A0, 0x8462DA]
+    ESPELHO = [0x162E48, 0x24466A, 0x386688, 0x5A8CAC, 0x8AB8D0, 0xC4E2EE, 0xF2FCFF]
+    CHAO = [0x0C1C30, 0x142A44, 0x1E3A5A, 0x2C5074]
+    ESCAMA = [0x0B1530, 0x14264E, 0x203E70, 0x335E96, 0x5284BA, 0x7EAED8, 0xB4D8F2, 0xEAF6FF]
+    VENTRE = [0x5A7A9E, 0x82A0C0, 0xAAC4DC, 0xD2E2F0, 0xF4FAFF]
+    GELO = [0x0E3A5A, 0x1E6488, 0x3A94B8, 0x6CC4E0, 0xA8E6F6, 0xE6FCFF]
+    GELO_LONGE = [0x0A2238, 0x123E5C, 0x225E80, 0x3E84A4, 0x64A8C4, 0x94CCE0]
+    OLHO = [0x1A7A9A, 0x7AF0FF, 0xFFFFFF]
+    LH = (-0.7, -0.55, 0.45)
+    CHAO_Y = 106
 
-    fundo_ficha(r, FUNDO)
-    disco(r, 64, 32, 30, DISCO)
-    # o floco de neve no disco, de seis braços
-    for k in range(6):
-        a = math.pi / 6 + k * math.pi / 3
-        fim = (64 + math.cos(a) * 26, 32 + math.sin(a) * 26)
-        r.f_pixels(linha_grossa([(64, 32), fim], 1.2), 0x5C7CAA)
-        for t in (0.5, 0.75):
-            bx, by = 64 + math.cos(a) * 26 * t, 32 + math.sin(a) * 26 * t
-            for da in (-0.7, 0.7):
-                r.f_pixels(linha_grossa([(bx, by), (bx + math.cos(a + da) * 6, by + math.sin(a + da) * 6)], 1.0), 0x5C7CAA)
-    chao(r, 123, 0x8C9CB2, 0xA8B6C8)
-    # os cristais do chão, no fundo
-    for base, alto, inc in ((6, 26, -2), (13, 16, 2), (118, 30, 2), (110, 18, -2), (20, 10, 1)):
-        r.f_pixels(poligono([(base - 3, 123), (base + inc, 123 - alto), (base + 3, 123)]), 0xB8C8DA)
-        r.f_pixels(linha_grossa([(base + inc * 0.4, 121), (base + inc * 0.9, 123 - alto * 0.8)], 0.6), 0xDCE8F2)
+    # ---- a noite com a aurora, as estrelas e os espelhos altos do palácio
+    def aurora(x, y):
+        meio = 20 + 7 * math.sin(x / 19.0 + 0.6) + 3 * math.sin(x / 7.0)
+        d = y - meio
+        if -4 < d < 30:
+            k = (1 - abs(d) / 4) if d < 0 else math.exp(-d / 11)
+            raio_ = 0.55 + 0.45 * math.sin(x * 1.7 + math.sin(x * 0.31) * 3)
+            return max(0.0, k * (0.4 + 0.6 * raio_))
+        return 0.0
 
-    escurece = escuros(ESCAMA, VENTRE, GELO, GARRA)
-    claros = set(ESCAMA[3:])
+    def ceu(x, y):
+        c = tom(NOITE, 0.12 + 0.55 * (y / CHAO_Y), x, y)
+        a = aurora(x, y)
+        if a > 0:
+            verde = AURORA[1] if a > 0.55 else AURORA[0]
+            c = mistura(c, verde, min(0.85, a * 0.9))
+            if a > 0.82 and bayer(x, y) < 0.5:
+                c = AURORA[2]
+        roxo = max(0.0, 1 - abs(y - (36 + 5 * math.sin(x / 15.0))) / 9) * 0.35
+        if roxo > 0:
+            c = mistura(c, AURORA[3], roxo)
+        return c
 
-    # ---- as asas fechadas: o braço sobe do ombro até a ponta, e a pele é um leque de pingentes de gelo
-    asas = r.peca('gelo', linha=GELO[0])
-    for lado in (1, -1):
-        m = (lambda pts: pts) if lado == 1 else esp
-        braco_a = curva(m([(53, 54), (43, 38), (37, 18), (36, 6)]), 6)
-        bases = [(0.92, (-16, 50), 4.0), (0.8, (-19, 62), 4.4), (0.66, (-18, 70), 4.6), (0.52, (-15, 72), 4.6),
-                 (0.38, (-12, 68), 4.4), (0.24, (-8, 60), 4.0)]
-        for k, (t, (dx, dy), w) in enumerate(bases):
-            i = int(t * (len(braco_a) - 1))
-            bx, by = braco_a[i]
-            espinho(r, asas, (bx, by), (bx + dx * lado, by + dy), w, GELO[1:] if k % 2 == 0 else GELO[0:5])
-        tubo_pintado(r, asas, braco_a, (3.4, 1.8), GELO[0:5])
-        espinho(r, asas, m([(36.4, 9)])[0], m([(38, -2)])[0], 2.0, GELO[1:])
-        for t in (0.35, 0.6):
-            i = int(t * (len(braco_a) - 1))
-            bx, by = braco_a[i]
-            espinho(r, asas, (bx, by), (bx + 7 * lado, by - 5), 1.4, GELO[1:])
+    r.fundo_por(ceu)
+    for _ in range(60):
+        x, y = rnd.randint(0, 127), rnd.randint(0, 70)
+        if aurora(x, y) < 0.3:
+            r.f(x, y, rnd.choice([0x8AA6D6, 0xC6D8F6, 0xFFFFFF]))
+    for pts, longe in (([(23, CHAO_Y), (23, 52), (28.5, 44), (34, 52), (34, CHAO_Y)], True),
+                       ([(2, CHAO_Y), (2, 34), (10, 22), (18, 34), (18, CHAO_Y)], False),
+                       ([(110, CHAO_Y), (110, 42), (118, 30), (126, 42), (126, CHAO_Y)], False)):
+        moldura = poligono(pts)
+        r.f_pixels(moldura, ESPELHO[0])
+        xs = [p[0] for p in pts]
+        dentro = {q for q in moldura if min(xs) + 1 < q[0] < max(xs) - 1 and q[1] > min(p[1] for p in pts) + 3}
+        base = 0 if longe else 1
+        r.f_pixels(dentro, lambda x, y: tom(ESPELHO[base:base + 4], 0.2 + 0.5 * (1 - y / CHAO_Y) + aurora(x, y) * 0.3, x, y))
+        for k_ in (0, 5):
+            x0 = min(xs) + 2 + k_ * 0.6
+            r.f_pixels(linha_grossa([(x0, CHAO_Y - 6 - k_ * 3), (x0 + 8, CHAO_Y - 30 - k_ * 3)], 1.0) & dentro,
+                       ESPELHO[base + 3])
+    # o chão liso de gelo (o reflexo entra no fim)
+    for y in range(CHAO_Y, S):
+        for x in range(S):
+            r.f(x, y, tom(CHAO, 0.75 - (y - CHAO_Y) / 26, x, y))
+    for x in range(S):
+        r.f(x, CHAO_Y, ESPELHO[3])
 
-    # ---- a cauda, que dá a volta pela frente das patas
-    cauda = r.peca('escama', linha=ESCAMA[0])
-    caminho_c = curva([(92, 102), (104, 111), (98, 119.4), (80, 121.6), (60, 121.8), (42, 120.4), (30, 117)], 6)
-    cpx = tubo_pintado(r, cauda, caminho_c, (6.4, 2.2), ESCAMA[1:6])
-    escamas(r, {q for q in cpx if r.dono.get(q) == cauda.id}, escurece, [cauda], claros=claros)
-    ponta = r.peca('gelo', linha=GELO[0])
-    for b_, p_, w in (((31, 117), (18, 108), 3.0), ((31, 118), (16, 118), 2.4), ((32, 116), (26, 104), 2.0)):
-        espinho(r, ponta, b_, p_, w, GELO[1:])
+    # ---- a asa de cristal, fechada nas costas, com os pingentes na borda
+    osso = r.peca('escama', linha=ESCAMA[0], entre_si=True, linha_mesmo=ESCAMA[2])
+    pele = r.peca('cristal', linha=GELO[0])
+    ombro, cotovelo, pulso = (78, 50), (98, 36), (90, 8)
+    pontas = [(112, 20), (123, 44), (125, 74)]
+    flanco = (108, 84)
+    pele_pix, _ = asa(r, osso, pele, ombro, cotovelo, pulso, pontas, flanco, ESCAMA[2:7],
+                          [GELO[2], GELO[1], GELO[2]], k=0.2, raio_braco=(3.6, 2.4), raio_dedo=(1.7, 0.8))
+    rc = random.Random(4)
+    cristal(r, pele, {q for q in pele_pix if r.dono.get(q) == pele.id}, GELO[1:5], rc, n=16, aresta=GELO[4])
+    pingentes = r.peca('cristal', linha=GELO[0])
+    for (a_, b_) in zip(pontas + [flanco], (pontas + [flanco])[1:]):
+        for t0 in (0.25, 0.5, 0.75):
+            x0, y0 = a_[0] + (b_[0] - a_[0]) * t0, a_[1] + (b_[1] - a_[1]) * t0
+            lamina(r, pingentes, [(x0 - 1.2, y0 - 2), (x0 - 1.6, y0 + 4 + 3 * (t0 == 0.5))], 1.4, GELO)
+    espinho(r, r.peca('cristal', linha=GELO[0]), (90, 10), (84, 0), 2.0, GELO)
 
-    # ---- as patas de trás, dobradas dos lados
-    for lado in (1, -1):
-        m = (lambda pts: pts) if lado == 1 else esp
-        anca = r.peca('escama', linha=ESCAMA[0])
-        ap = pol(r, anca, m([(54, 78), (43, 77), (33, 84), (28, 96), (30.6, 107), (40, 112.6), (51, 110), (56, 98)]), ESCAMA[3])
-        volume(r, anca, ap, ESCAMA[1:6], raio=6.0)
-        escamas(r, ap, escurece, [anca], claros=claros)
-        pe = r.peca('escama', linha=ESCAMA[0])
-        unhas = r.peca('garra', linha=GARRA[0])
-        pe_de_garras(r, pe, unhas, m([(35.4, 112.4)])[0], m([(29, 116), (33.6, 117.6), (39.6, 117)]), ESCAMA[2:6], GARRA,
-                     raio=(2.4, 1.6))
+    # ---- o tronco sentado, a coxa dobrada e o pé de trás
+    tronco = r.peca('escama', linha=ESCAMA[0], entre_si=True, linha_mesmo=ESCAMA[2])
+    tp = pol(r, tronco, fechada([(56, 52), (70, 44), (86, 50), (100, 62), (108, 76), (104, 94), (86, 101), (66, 94),
+                                 (55, 80), (53, 64)]), ESCAMA[3])
+    volume(r, tronco, tp, ESCAMA[1:7], raio=9, luz=LH)
+    coxa = r.peca('escama', linha=ESCAMA[0], entre_si=True, linha_mesmo=ESCAMA[2])
+    cxp = pol(r, coxa, fechada([(92, 66), (106, 70), (113, 82), (110, 98), (98, 104), (84, 102), (80, 90), (83, 76)]), ESCAMA[3])
+    volume(r, coxa, cxp, ESCAMA[1:7], raio=8, luz=LH)
+    pe2 = r.peca('escama', linha=ESCAMA[0], entre_si=True, linha_mesmo=ESCAMA[2])
+    unhas2 = r.peca('garra', linha=GELO[0])
+    pe_de_garras(r, pe2, unhas2, (88, 104), [(73, 105.5), (77, 107), (82, 107.5)], ESCAMA[2:7], GELO, raio=(2.6, 1.8))
 
-    # ---- o tronco, de peito alto, com as placas do ventre
-    tronco = r.peca('escama', linha=ESCAMA[0])
-    tp = pol(r, tronco, sim([(64, 44), (55, 46), (48.6, 52), (46, 62), (47, 74), (51, 86), (57, 96), (64, 100)]), ESCAMA[3])
-    volume(r, tronco, tp, ESCAMA[1:6], raio=6.0)
-    escamas(r, tp, escurece, [tronco], claros=claros)
-    barriga = r.peca('ventre', linha=VENTRE[0])
-    bp = pol(r, barriga, sim([(64, 49), (59.6, 50), (57, 57), (56.6, 70), (57.6, 84), (60.2, 94), (64, 97)]), VENTRE[2])
-    placas(r, barriga, bp, VENTRE[1:5], passo=4, raio=3.0)
+    # ---- as patas da frente, retas como colunas: a de lá na sombra, a de cá na luz
+    longe = r.peca('escama', linha=ESCAMA[0], entre_si=True, linha_mesmo=ESCAMA[1])
+    tubo_pintado(r, longe, curva([(70, 66), (70, 84), (67, 101)], 4), (5.2, 3.6), ESCAMA[0:5], luz=LH)
+    pe3 = r.peca('escama', linha=ESCAMA[0], entre_si=True, linha_mesmo=ESCAMA[1])
+    unhas3 = r.peca('garra', linha=GELO[0])
+    pe_de_garras(r, pe3, unhas3, (67, 103), [(60, 105), (64, 106), (68.5, 106.5)], ESCAMA[0:4], GELO_LONGE, raio=(2.2, 1.6))
+    peito = r.peca('ventre', linha=ESCAMA[0], entre_si=True, linha_mesmo=VENTRE[0])
+    pp_ = pol(r, peito, fechada([(50, 50), (59, 43), (68, 47), (70, 60), (67, 74), (60, 82), (52, 77), (48, 64)]), VENTRE[2])
+    placas(r, peito, pp_, VENTRE[0:5], passo=3, raio=4.0)
+    braco = r.peca('escama', linha=ESCAMA[0], entre_si=True, linha_mesmo=ESCAMA[2])
+    bp_ = pol(r, braco, fechada([(58, 54), (66, 52), (70, 62), (67, 78), (61, 84), (56, 76), (55, 64)]), ESCAMA[4])
+    volume(r, braco, bp_, ESCAMA[1:8], raio=5, luz=LH)
+    antebraco = r.peca('escama', linha=ESCAMA[0], entre_si=True, linha_mesmo=ESCAMA[2])
+    tubo_pintado(r, antebraco, curva([(62, 80), (60, 92), (57, 101)], 4), (5.2, 3.8), ESCAMA[1:8], luz=LH)
+    pe = r.peca('escama', linha=ESCAMA[0], entre_si=True, linha_mesmo=ESCAMA[2])
+    unhas = r.peca('garra', linha=GELO[0])
+    pe_de_garras(r, pe, unhas, (57, 103), [(46, 105), (50, 106.5), (55, 107)], ESCAMA[2:7], GELO, raio=(2.6, 1.8))
 
-    # ---- as patas da frente, retas, como as de uma estátua
-    for lado in (1, -1):
-        m = (lambda pts: pts) if lado == 1 else esp
-        braco = r.peca('escama', linha=ESCAMA[0])
-        tubo_pintado(r, braco, curva(m([(52.6, 56), (49, 70), (50, 88), (51.4, 106)]), 5), (7.4, 4.6), ESCAMA[1:6])
-        musculo = r.peca('escama', linha=ESCAMA[0])
-        mp = pol(r, musculo, elipse(*m([(50.4, 62)])[0], 6.4, 8.0), ESCAMA[3])
-        volume(r, musculo, mp, ESCAMA[1:6], raio=4.0)
-        escamas(r, mp, escurece, [musculo], claros=claros)
-        pe = r.peca('escama', linha=ESCAMA[0])
-        unhas = r.peca('garra', linha=GARRA[0])
-        pe_de_garras(r, pe, unhas, m([(51.4, 109)])[0], m([(46, 114), (50.6, 116), (56, 114.6)]), ESCAMA[2:6], GARRA,
-                     raio=(2.6, 1.7))
-        ombro = r.peca('gelo', linha=GELO[0])
-        for b_, p_ in (((47, 56), (39, 50)), ((46, 62), (38, 60))):
-            espinho(r, ombro, m([b_])[0], m([p_])[0], 2.0, GELO[1:])
-        # o punho de cristais, no pulso
-        for b_, p_ in (((47, 96), (40, 92)), ((47.4, 100), (40, 101)), ((56, 97), (61, 92))):
-            espinho(r, ombro, m([b_])[0], m([p_])[0], 1.6, GELO[1:])
+    # ---- o pescoço erguido, com as placas da garganta e os cristais da nuca
+    pescoco = r.peca('escama', linha=ESCAMA[0], entre_si=True, linha_mesmo=ESCAMA[2])
+    cam_p = curva([(61, 54), (59, 43), (56, 34), (52, 28), (47, 24)], 8)
+    pp = tubo_pintado(r, pescoco, cam_p, (11, 6.5), ESCAMA[1:8], luz=LH)
+    garganta = {q for q, (t, s_, nx, ny) in pp.items() if s_ < -0.35 and r.dono.get(q) == pescoco.id}
+    r.pintar(pescoco, garganta, lambda x, y: VENTRE[min(4, max(0, ESCAMA.index(r.cor[(x, y)]) - 2))] if r.cor[(x, y)] in ESCAMA else r.cor[(x, y)])
+    r.recolorir({q for q in garganta if int(pp[q][0] * 40) % 3 == 0}, lambda x, y: escuros(VENTRE).get(r.cor[(x, y)], r.cor[(x, y)]), so_de=[pescoco])
+    nuca = r.peca('cristal', linha=GELO[0], entre_si=True)
+    for t0, comp in ((0.15, 7), (0.32, 9), (0.5, 10), (0.68, 9)):
+        i = int(t0 * (len(cam_p) - 1))
+        (x0, y0), (x1, y1) = cam_p[i], cam_p[i + 1]
+        d = math.hypot(x1 - x0, y1 - y0) or 1
+        dx, dy = (x1 - x0) / d, (y1 - y0) / d
+        nx, ny = -dy, dx
+        w = 11 + (6.5 - 11) * t0
+        base = (x0 + nx * w * 0.7, y0 + ny * w * 0.7)
+        meio = (base[0] + nx * comp * 0.6, base[1] + ny * comp * 0.6)
+        ponta = (base[0] + (nx * 0.5 + dx * 0.85) * comp, base[1] + (ny * 0.5 + dy * 0.85) * comp)
+        lamina(r, nuca, bezier(base, meio, ponta, 6), 2.2, GELO)
 
-    # ---- o pescoço, erguido, com as placas da garganta na frente
-    pescoco = r.peca('escama', linha=ESCAMA[0])
-    caminho_p = [(64, 54), (64, 42), (64, 30)]
-    npx = tubo_pintado(r, pescoco, caminho_p, (8.2, 6.0), ESCAMA[1:6])
-    escamas(r, set(npx) & r.de(pescoco), escurece, [pescoco], claros=claros)
-    garganta = r.peca('ventre', linha=VENTRE[0])
-    gp = {q for q, (t, s_, _, _) in npx.items() if abs(s_) < 0.5 and r.dono.get(q) == pescoco.id}
-    r.pintar(garganta, gp, VENTRE[2])
-    placas(r, garganta, gp, VENTRE[1:5], passo=3, raio=1.6)
-    gola = r.peca('gelo', linha=GELO[0])
-    for b_, p_ in (((57, 49), (48, 43)), ((59, 45), (53, 37)), ((71, 49), (80, 43)), ((69, 45), (75, 37))):
-        espinho(r, gola, b_, p_, 2.0, GELO[1:])
+    # ---- a cabeça, baixa e serena, com a coroa de cristal
+    k = 1.16
+    O = (48.0, 23.0)
+    ang = math.radians(152)
+    fx, fy = math.cos(ang), math.sin(ang)
+    ux, uy = -fy, fx
 
-    # ---- a cabeça de frente, olhando de cima para o herói
-    K, HX, HY = 1.22, 64, 24
-    def hd(pts):
-        return escala(pts, HX, HY, K)
-    chifres = r.peca('gelo', linha=GELO[0])
-    for lado in (1, -1):
-        m = (lambda pts: pts) if lado == 1 else esp
-        tubo_pintado(r, chifres, curva(hd(m([(55, 18), (47, 15), (42, 8), (42, 1)])), 5), (3.0, 0.7), GELO[1:6])
-    coroa = r.peca('gelo', linha=GELO[0])
-    for b_, p_, w in (((64, 14), (64, 1), 2.6), ((60.4, 14.4), (56, 3), 2.0), ((67.6, 14.4), (72, 3), 2.0)):
-        b2, p2 = hd([b_, p_])
-        espinho(r, coroa, b2, p2, w, GELO[1:])
-    cabeca = r.peca('escama', linha=ESCAMA[0])
-    hp = pol(r, cabeca, hd(sim([(64, 13), (59, 13.6), (55, 16), (53.6, 20), (55, 24.4), (57.6, 28.4), (59.4, 32), (61, 34.4), (64, 35)])), ESCAMA[3])
-    volume(r, cabeca, hp, ESCAMA[1:6], raio=3.4)
-    tinge(r, hd(sim([(64, 26), (61, 27), (60, 31), (61.4, 34), (64, 34.6)])), ESCAMA[4], [cabeca])
-    for x, y in hd([(61.6, 31.4), (66.4, 31.4)]):
-        r.recolorir([(int(x), int(y))], ESCAMA[0], so_de=[cabeca])
-    risco(r, hd([(60.4, 33.6), (64, 34.4), (67.6, 33.6)]), ESCAMA[1], [cabeca])
-    risco(r, hd([(64, 14), (64, 24)]), ESCAMA[5], [cabeca])
-    # as sobrancelhas pesadas e os olhos de gelo aceso
-    for lado in (1, -1):
-        m = (lambda pts: pts) if lado == 1 else esp
-        tinge(r, hd(m([(54.6, 17.6), (61.4, 19.6), (61.4, 21.4), (55.4, 21)])), ESCAMA[1], [cabeca])
-    olho_e = {(54, 22), (55, 22), (56, 22), (57, 22), (58, 22), (55, 23), (56, 23), (57, 23)}
-    olho_d = {(127 - x, y) for x, y in olho_e}
-    olhos = olho_e | olho_d
-    r.recolorir(olhos, OLHO[1], so_de=[cabeca])
-    r.recolorir([(57, 22), (70, 22)], OLHO[2], so_de=[cabeca])
-    for b_, p_ in (((54.6, 25), (47, 28)), ((56.4, 29), (50, 34))):
-        for lado in (1, -1):
-            m = (lambda pts: pts) if lado == 1 else esp
-            b2, p2 = hd(m([b_, p_]))
-            espinho(r, chifres, b2, p2, 1.4, GELO[1:])
+    def T(pts):
+        return [(O[0] + (x * fx + y * ux) * k, O[1] + (x * fy + y * uy) * k) for x, y in pts]
 
-    todas = [p_ for p_ in r.pecas if p_.material not in ('gelo',)]
-    borda_escura(r, todas, escurece)
-    # a geada: a borda de cima e da esquerda das escamas acende, branca
-    r.borda_de_luz([p_ for p_ in r.pecas if p_.material == 'escama'], lambda x, y, c: ESCAMA[5] if c in ESCAMA[2:] else ESCAMA[4],
-                   lados=((-1, 0), (0, -1)))
-    halo(r, olhos, [lambda x, y, c: OLHO[0] if c in ESCAMA[2:] else c], no_fundo=False, so_de=[cabeca])
-    flocos(r, rnd, 70, (2, 2, 125, 120), [0xEEF6FC, 0xFFFFFF, 0xD2E2F0])
+    for base, ponta in (((5, 8), (-7, 24)), ((1, 6), (-13, 17))):
+        lamina(r, r.peca('cristal', linha=GELO_LONGE[0], entre_si=True), T(bezier(base, ((base[0] + ponta[0]) / 2 + 1.5, (base[1] + ponta[1]) / 2 + 1), ponta, 6)), 2.4, GELO_LONGE)
+    cranio = r.peca('escama', linha=ESCAMA[0], entre_si=True, linha_mesmo=ESCAMA[2])
+    cp = pol(r, cranio, T([(-3, -3), (-3.5, 2), (0, 6), (6, 8), (11, 8.6), (16, 7.2), (22, 6.0), (27, 5.0), (31, 3.6), (33, 1.4),
+                           (32.6, -1.6), (28, -3.2), (20, -4.4), (12, -5.0), (5, -5.8), (0, -5.2)]), ESCAMA[4])
+    volume(r, cranio, cp, ESCAMA[1:8], raio=4, luz=LH)
+    tinge(r, T([(1, 6.8), (6, 8), (11, 8.6), (16, 7), (22, 5.2), (28, 4), (32, 2.6), (30.6, 1.8), (22, 3.4), (16, 5),
+                (11, 6.6), (5, 6.2)]), ESCAMA[6], [cranio])
+    tinge(r, T([(12, -1.8), (28, -1.0), (33.5, -0.6), (33.5, -1.2), (28, -2.4), (20, -3.4), (12, -4.4)]), VENTRE[2], [cranio])
+    risco(r, T([(12, -1.6), (20, -1.4), (28, -0.8), (33, -0.2)]), ESCAMA[0], [cranio])
+    tinge(r, T([(9.6, 2.6), (12.6, 5.0), (17.6, 4.8), (16.8, 2.4), (12, 1.8)]), ESCAMA[2], [cranio])
+    olho_p = r.peca('olho')
+    olhos = pol(r, olho_p, T([(11, 3.0), (13.6, 4.0), (16.6, 3.8), (15.6, 2.6), (12.2, 2.4)]), OLHO[1])
+    r.recolorir(set(poligono(T([(13.8, 3.2), (16.6, 3.8), (15.6, 2.6)]))), OLHO[2], so_de=[olho_p])
+    risco(r, T([(10, 5.4), (13.6, 5.8), (17.6, 5.0)]), ESCAMA[1], [cranio])
+    risco(r, T([(30.6, 1.6), (31.4, 1.4)]), ESCAMA[0], [cranio])
+    for base, ponta, larg in (((6, 8), (-10, 21), 3.0), ((10, 8.4), (1, 23), 2.6), ((2, 6.6), (-15, 13), 2.6),
+                              ((-1, 4), (-16, 5), 2.2), ((14, 7.4), (9.5, 13.4), 1.5), ((3, -4.6), (-10, -10), 2.2),
+                              ((7, -5.4), (-3, -13), 1.8)):
+        meio = ((base[0] + ponta[0]) / 2 + 1.2, (base[1] + ponta[1]) / 2 + 1.2)
+        lamina(r, r.peca('cristal', linha=GELO[0], entre_si=True), T(bezier(base, meio, ponta, 6)), larg, GELO)
+    r.sombra_projetada([pescoco], [cranio], 2, 2, lambda x, y, c: escuros(ESCAMA, VENTRE).get(c, c))
+
+    # ---- a cauda, que dá a volta pela frente das patas e acaba num cristal
+    cauda = r.peca('escama', linha=ESCAMA[0], entre_si=True, linha_mesmo=ESCAMA[2])
+    cam_c = curva([(108, 96), (106, 104), (96, 108.5), (80, 110), (62, 110), (46, 109), (36, 106), (31, 100)], 6)
+    tubo_pintado(r, cauda, cam_c, (6.4, 1.8), ESCAMA[1:8], luz=LH)
+    ponta_c = r.peca('cristal', linha=GELO[0], entre_si=True)
+    lamina(r, ponta_c, [(31.5, 101), (29, 92)], 2.6, GELO)
+    espinhos = r.peca('cristal', linha=GELO[0], entre_si=True)
+    for t0 in (0.25, 0.4, 0.55, 0.7, 0.82):
+        i = int(t0 * (len(cam_c) - 1))
+        (x0, y0), (x1, y1) = cam_c[i], cam_c[i + 1]
+        d = math.hypot(x1 - x0, y1 - y0) or 1
+        nx, ny = -(y1 - y0) / d, (x1 - x0) / d
+        w = 6.4 + (1.8 - 6.4) * t0
+        lado = -1 if ny * -1 < 0 else 1
+        base = (x0 - nx * w * 0.6 * lado, y0 - ny * w * 0.6 * lado)
+        lamina(r, espinhos, [base, (base[0] - nx * 5 * lado + (x1 - x0) / d * 2, base[1] - ny * 5 * lado)], 1.6, GELO)
+
+    # ---- luz: o recorte da aurora do lado esquerdo, o brilho do olho e o hálito de gelo
+    corpo = [osso, tronco, coxa, pe2, braco, antebraco, pe, pescoco, cranio, cauda]
+    r.borda_de_luz(corpo, lambda x, y, c: GELO[4] if c in ESCAMA[4:] else GELO[3], lados=((-1, 0),))
+    halo(r, olhos, [lambda x, y, c: OLHO[0] if c in ESCAMA else c], no_fundo=False, so_de=[cranio])
+    rh = random.Random(8)
+    for i in range(3):
+        a_ = T([(33, 1.2 - i * 0.8)])[0]
+        pts = [(a_[0] - j * 1.6, a_[1] + j * 0.9 + math.sin(j * 0.9 + i) * 1.2) for j in range(9 + i * 3)]
+        for j, (x, y) in enumerate(pts):
+            q = (int(x), int(y))
+            if r.dentro(*q) and q not in r.dono and rh.random() < 0.8:
+                r.f(q[0], q[1], mistura(r.fundo[q[1]][q[0]], 0xDDF6FF, 0.6 - j * 0.04))
+    flocos(r, rnd, 34, (0, 0, 127, CHAO_Y - 2), [0x9CC8E8, 0xD6F0FF, 0xFFFFFF])
+    # o reflexo no chão de gelo
+    for y in range(CHAO_Y + 1, S):
+        ys = 2 * CHAO_Y - y
+        for x in range(S):
+            if (x, y) in r.dono or ys < 0:
+                continue
+            src = r.cor.get((x, ys), r.fundo[ys][x])
+            r.fundo[y][x] = mistura(src, CHAO[1], min(0.92, 0.5 + (y - CHAO_Y) * 0.035))
     r.olhos = olhos
     return r
 
@@ -719,178 +907,223 @@ def hjalmira():
 
 def ignavar():
     """Ignavar, do Fogo: o mais velho, cansado e furioso; queimou as asas na Guerra do Céu e não voa mais.
-    Agachado no Coração do Vulcão, baixo e largo, de ombros enormes e patas plantadas, encara o herói de
-    cabeça baixa. Escamas de obsidiana com rachaduras de lava, um chifre inteiro e o outro quebrado, uma
-    cicatriz no olho, a boca entreaberta com o fogo que ele segura. Das asas sobraram os ossos e farrapos
-    queimados, com brasas nas bordas. Atrás, a fumaça do vulcão; no chão, a lava."""
+    De lado, baixo e pesado, anda devagar no Coração do Vulcão com a cabeça perto do chão e encara o herói.
+    Escamas de obsidiana com rachaduras de lava, placas tortas nas costas, um chifre inteiro, curvo como o de
+    um carneiro, e o outro quebrado, uma cicatriz no olho e a boca entreaberta com o fogo que ele segura. Das
+    asas sobraram os ossos e farrapos queimados, com brasas nas bordas. A luz vem de baixo, da lava: atrás,
+    os pilares de basalto e um rio de lava; na frente, a lava que corre no chão, e as brasas que sobem."""
     r = Retrato(S, S)
     rnd = random.Random(29)
-    FUNDO = [0xB2AAA4, 0xC0B9B2, 0xCEC8C0, 0xDCD6CE]
-    DISCO = [0xB4461A, 0xCC5E22, 0xE07C30, 0xF4A448]
-    OSSO = [0x161010, 0x2A201E, 0x443632, 0x62504A, 0x84706A]
-    ESCAMA = [0x080606, 0x141010, 0x201a1a, 0x2E2626, 0x423636, 0x5A4A46]
-    VENTRE = [0x1A1110, 0x281A16, 0x38261E, 0x4A3226, 0x5E4030]
-    LAVA = [0x6A1408, 0xB0300E, 0xE8601A, 0xFFA040, 0xFFE08A]
-    CHIFRE = [0x2E2824, 0x4E4640, 0x786E66, 0xA69A8E, 0xD2C6B8]
-    PELE = [0x1A1010, 0x2A1A18, 0x3E2824, 0x563830]
-    GARRA = [0x1A1614, 0x38302C, 0x625650, 0x988A80, 0xCCC0B4]
-    OLHO = [0xD0500E, 0xFF9A30, 0xFFE07A]
+    CAVERNA = [0x050304, 0x0B0607, 0x140A0A, 0x1F0F0C, 0x2E140E, 0x431C10, 0x5E2812]
+    BASALTO = [0x0A0708, 0x141011, 0x1F1819, 0x2C2122, 0x3C2B28]
+    LAVA = [0x4A0A04, 0x8E1C06, 0xD23E0A, 0xF8781A, 0xFFB84A, 0xFFEC9C]
+    OBS = [0x070506, 0x100B0C, 0x1A1214, 0x271A1A, 0x382320, 0x4E2E24, 0x6C3C28]
+    CHIFRE = [0x140F0C, 0x2A1F17, 0x463424, 0x6A5034, 0x94744C]
+    OLHO = [0xB0200A, 0xFFD040, 0xFFFBE0]
+    BOCA = [0x3A0A04, 0x8E1C06, 0xF0601A, 0xFFC050, 0xFFF4C0]
+    LF = (-0.55, 0.5, 0.5)  # a luz da lava, de baixo, à esquerda
+    CHAO_Y = 104
 
-    fundo_ficha(r, FUNDO)
-    disco(r, 64, 40, 37, DISCO)
-    # o cone do vulcão no horizonte, escuro contra o disco, com a lava descendo
-    cone = poligono([(14, 123), (40, 84), (52, 80), (76, 80), (88, 84), (114, 123)])
-    r.f_pixels(cone, 0x6A5A54)
-    for a_, b_ in (((50, 81), (40, 104)), ((74, 81), (86, 108)), ((62, 80), (60, 96))):
-        r.f_pixels(linha_grossa(zigue(a_, b_, 4, 1.2, random.Random(8)), 0.8) & cone, LAVA[2])
-    chao(r, 122, 0x5A504A, 0x6E645C)
-    # a lava no chão rachado
-    lava_chao = rachaduras([(4, 124, 0.1), (60, 125, 0.0), (120, 124, 3.1), (90, 126, 2.8), (30, 126, -0.2)],
-                           {(x, y) for x in range(S) for y in range(123, S)}, random.Random(2), passos=(10, 22), ramo=0.3)
-    r.f_pixels(lava_chao, LAVA[2])
-    escurece = escuros(ESCAMA, VENTRE, CHIFRE, PELE, GARRA)
-    claros = set(ESCAMA[3:])
+    # ---- a caverna, mais clara embaixo, onde a lava ilumina
+    r.fundo_por(lambda x, y: tom(CAVERNA, 0.05 + 0.6 * max(0.0, (y - 20) / 90) ** 1.4 + 0.12 * math.sin(x / 13.0) * (y / S), x, y))
+    def brilho_atras(x, y):
+        d = math.hypot((x - 82) * 0.8, (y - 46) * 1.2)
+        return 0.32 * max(0.0, 1 - d / 58) ** 1.3
 
-    def magma(pecas, pix, sementes, semente_rnd, passos=(5, 10)):
-        """Rachaduras de lava na pele de obsidiana, com o brilho em volta."""
-        rc = rachaduras(sementes, pix, random.Random(semente_rnd), passos=passos, ramo=0.2, jitter=0.35)
-        r.recolorir(rc, LAVA[1], so_de=pecas)
-        r.recolorir({q for q in rc if rnd.random() < 0.45}, LAVA[2], so_de=pecas)
-        r.recolorir({q for q in rc if rnd.random() < 0.12}, LAVA[3], so_de=pecas)
-        return rc
+    r.fundo_por(lambda x, y: tom(CAVERNA, 0.05 + 0.6 * max(0.0, (y - 20) / 90) ** 1.4 + 0.12 * math.sin(x / 13.0) * (y / S)
+                                 + brilho_atras(x, y), x, y))
+    # a fumaça no teto
+    rf = random.Random(6)
+    for _ in range(9):
+        cx, cy = rf.uniform(0, 128), rf.uniform(2, 26)
+        for (x, y) in elipse(cx, cy, rf.uniform(10, 18), rf.uniform(4, 7)):
+            if r.dentro(x, y) and bayer(x, y) < 0.55:
+                r.f(x, y, mistura(r.fundo[y][x], 0x3A2A2E, 0.45))
+    # o rio de lava lá atrás, no pé da parede
+    for x in range(S):
+        topo = 92 + 2.5 * math.sin(x / 11.0) + 1.5 * math.sin(x / 4.3)
+        for y in range(int(topo), CHAO_Y + 1):
+            v = 0.45 + 0.5 * (1 - (y - topo) / 12) + 0.15 * math.sin(x * 0.7 + y)
+            r.f(x, y, tom(LAVA[1:6], v, x, y))
+    halo(r, {(x, int(92 + 2.5 * math.sin(x / 11.0) + 1.5 * math.sin(x / 4.3))) for x in range(S)},
+         [lambda x, y, c: mistura(c, LAVA[2], 0.5), lambda x, y, c: mistura(c, LAVA[1], 0.35),
+          lambda x, y, c: mistura(c, LAVA[1], 0.2), lambda x, y, c: mistura(c, LAVA[0], 0.12)], na_figura=False)
+    # os pilares de basalto, de lado e quebrados no alto
+    for x0, x1, topo in ((0, 13, 30), (13, 22, 48), (104, 116, 40), (116, 128, 22)):
+        for y in range(int(topo), CHAO_Y + 2):
+            for x in range(x0, x1):
+                borda = x - x0
+                c = BASALTO[3] if borda < 2 else (BASALTO[1] if x > x1 - 3 else BASALTO[2])
+                if y > 80:
+                    c = mistura(c, LAVA[1], (y - 80) / 60)
+                r.f(x, y, c)
+        r.f_pixels(linha_grossa([(x0, topo + 2), (x0 + (x1 - x0) * 0.5, topo - 3), (x1 - 1, topo + 1)], 1.0), BASALTO[3])
+        for x in range(x0, x1):
+            r.f(x, int(topo) + 8 + (x - x0) % 3 * 0, BASALTO[1]) if (x - x0) % 4 == 0 else None
+        r.f_pixels(linha_grossa([(x0, topo), (x0, CHAO_Y)], 1.0), mistura(BASALTO[4], LAVA[3], 0.35))
+    # o chão de basalto e a lava que corre na frente
+    for y in range(CHAO_Y, S):
+        for x in range(S):
+            r.f(x, y, tom(BASALTO[1:5], 0.55 - (y - CHAO_Y) / 40 + 0.2 * math.sin(x / 9.0 + y / 5.0), x, y))
+    rio = [(-2, 128), (-2, 116), (14, 113), (30, 117), (44, 121), (60, 123), (78, 128)]
+    rp = poligono(rio)
+    r.f_pixels(rp, lambda x, y: tom(LAVA[2:6], 0.4 + 0.35 * math.sin(x / 5.0 + y / 2.0) + 0.25 * bayer(x, y), x, y))
+    halo(r, rp, [lambda x, y, c: mistura(c, LAVA[2], 0.55), lambda x, y, c: mistura(c, LAVA[1], 0.35),
+                 lambda x, y, c: mistura(c, LAVA[1], 0.18)], na_figura=False)
 
-    # ---- os tocos das asas: os ossos, e os farrapos queimados com brasas nas bordas
-    asas = r.peca('pele', linha=PELE[0])
-    ossos = r.peca('chifre', linha=CHIFRE[0])
-    for lado, quebrada in ((1, False), (-1, True)):
-        m = (lambda pts: pts) if lado == 1 else esp
-        ombro, cotovelo, pulso = m([(42, 50), (32, 34), (26, 16)])
-        pontas = m([(8, 8), (6, 26), (12, 40)]) if not quebrada else m([(14, 14), (10, 30)])
-        farrapo = set()
-        for a, b in zip([pulso] + pontas, pontas + [m([(30, 56)])[0]]):
-            pts = [pulso, a] + recorte(a, b, pulso, 0.38)[1:-1] + [b]
-            farrapo |= poligono(pts)
-        rf = random.Random(5 + lado)
-        for _ in range(9):
-            x, y = rf.choice(sorted(farrapo))
-            farrapo -= elipse(x + 0.5, y + 0.5, rf.uniform(1.5, 3.4), rf.uniform(1.2, 2.6))
-        r.pintar(asas, farrapo, lambda x, y: PELE[2] if (x + y) % 7 else PELE[1])
-        borda = {q for q in farrapo if any((q[0] + dx, q[1] + dy) not in farrapo for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))}
-        r.recolorir({q for q in borda if rnd.random() < 0.45}, LAVA[1], so_de=[asas])
-        r.recolorir({q for q in borda if rnd.random() < 0.15}, LAVA[3], so_de=[asas])
-        tubo_pintado(r, ossos, curva([ombro, cotovelo, pulso], 5), (3.6, 2.4), OSSO)
+
+    # ---- as asas queimadas: os ossos e os farrapos, com brasa nas bordas
+    def asa_queimada(osso, farrapo, ombro, cotovelo, pulso, pontas, rampa_o, rampa_f, rasgo):
+        tubo_pintado(r, osso, curva([ombro, cotovelo, pulso], 5), (4.0, 2.6), rampa_o, luz=LF)
         for p in pontas:
-            opx = tubo_pintado(r, ossos, [pulso, p], (1.8, 1.0), OSSO)
-            r.recolorir({q for q, v in opx.items() if v[0] > 0.86}, LAVA[2], so_de=[ossos])
-        espinho(r, ossos, (pulso[0], pulso[1] + 1), (pulso[0] + 5 * lado, pulso[1] - 8), 2.0, OSSO)
+            tubo_pintado(r, osso, [pulso, p], (2.0, 0.9), rampa_o, luz=LF)
+        cantos = pontas + [ombro]
+        for i in range(len(cantos) - 1):
+            a_, b_ = cantos[i], cantos[i + 1]
+            pts = [pulso, (pulso[0] + (a_[0] - pulso[0]) * rasgo[i], pulso[1] + (a_[1] - pulso[1]) * rasgo[i])]
+            pts += [(pulso[0] + (b_[0] - pulso[0]) * rasgo[i] * 0.7, pulso[1] + (b_[1] - pulso[1]) * rasgo[i] * 0.7)]
+            if i == len(cantos) - 2:
+                pts = [pulso, pts[1], (ombro[0] + (pulso[0] - ombro[0]) * 0.35 + 3, ombro[1] + (pulso[1] - ombro[1]) * 0.35 + 2), cotovelo]
+            pix = poligono(pts)
+            # a borda rasgada: tira pedaços em zigue-zague da beira
+            pix = {q for q in pix if (q[0] * 7 + q[1] * 13) % 11 > 1 or math.hypot(q[0] - pulso[0], q[1] - pulso[1]) < 8}
+            novos = {q for q in pix if q not in r.dono}
+            r.pintar(farrapo, novos, rampa_f[1] if i % 2 else rampa_f[2])
+            borda = {q for q in novos if any((q[0] + dx, q[1] + dy) not in pix for dx, dy in ((1, 0), (0, 1), (-1, 0), (0, -1)))}
+            r.recolorir(borda, LAVA[3], so_de=[farrapo])
 
-    # ---- as ancas, atrás das patas da frente, e a cauda que vem pela direita
-    for lado in (1, -1):
-        m = (lambda pts: pts) if lado == 1 else esp
-        anca = r.peca('escama', linha=ESCAMA[0])
-        ap = pol(r, anca, elipse(*m([(22, 98)])[0], 13, 12), ESCAMA[3])
-        volume(r, anca, ap, ESCAMA[1:6], raio=5.0)
-        escamas(r, ap, escurece, [anca], claros=claros)
-        magma([anca], ap, [(m([(16, 92)])[0][0], 92, 0.6), (m([(26, 104)])[0][0], 104, -1.0)], 40 + lado)
-    cauda = r.peca('escama', linha=ESCAMA[0])
-    caminho_c = curva([(110, 104), (121, 112), (116, 120.6), (98, 122.4), (80, 121.6)], 6)
-    cpx = tubo_pintado(r, cauda, caminho_c, (7.4, 2.8), ESCAMA[1:6])
-    escamas(r, {q for q in cpx if r.dono.get(q) == cauda.id}, escurece, [cauda], claros=claros)
-    espinhos = r.peca('chifre', linha=CHIFRE[0])
-    for t0 in (0.15, 0.32, 0.5, 0.68, 0.84):
-        i = int(t0 * (len(caminho_c) - 1))
-        (x0, y0), (x1, y1) = caminho_c[i], caminho_c[i + 1]
+    osso_l = r.peca('escama', linha=OBS[0], entre_si=True)
+    far_l = r.peca('farrapo', linha=OBS[0])
+    asa_queimada(osso_l, far_l, (68, 46), (58, 26), (66, 8), [(48, 2), (40, 14), (44, 30)], OBS[0:5], OBS[0:4], [0.8, 0.66, 0.72])
+    osso = r.peca('escama', linha=OBS[0], entre_si=True)
+    far = r.peca('farrapo', linha=OBS[0])
+    asa_queimada(osso, far, (80, 46), (98, 22), (86, 6), [(108, 0), (120, 12), (122, 30)], OBS[1:7], OBS[1:5], [0.84, 0.72, 0.78])
+
+    # ---- a perna de trás e a da frente do outro lado, na sombra
+    longe = r.peca('escama', linha=OBS[0], entre_si=True)
+    tubo_pintado(r, longe, curva([(74, 76), (70, 90), (74, 102)], 4), (6.0, 4.4), OBS[0:5], luz=LF)
+    pe3 = r.peca('escama', linha=OBS[0], entre_si=True)
+    unhas3 = r.peca('garra', linha=CHIFRE[0])
+    pe_de_garras(r, pe3, unhas3, (73, 104), [(64, 106.5), (68, 107.5), (72.5, 108)], OBS[0:4], CHIFRE)
+
+    # ---- o tronco, pesado, baixo
+    tronco = r.peca('escama', linha=OBS[0], entre_si=True, linha_mesmo=OBS[2])
+    tp = pol(r, tronco, fechada([(50, 62), (60, 48), (76, 42), (94, 46), (110, 52), (122, 60), (124, 76), (114, 90), (98, 96),
+                                 (80, 97), (64, 92), (52, 80)]), OBS[3])
+    volume(r, tronco, tp, OBS[0:7], raio=10, luz=LF)
+    coxa = r.peca('escama', linha=OBS[0], entre_si=True, linha_mesmo=OBS[2])
+    cxp = pol(r, coxa, fechada([(100, 60), (114, 58), (124, 66), (124, 84), (116, 96), (104, 96), (96, 86), (96, 70)]), OBS[3])
+    volume(r, coxa, cxp, OBS[0:7], raio=8, luz=LF)
+    canela = r.peca('escama', linha=OBS[0], entre_si=True, linha_mesmo=OBS[2])
+    tubo_pintado(r, canela, curva([(112, 92), (118, 98), (117, 104)], 4), (5.2, 4.0), OBS[0:7], luz=LF)
+    pe2 = r.peca('escama', linha=OBS[0], entre_si=True, linha_mesmo=OBS[2])
+    unhas2 = r.peca('garra', linha=CHIFRE[0])
+    pe_de_garras(r, pe2, unhas2, (116, 105), [(105, 107.5), (109.5, 108.5), (114.5, 109)], OBS[1:6], CHIFRE, raio=(2.8, 2.0))
+    # a cauda, que sai pela direita
+    cauda = r.peca('escama', linha=OBS[0], entre_si=True, linha_mesmo=OBS[2])
+    tubo_pintado(r, cauda, curva([(118, 64), (126, 60), (132, 62)], 4), (7.0, 5.0), OBS[0:7], luz=LF)
+    # as placas tortas das costas, com a lava acesa no pé de cada uma
+    placas_c = r.peca('placa', linha=OBS[0], entre_si=True)
+    costas = curva([(52, 52), (62, 44), (76, 40), (94, 44), (110, 50), (124, 58)], 6)
+    for t0, alto in ((0.08, 7), (0.2, 10), (0.33, 12), (0.47, 11), (0.6, 10), (0.73, 8), (0.86, 6)):
+        i = int(t0 * (len(costas) - 1))
+        (x0, y0), (x1, y1) = costas[i], costas[i + 1]
         d = math.hypot(x1 - x0, y1 - y0) or 1
-        nx, ny = -(y1 - y0) / d, (x1 - x0) / d
-        w = 7.4 + (2.8 - 7.4) * t0
-        espinho(r, espinhos, (x0 - nx * w * 0.5, y0 - ny * w * 0.5), (x0 - nx * (w + 4), y0 - ny * (w + 4)), 1.8, CHIFRE)
+        dx, dy = (x1 - x0) / d, (y1 - y0) / d
+        nx, ny = dy, -dx
+        base = (x0 + nx * 1.5, y0 + ny * 1.5)
+        ponta = (base[0] + nx * alto + dx * alto * 0.45, base[1] + ny * alto + dy * alto * 0.45)
+        pix = pol(r, placas_c, [(base[0] - dx * 3.4, base[1] - dy * 3.4), ponta, (base[0] + dx * 3.0, base[1] + dy * 3.0)], OBS[3])
+        r.recolorir({q for q in pix if (q[0] + 0.5 - base[0]) * -dx + (q[1] + 0.5 - base[1]) * -dy > 0}, OBS[5], so_de=[placas_c])
+        r.recolorir({q for q in pix if math.hypot(q[0] + 0.5 - base[0], q[1] + 0.5 - base[1]) < 2.2}, LAVA[3], so_de=[placas_c])
 
-    # ---- o tronco atrás da cabeça, com as placas do peito
-    tronco = r.peca('escama', linha=ESCAMA[0])
-    tp = pol(r, tronco, sim([(64, 52), (52, 54), (44, 62), (43, 76), (47, 90), (54, 100), (64, 104)]), ESCAMA[3])
-    volume(r, tronco, tp, ESCAMA[1:6], raio=6.0)
-    peito = r.peca('ventre', linha=VENTRE[0])
-    pp = pol(r, peito, sim([(64, 66), (58, 67), (55, 74), (55.6, 86), (59, 96), (64, 99)]), VENTRE[2])
-    placas(r, peito, pp, VENTRE[1:5], passo=4, raio=3.0)
-    r.recolorir({q for q in pp if q[1] % 4 == 0 and rnd.random() < 0.6}, LAVA[1], so_de=[peito])
+    # ---- o pescoço grosso e curto, e a pata da frente, dobrada
+    pescoco = r.peca('escama', linha=OBS[0], entre_si=True, linha_mesmo=OBS[2])
+    cam_p = curva([(64, 60), (54, 62), (44, 68), (36, 74)], 6)
+    tubo_pintado(r, pescoco, cam_p, (13, 9), OBS[0:7], luz=LF)
+    ombro_p = r.peca('escama', linha=OBS[0], entre_si=True, linha_mesmo=OBS[2])
+    op = pol(r, ombro_p, fechada([(56, 62), (66, 56), (74, 62), (74, 76), (68, 86), (58, 86), (52, 76)]), OBS[3])
+    volume(r, ombro_p, op, OBS[0:7], raio=6, luz=LF)
+    antebraco = r.peca('escama', linha=OBS[0], entre_si=True, linha_mesmo=OBS[2])
+    tubo_pintado(r, antebraco, curva([(60, 82), (54, 92), (56, 102)], 4), (6.4, 4.8), OBS[0:7], luz=LF)
+    pe = r.peca('escama', linha=OBS[0], entre_si=True, linha_mesmo=OBS[2])
+    unhas = r.peca('garra', linha=CHIFRE[0])
+    pe_de_garras(r, pe, unhas, (55, 104), [(43, 106.5), (47.5, 108), (52.5, 108.5)], OBS[1:6], CHIFRE, raio=(3.0, 2.2))
+    esporas = r.peca('placa', linha=OBS[0], entre_si=True)
+    for base, ponta in (((70, 80), (80, 84)), ((66, 86), (74, 92))):
+        espinho(r, esporas, base, ponta, 2.0, OBS[1:7])
 
-    # ---- as patas da frente, enormes, plantadas de lado
-    for lado in (1, -1):
-        m = (lambda pts: pts) if lado == 1 else esp
-        pata = r.peca('escama', linha=ESCAMA[0])
-        tubo_pintado(r, pata, curva(m([(42, 62), (32, 78), (30, 96), (32, 108)]), 5), (9.6, 6.4), ESCAMA[0:5])
-        ombro = r.peca('escama', linha=ESCAMA[0])
-        op = pol(r, ombro, m([(52, 52), (40, 50), (30, 56), (26, 66), (30, 76), (40, 78), (48, 70)]), ESCAMA[3])
-        volume(r, ombro, op, ESCAMA[1:6], raio=6.0)
-        escamas(r, op, escurece, [ombro], claros=claros)
-        magma([ombro, pata], op | r.de(pata), [(m([(32, 60)])[0][0], 60, 1.2), (m([(30, 84)])[0][0], 84, 1.6),
-                                                 (m([(34, 98)])[0][0], 98, 1.4)], 60 + lado, passos=(6, 12))
-        for b_, p_ in (((34, 56), (24, 48)), ((30, 64), (19, 60))):
-            espinho(r, espinhos, m([b_])[0], m([p_])[0], 2.4, CHIFRE)
-        pe = r.peca('escama', linha=ESCAMA[0])
-        unhas = r.peca('garra', linha=GARRA[0])
-        pe_de_garras(r, pe, unhas, m([(32, 111)])[0], m([(23.6, 115.4), (28.6, 117.6), (35, 117.6), (40, 115)]), ESCAMA[1:5],
-                     GARRA, raio=(3.0, 2.0))
+    # ---- a cabeça velha e pesada, perto do chão
+    k = 1.08
+    O = (40.0, 72.0)
+    ang = math.radians(168)
+    fx, fy = math.cos(ang), math.sin(ang)
+    ux, uy = -fy, fx
 
-    # ---- a cabeça baixa e pesada, de frente, de focinho comprido
-    queixo = r.peca('escama', linha=ESCAMA[0])
-    qp = pol(r, queixo, sim([(64, 63), (58, 62), (55.6, 65), (58.4, 70), (64, 71.6)]), ESCAMA[3])
-    volume(r, queixo, qp, ESCAMA[1:5], raio=2.4)
-    boca = r.peca('lava', linha=None)
-    fogo = pol(r, boca, sim([(64, 65), (59.4, 63.6), (57.6, 65.4), (60, 68), (64, 69)]), LAVA[2])
-    r.recolorir({q for q in fogo if abs(q[0] - 63.5) < 3.4 and 65 <= q[1] <= 67}, LAVA[3], so_de=[boca])
-    r.recolorir({q for q in fogo if abs(q[0] - 63.5) < 1.6 and q[1] == 66}, LAVA[4], so_de=[boca])
-    cabeca = r.peca('escama', linha=ESCAMA[0])
-    hp = pol(r, cabeca, sim([(64, 31), (57, 32), (51, 35.6), (47.4, 40.6), (48.2, 46), (51.4, 51), (54.6, 56), (57.4, 61), (59.4, 65), (64, 66.4)]), ESCAMA[3])
-    volume(r, cabeca, hp, ESCAMA[1:6], raio=4.0)
-    escamas(r, hp, escurece, [cabeca], w=4, h=3, claros=claros)
-    # o focinho, as narinas que fumegam, as presas
-    tinge(r, sim([(64, 48), (61, 49), (59.6, 56), (60.6, 63), (64, 65.4)]), ESCAMA[4], [cabeca])
-    risco(r, [(64, 34), (64, 48)], ESCAMA[4], [cabeca])
-    for q in ((61, 61), (62, 61), (65, 61), (66, 61)):
-        r.recolorir([q], ESCAMA[0], so_de=[cabeca])
-    r.recolorir([(61, 62), (66, 62)], LAVA[1], so_de=[cabeca])
-    dentes = r.peca('dente', linha=None)
-    for x, alto in ((59.4, 4.6), (61.6, 1.8), (66.4, 1.8), (68.6, 4.6)):
-        y = 64.4 - abs(x - 64) * 0.1
-        pol(r, dentes, [(x - 1.0, y), (x + 1.0, y), (x + (0.3 if x < 64 else -0.3), y + alto)], CHIFRE[4])
-    for raiz, ponta, fase in (((60, 60), (49, 44), 0.5), ((67, 60), (79, 44), 2.6)):
-        pts = []
-        for i in range(13):
-            t = i / 12
-            o = math.sin(t * math.pi * 2.0 + fase) * 2.0 * t
-            pts.append((raiz[0] + (ponta[0] - raiz[0]) * t + o, raiz[1] + (ponta[1] - raiz[1]) * t))
-        for (x, y), (t, s_, _, _) in tubo(pts, lambda t: 1.6 * (1 - t) + 0.4).items():
-            if t > 0.35 and (x, y) not in r.dono:
-                r.f(x, y, 0x8C827C if abs(s_) > 0.4 else 0xA49A94)
-    # as sobrancelhas pesadas, os olhos meio fechados em brasa e a cicatriz no olho esquerdo
-    for lado in (1, -1):
-        m = (lambda pts: pts) if lado == 1 else esp
-        tinge(r, m([(48, 39.6), (60, 42.6), (60, 45), (49.4, 44)]), ESCAMA[0], [cabeca])
-    olho_e = {(51, 43), (52, 43), (53, 44), (54, 44), (55, 44), (56, 45), (57, 45), (52, 44), (53, 45), (54, 45), (55, 45), (56, 46)}
-    olho_d = {(127 - x, y) for x, y in olho_e}
-    olhos = olho_e | olho_d
-    r.recolorir(olhos, OLHO[1], so_de=[cabeca])
-    r.recolorir([(55, 44), (72, 44)], OLHO[2], so_de=[cabeca])
-    r.recolorir([(53, 45), (74, 45)], OLHO[0], so_de=[cabeca])
-    cicatriz = linha_grossa([(55, 35), (53, 43), (55.4, 48), (54, 55)], 0.6)
-    r.recolorir(cicatriz - olhos, CHIFRE[2], so_de=[cabeca])
-    # os chifres: o da esquerda inteiro, o da direita quebrado
-    chifres = r.peca('chifre', linha=CHIFRE[0])
-    cp1 = tubo_pintado(r, chifres, curva([(52, 39), (42, 36), (33, 30), (28, 20), (30, 11)], 6), (4.6, 0.7), CHIFRE[0:5])
-    cp2 = tubo_pintado(r, chifres, curva([(76, 39), (86, 36), (93, 31.4)], 6), (4.6, 3.0), CHIFRE[0:5])
-    for cp in (cp1, cp2):
-        r.recolorir({q for q, v in cp.items() if (v[0] * 14) % 1 < 0.14 and v[0] < 0.85}, CHIFRE[0], so_de=[chifres])
-    quebra = pol(r, chifres, [(91, 27.4), (95.6, 29), (96.4, 33.6), (92.4, 35), (93.6, 31.6)], CHIFRE[4])
-    r.recolorir({(93, 31), (94, 32)}, CHIFRE[2], so_de=[chifres])
-    for b_, p_ in (((48.4, 47), (39, 49)), ((51.6, 52), (43, 57)), ((79.6, 47), (89, 49)), ((76.4, 52), (85, 57))):
-        espinho(r, espinhos, b_, p_, 1.8, CHIFRE)
+    def T(pts):
+        return [(O[0] + (x * fx + y * ux) * k, O[1] + (x * fy + y * uy) * k) for x, y in pts]
 
-    todas = [p_ for p_ in r.pecas if p_.material not in ('lava', 'dente', 'fumaca')]
-    borda_escura(r, todas, escurece)
-    halo(r, olhos, [lambda x, y, c: OLHO[0] if c in ESCAMA[1:] else c], no_fundo=False, so_de=[cabeca])
-    halo(r, fogo, [lambda x, y, c: LAVA[1] if c in ESCAMA[1:] or c in CHIFRE else c], no_fundo=False, so_de=[cabeca, queixo, dentes])
-    particulas(r, rnd, 50, (2, 2, 125, 118), [LAVA[2], LAVA[3], LAVA[4]])
+    # o chifre de lá, inteiro, curvo como o de um carneiro
+    chifre_l = r.peca('chifre', linha=CHIFRE[0], entre_si=True)
+    tubo_pintado(r, chifre_l, T(curva([(0, 8), (-4, 12), (-9, 12.4), (-12, 8.6), (-11.4, 3.6), (-8, 1.6)], 4)), (3.4, 1.2), CHIFRE[0:4], luz=LF)
+    boca = r.peca('boca')
+    pol(r, boca, T([(8, -1.4), (28, -1.8), (31, -1.4), (28, -6.8), (14, -4.6), (6, -3.2)]), BOCA[2])
+    r.recolorir(set(poligono(T([(10, -2.0), (24, -2.6), (22, -4.8), (12, -3.8)]))), BOCA[4], so_de=[boca])
+    r.recolorir(set(poligono(T([(8, -1.4), (11, -1.6), (10, -3.4), (6, -3.2)]))), BOCA[1], so_de=[boca])
+    for x0 in (12, 15.5, 19, 22.5, 26):
+        r.recolorir(linha_grossa(T([(x0, -1.4), (x0 + 0.6, -3.4)]), 1.0), CHIFRE[4], so_de=[boca])
+    for x0 in (15, 20, 25):
+        y0 = -3.2 - (x0 - 6) * 0.17
+        r.recolorir(linha_grossa(T([(x0, y0 - 0.3), (x0 + 0.4, y0 + 1.6)]), 1.0), CHIFRE[3], so_de=[boca])
+    mand = r.peca('escama', linha=OBS[0], entre_si=True, linha_mesmo=OBS[2])
+    mp = pol(r, mand, T([(5, -3.4), (14, -4.4), (26, -6.6), (30, -8.2), (28, -10.8), (16, -11.8), (6, -11), (-1, -8)]), OBS[3])
+    volume(r, mand, mp, OBS[0:7], raio=3, luz=LF)
+    cranio = r.peca('escama', linha=OBS[0], entre_si=True, linha_mesmo=OBS[2])
+    cp = pol(r, cranio, T([(-4, -4), (-4.5, 3), (-1, 8), (5, 10.6), (11, 10.6), (15, 8.4), (21, 7.4), (27, 6.8), (31, 5.4),
+                           (33, 3), (33, -0.5), (28, -1.6), (20, -1.6), (12, -1.2), (6, -3), (0, -6)]), OBS[3])
+    volume(r, cranio, cp, OBS[0:7], raio=4, luz=LF)
+    tinge(r, T([(4, 6), (9, 8.6), (14, 7.2), (14, 4.6), (9, 4.0), (5, 4.2)]), OBS[1], [cranio])
+    olho_p = r.peca('olho')
+    olhos = pol(r, olho_p, T([(8.4, 5.0), (11, 6.8), (14.2, 6.4), (13.2, 4.4), (10, 4.0)]), OLHO[1])
+    r.recolorir(set(poligono(T([(11, 5.2), (14.2, 6.4), (13.2, 4.4)]))), OLHO[2], so_de=[olho_p])
+    # a cicatriz que corta o olho, e o sobrolho pesado
+    risco(r, T([(7, 11.2), (10, 7.6), (12, 4.0), (13.4, 0.6)]), CHIFRE[2], [cranio])
+    risco(r, T([(6, 8.4), (10, 9.0), (15.4, 8.0)]), OBS[6], [cranio])
+    risco(r, T([(29.6, 3.6), (30.6, 3.4)]), LAVA[3], [cranio])
+    # o chifre de cá, quebrado, e as esporas da bochecha
+    chifre = r.peca('chifre', linha=CHIFRE[0], entre_si=True)
+    tubo_pintado(r, chifre, T(curva([(4, 9), (0, 14), (-4, 17)], 4)), (4.2, 3.2), CHIFRE[0:5], luz=LF)
+    toco = T([(-1.6, 20.6), (-3, 18.4), (-5, 20), (-5.6, 17.2), (-8, 17.4), (-6.2, 14.2), (-2.4, 14.6)])
+    r.pintar(chifre, poligono(toco), CHIFRE[3])
+    r.recolorir(set(poligono(T([(-3, 18.4), (-5, 20), (-5.6, 17.2), (-8, 17.4), (-6.2, 14.6)]))), CHIFRE[1], so_de=[chifre])
+    for base, ponta, larg in (((1, -6), (-9, -12), 2.4), ((6, -9), (-2, -16), 2.2), ((14, -11), (10, -16.4), 1.8),
+                              ((21, -10.6), (19, -15), 1.5), ((14, 9.6), (11, 14.4), 1.6)):
+        espinho(r, r.peca('placa', linha=OBS[0], entre_si=True), T([base])[0], T([ponta])[0], larg, OBS[1:7])
+
+    # ---- a lava nas rachaduras das escamas e a luz de baixo
+    corpo = [osso, tronco, coxa, canela, pe2, cauda, pescoco, ombro_p, antebraco, pe, mand, cranio]
+    rr = random.Random(13)
+    regiao = r.de(tronco, coxa, pescoco, ombro_p, antebraco, cranio, mand, cauda, canela)
+    sementes = []
+    for _ in range(15):
+        q = rr.choice(sorted(regiao))
+        sementes.append((q[0] + 0.5, q[1] + 0.5, rr.uniform(0, 2 * math.pi)))
+    fendas = rachaduras(sementes, regiao, rr, passos=(4, 8), ramo=0.12, jitter=0.45)
+    quentes = [tronco, coxa, pescoco, ombro_p, antebraco, cranio, mand, cauda, canela]
+    halo(r, fendas, [lambda x, y, c: mistura(c, LAVA[1], 0.3)], no_fundo=False, so_de=quentes)
+    r.recolorir(fendas, LAVA[3], so_de=quentes)
+    r.borda_de_luz(corpo + [chifre, chifre_l, placas_c, osso_l, far, far_l], lambda x, y, c: 0x5E2A26, lados=((0, -1), (1, 0)))
+    r.borda_de_luz(corpo + [chifre, chifre_l], lambda x, y, c: LAVA[3] if c in OBS[3:] or c in CHIFRE[2:] else LAVA[2], lados=((0, 1), (-1, 0)))
+    halo(r, olhos, [lambda x, y, c: OLHO[0] if c in OBS else c, lambda x, y, c: mistura(c, OLHO[0], 0.4) if c in OBS else c],
+         no_fundo=False, so_de=[cranio])
+    # a fumaça que sai do nariz e as brasas que sobem
+    for i in range(2):
+        a_ = T([(31, 3.6 - i)])[0]
+        for j in range(12):
+            q = (int(a_[0] - j * 1.2 + math.sin(j * 0.8 + i * 2) * 1.5), int(a_[1] - j * 1.4))
+            if r.dentro(*q) and q not in r.dono:
+                r.f(q[0], q[1], mistura(r.fundo[q[1]][q[0]], 0x6A5A5E, 0.55 - j * 0.035))
+    particulas(r, rnd, 50, (0, 4, 127, CHAO_Y), [LAVA[2], LAVA[3], LAVA[4], LAVA[5]])
     r.olhos = olhos
     return r
 

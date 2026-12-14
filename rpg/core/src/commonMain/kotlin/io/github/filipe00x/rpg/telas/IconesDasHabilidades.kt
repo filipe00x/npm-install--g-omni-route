@@ -1,6 +1,7 @@
 package io.github.filipe00x.rpg.telas
 
 import io.github.filipe00x.rpg.arte.Interface
+import io.github.filipe00x.rpg.arte.TipoDeArma
 import io.github.filipe00x.rpg.combate.EspacoDeHabilidade
 import io.github.filipe00x.rpg.combate.Habilidade
 import io.github.filipe00x.rpg.combate.HabilidadeDaClasse
@@ -31,5 +32,19 @@ object IconesDasHabilidades {
     fun de(h: Habilidade): Sprite = PROPRIOS[h.nome] ?: when (h) {
         is HabilidadeDaClasse -> if (h.espaco == EspacoDeHabilidade.SIMPLES) Interface.HABILIDADE_SIMPLES else Interface.HABILIDADE_FORTE
         is Ult -> Interface.ULT
+    }
+
+    /** O ícone do tipo de arma, que é também o da classe. */
+    fun daArma(t: TipoDeArma): Sprite = when (t) {
+        TipoDeArma.ESPADA -> Interface.ESPADA
+        TipoDeArma.LANCA -> Interface.LANCA
+        TipoDeArma.MACHADO -> Interface.MACHADO
+        TipoDeArma.MARTELO -> Interface.ESCUDO
+        TipoDeArma.ARCO -> Interface.ARCO
+        TipoDeArma.BESTA -> Interface.BESTA
+        TipoDeArma.ADAGAS -> Interface.ADAGAS
+        TipoDeArma.CAJADO -> Interface.CAJADO
+        TipoDeArma.CETRO -> Interface.CETRO
+        TipoDeArma.GRIMORIO -> Interface.GRIMORIO
     }
 }

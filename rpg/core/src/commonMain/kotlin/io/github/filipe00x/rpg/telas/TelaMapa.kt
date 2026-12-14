@@ -30,9 +30,11 @@ class TelaMapa(
         telaX = largura / 2, telaY = telaY,
     )
 
+    /** Os balões dos lugares; tocar num deles o escolhe ([Toque.Opcao]). */
     private fun marcadores(p: Pincel) {
         for ((i, l) in mapa.lugares.withIndex()) {
             if (i != selecionado) VistaDoMapa.marcador(p, l, selecionado = false)
+            p.alvo(l.marcadorColuna * TILE - 2, (l.marcadorLinha - 1) * TILE, TILE + 4, 2 * TILE, Toque.Opcao(i))
         }
         VistaDoMapa.marcador(p, lugar, selecionado = true)
     }
@@ -48,6 +50,8 @@ class TelaMapa(
         val yTitulo = ap.altura - 1 - ap.ultimaLinhaComMeiaLargura(larguraTitulo / 2 + 2)
         Interface.janela(p, ap.centroX - larguraTitulo / 2, yTitulo, larguraTitulo, alturaTitulo)
         p.textoCentro(mapa.nome, ap.centroX, yTitulo + 2, Paleta.TEXTO)
+        // No relógio, o nome da região abre o menu.
+        p.alvo(ap.centroX - larguraTitulo / 2, yTitulo - 3, larguraTitulo, alturaTitulo + 5, Toque.Menu)
 
         // Lugar escolhido, o mais embaixo que couber no círculo.
         val largura = maxOf(fonte.largura(lugar.nome), fonte.largura(lugar.resumo)) + 16
@@ -56,6 +60,7 @@ class TelaMapa(
         val x = ap.centroX - largura / 2
         val y = base - altura + 1
         Interface.janela(p, x, y, largura, altura, destaque = true)
+        p.alvo(x, y, largura, altura, Toque.Confirmar)
         p.textoCentro(lugar.nome, ap.centroX, y + 2, Paleta.DESTAQUE)
         p.textoCentro(lugar.resumo, ap.centroX, y + 12, Paleta.TEXTO_APAGADO)
         Componentes.setasDeGirar(p, x - 3, x + largura + 2, y + altura / 2)
@@ -85,6 +90,7 @@ class TelaMapa(
             val sel = i == selecionado
             val alturaBotao = 35
             Interface.janela(p, 6, y, w - 12, alturaBotao, destaque = sel)
+            p.alvo(6, y, w - 12, alturaBotao, Toque.Opcao(i))
             val icone = VistaDoMapa.iconeDo(l)
             Interface.janela(p, 11, y + 7, 20, 20)
             p.sprite(icone, 21 - icone.largura / 2, y + 17 - icone.altura / 2)
@@ -115,6 +121,8 @@ class TelaMapa(
         // Atalhos.
         val larguraAtalho = (w - 12 - 4) / 2
         Interface.botao(p, 6, y, larguraAtalho, 24, "Mochila", Interface.POCAO)
+        p.alvo(6, y, larguraAtalho, 24, Toque.Mochila)
         Interface.botao(p, 6 + larguraAtalho + 4, y, larguraAtalho, 24, "Menu", Interface.CASA)
+        p.alvo(6 + larguraAtalho + 4, y, larguraAtalho, 24, Toque.Menu)
     }
 }

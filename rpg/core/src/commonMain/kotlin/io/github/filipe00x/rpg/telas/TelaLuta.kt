@@ -393,7 +393,7 @@ class TelaLuta(
             if (!m.vivo) continue
             val (rx, ry) = when (m.especie) {
                 Especie.JAVALI -> 10 to 3
-                Especie.ESPANTALHO -> 6 to 2
+                Especie.ESPANTALHO, Especie.BONECO -> 6 to 2
                 // Quem voa tem a sombra menor, que encolhe com a altura.
                 else -> (if (m.altura > 8f) 4 else 5) to 1
             }
@@ -595,6 +595,7 @@ class TelaLuta(
         Especie.ESPANTALHO -> if (m.estado == Estado.DORMINDO) ESPANTALHO_DORMINDO else Personagens.ESPANTALHO
         Especie.CORVO -> Personagens.CORVO
         Especie.DIABRETE -> Personagens.DIABRETE_NA_LUTA
+        Especie.BONECO -> Personagens.BONECO
     }
 
     /** A poeira que o javali levanta na investida. */
@@ -795,8 +796,30 @@ class TelaLuta(
     /** Desenha a interface, transparente, por cima do mundo (use um [Pincel] com camada). */
     fun desenhar(p: Pincel, ap: Aparelho) = if (ap.redondo) relogio(p, ap) else celular(p, ap)
 
+    /**
+     * O ponto do mapa embaixo do ponto ([xMundo], [yMundo]) da camada do mundo (um toque no chão, que a
+     * plataforma passa para os pixels do mundo dividindo por [Aparelho.escalaDoMundo]).
+     */
+    fun noMapa(ap: Aparelho, xMundo: Float, yMundo: Float): Pair<Float, Float> {
+        val v = vista(ap)
+        return (xMundo - v.x + v.camera.esquerda) to (yMundo - v.y + v.camera.topo)
+    }
+
     /** As barras de vida dos monstros e os números que sobem, convertidos do mundo para a interface. */
     private fun sobreOMundo(p: Pincel, ap: Aparelho, v: Vista, x0: Int, y0: Int, largura: Int, altura: Int) {
+        // Cada monstro vivo se toca: ele vira o alvo.
+        for (m in batalha.inimigos) {
+            if (!m.vivo) continue
+            val f = figuraDo(m)
+            val xm = v.xNoMundo(m.x) - f.pesX
+            val ym = v.yNoMundo(m.y - m.altura) - f.pesY
+            val ax = ap.xNaTela(xm)
+            val ay = ap.yNaTela(ym)
+            val bx = ap.xNaTela(xm + f.sprite.largura)
+            val by = ap.yNaTela(ym + f.sprite.altura)
+            if (by < y0 || ay > y0 + altura) continue
+            p.alvo(ax - 2, ay - 2, bx - ax + 4, by - ay + 4, m)
+        }
         p.recortado(x0, y0, largura, altura) {
             val alvo = batalha.alvo
             for (m in batalha.inimigos) {
@@ -835,7 +858,7 @@ class TelaLuta(
         val x = cx - largura / 2
         p.retangulo(x - 1, y - 1, largura + 2, 4, Paleta.PRETO)
         p.retangulo(x, y, largura, 2, Paleta.BARRA_VAZIA)
-        val cheio = (largura * m.vida.coerceIn(0, m.especie.vida)) / m.especie.vida
+        val cheio = (largura * m.vida.coerceIn(0, m.vidaMax)) / m.vidaMax
         p.linhaH(x, y, cheio, Paleta.VIDA_INIMIGO)
         p.linhaH(x, y + 1, cheio, Paleta.VIDA_INIMIGO_ESCURA)
         if (alvo) {
@@ -896,7 +919,7 @@ class TelaLuta(
         if (alvo != null) {
             val m = Fontes.mini
             val texto = nome.uppercase()
-            val nivel = "NV${alvo.especie.nivel}"
+            val nivel = "NV${alvo.nivel}"
             val larguraNome = m.largura(texto) + 4 + m.largura(nivel)
             val larguraTitulo = larguraNome + 12
             val yTitulo = ap.altura - 1 - ap.ultimaLinhaComMeiaLargura(larguraTitulo / 2 + 3) + 1
@@ -904,7 +927,7 @@ class TelaLuta(
             val xNome = cx - larguraNome / 2
             p.texto(texto, xNome, yTitulo + 3, Paleta.TEXTO, m)
             p.texto(nivel, xNome + m.largura(texto) + 4, yTitulo + 3, Paleta.DESTAQUE, m)
-            Interface.barra(p, cx - larguraTitulo / 2 + 4, yTitulo + 9, larguraTitulo - 8, alvo.vida, alvo.especie.vida, Paleta.VIDA_INIMIGO, Paleta.VIDA_INIMIGO_ESCURA)
+            Interface.barra(p, cx - larguraTitulo / 2 + 4, yTitulo + 9, larguraTitulo - 8, alvo.vida, alvo.vidaMax, Paleta.VIDA_INIMIGO, Paleta.VIDA_INIMIGO_ESCURA)
         }
 
         // O combo, à direita, por dentro do arco da magia, longe das palavras que sobem do herói.
@@ -921,19 +944,25 @@ class TelaLuta(
         }
         val (sx, sy) = posicao(150f)
         botao(p, sx, sy, raioBotao, simples.icone, h.faltaSimples, h.recargaSimples)
+        p.alvoRedondo(sx, sy, raioBotao + 2, BotaoDaLuta.SIMPLES)
         val (fx, fy) = posicao(120f)
         botao(p, fx, fy, raioBotao, forte.icone, h.faltaForte, h.recargaForte)
+        p.alvoRedondo(fx, fy, raioBotao + 2, BotaoDaLuta.FORTE)
         val (ex, ey) = posicao(90f)
         esquiva(p, ex, ey, raioBotao + 2)
+        p.alvoRedondo(ex, ey, raioBotao + 4, BotaoDaLuta.ESQUIVA)
         val (ux, uy) = posicao(60f)
         Interface.botaoDaUlt(p, ux, uy, raioBotao + 1, ult.icone, h.energia.toFloat() / Energia.MAXIMA)
+        p.alvoRedondo(ux, uy, raioBotao + 3, BotaoDaLuta.ULT)
         val pt = peito
         if (pt != null) {
             val (ax, ay) = posicao(30f)
             botao(p, ax, ay, raioBotao, pt.icone, h.faltaPeito, h.recargaPeito)
+            p.alvoRedondo(ax, ay, raioBotao + 2, BotaoDaLuta.PEITO)
         }
         val (px, py) = if (pt != null) posicao(176f, r * 74 / 100) else posicao(30f)
         Interface.botaoRedondo(p, px, py, raioBotao - 3, Interface.POCAO, contador = h.pocoes)
+        p.alvoRedondo(px, py, raioBotao, BotaoDaLuta.POCAO)
         if (batalha.vitoria) {
             val largura = larguraDaVitoria()
             vitoria(p, cx, ap.altura - ap.ultimaLinhaComMeiaLargura(largura / 2 + 3))
@@ -1025,11 +1054,11 @@ class TelaLuta(
         val fonte = Fontes.normal
         val m = Fontes.mini
         if (alvo != null) {
-            val larguraAlvo = maxOf(92, fonte.largura(nome) + fonte.largura("Nv ${alvo.especie.nivel}") + 16)
+            val larguraAlvo = maxOf(92, fonte.largura(nome) + fonte.largura("Nv ${alvo.nivel}") + 16)
             Interface.janela(p, 5, topo + 5, larguraAlvo, 23)
             p.texto(nome, 10, topo + 7, Paleta.TEXTO)
-            p.texto("Nv ${alvo.especie.nivel}", 10 + fonte.largura(nome) + 4, topo + 7, Paleta.DESTAQUE)
-            Interface.barra(p, 10, topo + 19, larguraAlvo - 10, alvo.vida, alvo.especie.vida, Paleta.VIDA_INIMIGO, Paleta.VIDA_INIMIGO_ESCURA)
+            p.texto("Nv ${alvo.nivel}", 10 + fonte.largura(nome) + 4, topo + 7, Paleta.DESTAQUE)
+            Interface.barra(p, 10, topo + 19, larguraAlvo - 10, alvo.vida, alvo.vidaMax, Paleta.VIDA_INIMIGO, Paleta.VIDA_INIMIGO_ESCURA)
         }
         val vivos = batalha.inimigos.count { it.vivo }
         if (vivos > 0) {
@@ -1038,6 +1067,7 @@ class TelaLuta(
             p.texto(restantes, 9, topo + 32, Paleta.TEXTO, m)
         }
         Interface.botaoRedondo(p, w - 15, topo + 15, 9, Interface.PAUSA)
+        p.alvoRedondo(w - 15, topo + 15, 13, BotaoDaLuta.PAUSA)
         if (!batalha.vitoria) combo(p, w - 8, topo + 46, alinharDireita = true)
         if (batalha.vitoria) vitoria(p, w / 2, topo + (yPainel - topo) / 3)
 
@@ -1057,29 +1087,38 @@ class TelaLuta(
         // perto do direcional.
         val ex = w - 38
         val ey = baseY - 3 - 53
+        // O direcional se toca primeiro: os botões, por cima, ganham dele.
+        val (dx, dy, dr) = direcional(ap)
+        p.alvoRedondo(dx, dy, dr + 10, BotaoDaLuta.DIRECIONAL)
         esquiva(p, ex, ey, 20)
+        p.alvoRedondo(ex, ey, 22, BotaoDaLuta.ESQUIVA)
         fun emVolta(angulo: Float, distancia: Int): Pair<Int, Int> {
             val a = angulo * 0.017453292f
             return (ex + cos(a) * distancia).roundToInt() to (ey + sin(a) * distancia).roundToInt()
         }
         val (sx, sy) = emVolta(180f, 45)
         botao(p, sx, sy, 16, simples.icone, h.faltaSimples, h.recargaSimples)
+        p.alvoRedondo(sx, sy, 18, BotaoDaLuta.SIMPLES)
         val (fx, fy) = emVolta(228f, 45)
         botao(p, fx, fy, 16, forte.icone, h.faltaForte, h.recargaForte)
+        p.alvoRedondo(fx, fy, 18, BotaoDaLuta.FORTE)
         val (ux, uy) = emVolta(278f, 47)
         Interface.botaoDaUlt(p, ux, uy, 18, ult.icone, h.energia.toFloat() / Energia.MAXIMA)
+        p.alvoRedondo(ux, uy, 20, BotaoDaLuta.ULT)
         peito?.let { pt ->
             val (ax, ay) = emVolta(132f, 48)
             botao(p, ax, ay, 16, pt.icone, h.faltaPeito, h.recargaPeito)
+            p.alvoRedondo(ax, ay, 18, BotaoDaLuta.PEITO)
         }
         Interface.botaoRedondo(p, ex - 78, ey + 36, 11, Interface.POCAO, contador = h.pocoes)
+        p.alvoRedondo(ex - 78, ey + 36, 14, BotaoDaLuta.POCAO)
         p.texto("ESQUIVA", ex - m.largura("ESQUIVA") / 2, ey + 24, Paleta.TEXTO_APAGADO, m)
-        direcional(p, 50, ey - 8)
+        desenharDirecional(p, dx, dy)
     }
 
     /** O direcional: uma base redonda e o botão do polegar puxado para onde o herói anda. */
-    private fun direcional(p: Pincel, cx: Int, cy: Int) {
-        val r = 32
+    private fun desenharDirecional(p: Pincel, cx: Int, cy: Int) {
+        val r = RAIO_DO_DIRECIONAL
         p.circuloCheio(cx, cy, r + 1, Paleta.PRETO)
         p.circuloCheio(cx, cy, r, Paleta.JANELA_BORDA_INTERNA)
         p.circuloCheio(cx, cy, r - 2, Paleta.JANELA_FUNDO_CLARO)
@@ -1112,6 +1151,16 @@ class TelaLuta(
     companion object {
         /** Pixels do mapa que o herói anda longe do meio da câmera antes de ela ir atrás. */
         const val FOLGA = 24f
+
+        /** O raio do direcional do celular. */
+        const val RAIO_DO_DIRECIONAL = 32
+
+        /** No celular: o meio do direcional e o raio dele, na interface. */
+        fun direcional(ap: Aparelho): Triple<Int, Int, Int> {
+            val baseY = ap.altura - ap.margemBase
+            val ey = baseY - 3 - 53
+            return Triple(50, ey - 8, RAIO_DO_DIRECIONAL)
+        }
 
         /** Quanto do caminho até o herói a câmera anda por segundo, quando ele passa da folga. */
         const val RAPIDEZ_DA_CAMERA = 5f

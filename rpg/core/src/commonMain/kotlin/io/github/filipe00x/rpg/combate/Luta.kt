@@ -2,6 +2,7 @@ package io.github.filipe00x.rpg.combate
 
 import io.github.filipe00x.rpg.mundo.TipoDeObjeto
 import kotlin.math.min
+import kotlin.math.roundToInt
 
 /**
  * A esquiva: uma arrancada curta na direção em que o herói anda, sem levar dano no caminho. Tem
@@ -199,4 +200,25 @@ enum class Especie(
         ataque = "Fica longe, anda de lado e atira bolas de fogo.",
         terreno = "As bolas de fogo param em árvores, pedras e casas, e põem fogo no trigo e nos arbustos.",
     ),
+
+    /** O boneco de palha do treino do Piaro: só existe no tutorial. */
+    BONECO(
+        "Boneco de Treino", nivel = 1, vida = 40, voa = false,
+        ataque = "Não sai do lugar. Quando o herói chega perto, o Piaro gira o cajado em volta dele.",
+        terreno = "É só palha: o fogo dobra o dano nele.",
+        contraFogo = 2f,
+    ),
+}
+
+/**
+ * A força de um monstro pelo nível dele. Um monstro acima do nível da espécie tem 18% a mais de vida e
+ * bate 12% mais forte por nível; abaixo, o contrário (até a metade da força).
+ */
+object NivelDoMonstro {
+    fun vida(e: Especie, nivel: Int): Int = (e.vida * (1f + 0.18f * (nivel - e.nivel))).roundToInt().coerceAtLeast(1)
+
+    fun forca(e: Especie, nivel: Int): Float = (1f + 0.12f * (nivel - e.nivel)).coerceAtLeast(0.5f)
+
+    /** A experiência que o monstro dá ao ser derrotado. */
+    fun experiencia(nivel: Int): Int = 6 * nivel + 4
 }

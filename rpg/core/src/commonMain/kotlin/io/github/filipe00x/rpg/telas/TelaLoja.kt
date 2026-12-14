@@ -146,18 +146,7 @@ class TelaLoja(
         }
     }
 
-    private fun iconeDoTipo(t: TipoDeArma): Sprite = when (t) {
-        TipoDeArma.ESPADA -> Interface.ESPADA
-        TipoDeArma.LANCA -> Interface.LANCA
-        TipoDeArma.MACHADO -> Interface.MACHADO
-        TipoDeArma.MARTELO -> Interface.ESCUDO
-        TipoDeArma.ARCO -> Interface.ARCO
-        TipoDeArma.BESTA -> Interface.BESTA
-        TipoDeArma.ADAGAS -> Interface.ADAGAS
-        TipoDeArma.CAJADO -> Interface.CAJADO
-        TipoDeArma.CETRO -> Interface.CETRO
-        TipoDeArma.GRIMORIO -> Interface.GRIMORIO
-    }
+    private fun iconeDoTipo(t: TipoDeArma): Sprite = IconesDasHabilidades.daArma(t)
 
     /**
      * Os atributos da peça numa linha, na fonte pequena: verde se for melhor do que o herói usa no
@@ -199,6 +188,8 @@ class TelaLoja(
         val larguraTitulo = f.largura(titulo) + 30
         val yTitulo = ap.altura - 1 - ap.ultimaLinhaComMeiaLargura(larguraTitulo / 2 + 3) + 1
         Interface.janela(p, cx - larguraTitulo / 2, yTitulo, larguraTitulo, 14)
+        // No relógio, um toque no vendedor passa para a próxima aba (armas, placas, couro, tecido).
+        p.alvo(cx - larguraTitulo / 2, yTitulo - 3, larguraTitulo, 18, Toque.Aba((secao.ordinal + 1) % SecaoDaLoja.entries.size))
         val xTitulo = cx - larguraTitulo / 2 + 6
         p.texto(titulo, xTitulo, yTitulo + 1, Paleta.TEXTO)
         Gema.desenhar(p, xTitulo + f.largura(titulo) + 4, yTitulo + 3, loja.tier)
@@ -210,9 +201,10 @@ class TelaLoja(
         val lg = m.largura(grupoTexto)
         p.retangulo(cx - lg / 2 - 3, yGrupo - 2, lg + 6, m.altura + 4, Cor.comAlfa(Paleta.PRETO, 170))
         p.texto(grupoTexto, cx - lg / 2, yGrupo, Paleta.TEXTO, m)
-        Componentes.setasDeGirar(p, cx - lg / 2 - 7, cx + lg / 2 + 6, yGrupo + 2)
+        Componentes.setasDeGirar(p, cx - lg / 2 - 7, cx + lg / 2 + 6, yGrupo + 2, grupo = 1)
 
         if (detalhes) {
+            p.alvo(0, yGrupo + 10, w, ap.altura - yGrupo - 10, Toque.Detalhes)
             val u = ultDaArma
             if (ult && u != null) paginaDaHabilidade(p, ap, yGrupo + 12, u, Paleta.ENERGIA_CLARA)
             else paginaDaHabilidade(p, ap, yGrupo + 12, habilidade, Paleta.DESTAQUE)
@@ -242,7 +234,10 @@ class TelaLoja(
         val larguraBotao = 78
         val base = minOf(ap.ultimaLinhaComMeiaLargura(larguraBotao / 2 + 2), ap.altura - 6)
         val yBotao = maxOf(y, base - 16)
+        // Um toque no herói ou na peça abre a página da habilidade.
+        p.alvo(0, yGrupo + 10, w, yBotao - 2 - (yGrupo + 10), Toque.Detalhes)
         botaoDeComprar(p, cx - larguraBotao / 2, yBotao, larguraBotao, 16)
+        p.alvo(cx - larguraBotao / 2, yBotao - 2, larguraBotao, 20, Toque.Confirmar)
     }
 
     /** No relógio: a habilidade da peça (ou a ult da arma), com o texto inteiro, e o que a peça pede. */
@@ -330,6 +325,7 @@ class TelaLoja(
         val larguraAba = (w - 12 - 3 * 3) / 4
         for ((i, s) in SecaoDaLoja.entries.withIndex()) {
             Interface.botao(p, 6 + i * (larguraAba + 3), y, larguraAba, 15, s.rotulo, selecionado = s == secao)
+            p.alvo(6 + i * (larguraAba + 3), y - 2, larguraAba, 18, Toque.Aba(i))
         }
         y += 18
 
@@ -344,7 +340,7 @@ class TelaLoja(
             gx += icone.largura + 4
         }
         p.texto(grupoTexto, gx, y + 1, Paleta.DESTAQUE, m)
-        Componentes.setasDeGirar(p, w / 2 - lg / 2 - 7, w / 2 + lg / 2 + 6, y + 3)
+        Componentes.setasDeGirar(p, w / 2 - lg / 2 - 7, w / 2 + lg / 2 + 6, y + 3, grupo = 1)
         p.texto(contagem, w - 8 - m.largura(contagem), y + 1, Paleta.TEXTO_APAGADO, m)
         y += 10
 
@@ -355,6 +351,7 @@ class TelaLoja(
         for ((i, it) in itens.withIndex()) {
             val ly = y + 2 + i * linha
             val escolhido = i == selecionado.coerceIn(itens.indices)
+            p.alvo(8, ly, w - 16, linha, Toque.Opcao(i))
             if (escolhido) p.retangulo(8, ly, w - 16, linha, Paleta.JANELA_FUNDO_CLARO)
             val ic = iconeDoEspaco(it)
             p.sprite(ic, 11 + (9 - ic.largura) / 2, ly + (linha - ic.altura) / 2)
@@ -375,6 +372,7 @@ class TelaLoja(
         val alturaCompra = 20
         val alturaDetalhe = (base - alturaCompra - 4) - y
         Interface.janela(p, 6, y, w - 12, alturaDetalhe)
+        if (ultDaArma != null) p.alvo(6, y, w - 12, alturaDetalhe, Toque.Detalhes)
         var dy = y + 4
         atributos(p, 12, dy, w - 24)
         dy += 8
@@ -419,6 +417,7 @@ class TelaLoja(
         val larguraBotao = 86
         val xBotao = w - 6 - larguraBotao
         botaoDeComprar(p, xBotao, yCompra, larguraBotao, alturaCompra)
+        p.alvo(xBotao, yCompra, larguraBotao, alturaCompra, Toque.Confirmar)
         if (podeComprar) {
             val c = "COMPRAR"
             p.texto(c, xBotao - 6 - m.largura(c), yCompra + 8, Paleta.TEXTO_APAGADO, m)

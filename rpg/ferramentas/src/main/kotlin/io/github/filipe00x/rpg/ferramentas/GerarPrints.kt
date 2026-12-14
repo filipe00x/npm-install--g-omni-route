@@ -18,10 +18,13 @@ import io.github.filipe00x.rpg.arte.Tier
 import io.github.filipe00x.rpg.arte.TipoDeArma
 import io.github.filipe00x.rpg.arte.TomDePele
 import io.github.filipe00x.rpg.arte.Vestido
+import io.github.filipe00x.rpg.combate.Batalha
+import io.github.filipe00x.rpg.combate.Comando
 import io.github.filipe00x.rpg.combate.Dragao
 import io.github.filipe00x.rpg.combate.Especializacoes
 import io.github.filipe00x.rpg.combate.Habilidades
 import io.github.filipe00x.rpg.combate.Montagem
+import io.github.filipe00x.rpg.combate.Piloto
 import io.github.filipe00x.rpg.gfx.Cor
 import io.github.filipe00x.rpg.gfx.Fontes
 import io.github.filipe00x.rpg.gfx.Imagem
@@ -31,7 +34,11 @@ import io.github.filipe00x.rpg.historia.Chefe
 import io.github.filipe00x.rpg.historia.Historia
 import io.github.filipe00x.rpg.historia.Personagem
 import io.github.filipe00x.rpg.itens.Loja
+import io.github.filipe00x.rpg.jogo.Companheiro
+import io.github.filipe00x.rpg.jogo.Jogo
+import io.github.filipe00x.rpg.jogo.Partida
 import io.github.filipe00x.rpg.mundo.Regiao
+import io.github.filipe00x.rpg.mundo.TipoLugar
 import io.github.filipe00x.rpg.mundo.ValeDoTrigo
 import io.github.filipe00x.rpg.telas.Aparelho
 import io.github.filipe00x.rpg.telas.CampoDaCriacao
@@ -47,6 +54,7 @@ import io.github.filipe00x.rpg.telas.TelaHabilidades
 import io.github.filipe00x.rpg.telas.TelaLuta
 import io.github.filipe00x.rpg.telas.TelaLoja
 import io.github.filipe00x.rpg.telas.TelaMapa
+import io.github.filipe00x.rpg.telas.Toque
 import java.awt.BasicStroke
 import java.awt.Color
 import java.awt.GradientPaint
@@ -159,17 +167,123 @@ private fun habilidades(espaco: EspacoDaMontagem = EspacoDaMontagem.FORTE, selec
 private fun apresentacao(chefe: Chefe, tempo: Float = TelaDoChefe.duracao(chefe, APARENCIA) + 0.1f) =
     TelaDoChefe(chefe, APARENCIA, tempo)
 
+// ---- O jogo de verdade, levado até uma tela pelos toques ------------------------------------------
+
+/**
+ * A partida dos exemplos: o Caio, no vale, já Espadachim no nível 3, com a Akari e a primeira missão
+ * feita. Em [passo], o ponto da história em que ela está; sem a [classe], ele ainda tem o forcado.
+ */
+private fun partidaDeExemplo(passo: String = "vale", classe: Boolean = true): Partida = Partida(APARENCIA).apply {
+    if (classe) {
+        escolherClasse(TipoDeArma.ESPADA)
+        ganharExperiencia(110)
+        ouro = 145
+        companheiros += Companheiro.AKARI
+        marcos += "missao.vale.javalis"
+    }
+    this.passo = passo
+}
+
+private const val PASSO_DO_JOGO = 1f / 30f
+
+private fun Jogo.andar(segundos: Float) {
+    var t = 0f
+    while (t < segundos) {
+        atualizar(PASSO_DO_JOGO)
+        t += PASSO_DO_JOGO
+    }
+}
+
+/** Escolhe a opção pelo texto, como o jogador faria: a coroa até ela e um toque. */
+private fun Jogo.escolher(texto: String) {
+    val i = opcoes.indexOf(texto)
+    require(i >= 0) { "Sem a opção \"$texto\" em $nomeDoModo: $opcoes" }
+    girar(i - marcada)
+    if (!tocarEm(Toque.Confirmar)) tocarEm(Toque.Opcao(i))
+    andar(0.2f)
+}
+
+/** Anda pelo mapa da região até o lugar do [tipo] e entra nele. */
+private fun Jogo.irPara(tipo: TipoLugar) {
+    val i = ValeDoTrigo.mapa.lugares.indexOfFirst { it.tipo == tipo }
+    if (ap.redondo) {
+        girar(i - marcada)
+        tocarEm(Toque.Confirmar)
+    } else {
+        tocarEm(Toque.Opcao(i))
+    }
+    var t = 0f
+    while (nomeDoModo == "mapa" && t < 10f) {
+        andar(0.5f)
+        t += 0.5f
+    }
+}
+
+/** O [Piloto] joga a luta; sem alvo marcado, ele persegue o monstro mais perto. */
+private fun piloto(): (Batalha) -> Comando {
+    val piloto = Piloto()
+    return { b ->
+        val c = piloto.comando(b)
+        val h = b.heroi
+        val alvo = c.alvo ?: b.inimigos.filter { it.vivo }.minByOrNull { (it.x - h.x) * (it.x - h.x) + (it.y - h.y) * (it.y - h.y) }
+        Comando(c.dx, c.dy, c.esquivar, c.simples, c.forte, c.ult, c.peito, c.pocao, alvo)
+    }
+}
+
+/** Cada jogo é levado até a tela uma vez por aparelho e serve para o print e para as folhas. */
+private val jogos = HashMap<Pair<String, String>, Jogo>()
+
+private fun jogo(nome: String, ap: Aparelho, partida: () -> Partida, levar: Jogo.() -> Unit): Jogo =
+    jogos.getOrPut(nome to ap.nome) {
+        Jogo(ap, partida().salvar()).apply(levar).also { it.andar(0.5f) }
+    }
+
+/** O quadro do jogo, copiado para a imagem da amostra. */
+private fun Pincel.doJogo(j: Jogo) = imagem(j.quadro().tela, 0, 0)
+
 private val AMOSTRAS = listOf(
+    Amostra("titulo", "Título: continuar") { p, ap -> p.doJogo(jogo("titulo", ap, { partidaDeExemplo() }) {}) },
     Amostra("criacao", "Criação do herói") { p, ap ->
         TelaCriacao(APARENCIA, CampoDaCriacao.CABELO).desenhar(p, ap)
     },
+    Amostra("classe", "O baú do Piaro: a classe") { p, ap ->
+        p.doJogo(jogo("classe", ap, { partidaDeExemplo("classe", classe = false) }) { escolher("Continuar") })
+    },
     Amostra("mapa", "Mapa da região") { p, ap ->
         TelaMapa(ValeDoTrigo.mapa, POSICAO_HEROI, HEROI, selecionado = 1).desenhar(p, ap)
+    },
+    Amostra("vila", "A vila: loja, estalagem e treino") { p, ap ->
+        p.doJogo(jogo("vila", ap, { partidaDeExemplo() }) {
+            escolher("Continuar")
+            irPara(TipoLugar.VILA)
+        })
+    },
+    Amostra("missoes", "Quadro de missões") { p, ap ->
+        p.doJogo(jogo("missoes", ap, { partidaDeExemplo() }) {
+            escolher("Continuar")
+            irPara(TipoLugar.MISSOES)
+            girar(1)
+        })
     },
     Amostra("luta", "Luta: javali tonto", luta = { luta(1.97f) }),
     Amostra("luta-emboscada", "Emboscada no trigo", luta = { luta(5.63f) }),
     Amostra("luta-fogo", "Trigo em chamas", luta = { luta(9.27f) }),
     Amostra("luta-ult", "Ult e vitória", luta = { luta(10.3f) }),
+    Amostra("vitoria", "Fim da missão: o prêmio") { p, ap ->
+        p.doJogo(jogo("vitoria", ap, { partidaDeExemplo() }) {
+            escolher("Continuar")
+            irPara(TipoLugar.MISSOES)
+            escolher("Espantalhos no trigal")
+            autoLuta = piloto()
+            var t = 0f
+            while (emLuta && t < 240f) {
+                andar(1f)
+                t += 1f
+            }
+            autoLuta = null
+            check(nomeDoModo == "vitoria") { "A luta do print não terminou em vitória: $nomeDoModo" }
+        })
+    },
     Amostra("dialogo", "Diálogo: a bênção") { p, ap ->
         fala("prologo.bencao", 2, Luz.FEIXE, ap, ultimaPagina = true).desenhar(p, ap)
     },

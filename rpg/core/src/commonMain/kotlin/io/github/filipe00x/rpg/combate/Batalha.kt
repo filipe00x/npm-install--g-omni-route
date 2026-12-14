@@ -104,6 +104,14 @@ class Lutador(
     val recargaForte: Float = 10f,
     val recargaPeito: Float = 0f,
     var pocoes: Int = 3,
+    /** Quanto o dano dele é multiplicado: o nível e o ataque (ou o poder mágico) do equipamento. */
+    val forca: Float = 1f,
+    /** A parte do dano dos monstros que a defesa do equipamento segura, de 0 a 1. */
+    val defesa: Float = 0f,
+    /** Se a proficiência já liberou a forte (a primeira forte vem na proficiência 2). */
+    val temForte: Boolean = true,
+    /** Quanto da vida máxima cada poção cura. */
+    val curaDaPocao: Float = 0.4f,
 ) {
     val ataque = AtaqueDaArma.de(tipo)
     var vida = vidaMax
@@ -192,8 +200,19 @@ enum class Estado {
 }
 
 /** Um monstro na luta. As posições são em pixels do mapa, nos pés (ou na sombra, para quem voa). */
-class Inimigo(val especie: Especie, var x: Float, var y: Float, dormindo: Boolean = false) {
-    var vida = especie.vida
+class Inimigo(
+    val especie: Especie,
+    var x: Float,
+    var y: Float,
+    dormindo: Boolean = false,
+    /** O nível do monstro: acima do da espécie, ele tem mais vida e bate mais forte. */
+    val nivel: Int = especie.nivel,
+) {
+    val vidaMax: Int = NivelDoMonstro.vida(especie, nivel)
+    var vida: Int = vidaMax
+
+    /** Quanto o dano dele é multiplicado pelo nível. */
+    val forca: Float = NivelDoMonstro.forca(especie, nivel)
     var estado = if (dormindo) Estado.DORMINDO else Estado.ANDANDO
         internal set
 
@@ -239,7 +258,7 @@ class Inimigo(val especie: Especie, var x: Float, var y: Float, dormindo: Boolea
         val carga = (tempo / duracao).coerceIn(0f, 1f)
         return when (especie) {
             Especie.JAVALI, Especie.CORVO -> Aviso.Linha(x, y, fimX, fimY, if (especie == Especie.JAVALI) 13f else 9f, carga)
-            Especie.ESPANTALHO -> Aviso.Circulo(x, y, RAIO_DO_PULO, carga)
+            Especie.ESPANTALHO, Especie.BONECO -> Aviso.Circulo(x, y, RAIO_DO_PULO, carga)
             Especie.DIABRETE -> null
         }
     }
@@ -250,8 +269,14 @@ class Inimigo(val especie: Especie, var x: Float, var y: Float, dormindo: Boolea
     companion object {
         const val ALTURA_DO_VOO = 12f
         const val RAIO_DO_PULO = 22f
-        internal val RAIO = mapOf(Especie.JAVALI to 10f, Especie.ESPANTALHO to 8f, Especie.CORVO to 6f, Especie.DIABRETE to 7f)
-        internal val PREPARO = mapOf(Especie.JAVALI to 0.9f, Especie.ESPANTALHO to 0.7f, Especie.CORVO to 0.45f, Especie.DIABRETE to 0.6f)
+        internal val RAIO = mapOf(
+            Especie.JAVALI to 10f, Especie.ESPANTALHO to 8f, Especie.CORVO to 6f, Especie.DIABRETE to 7f, Especie.BONECO to 7f,
+        )
+        internal val PREPARO = mapOf(
+            Especie.JAVALI to 0.9f, Especie.ESPANTALHO to 0.7f, Especie.CORVO to 0.45f, Especie.DIABRETE to 0.6f,
+            // O boneco do treino avisa com folga: é ali que o herói aprende a sair do chão vermelho.
+            Especie.BONECO to 1.3f,
+        )
     }
 }
 
@@ -346,6 +371,10 @@ class Batalha(
     val zonaY: Float = heroi.y,
     val zonaRaio: Float = ZONA,
     semente: Int = 1,
+    /** Quanto o ouro dos monstros é multiplicado (a Moll acha mais ouro). */
+    val bonusDeOuro: Float = 1f,
+    /** Nas lutas da história e dos chefes não dá para fugir: a borda da zona segura o herói. */
+    val podeFugir: Boolean = true,
 ) {
     val campo = Campo.de(mapa)
     val inimigos = monstros.toMutableList()
@@ -416,7 +445,16 @@ class Batalha(
         campo.fogo.passo(dtMundo)
         for (e in efeitos) e.idade += dt
         efeitos.removeAll { it.idade >= it.duracao }
-        if (distancia(heroi.x, heroi.y, zonaX, zonaY) > zonaRaio) fugiu = true
+        val longe = distancia(heroi.x, heroi.y, zonaX, zonaY)
+        if (longe > zonaRaio) {
+            if (podeFugir) {
+                fugiu = true
+            } else {
+                val k = (zonaRaio - 0.5f) / longe
+                heroi.x = zonaX + (heroi.x - zonaX) * k
+                heroi.y = zonaY + (heroi.y - zonaY) * k
+            }
+        }
     }
 
     // ---- O herói -------------------------------------------------------------------------------
@@ -437,7 +475,7 @@ class Batalha(
 
         if (c.pocao && h.pocoes > 0 && h.vida < h.vidaMax) {
             h.pocoes--
-            val cura = min(h.vidaMax - h.vida, (h.vidaMax * 0.4f).roundToInt())
+            val cura = min(h.vidaMax - h.vida, (h.vidaMax * h.curaDaPocao).roundToInt())
             h.vida += cura
             numero(h.x, h.y - 24f, "+$cura", TipoDeNumero.CURA)
         }
@@ -580,7 +618,7 @@ class Batalha(
         val critico = h.critico || (h.escondido && m.estado != Estado.DORMINDO)
         val emboscada = h.escondido
         h.critico = false
-        var dano = h.ataque.dano * (1f + h.combo.bonusDeDano)
+        var dano = h.ataque.dano * (1f + h.combo.bonusDeDano) * h.forca
         if (critico) dano *= 1.5f
         if (emboscada) dano *= 1f + Emboscada.BONUS
         if (h.ataque.aDistancia) {
@@ -621,7 +659,7 @@ class Batalha(
         virarPara(m)
         efeitos += Efeito.Corte(h.x + (if (h.esquerda) -10f else 10f), h.y - 9f, h.esquerda, forte = true)
         ganharEnergia(Energia.POR_HABILIDADE)
-        val dano = (h.ataque.dano * 1.8f * (1f + h.combo.bonusDeDano)).roundToInt()
+        val dano = (h.ataque.dano * 1.8f * (1f + h.combo.bonusDeDano) * h.forca).roundToInt()
         ferir(m, dano, critico = false)
         if (m.vivo) empurrar(m, h.x, h.y, 14f, dano)
     }
@@ -629,12 +667,12 @@ class Batalha(
     /** A forte: um golpe em volta do herói, que acerta e empurra todos os monstros perto. */
     private fun forte() {
         val h = heroi
-        if (h.faltaForte > 0f || h.magia < CUSTO_FORTE) return
+        if (!h.temForte || h.faltaForte > 0f || h.magia < CUSTO_FORTE) return
         h.magia -= CUSTO_FORTE
         h.faltaForte = h.recargaForte
         h.golpe = DURACAO_DO_GOLPE * 2f
         efeitos += Efeito.Onda(h.x, h.y, RAIO_DA_FORTE, ult = false)
-        val dano = (h.ataque.dano * 2.4f * (1f + h.combo.bonusDeDano)).roundToInt()
+        val dano = (h.ataque.dano * 2.4f * (1f + h.combo.bonusDeDano) * h.forca).roundToInt()
         var acertou = false
         for (m in inimigos.filter { it.vivo && distancia(h.x, h.y, it.x, it.y) <= RAIO_DA_FORTE + it.raio }) {
             acertou = true
@@ -654,7 +692,7 @@ class Batalha(
         lento = max(lento, 0.4f)
         tremor = 0.4f
         efeitos += Efeito.Onda(h.x, h.y, RAIO_DA_ULT, ult = true)
-        val dano = (h.ataque.dano * 5f).roundToInt()
+        val dano = (h.ataque.dano * 5f * h.forca).roundToInt()
         for (m in inimigos.filter { it.vivo && distancia(h.x, h.y, it.x, it.y) <= RAIO_DA_ULT + it.raio }) {
             ferir(m, dano, critico = true)
             if (m.vivo) empurrar(m, h.x, h.y, 30f, dano)
@@ -677,7 +715,7 @@ class Batalha(
         // Ganha a luta, acabou o perigo: o fogo que sobrou no trigo só queima o chão.
         if (vitoria) return false
         if (!deFogo && h.invulneravel > 0f) return false
-        var resto = dano
+        var resto = if (deFogo) dano else max(1, (dano * (1f - h.defesa)).roundToInt())
         if (h.escudo > 0) {
             val segura = min(h.escudo, resto)
             h.escudo -= segura
@@ -703,6 +741,9 @@ class Batalha(
 
     // ---- Os monstros ---------------------------------------------------------------------------
 
+    /** O dano de um golpe do monstro, com o nível dele. */
+    private fun danoDe(m: Inimigo) = max(1, (DANO.getValue(m.especie) * m.forca).roundToInt())
+
     /** Um monstro leva dano. Morto, ele solta moedas. */
     private fun ferir(m: Inimigo, dano: Int, critico: Boolean, deFogo: Boolean = false) {
         if (!m.vivo) return
@@ -719,7 +760,7 @@ class Batalha(
         if (m.vida == 0) {
             mudar(m, Estado.MORTO)
             if (heroi.alvo === m) heroi.alvo = null
-            val valor = m.especie.nivel * 3 + 1
+            val valor = max(1, ((m.nivel * 3 + 1) * bonusDeOuro).roundToInt())
             ouro += valor
             efeitos += Efeito.Moeda(m.x, m.y - m.altura, valor)
             if (m.especie == Especie.CORVO) efeitos += Efeito.Penas(m.x, m.y - m.altura)
@@ -779,7 +820,7 @@ class Batalha(
         }
         if (m.queimando > 0f) {
             m.queimando = max(0f, m.queimando - dt)
-            m.fogoAcumulado += Incendio.DANO_POR_SEGUNDO * m.especie.vida * m.especie.contraFogo * dt * 2f
+            m.fogoAcumulado += Incendio.DANO_POR_SEGUNDO * m.vidaMax * m.especie.contraFogo * dt * 2f
             if (m.fogoAcumulado >= 1f) {
                 val d = m.fogoAcumulado.toInt()
                 m.fogoAcumulado -= d
@@ -804,6 +845,7 @@ class Batalha(
                 Especie.ESPANTALHO -> espantalho(m, dt)
                 Especie.CORVO -> corvo(m, dt)
                 Especie.DIABRETE -> diabrete(m, dt)
+                Especie.BONECO -> boneco(m, dt)
             }
         }
     }
@@ -842,7 +884,7 @@ class Batalha(
                 }
                 if (!m.acertou && distancia(m.x, m.y, h.x, h.y) < m.raio + 5f) {
                     m.acertou = true
-                    if (ferirHeroi(DANO.getValue(m.especie), m.x, m.y)) empurrarHeroi(m.fimX - m.miraX, m.fimY - m.miraY, 14f)
+                    if (ferirHeroi(danoDe(m), m.x, m.y)) empurrarHeroi(m.fimX - m.miraX, m.fimY - m.miraY, 14f)
                 }
                 if (falta - passo <= 0.5f) {
                     if (m.bate) {
@@ -895,7 +937,7 @@ class Batalha(
             Estado.PREPARANDO -> if (m.tempo >= Inimigo.PREPARO.getValue(m.especie)) {
                 // O pulo: cai em volta de onde estava.
                 if (Aviso.Circulo(m.x, m.y, Inimigo.RAIO_DO_PULO, 1f).dentro(h.x, h.y)) {
-                    ferirHeroi(DANO.getValue(m.especie), m.x, m.y)
+                    ferirHeroi(danoDe(m), m.x, m.y)
                 }
                 efeitos += Efeito.Onda(m.x, m.y, Inimigo.RAIO_DO_PULO, ult = false)
                 mudar(m, Estado.DESCANSANDO)
@@ -920,6 +962,23 @@ class Batalha(
                     vagar(m, dt, 12f)
                 }
             }
+        }
+    }
+
+    /**
+     * O boneco de palha do treino do Piaro: não sai do lugar. Quando o herói chega perto, o Piaro gira o
+     * cajado em volta dele, com o chão marcado em vermelho; quem sair a tempo não leva nada.
+     */
+    private fun boneco(m: Inimigo, dt: Float) {
+        val h = heroi
+        when (m.estado) {
+            Estado.PREPARANDO -> if (m.tempo >= Inimigo.PREPARO.getValue(m.especie)) {
+                if (Aviso.Circulo(m.x, m.y, Inimigo.RAIO_DO_PULO, 1f).dentro(h.x, h.y)) ferirHeroi(danoDe(m), m.x, m.y)
+                efeitos += Efeito.Onda(m.x, m.y, Inimigo.RAIO_DO_PULO, ult = false)
+                mudar(m, Estado.DESCANSANDO)
+            }
+            Estado.DESCANSANDO -> if (m.tempo >= 2.2f) mudar(m, Estado.ANDANDO)
+            else -> if (distancia(m.x, m.y, h.x, h.y) < 36f) mudar(m, Estado.PREPARANDO)
         }
     }
 
@@ -961,7 +1020,7 @@ class Batalha(
                 }
                 if (!m.acertou && distancia(m.x, m.y, h.x, h.y) < 9f) {
                     m.acertou = true
-                    ferirHeroi(DANO.getValue(m.especie), m.x, m.y)
+                    ferirHeroi(danoDe(m), m.x, m.y)
                 }
                 if (falta - passo <= 0.5f) {
                     mudar(m, Estado.ANDANDO)
@@ -1032,7 +1091,7 @@ class Batalha(
     }
 
     private fun atirar(m: Inimigo) {
-        val t = Tiro(TipoDeTiro.BOLA_DE_FOGO, m.x, m.y, m.miraX, m.miraY, DANO.getValue(m.especie))
+        val t = Tiro(TipoDeTiro.BOLA_DE_FOGO, m.x, m.y, m.miraX, m.miraY, danoDe(m))
         t.bloqueio = campo.linhaDeTiro(t.x, t.y, t.paraX, t.paraY)
         tiros += t
     }
@@ -1128,6 +1187,6 @@ class Batalha(
         const val CUSTO_FORTE = 4
 
         /** O dano de cada ataque dos monstros. */
-        val DANO = mapOf(Especie.JAVALI to 7, Especie.ESPANTALHO to 8, Especie.CORVO to 3, Especie.DIABRETE to 6)
+        val DANO = mapOf(Especie.JAVALI to 7, Especie.ESPANTALHO to 8, Especie.CORVO to 3, Especie.DIABRETE to 6, Especie.BONECO to 4)
     }
 }

@@ -1,5 +1,6 @@
 package io.github.filipe00x.rpg.arte
 
+import io.github.filipe00x.rpg.gfx.Imagem
 import io.github.filipe00x.rpg.gfx.Pincel
 import io.github.filipe00x.rpg.gfx.Sprite
 
@@ -46,6 +47,50 @@ object Personagens {
     /** O corvo voando: o ponto é o meio da barriga, onde a sombra fica embaixo. */
     val CORVO: Figura by lazy { Figura(DesenhosDaLuta.CORVO.sprite, 9, 10) }
     val DIABRETE_NA_LUTA: Figura by lazy { Figura(DesenhosDePersonagens.DIABRETE.sprite, PES_DIABRETE_X, PES_DIABRETE_Y) }
+
+    /**
+     * O boneco de palha do treino do Piaro, do tamanho dos monstros da luta: um saco com o alvo vermelho
+     * pintado, os braços numa trave, o corpo de palha amarrado e o poste fincado no chão.
+     */
+    val BONECO: Figura by lazy {
+        val cores = mapOf(
+            'k' to Paleta.MADEIRA0, 'm' to Paleta.MADEIRA1, 'M' to Paleta.MADEIRA2, 'n' to Paleta.MADEIRA3,
+            't' to Paleta.TRIGO0, 'u' to Paleta.TRIGO1, 'v' to Paleta.TRIGO2, 'w' to Paleta.TRIGO3,
+            'a' to Paleta.TERRA0, 'b' to Paleta.TERRA1, 'c' to Paleta.TERRA2, 'd' to Paleta.TERRA3,
+            'R' to Paleta.FLOR_VERMELHA, 'W' to Paleta.PAREDE3, 'r' to Paleta.TELHA1,
+        )
+        val desenho = Sprite.de(
+            """
+            .....w.v....
+            ....vwvwv...
+            ...ddcccbb..
+            ..ddcRRRcbb.
+            ..dcRWWWRcb.
+            ..ccRWRWRbb.
+            ..ccRWWWRba.
+            ..bbbRRRbba.
+            ...bbrrrba..
+            ....bbbba...
+            ....vwvu....
+            nMMMvwvuMMmk
+            .k..wvvu..k.
+            ....vwru....
+            ....wvvu....
+            ...vwvuut...
+            ...vvuutt...
+            .....Mm.....
+            .....Mm.....
+            .....Mm.....
+            ....nMmk....
+            ...mmmmmk...
+            """.trimIndent(),
+            cores,
+        )
+        val img = Imagem(desenho.largura + 2, desenho.altura + 2)
+        Pincel(img).sprite(desenho, 1, 1)
+        contornarColorido(img)
+        Figura(Sprite.de(img), 6, 22)
+    }
 
     /** Retrato da Deusa (40×40): coroa de raios de sol, cabelo prateado e manto estrelado. */
     val RETRATO_DEUSA: Sprite get() = DesenhosDePersonagens.RETRATO_DEUSA.sprite

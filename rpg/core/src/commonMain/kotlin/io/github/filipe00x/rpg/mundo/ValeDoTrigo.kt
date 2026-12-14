@@ -89,7 +89,7 @@ object ValeDoTrigo {
                     "Vila Aurora", "Estalagem, loja e templo", TipoLugar.VILA, 8, 5,
                     marcadorColuna = 8, marcadorLinha = 4, resumo = "Estalagem e loja",
                 ),
-                Lugar("Quadro de missões", "3 missões novas", TipoLugar.MISSOES, 12, 7),
+                Lugar("Quadro de missões", "4 missões do vale", TipoLugar.MISSOES, 12, 7),
                 Lugar(
                     "Bosque dos Sussurros", "Região 2 · nível 3 ou mais", TipoLugar.SAIDA, 31, 12,
                     resumo = "Nível 3 ou mais",

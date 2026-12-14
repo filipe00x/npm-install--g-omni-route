@@ -44,7 +44,11 @@ class TelaDialogo(
     /** Uma linha da caixa: um pedaço do texto ou uma das escolhas ([opcao] ≥ 0). */
     class Linha(val texto: String, val opcao: Int = -1)
 
-    fun desenhar(p: Pincel, ap: Aparelho) = if (ap.redondo) relogio(p, ap) else celular(p, ap)
+    /** Um toque em qualquer lugar avança ([Toque.Confirmar]); nas escolhas, cada linha é uma [Toque.Opcao]. */
+    fun desenhar(p: Pincel, ap: Aparelho) {
+        p.alvo(0, 0, ap.largura, ap.altura, Toque.Confirmar)
+        if (ap.redondo) relogio(p, ap) else celular(p, ap)
+    }
 
     /** As páginas desta fala no aparelho, já com as escolhas. */
     fun paginas(ap: Aparelho): List<List<Linha>> {
@@ -91,6 +95,7 @@ class TelaDialogo(
                 p.texto(linha.texto, x + 6, ly, Paleta.TEXTO)
             } else {
                 val marcada = linha.opcao == escolhida
+                p.alvo(x + 2, ly - 1, largura - 4, Componentes.LINHA, Toque.Opcao(linha.opcao))
                 if (marcada) p.sprite(seta, x + 6, ly + Fontes.normal.topoMaiuscula + (Fontes.normal.alturaMaiuscula - seta.altura) / 2)
                 p.texto(linha.texto, x + 6 + seta.largura + 3, ly, if (marcada) Paleta.DESTAQUE else Paleta.TEXTO)
             }

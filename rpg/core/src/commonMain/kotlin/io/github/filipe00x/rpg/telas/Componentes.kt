@@ -79,13 +79,16 @@ object Componentes {
     /**
      * Setinhas dos dois lados de uma janela, dizendo que dá para girar a coroa e trocar. As pontas
      * ficam para fora (◀ valor ▶); cada seta ocupa 3 colunas, de [xEsquerda] − 2 a [xEsquerda] e de
-     * [xDireita] a [xDireita] + 2.
+     * [xDireita] a [xDireita] + 2. Elas também se tocam, para quem não tem a coroa: cada uma marca um
+     * alvo ([Toque.Girar], com o [grupo]) bem maior que o desenho, do tamanho de um dedo.
      */
-    fun setasDeGirar(p: Pincel, xEsquerda: Int, xDireita: Int, cy: Int) {
+    fun setasDeGirar(p: Pincel, xEsquerda: Int, xDireita: Int, cy: Int, grupo: Int = 0) {
         for (i in 0 until 3) {
             p.linhaV(xEsquerda - 2 + i, cy - i, 2 * i + 1, Paleta.DESTAQUE)
             p.linhaV(xDireita + 2 - i, cy - i, 2 * i + 1, Paleta.DESTAQUE)
         }
+        p.alvo(xEsquerda - 9, cy - 8, 11, 17, Toque.Girar(-1, grupo))
+        p.alvo(xDireita - 1, cy - 8, 11, 17, Toque.Girar(1, grupo))
     }
 
     /**

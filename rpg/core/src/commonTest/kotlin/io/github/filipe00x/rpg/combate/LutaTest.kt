@@ -73,7 +73,8 @@ class LutaTest {
 
     @Test
     fun cadaMonstroDoValeUsaOTerreno() {
-        assertEquals(4, Especie.entries.size)
+        // Os 4 do Vale do Trigo e o boneco do treino do Piaro.
+        assertEquals(5, Especie.entries.size)
         assertTrue(Especie.CORVO.voa && Especie.DIABRETE.voa)
         assertFalse(Especie.JAVALI.voa || Especie.ESPANTALHO.voa)
         assertEquals(3f, Especie.JAVALI.tontoAoBater)

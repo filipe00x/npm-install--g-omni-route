@@ -58,6 +58,21 @@ class Pincel(val alvo: Imagem, val camada: Boolean = false) {
         }
     }
 
+    /**
+     * Os lugares de toque da tela. Enquanto desenha, cada tela marca aqui onde ficam os seus botões,
+     * com uma [Alvo.chave] que diz o que o botão é; o jogo procura nesta lista o botão que o jogador
+     * tocou. Sem a lista, marcar não faz nada (os prints, por exemplo, não precisam dela).
+     */
+    var alvos: MutableList<Alvo>? = null
+
+    /** Marca um lugar de toque, nas coordenadas atuais (com o deslocamento). */
+    fun alvo(x: Int, y: Int, largura: Int, altura: Int, chave: Any) {
+        alvos?.add(Alvo(x + dx, y + dy, largura, altura, chave))
+    }
+
+    /** Marca um botão redondo, de centro ([cx], [cy]) e [raio], como um quadrado um pouco maior. */
+    fun alvoRedondo(cx: Int, cy: Int, raio: Int, chave: Any) = alvo(cx - raio - 1, cy - raio - 1, 2 * raio + 3, 2 * raio + 3, chave)
+
     /** Executa [bloco] com tudo deslocado em ([ddx], [ddy]). */
     fun deslocado(ddx: Int, ddy: Int, bloco: () -> Unit) {
         dx += ddx

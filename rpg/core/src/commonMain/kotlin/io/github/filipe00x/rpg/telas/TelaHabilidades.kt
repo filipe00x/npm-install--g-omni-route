@@ -177,6 +177,7 @@ class TelaHabilidades(
                     trancado()
                 }
             }
+            p.alvoRedondo(bx, cy, raio + 3, Toque.Aba(i))
             val r = e.rotulo.uppercase()
             val ly = if (plaquinha) cy + raio - 2 else cy + raio + 4
             p.retangulo(bx - m.largura(r) / 2 - 2, ly - 1, m.largura(r) + 4, m.altura + 2, Cor.comAlfa(Paleta.PRETO, if (plaquinha) 220 else 150))
@@ -232,6 +233,7 @@ class TelaHabilidades(
         CenarioBatalha.desenhar(p, 0, 0, w, yPainel, horizonte = yPainel * 62 / 100)
         titulo(p, cx, yTitulo)
         if (detalhes) {
+            p.alvo(0, yTitulo + 19, w, ap.altura - yTitulo - 19, Toque.Detalhes)
             paginaDaDescricao(p, ap, yTitulo + 19)
             return
         }
@@ -259,6 +261,7 @@ class TelaHabilidades(
             for ((i, o) in opcoes.withIndex()) {
                 val x = cx - total / 2 + i * (lado + vao)
                 caixaDaOpcao(p, x, y, lado, o, marcada = o === opcao)
+                p.alvo(x - 2, y - 2, lado + 4, lado + 4, Toque.Opcao(i))
             }
             if (opcoes.size > 1) Componentes.setasDeGirar(p, cx - total / 2 - 5, cx + total / 2 + 4, y + lado / 2)
         }
@@ -267,12 +270,14 @@ class TelaHabilidades(
         val o = opcao
         if (o != null) {
             val cor = if (o.liberada) Paleta.DESTAQUE else Paleta.TEXTO_APAGADO
+            p.alvo(cx - 50, y - 2, 100, 13, Toque.Detalhes)
             p.textoCentro(caber(o.nome, 2 * ap.meiaLarguraNaFaixa(y, y + 10) - 10), cx, y, cor)
             if (comEtiqueta) p.textoCentro(o.etiqueta, cx, y + 11, Paleta.TEXTO_APAGADO, m)
         } else {
             Componentes.textoNoCirculo(p, ap, dica ?: "", topo + 2, yBotao - 2, Paleta.TEXTO_APAGADO)
         }
         botaoDeAcao(p, cx - larguraBotao / 2, yBotao, larguraBotao, 15)
+        p.alvo(cx - larguraBotao / 2, yBotao - 2, larguraBotao, 19, Toque.Confirmar)
     }
 
     private fun caixaDaOpcao(p: Pincel, x: Int, y: Int, lado: Int, o: Opcao, marcada: Boolean) {
@@ -362,6 +367,7 @@ class TelaHabilidades(
         val larguraAba = (w - 12 - 3 * 3) / 4
         for ((i, e) in EspacoDaMontagem.entries.withIndex()) {
             Interface.botao(p, 6 + i * (larguraAba + 3), y, larguraAba, 15, e.rotulo, selecionado = e == espaco)
+            p.alvo(6 + i * (larguraAba + 3), y - 2, larguraAba, 18, Toque.Aba(i))
         }
         y += 19
 
@@ -373,6 +379,7 @@ class TelaHabilidades(
         for ((i, o) in opcoes.withIndex()) {
             val ly = y + 2 + i * linha
             val marcada = o === opcao
+            p.alvo(8, ly, w - 16, linha, Toque.Opcao(i))
             if (marcada) p.retangulo(8, ly, w - 16, linha, Paleta.JANELA_FUNDO_CLARO)
             val ic = o.icone
             p.sprite(ic, 10 + (11 - ic.largura) / 2, ly + (linha - ic.altura) / 2)
@@ -409,6 +416,7 @@ class TelaHabilidades(
         }
         val larguraBotao = 86
         botaoDeAcao(p, w - 6 - larguraBotao, yBotao, larguraBotao, alturaBotao)
+        p.alvo(w - 6 - larguraBotao, yBotao, larguraBotao, alturaBotao, Toque.Confirmar)
     }
 
     /**

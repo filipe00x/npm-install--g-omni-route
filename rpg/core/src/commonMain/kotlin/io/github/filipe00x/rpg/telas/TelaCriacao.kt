@@ -71,6 +71,7 @@ class TelaCriacao(
         val yNome = ap.altura - 1 - ap.ultimaLinhaComMeiaLargura(larguraNome / 2 + 3) + 1
         Interface.janela(p, cx - larguraNome / 2, yNome, larguraNome, 15, destaque = campo == CampoDaCriacao.NOME)
         p.textoCentro(nome, cx, yNome + 2, if (campo == CampoDaCriacao.NOME) Paleta.DESTAQUE else Paleta.TEXTO)
+        p.alvo(cx - larguraNome / 2, yNome - 2, larguraNome, 19, Toque.Nome)
 
         // Painel de baixo: as abas dos campos e a opção escolhida. As abas giram como um carrossel:
         // a escolhida fica no meio, com a de antes e a de depois dos lados.
@@ -86,10 +87,15 @@ class TelaCriacao(
         p.linhaH(cx - m.largura(meio) / 2 - 1, yAbas + m.altura + 1, m.largura(meio) + 2, Paleta.DESTAQUE)
         if (atual > 0) {
             val t = abas[atual - 1].rotulo
-            p.texto(t, cx - m.largura(meio) / 2 - vao - m.largura(t), yAbas, Paleta.TEXTO_APAGADO, m)
+            val x = cx - m.largura(meio) / 2 - vao - m.largura(t)
+            p.texto(t, x, yAbas, Paleta.TEXTO_APAGADO, m)
+            p.alvo(x - 4, yAbas - 4, m.largura(t) + 7, m.altura + 7, Toque.Aba(abas[atual - 1].ordinal))
         }
         if (atual < abas.lastIndex) {
-            p.texto(abas[atual + 1].rotulo, cx + (m.largura(meio) + 1) / 2 + vao, yAbas, Paleta.TEXTO_APAGADO, m)
+            val t = abas[atual + 1].rotulo
+            val x = cx + (m.largura(meio) + 1) / 2 + vao
+            p.texto(t, x, yAbas, Paleta.TEXTO_APAGADO, m)
+            p.alvo(x - 3, yAbas - 4, m.largura(t) + 7, m.altura + 7, Toque.Aba(abas[atual + 1].ordinal))
         }
 
         val yValor = yAbas + 11
@@ -97,15 +103,17 @@ class TelaCriacao(
             val largura = fonte.largura(nome) + 16
             Interface.janela(p, cx - largura / 2, yValor, largura, 15, destaque = true)
             p.textoCentro(nome, cx, yValor + 2, Paleta.DESTAQUE)
-            Componentes.setasDeGirar(p, cx - largura / 2 - 4, cx + largura / 2 + 3, yValor + 7)
+            Componentes.setasDeGirar(p, cx - largura / 2 - 4, cx + largura / 2 + 3, yValor + 7, grupo = campo.ordinal)
             Componentes.pontos(p, cx, yValor + 22, total, indice)
         }
         when (campo) {
             CampoDaCriacao.PELE, CampoDaCriacao.NOME -> linhaDeAmostras(
                 p, cx, yValor, TomDePele.entries.map { it.rampa }, aparencia.pele.ordinal, 12, aparencia.pele.nome,
+                CampoDaCriacao.PELE,
             )
             CampoDaCriacao.CABELO -> linhaDeAmostras(
                 p, cx, yValor, CorDoCabelo.entries.map { it.rampa }, aparencia.cabelo.ordinal, 10, aparencia.cabelo.nome,
+                CampoDaCriacao.CABELO,
             )
             CampoDaCriacao.GENERO -> girar(aparencia.genero.nome, Genero.entries.size, aparencia.genero.ordinal)
             CampoDaCriacao.PENTEADO -> girar(aparencia.penteado.nome, Penteado.entries.size, aparencia.penteado.ordinal)
@@ -116,20 +124,22 @@ class TelaCriacao(
         val larguraBotao = 74
         val base = minOf(ap.ultimaLinhaComMeiaLargura(larguraBotao / 2 + 2), ap.altura - 8)
         Interface.botao(p, cx - larguraBotao / 2, base - 16, larguraBotao, 17, "Começar", selecionado = false)
+        p.alvo(cx - larguraBotao / 2, base - 18, larguraBotao, 21, Toque.Confirmar)
     }
 
     /** Amostras lado a lado, com o nome da escolhida embaixo e setinhas de girar nas pontas. */
     private fun linhaDeAmostras(
-        p: Pincel, cx: Int, y: Int, rampas: List<IntArray>, escolhida: Int, lado: Int, nome: String,
+        p: Pincel, cx: Int, y: Int, rampas: List<IntArray>, escolhida: Int, lado: Int, nome: String, c: CampoDaCriacao,
     ) {
         val vao = 2
         val total = rampas.size * lado + (rampas.size - 1) * vao
         var x = cx - total / 2
         for ((i, r) in rampas.withIndex()) {
             amostra(p, x, y, lado, r, i == escolhida)
+            p.alvo(x - 1, y - 2, lado + vao, lado + 4, Toque.Valor(c.ordinal, i))
             x += lado + vao
         }
-        Componentes.setasDeGirar(p, cx - total / 2 - 4, cx + total / 2 + 3, y + lado / 2)
+        Componentes.setasDeGirar(p, cx - total / 2 - 4, cx + total / 2 + 3, y + lado / 2, grupo = c.ordinal)
         p.textoCentro(nome, cx, y + lado + 1, Paleta.TEXTO)
     }
 
@@ -178,6 +188,7 @@ class TelaCriacao(
         // Nome.
         rotulo("NOME", CampoDaCriacao.NOME)
         Interface.janela(p, 6, y, w - 12, 17, destaque = campo == CampoDaCriacao.NOME)
+        p.alvo(6, y, w - 12, 17, Toque.Nome)
         p.texto(aparencia.nome, 12, y + 3, Paleta.TEXTO)
         val dica = "TOQUE PARA ESCREVER"
         p.texto(dica, w - 12 - m.largura(dica), y + 6, Paleta.TEXTO_APAGADO, m)
@@ -193,7 +204,8 @@ class TelaCriacao(
             val x0 = 6 + i * (meiaLargura + 6) + 6
             val largura = meiaLargura - 12
             Interface.botao(p, x0, y, largura, 19, texto, selecionado = campo == c)
-            Componentes.setasDeGirar(p, x0 - 3, x0 + largura + 2, y + 9)
+            p.alvo(x0, y, largura, 19, Toque.Girar(1, c.ordinal))
+            Componentes.setasDeGirar(p, x0 - 3, x0 + largura + 2, y + 9, grupo = c.ordinal)
         }
         y += 19 + vao
 
@@ -202,6 +214,7 @@ class TelaCriacao(
         var x = 6
         for (t in TomDePele.entries) {
             amostra(p, x, y, lado, t.rampa, t == aparencia.pele)
+            p.alvo(x - 2, y - 2, passo, lado + 4, Toque.Valor(CampoDaCriacao.PELE.ordinal, t.ordinal))
             x += passo
         }
         y += lado + vao
@@ -209,6 +222,7 @@ class TelaCriacao(
         x = 6
         for (c in CorDoCabelo.entries) {
             amostra(p, x, y, lado, c.rampa, c == aparencia.cabelo)
+            p.alvo(x - 2, y - 2, passo, lado + 4, Toque.Valor(CampoDaCriacao.CABELO.ordinal, c.ordinal))
             x += passo
         }
         y += lado + vao
@@ -218,6 +232,7 @@ class TelaCriacao(
         val larguraBotao = (w - 12 - 2 * 4) / 3
         for ((i, r) in RoupaInicial.entries.withIndex()) {
             Interface.botao(p, 6 + i * (larguraBotao + 4), y, larguraBotao, 19, r.nome, selecionado = r == aparencia.roupa)
+            p.alvo(6 + i * (larguraBotao + 4), y, larguraBotao, 19, Toque.Valor(CampoDaCriacao.ROUPA.ordinal, i))
         }
         y += 22
         p.textoCentro(aparencia.roupa.descricao, w / 2, y - 2, Paleta.TEXTO_APAGADO)
@@ -226,5 +241,6 @@ class TelaCriacao(
         // Começar.
         val yComecar = maxOf(y, base - alturaComecar)
         Interface.botao(p, 30, yComecar, w - 60, alturaComecar, "Começar a jornada", Interface.SETA_DIREITA, selecionado = true)
+        p.alvo(30, yComecar, w - 60, alturaComecar, Toque.Confirmar)
     }
 }

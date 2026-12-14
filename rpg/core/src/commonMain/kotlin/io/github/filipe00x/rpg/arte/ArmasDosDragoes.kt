@@ -24,20 +24,22 @@ enum class CorDoDragao(
 ) {
     TEMPESTADE(
         "Tempestade",
-        metal = intArrayOf(0x1C2140, 0x2E3868, 0x4A5A98, 0x7E90CC, 0xD2DCF8),
-        acento = intArrayOf(0x8A6A10, 0xE2C030, 0xFFF080),
-        escama = intArrayOf(0x242A48, 0x3A4472, 0x5C6A9C),
-        veio = 0xFFF2A0,
-        aura = intArrayOf(0xFFE45A, 0xC8E0FF),
+        // Branco como as escamas do Voltheron, com a sombra lilás, o ouro da coroa e o cabo escuro como a asa.
+        metal = intArrayOf(0x2E2646, 0x6A6088, 0xA49EC2, 0xDCD8EC, 0xFFFDF4),
+        acento = intArrayOf(0x8A5012, 0xE6A532, 0xFFE38A),
+        escama = intArrayOf(0x241C3A, 0x3C3258, 0x5E527E),
+        veio = 0xFFCF40,
+        aura = intArrayOf(0xFFC63A, 0xFFF3C4),
         particula = Particula.FAISCA,
     ),
     MARES(
         "Marés",
-        metal = intArrayOf(0x0E3036, 0x16545A, 0x22807C, 0x4AB6A6, 0xC4F4E8),
-        acento = intArrayOf(0x8C7E94, 0xDCD0E4, 0xFFF6FC),
-        escama = intArrayOf(0x123C34, 0x1E664E, 0x3A9270),
+        // O azul-cobalto da Nerissa, com a borda branca e a pérola da testa.
+        metal = intArrayOf(0x0E1650, 0x1C2E8C, 0x3256C2, 0x6E92E8, 0xE8F0FF),
+        acento = intArrayOf(0x8E9AB2, 0xC8D2E2, 0xF4F7FD),
+        escama = intArrayOf(0x0C1240, 0x182878, 0x2C48B0),
         veio = null,
-        aura = intArrayOf(0x86E2EE, 0xE4FFFF),
+        aura = intArrayOf(0x5C88EA, 0xE6EEFF),
         particula = Particula.BOLHA,
     ),
     GELO(

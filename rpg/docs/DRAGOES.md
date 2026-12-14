@@ -64,7 +64,7 @@ Os dragões perderam a Guerra do Céu contra Paimon e juraram nunca mais lutar n
 - **Nos golpes:** Os golpes dão choque: a cada 5 golpes que acertam, um raio pula do alvo para até 2 inimigos perto, com 50%.
 - **O poder:** Bate mais alto que qualquer coroa: uma vez por luta, quando a vida cai abaixo de 25%, um trovão sai do herói, com 200% em volta, e ele fica 3 s sem levar dano.
 - **Na ult:** A ult vira raio e atordoa por 1 s quem ela acertar.
-- **Nas armas:** O metal escurece num azul de tempestade, com veias de raio acesas. A empunhadura ganha escamas cinza-azuladas, e faíscas pulam em volta.
+- **Nas armas:** O metal fica branco como as escamas dele, com veias de raio douradas. A empunhadura ganha escamas escuras, e faíscas de ouro pulam em volta.
 - **No fim:** As chuvas lavam os Campos Escarlates, e anões e humanos fazem as pazes. Os ventos levam os barcos.
 
 ## Nerissa, a Dragoa das Marés
@@ -106,7 +106,7 @@ Os dragões perderam a Guerra do Céu contra Paimon e juraram nunca mais lutar n
 - **Nos golpes:** Os golpes molham: os inimigos molhados ficam 15% mais lentos, e 5% do dano volta como vida.
 - **O poder:** Sabe esperar a maré: depois de 3 s sem levar dano, o herói recupera 1% da vida por segundo.
 - **Na ult:** A ult vira água: empurra os inimigos e cura o herói em 10% da vida.
-- **Nas armas:** O metal ganha o verde-azulado do mar, com brilho de pérola. A empunhadura ganha escamas verdes, e gotas e bolhas sobem em volta.
+- **Nas armas:** O metal fica azul-cobalto, com a borda branca e brilho de pérola, como ela. A empunhadura ganha escamas azul-escuras, e bolhas sobem em volta.
 - **No fim:** A névoa dos lagos se abre pela primeira vez em séculos, e os pescadores de Brumal veem o fundo, com o templo afogado.
 
 ## Hjalmira, a Dragoa do Gelo
@@ -306,8 +306,8 @@ O coração do dragão é uma especialização: a classe vira uma versão avanç
 
 Depois da bênção, as armas do herói ganham traços do dragão: o metal muda de cor, a empunhadura ganha escamas e o elemento brilha em volta. Vale para as 70 armas, e o desenho de cada uma muda um pouco.
 
-- **Voltheron.** O metal escurece num azul de tempestade, com veias de raio acesas. A empunhadura ganha escamas cinza-azuladas, e faíscas pulam em volta.
-- **Nerissa.** O metal ganha o verde-azulado do mar, com brilho de pérola. A empunhadura ganha escamas verdes, e gotas e bolhas sobem em volta.
+- **Voltheron.** O metal fica branco como as escamas dele, com veias de raio douradas. A empunhadura ganha escamas escuras, e faíscas de ouro pulam em volta.
+- **Nerissa.** O metal fica azul-cobalto, com a borda branca e brilho de pérola, como ela. A empunhadura ganha escamas azul-escuras, e bolhas sobem em volta.
 - **Hjalmira.** O metal fica branco-azulado como o gelo, com a borda de cristal. A empunhadura ganha escamas claras, e flocos de neve giram em volta.
 - **Ignavar.** O metal fica negro como a obsidiana, com rachaduras de lava acesas. A empunhadura ganha escamas cor de carvão, e brasas sobem em volta.
 

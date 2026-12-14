@@ -190,7 +190,7 @@ Os dragões perderam a Guerra do Céu contra Paimon, mais de mil anos atrás. Em
 
 O Coração do Dragão é um segundo coração, que a coroa não alcança. É por causa dele que, no Ato III, a coroa se quebra na cabeça do herói. Por isso o dragão é **obrigatório** antes do Castelo do Eclipse: só um dragão atravessa o Abismo de Cinzas. O herói escolhe um, e os outros três o recusam (até o final).
 
-**A prova do dragão.** É um duelo, e o herói vai sozinho: os companheiros só assistem. O dragão não usa toda a força e não quer matar ninguém. Quando a vida dele chega a um terço, ele para ("Basta!") e dá o Coração do Dragão. O herói também não mata o dragão: vencer é aguentar até ali. Se o herói cair, o dragão para a luta, e dá para tentar de novo sem perder nada. Cada prova testa uma coisa e tem uma regra própria.
+**A prova do dragão.** É um duelo, e o herói vai sozinho: os companheiros só assistem. O dragão não usa toda a força e não quer matar ninguém: nenhum golpe dele tira mais de um quarto da vida do herói, e ele mede a força pelo nível do herói. Quando a vida dele chega a um terço, ele para ("Basta!") e dá o Coração do Dragão. O herói também não mata o dragão: vencer é aguentar até ali. Se o herói cair, o dragão para a luta, e dá para tentar de novo sem perder nada. Cada prova testa uma coisa e tem uma regra própria.
 
 | Dragão | Onde | Como é | A prova | O que testa | O que ele sabe |
 | --- | --- | --- | --- | --- | --- |
@@ -198,6 +198,10 @@ O Coração do Dragão é um segundo coração, que a coroa não alcança. É po
 | **Nerissa**, das Marés | Costa das Gaivotas | Calma, maternal e melancólica; fala como a maré, repetindo | Duelo na gruta enquanto a maré sobe. No meio da luta, o herói precisa tirar da água os pescadores presos | A compaixão | "As marés voltam. Os heróis também... mas nunca como partiram." |
 | **Hjalmira**, do Gelo | Tundra de Cristal | Fria, lógica e antiquíssima; guarda as lembranças do mundo no gelo | Duelo num labirinto de espelhos de gelo. Ela ataca pelos reflexos, e bater num reflexo deixa o herói tonto por um instante | A verdade | Mostra uma lembrança congelada: um rapaz de lenço vermelho recebendo uma coroa |
 | **Ignavar**, do Fogo | Terras de Cinza | O mais velho, cansado e furioso; queimou as asas na Guerra do Céu | Duelo no coração do vulcão. Ele não voa e, no fim, quase solta o fogo inteiro, uma vez | A resistência | "Eu lutei contra ela antes dos homens. Perdi. Quer saber o que ela é?" |
+
+![Os 4 Altos Dragões](prova-visual/dragoes.png)
+
+As 4 provas estão no [DRAGOES.md](DRAGOES.md), no mesmo formato das lutas com chefe: o covil, a regra, as fases até o "Basta!", os golpes com as marcas no chão e o ponto fraco. Lá estão também o que cada Coração dá ao herói, as 40 classes com o dragão, como o Espadachim do Fogo e o Bruxo das Marés, e as armas com a cara do dragão.
 
 ### As cidades e o povo
 
@@ -451,3 +455,4 @@ Os nomes ficam como estão, como você decidiu. A maior parte do elenco tem nome
 **Em aberto:**
 
 1. **Os golpes e os bônus de cada demônio na luta:** a proposta está pronta no [CHEFES.md](CHEFES.md): 13 lutas, com o padrão de ataque, as fases, os bônus, os golpes com marcas que se mexem, o ponto fraco e o momento de um companheiro. Falta você revisar.
+2. **As provas e a bênção dos dragões:** a proposta está pronta no [DRAGOES.md](DRAGOES.md): o desenho dos 4, as 4 provas até o "Basta!", o Coração de cada dragão e as 40 classes com o dragão, com 80 habilidades novas. Falta você revisar.

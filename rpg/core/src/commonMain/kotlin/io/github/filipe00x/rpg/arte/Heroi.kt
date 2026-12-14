@@ -182,8 +182,11 @@ enum class Tier {
 /** Uma peça de armadura vestida: de qual conjunto e de qual tier. */
 class Vestido(val conjunto: Conjunto, val tier: Tier = Tier.T1)
 
-/** A arma na mão e o tier dela. O forcado não tem tier. */
-class Empunhada(val arma: Arma, val tier: Tier = Tier.T1)
+/**
+ * A arma na mão e o tier dela. O forcado não tem tier. Com [dragao], a arma tem o visual que a bênção
+ * do dragão dá: outras cores, escamas no cabo e o elemento em volta.
+ */
+class Empunhada(val arma: Arma, val tier: Tier = Tier.T1, val dragao: CorDoDragao? = null)
 
 /** O que o herói tem equipado nos espaços que aparecem no desenho. */
 class Equipamento(
@@ -220,13 +223,14 @@ object Heroi {
         val img = Imagem(LARGURA, ALTURA)
         val p = Pincel(img)
         val brilhos = mutableListOf<Pair<Pair<Int, Int>, Tier>>()
-        fun por(peca: Peca?, tier: Tier? = null) {
+        fun por(peca: Peca?, tier: Tier? = null, dragao: CorDoDragao? = null) {
             if (peca == null) return
+            val base = if (dragao == null) peca else ArmasDosDragoes.transformar(peca, dragao)
             if (tier == null) {
-                p.sprite(peca.sprite, peca.x, peca.y)
+                p.sprite(base.sprite, base.x, base.y)
                 return
             }
-            val pintada = peca.recolorida(tier.trocas)
+            val pintada = base.recolorida(tier.trocas)
             p.sprite(pintada.sprite, pintada.x, pintada.y)
             if (tier.brilha) peca.gema?.let { brilhos += it to tier }
         }
@@ -264,10 +268,11 @@ object Heroi {
             por(d.tronco, peito.tier)
         }
         cabeca?.let { por(it.conjunto.desenho.cabeca, it.tier) }
-        eq.arma?.let { por(it.arma.peca, if (it.arma.temTier) it.tier else null) }
+        eq.arma?.let { por(it.arma.peca, if (it.arma.temTier) it.tier else null, it.dragao) }
         por(peito?.conjunto?.desenho?.luva ?: DesenhosDoHeroi.MAO)
         for (i in img.pixels.indices) aparencia.trocas[img.pixels[i]]?.let { img.pixels[i] = it }
         contornarColorido(img)
+        eq.arma?.let { e -> e.dragao?.let { ArmasDosDragoes.aura(img, e.arma.peca, it, fase) } }
         for ((gema, tier) in brilhos) brilhar(p, gema, tier, fase)
         return Sprite.de(img)
     }

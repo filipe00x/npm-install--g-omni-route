@@ -18,6 +18,8 @@ import io.github.filipe00x.rpg.arte.Tier
 import io.github.filipe00x.rpg.arte.TipoDeArma
 import io.github.filipe00x.rpg.arte.TomDePele
 import io.github.filipe00x.rpg.arte.Vestido
+import io.github.filipe00x.rpg.combate.Dragao
+import io.github.filipe00x.rpg.combate.Especializacoes
 import io.github.filipe00x.rpg.combate.Habilidades
 import io.github.filipe00x.rpg.combate.Montagem
 import io.github.filipe00x.rpg.gfx.Cor
@@ -217,10 +219,11 @@ fun main(args: Array<String>) {
     salvar(catalogo("Os 21 conjuntos de armadura (tier 4)", fileirasDasArmaduras()), File(pasta, "catalogo-armaduras.png"))
     salvar(catalogo("Tiers 1 a 8: a gema muda de cor e brilha no 7 e no 8", fileirasDosTiers()), File(pasta, "catalogo-tiers.png"))
     salvar(catalogo("As 70 armas: 7 por classe (tier 5)", fileirasDasArmas()), File(pasta, "catalogo-armas.png"))
+    salvar(catalogo("As armas com a bênção de cada dragão (tier 5)", fileirasDasArmasDosDragoes()), File(pasta, "catalogo-armas-dos-dragoes.png"))
     salvar(catalogo("O herói no mapa muda com o equipamento", fileirasDoMapa(), escala = 6), File(pasta, "catalogo-mapa.png"))
     salvar(folhaDasLojas(celular), File(pasta, "catalogo-lojas.png"))
     salvar(catalogo("Os retratos do diálogo", fileirasDosRetratos()), File(pasta, "catalogo-retratos.png"))
-    // Os documentos do equipamento, das habilidades, dos diálogos e dos chefes saem dos mesmos dados do
+    // Os documentos do equipamento, das habilidades, dos diálogos, dos chefes e dos dragões saem dos mesmos dados do
     // jogo, ao lado da pasta dos prints.
     val documento = File(pasta.absoluteFile.parentFile, "EQUIPAMENTO.md")
     documento.writeText(documentoDoEquipamento())
@@ -230,11 +233,14 @@ fun main(args: Array<String>) {
     dialogos.writeText(documentoDosDialogos())
     val chefes = File(pasta.absoluteFile.parentFile, "CHEFES.md")
     chefes.writeText(documentoDosChefes())
+    val dragoes = File(pasta.absoluteFile.parentFile, "DRAGOES.md")
+    dragoes.writeText(documentoDosDragoes())
     println("Imagens geradas em ${pasta.absolutePath}")
     println("Documento do equipamento: ${documento.path}")
     println("Documento das habilidades: ${habilidades.path}")
     println("Documento dos diálogos: ${dialogos.path}")
     println("Documento dos chefes: ${chefes.path}")
+    println("Documento dos dragões: ${dragoes.path}")
     for (t in listOf(relogio44, relogio40, celular)) println("  ${t.aparelho}")
 }
 
@@ -687,6 +693,39 @@ private fun fileirasDasArmas(): List<Fileira> {
         )
     } + Fileira("A arma do camponês (sem tier)", listOf(Quadro(Heroi.grande(base, Equipamento(arma = Empunhada(Arma.FORCADO))), Arma.FORCADO.nome)))
 }
+
+/**
+ * A arma de cada classe sem a bênção e com a de cada dragão: a mesma arma, com as cores, as escamas e o
+ * elemento do dragão.
+ */
+private fun fileirasDasArmasDosDragoes(): List<Fileira> {
+    val base = Aparencia()
+    return TipoDeArma.entries.map { tipo ->
+        val a = ARMA_COM_O_DRAGAO.getValue(tipo)
+        Fileira(
+            "${tipo.classe}: ${a.nome.lowercase()}",
+            listOf(Quadro(Heroi.grande(base, Equipamento(arma = Empunhada(a, Tier.T5))), a.nome, "Sem a bênção")) +
+                Dragao.entries.map { d ->
+                    val arma = Empunhada(a, Tier.T5, d.arma)
+                    Quadro(Heroi.grande(base, Equipamento(arma = arma)), Especializacoes.de(tipo, d).nome, "Com ${d.nome}")
+                },
+        )
+    }
+}
+
+/** A arma que mostra cada classe no catálogo das armas com o dragão. */
+private val ARMA_COM_O_DRAGAO = mapOf(
+    TipoDeArma.ESPADA to Arma.ESPADA_LONGA,
+    TipoDeArma.LANCA to Arma.LANCA_DE_GUERRA,
+    TipoDeArma.MACHADO to Arma.MACHADO_DE_BATALHA,
+    TipoDeArma.MARTELO to Arma.MARTELO_E_ESCUDO_PIPA,
+    TipoDeArma.ARCO to Arma.ARCO_RECURVO,
+    TipoDeArma.BESTA to Arma.BESTA_DE_CACA,
+    TipoDeArma.ADAGAS to Arma.ADAGAS_GEMEAS,
+    TipoDeArma.CAJADO to Arma.CAJADO_DOS_ELEMENTOS,
+    TipoDeArma.CETRO to Arma.CETRO_DA_ESTRELA,
+    TipoDeArma.GRIMORIO to Arma.GRIMORIO_DO_OLHO,
+)
 
 /** O herói pequeno do mapa: os 21 conjuntos, os penteados, as roupas iniciais e as armas por tipo. */
 private fun fileirasDoMapa(): List<Fileira> {

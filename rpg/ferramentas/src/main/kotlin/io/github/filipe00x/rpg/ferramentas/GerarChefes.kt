@@ -150,14 +150,14 @@ private fun StringBuilder.secao(l: LutaDeChefe) {
 }
 
 /** "Linha que gira, 1 s", com o nome em negrito se a marca for [unica]; sem marca, só o nome. */
-private fun marca(g: GolpeDeChefe, unica: Boolean): String = when {
+internal fun marca(g: GolpeDeChefe, unica: Boolean): String = when {
     g.forma == FormaDoAviso.NENHUMA -> g.forma.nome
     unica -> "**${g.marca}**, ${segundos(g.aviso)}"
     else -> "${g.marca}, ${segundos(g.aviso)}"
 }
 
 /** "10%", "3 × 10%" ou "5% por s". */
-private fun dano(g: GolpeDeChefe): String = when {
+internal fun dano(g: GolpeDeChefe): String = when {
     g.dano == 0 -> "—"
     g.drena -> "${g.dano}% por s"
     g.vezes > 1 -> "${g.vezes} × ${g.dano}%"
@@ -165,11 +165,11 @@ private fun dano(g: GolpeDeChefe): String = when {
 }
 
 /** " *Sangramento.*" no fim da descrição, ou nada. */
-private fun efeitos(g: GolpeDeChefe): String =
+internal fun efeitos(g: GolpeDeChefe): String =
     if (g.condicoes.isEmpty()) "" else " *" + g.condicoes.joinToString(", ") { it.nome } + ".*"
 
 /** 0,6 s em vez de 0.6 s. */
-private fun segundos(v: Float): String {
+internal fun segundos(v: Float): String {
     val centesimos = kotlin.math.round(v * 100f).toInt()
     val texto = if (centesimos % 100 == 0) "${centesimos / 100}" else "${centesimos / 100},${"%02d".format(centesimos % 100).trimEnd('0')}"
     return "$texto s"

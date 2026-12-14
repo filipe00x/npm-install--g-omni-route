@@ -76,6 +76,9 @@ class LutasDeChefeTest {
             val onde = "${l.chefe.nome}, ${g.nome}"
             assertTrue(g.recarga in 2..30, "$onde: recarga de ${g.recarga} s")
             assertTrue(g.vezes >= 1, onde)
+            if (g.forma == FormaDoAviso.NENHUMA || g.forma == FormaDoAviso.COPIA) {
+                assertEquals(MovimentoDaMarca.PARADA, g.movimento, "$onde: a cópia é igual à do herói, e sem marca não há o que mexer")
+            }
             if (g.forma == FormaDoAviso.NENHUMA) {
                 assertEquals(0, g.dano, "$onde: sem marca, não machuca")
                 assertEquals(0f, g.aviso, onde)
@@ -87,6 +90,13 @@ class LutasDeChefeTest {
             if (g.forma.grande) assertTrue(g.aviso >= 1.0f, "$onde: área grande com ${g.aviso} s de marca")
             if (g.forma == FormaDoAviso.METADE) assertTrue(g.aviso >= 1.4f, "$onde: atravessar meia zona leva tempo")
             if (g.forma == FormaDoAviso.ZONA) assertTrue(g.aviso >= 1.6f, "$onde: chegar ao abrigo leva tempo")
+            if (g.movimento.seMexe) assertTrue(g.aviso >= 0.8f, "$onde: uma marca que se mexe precisa de tempo para o herói ler o caminho")
+            if (g.movimento == MovimentoDaMarca.FINTA) assertTrue(g.aviso >= 1.0f, "$onde: na finta, o herói precisa ver qual marca enche")
+            if (g.movimento == MovimentoDaMarca.EM_ORDEM) {
+                val varias = g.vezes > 1 || g.forma in setOf(FormaDoAviso.CHUVA, FormaDoAviso.LINHAS, FormaDoAviso.XADREZ)
+                assertTrue(varias, "$onde: em ordem, precisa de várias marcas com números")
+            }
+            if (g.forma == FormaDoAviso.FIO) assertTrue(g.drena, "$onde: o fio rouba vida enquanto está ligado")
             assertTrue(g.danoTotal <= 33, "$onde: nenhum golpe tira mais de um terço da vida (${g.danoTotal}%)")
             if (g.drena) assertTrue(g.dano in 1..6, "$onde: drena ${g.dano}% por segundo")
             if (g.dano == 0) assertTrue(g.condicoes.isNotEmpty(), "$onde: um golpe sem dano precisa fazer alguma coisa")
@@ -96,10 +106,38 @@ class LutasDeChefeTest {
     }
 
     @Test
-    fun todasAsFormasEAsCondicoesSaoUsadas() {
+    fun todasAsFormasOsMovimentosEAsCondicoesSaoUsados() {
         val golpes = lutas.flatMap { it.golpes }
         for (f in FormaDoAviso.entries) assertTrue(golpes.any { it.forma == f }, "Ninguém usa a forma ${f.nome}")
+        for (m in MovimentoDaMarca.entries) assertTrue(golpes.any { it.movimento == m }, "Ninguém usa o movimento ${m.nome}")
         for (c in Condicao.entries) assertTrue(golpes.any { c in it.condicoes }, "Ninguém causa ${c.nome}")
+    }
+
+    @Test
+    fun cadaChefeLutaDoSeuJeito() {
+        // As marcas dos monstros comuns, paradas, podem se repetir. As outras marcam o jeito de cada chefe.
+        val comuns = setOf(
+            FormaDoAviso.CIRCULO to MovimentoDaMarca.PARADA,
+            FormaDoAviso.LINHA to MovimentoDaMarca.PARADA,
+            FormaDoAviso.LEQUE to MovimentoDaMarca.PARADA,
+        )
+        val marcas = lutas.associateWith { l ->
+            l.golpes.filter { it.forma != FormaDoAviso.NENHUMA }.map { it.forma to it.movimento }.toSet()
+        }
+        for (l in lutas) {
+            val nome = l.chefe.nome
+            assertTrue(l.padrao.isNotBlank(), "$nome: sem padrão de ataque")
+            val movimentos = marcas.getValue(l).map { it.second }.toSet()
+            assertTrue(movimentos.size >= 3, "$nome: as marcas se mexem de só ${movimentos.size} jeitos")
+            val so = LutasDeChefe.soDele(l)
+            assertTrue(so.map { it.forma to it.movimento }.toSet().size >= 2, "$nome: precisa de 2 marcas que nenhum outro chefe tem")
+        }
+        for (marca in marcas.values.flatten().toSet() - comuns) {
+            val quem = lutas.filter { marca in marcas.getValue(it) }
+            assertTrue(quem.size <= 3, "${marca.first.nome}, ${marca.second.nome}: ${quem.map { it.chefe.nome }}")
+            val porCastelo = quem.groupBy { it.chefe.pecado }.filter { it.value.size > 1 }
+            assertTrue(porCastelo.isEmpty(), "${marca.first.nome}, ${marca.second.nome}: dois chefes do mesmo castelo, ${porCastelo.values.flatten().map { it.chefe.nome }}")
+        }
     }
 
     @Test
@@ -146,12 +184,13 @@ class LutasDeChefeTest {
         val textos = buildList {
             for (l in lutas) {
                 val onde = l.chefe.nome
-                for (t in listOf(l.sala, l.terreno, l.fraqueza) + listOfNotNull(l.ajudantes, l.momento?.descricao)) add(onde to t)
+                for (t in listOf(l.sala, l.terreno, l.padrao, l.fraqueza) + listOfNotNull(l.ajudantes, l.momento?.descricao)) add(onde to t)
                 for (f in l.fases) { add(onde to f.nome); add(onde to f.descricao) }
                 for (b in l.bonus) { add(onde to b.nome); add(onde to b.descricao) }
-                for (g in l.golpes) { add(onde to g.nome); add(onde to g.descricao) }
+                for (g in l.golpes) { add(onde to g.nome); add(onde to g.descricao); add(onde to g.marca) }
             }
             for (f in FormaDoAviso.entries) { add("forma" to f.nome); add("forma" to f.descricao) }
+            for (m in MovimentoDaMarca.entries) { add("movimento" to m.nome); add("movimento" to m.descricao) }
             for (c in Condicao.entries) { add("condição" to c.nome); add("condição" to c.descricao) }
         }
         val faltando = textos.flatMap { (onde, t) -> t.filter { !fonte.tem(it) }.map { "$onde: '$it' em \"$t\"" } }

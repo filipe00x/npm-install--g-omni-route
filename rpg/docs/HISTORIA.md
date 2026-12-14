@@ -450,4 +450,4 @@ Os nomes ficam como estão, como você decidiu. A maior parte do elenco tem nome
 
 **Em aberto:**
 
-1. **Os golpes e os bônus de cada demônio na luta:** a proposta está pronta no [CHEFES.md](CHEFES.md): 13 lutas, com as fases, os bônus, os golpes, o ponto fraco e o momento de um companheiro. Falta você revisar.
+1. **Os golpes e os bônus de cada demônio na luta:** a proposta está pronta no [CHEFES.md](CHEFES.md): 13 lutas, com o padrão de ataque, as fases, os bônus, os golpes com marcas que se mexem, o ponto fraco e o momento de um companheiro. Falta você revisar.

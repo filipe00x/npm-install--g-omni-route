@@ -349,6 +349,8 @@ fun main(args: Array<String>) {
     chefes.writeText(documentoDosChefes())
     val dragoes = File(pasta.absoluteFile.parentFile, "DRAGOES.md")
     dragoes.writeText(documentoDosDragoes())
+    // O ícone do app sai do mesmo desenho do herói, direto nos recursos do app Android.
+    gerarIcones(File(pasta.absoluteFile.parentFile.parentFile, "app/src/main/res"))
     println("Imagens geradas em ${pasta.absolutePath}")
     println("Documento do equipamento: ${documento.path}")
     println("Documento das habilidades: ${habilidades.path}")

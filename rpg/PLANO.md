@@ -1,6 +1,6 @@
 # RPG para celular e Galaxy Watch 8: plano do jogo
 
-> Rascunho 13, de 14/12/2026, feito a partir das suas respostas. Os itens marcados como *sugestão* são ideias minhas e podem mudar. Novidades desta versão: **as 80 habilidades das classes com o dragão ficaram mais ricas**. Cada uma tem 2 ou 3 efeitos e combina com o bônus e com a outra habilidade da classe, como a espada da Tempestade, que junta cargas no Corte Faiscante e as gasta na Lâmina Trovejante. Está tudo em [docs/DRAGOES.md](docs/DRAGOES.md), gerado dos dados do jogo. Na versão anterior, os 4 dragões foram redesenhados, cada um numa cena no seu covil ([dragoes.png](docs/prova-visual/dragoes.png)), e as armas com a bênção do Voltheron e da Nerissa ganharam as cores novas: brancas com ouro e azul-cobalto com branco ([catalogo-armas-dos-dragoes.png](docs/prova-visual/catalogo-armas-dos-dragoes.png)). A história completa está em [docs/HISTORIA.md](docs/HISTORIA.md), e as cenas de diálogo do jogo, hoje 78 cenas e 379 falas, em [docs/DIALOGOS.md](docs/DIALOGOS.md).
+> Rascunho 14, de 14/12/2026, feito a partir das suas respostas. Os itens marcados como *sugestão* são ideias minhas e podem mudar. Novidades desta versão: **o jogo já roda no relógio e no celular**. Os dois APKs levam do título até o jogo livre no Vale do Trigo: o prólogo inteiro, com 3 lutas e a escolha da classe, e depois a vila, a loja, a estalagem, o campo de treino e 4 missões, com salvamento automático. Veja [O que já dá para jogar](#o-que-já-dá-para-jogar). Na versão anterior, as 80 habilidades das classes com o dragão ganharam 2 ou 3 efeitos cada ([docs/DRAGOES.md](docs/DRAGOES.md)). A história completa está em [docs/HISTORIA.md](docs/HISTORIA.md), e as cenas de diálogo do jogo, hoje 78 cenas e 379 falas, em [docs/DIALOGOS.md](docs/DIALOGOS.md).
 
 ## Resumo
 
@@ -15,7 +15,35 @@
 | Publicação | APKs do relógio e do celular no GitHub (Releases) agora, e Play Store depois |
 | Classes | 10 classes, cada uma ligada a um tipo de arma. Trocar de arma é trocar de classe |
 | Habilidades | Na luta, 3 habilidades de arma: uma simples, uma forte e a ult, que vem da arma e enche com uma barra de energia. A peça de peito dá mais uma |
-| Título | A definir. *Sugestão:* **Crônica dos Selos** (veja [Nomes](#nomes)) |
+| Título | A definir. *Sugestão:* **Crônica dos Selos**, que já é o nome do app nos APKs de teste (veja [Nomes](#nomes)) |
+
+## O que já dá para jogar
+
+A primeira parte da v0.1 está pronta. Os APKs do relógio e do celular levam o jogo do título até o jogo livre no Vale do Trigo:
+
+1. **Título e criação:** Continuar, Novo jogo e Opções, que liga e desliga a vibração. Na criação, você escolhe a aparência, e o nome vem pelo teclado do sistema.
+2. **O prólogo inteiro:** o treino com o Piaro, a escolha da primeira classe no baú, o javali na estrada, a festa, o morro, o ataque à vila à noite, a bênção da Deusa e a partida, com a Akari no grupo. Recusar a bênção só adia: a Deusa pergunta de novo. São 3 lutas, e quem cai na história tenta de novo, sem perder nada.
+3. **O Vale do Trigo, livre:** no mapa da região, você toca num ponto e o herói anda até lá. Na vila ficam:
+   - a estalagem, que cura de graça e vende poções;
+   - a loja do Tetsu, com as armas e as armaduras do T1;
+   - o campo de treino, onde você troca a simples e a forte;
+   - o quadro com 4 missões: Javalis na estrada, Espantalhos no trigal, Diabretes no rio e A ronda do vale. Cada missão dá XP e ouro, e repetir dá a metade.
+
+   A ponte para o Bosque dos Sussurros, a região 2, ainda está fechada.
+4. **O menu:** a mochila, para equipar as peças; o status do herói e do grupo; a vibração; e sair para o título.
+5. **Derrota numa missão:** o herói acorda na estalagem e perde 10% do ouro.
+6. **Salvamento automático** depois de cada luta, de cada compra e de cada passo da história. Sair do app no meio da luta abre a pausa. Se o app for fechado de vez, a luta não fica salva: na história, ela recomeça; numa missão, o herói volta ao mapa.
+
+Os controles são os de [Controles](#controles). No relógio, a coroa ou a bezel marca as opções e troca o alvo, e deslizar da borda esquerda para a direita volta. No celular, volta o gesto ou o botão de voltar. Na luta, voltar abre a pausa.
+
+Os prints novos, no relógio de 44 mm, no de 40 mm e no celular, estão em `docs/prova-visual`. No relógio de 44 mm: [título](docs/prova-visual/relogio-44mm-titulo.png), [classe](docs/prova-visual/relogio-44mm-classe.png), [vila](docs/prova-visual/relogio-44mm-vila.png), [missões](docs/prova-visual/relogio-44mm-missoes.png) e [vitória](docs/prova-visual/relogio-44mm-vitoria.png).
+
+**O que falta na v0.1:**
+
+- a região 2, com as suas missões;
+- o efeito próprio de cada habilidade na luta. Hoje, toda simples é um golpe de 1,8 vez o ataque, e toda forte é um golpe em volta do herói que empurra os monstros. O efeito escrito de cada uma, como o sangramento da Investida, vem depois;
+- os chefes e os companheiros no motor da luta, com o primeiro castelo;
+- os APKs em Releases, com a assinatura definitiva.
 
 ## A história
 
@@ -408,7 +436,7 @@ Cada missão tem de 2 a 5 passos, como lutas, eventos e baús, e dura de 1 a 3 m
 
 ### Sessões curtas
 
-- O jogo salva sozinho depois de cada luta, de cada passo de missão e de cada compra. Se a tela apagar ou você sair, ele volta exatamente onde parou.
+- O jogo salva sozinho depois de cada luta, de cada passo de missão e de cada compra. Se a tela apagar ou você sair, ele volta onde parou. Só uma luta pela metade não fica salva: se o app for fechado de vez, ela recomeça.
 - Nada roda em segundo plano, então o jogo fechado não gasta bateria.
 
 ## Visual
@@ -431,7 +459,10 @@ Cada missão tem de 2 a 5 passos, como lutas, eventos e baús, e dura de 1 a 3 m
 ## Tecnologia
 
 - Kotlin Multiplatform: um núcleo único com as regras, a arte e as telas, desenhadas por um desenhista próprio de pixel art com escala inteira. Por cima dele vêm 2 apps finos, o de Wear OS para o relógio e o de Android para o celular. *Sugestão:* uma versão web, para jogar no navegador.
-- A batalha roda a 30 quadros por segundo. Fora dela, a tela só é redesenhada quando algo muda, para poupar bateria.
+- O jogo roda a 30 quadros por segundo, mas a tela só é redesenhada quando a imagem muda: num menu parado, o relógio não gasta nada desenhando. Na luta, a tela fica acesa; fora dela, apaga no tempo normal do aparelho.
+- **Os apps:** um módulo Android, `app`, com 2 versões, `relogio` (Wear OS 3 ou mais novo) e `celular` (Android 8 ou mais novo). Cada uma é uma tela só, que amplia o quadro do núcleo em escala inteira e passa a ele os toques, a coroa e o voltar. Os apps não usam nenhuma biblioteca além do próprio Android: o APK do celular tem 274 KB, e o do relógio, 683 KB.
+- Os testes do app rodam num Android simulado (o Robolectric), sem emulador. Eles abrem o jogo no relógio redondo e no celular, tocam, giram a coroa, abrem a pausa, conferem que a tela parada não é redesenhada e leem a partida salva no arquivo.
+- *Próximo passo técnico:* passar para o Android Gradle Plugin 9, que pede o Gradle 9. Hoje o projeto usa o AGP 8.13 com o Gradle 8.14.
 - O jogo não usa internet nem pede permissões. A meta é um APK com menos de 10 MB.
 - As regras de batalha e de progressão têm testes automáticos, e os prints das telas nos dois tamanhos do Watch 8 e no celular são gerados aqui mesmo, sem emulador.
 - O GitHub Actions compila os APKs a cada mudança. Quando sai uma versão (tag `v0.1.0`, por exemplo), ele publica os APKs do relógio e do celular, com o SHA-256 de cada um, em Releases.
@@ -442,6 +473,12 @@ Cada missão tem de 2 a 5 passos, como lutas, eventos e baús, e dura de 1 a 3 m
 ### Agora: GitHub Releases
 
 Cada versão fica em <https://github.com/filipe00x/npm-install--g-omni-route/releases>, com os 2 APKs, `rpg-relogio.apk` e `rpg-celular.apk`, e o SHA-256 de cada um. O repositório já é público. Se quiser um link mais bonito, dá para renomear o repositório em *Settings* no GitHub, e o link antigo continua funcionando.
+
+### Antes de Releases: os APKs de teste
+
+Até a v0.1 sair em Releases, eu gero os APKs aqui e mando para você. Para gerar no seu computador, com o Android SDK instalado, rode `gradle :app:apks` na pasta `rpg`; os APKs saem em `rpg/build/apks`. A instalação é igual à de baixo.
+
+**Um aviso:** os APKs de teste saem assinados com uma chave de depuração. O Android só instala uma versão por cima de outra com a mesma assinatura, então, quando a v0.1 sair com a chave definitiva, será preciso desinstalar a versão de teste antes, e o progresso dela se perde.
 
 ### Ferramentas
 
@@ -506,7 +543,7 @@ Enquanto o teste fechado não termina, o teste interno da Play Store já permite
 | Etapa | Entrega |
 | --- | --- |
 | 0. Prova de visual | Prints no tamanho real do relógio e do celular: mapa, luta no terreno (com um GIF), diálogos com os retratos, criação do personagem, loja e o herói com os equipamentos. Servem para você aprovar o estilo antes de eu produzir o resto da arte |
-| v0.1, a primeira versão jogável | Prólogo com o mestre e a escolha da classe, a luta no terreno, as 10 classes com os bônus, as habilidades até a proficiência 4 e as ults das armas, regiões 1 e 2, missões, loja, um castelo completo (2 Altos Demônios e o Arquidemônio, cada um com a sua apresentação), os companheiros que já estiverem no grupo, com o bônus e a luta ao lado do herói nos chefes, salvamento e os APKs do relógio e do celular em Releases, com o guia de instalação |
+| v0.1, a primeira versão jogável | **Em andamento.** Já está pronto o que está em [O que já dá para jogar](#o-que-já-dá-para-jogar). Entrega: prólogo com o mestre e a escolha da classe, a luta no terreno, as 10 classes com os bônus, as habilidades até a proficiência 4 e as ults das armas, regiões 1 e 2, missões, loja, um castelo completo (2 Altos Demônios e o Arquidemônio, cada um com a sua apresentação), os companheiros que já estiverem no grupo, com o bônus e a luta ao lado do herói nos chefes, salvamento e os APKs do relógio e do celular em Releases, com o guia de instalação |
 | v0.2 | Regiões 3 a 6, o segundo castelo e as habilidades até a proficiência 8 |
 | v0.3 | Regiões 7 a 10, castelos 3 e 4, os 4 Altos Dragões com as provas e as especializações, e a proficiência 10 |
 | v0.4 | Castelo do Rei Demônio, a reviravolta, o Reino dos Mortos, o antigo herói, o Altar dos Céus e o final |
@@ -522,7 +559,13 @@ Enquanto o teste fechado não termina, o teste interno da Play Store já permite
 2. **Os golpes e os bônus de cada demônio:** a proposta está em [docs/CHEFES.md](docs/CHEFES.md). São 13 lutas (o Leonel luta no lugar do Rhazor), com 80 golpes e 27 bônus ligados ao pecado e à história de cada um: 2 fases nos Altos Demônios e 3 nos Arquidemônios e no Rei, um ponto fraco por chefe e o momento de um companheiro em quase todas as lutas. Cada chefe tem o seu padrão de ataque e pelo menos 2 marcas que nenhum outro tem, e os chefes do mesmo castelo não repetem marca. Os testes conferem que a luta é justa: quanto mais forte o golpe, mais tempo a marca fica no chão, as marcas que se mexem dão tempo de ler o caminho, e nenhum golpe tira mais de um terço da vida de uma vez. Falta você revisar e dizer o que mudar.
 3. **Os dragões:** a proposta está em [docs/DRAGOES.md](docs/DRAGOES.md). Tem o desenho dos 4 ([dragoes.png](docs/prova-visual/dragoes.png)); as 4 provas, cada uma com o covil, a regra, as fases, os bônus, 6 golpes e o ponto fraco; e a bênção, com o Coração de cada dragão, as 40 classes com o dragão e as 80 habilidades novas. Os nomes das classes são proposta minha, como Espadachim do Fogo e Arqueiro das Marés, com Mago e Bruxo no lugar de Mago Elemental e Mago das Sombras (Mago do Gelo, Bruxo da Tempestade). Falta você revisar e dizer o que mudar.
 4. **Som:** só vibração, ou também efeitos sonoros e música, que dariam para desligar?
-5. **Ritmo da batalha:** depois de jogar a primeira versão, ajustamos o tempo dos avisos no chão, a velocidade dos monstros e quanto de energia cada coisa dá para a ult.
+5. **Ritmo da batalha:** depois de jogar a primeira versão, ajustamos o tempo dos avisos no chão, a velocidade dos monstros e quanto de energia cada coisa dá para a ult. Com o piloto automático dos testes, as lutas de agora duram:
+   - o treino, uns 5 s;
+   - o javali, uns 3 s;
+   - o ataque à vila, de 10 a 16 s;
+   - a missão Javalis na estrada, de 3 a 5 s.
+
+   Uma pessoa leva mais tempo que o piloto, mas ainda fica longe da meta do [Resumo](#resumo), de 30 s a 2 min. *Sugestão:* depois de você jogar, dar mais vida aos monstros ou pôr mais monstros em cada luta.
 
 **Já decidido:**
 

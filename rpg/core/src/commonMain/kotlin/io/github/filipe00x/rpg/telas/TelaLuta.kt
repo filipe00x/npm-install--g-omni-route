@@ -1,0 +1,1196 @@
+package io.github.filipe00x.rpg.telas
+
+import io.github.filipe00x.rpg.arte.Aparencia
+import io.github.filipe00x.rpg.arte.Equipamento
+import io.github.filipe00x.rpg.arte.Figura
+import io.github.filipe00x.rpg.arte.Heroi
+import io.github.filipe00x.rpg.arte.Interface
+import io.github.filipe00x.rpg.arte.Objetos
+import io.github.filipe00x.rpg.arte.Paleta
+import io.github.filipe00x.rpg.arte.Personagens
+import io.github.filipe00x.rpg.arte.Solo
+import io.github.filipe00x.rpg.arte.TILE
+import io.github.filipe00x.rpg.arte.limiarBayer
+import io.github.filipe00x.rpg.arte.ruido
+import io.github.filipe00x.rpg.arte.ruidoF
+import io.github.filipe00x.rpg.combate.Aviso
+import io.github.filipe00x.rpg.combate.Batalha
+import io.github.filipe00x.rpg.combate.Campo
+import io.github.filipe00x.rpg.combate.Efeito
+import io.github.filipe00x.rpg.combate.Energia
+import io.github.filipe00x.rpg.combate.Especie
+import io.github.filipe00x.rpg.combate.Esquiva
+import io.github.filipe00x.rpg.combate.Estado
+import io.github.filipe00x.rpg.combate.Incendio
+import io.github.filipe00x.rpg.combate.Inimigo
+import io.github.filipe00x.rpg.combate.Tiro
+import io.github.filipe00x.rpg.combate.TipoDeNumero
+import io.github.filipe00x.rpg.combate.TipoDeTiro
+import io.github.filipe00x.rpg.gfx.Cor
+import io.github.filipe00x.rpg.gfx.Fontes
+import io.github.filipe00x.rpg.gfx.Imagem
+import io.github.filipe00x.rpg.gfx.Pincel
+import io.github.filipe00x.rpg.gfx.Sprite
+import io.github.filipe00x.rpg.mundo.TipoDeObjeto
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.ceil
+import kotlin.math.cos
+import kotlin.math.roundToInt
+import kotlin.math.sin
+import kotlin.math.sqrt
+
+/** Uma habilidade num botão da luta: o nome e o ícone. */
+class HabilidadeNoBotao(val nome: String, val icone: Sprite)
+
+/** Altura do painel de baixo na luta do celular: a ficha e os controles. */
+internal const val PAINEL_DA_LUTA = 158
+
+/**
+ * A luta no terreno. Não existe uma tela de batalha separada: os monstros andam no mapa da região e a
+ * luta começa ali mesmo, com a câmera afastada para mostrar o terreno em volta.
+ *
+ * A tela tem duas camadas. O **mundo** ([desenharMundo]) tem os pixels menores (veja
+ * [Aparelho.escalaDoMundo]): o mapa, a zona da luta, os avisos no chão, o fogo, os monstros, o herói e os
+ * efeitos. A **interface** ([desenhar]), transparente, vai por cima, na escala de sempre: as barras dos
+ * monstros, os números, a vida, a magia, o combo e os botões.
+ *
+ * O herói anda com o direcional (no relógio, tocando no chão) e ataca sozinho o monstro mais perto, ou o
+ * que o jogador tocar. Os botões usam a simples, a forte, a ult (com a barra de energia na borda), a
+ * esquiva (com 2 cargas), a habilidade do peito ([peito], só com uma armadura no peito) e a poção.
+ */
+class TelaLuta(
+    val batalha: Batalha,
+    val aparencia: Aparencia,
+    val equipamento: Equipamento,
+    val classe: String,
+    val simples: HabilidadeNoBotao,
+    val forte: HabilidadeNoBotao,
+    val ult: HabilidadeNoBotao,
+    val peito: HabilidadeNoBotao? = null,
+    /** O ponto do mapa que fica no meio da câmera no começo: o herói, normalmente. */
+    focoX: Float = batalha.heroi.x,
+    focoY: Float = batalha.heroi.y,
+) {
+    /** O ponto do mapa no meio da câmera. Ela segue o herói com folga (veja [acompanhar]). */
+    var focoX = focoX
+        private set
+    var focoY = focoY
+        private set
+
+    /**
+     * Anda a câmera [segundos]. Ela só se mexe quando o herói passa de [FOLGA] pixels do meio, e então vai
+     * atrás dele, suave. Assim o terreno fica parado enquanto ele luta num lugar só.
+     */
+    fun acompanhar(segundos: Float) {
+        focoX = seguir(focoX, h.x, segundos)
+        focoY = seguir(focoY, h.y, segundos)
+    }
+
+    private fun seguir(foco: Float, alvo: Float, segundos: Float): Float {
+        val d = alvo - foco
+        if (abs(d) <= FOLGA) return foco
+        val excesso = if (d > 0f) d - FOLGA else d + FOLGA
+        return foco + excesso * (segundos * RAPIDEZ_DA_CAMERA).coerceAtMost(1f)
+    }
+
+    private val h get() = batalha.heroi
+    private val guarda: Figura by lazy { Heroi.naLuta(aparencia, equipamento, golpe = false) }
+    private val golpe: Figura by lazy { Heroi.naLuta(aparencia, equipamento, golpe = true) }
+    private val t get() = batalha.tempo
+
+    // ---- A vista: onde o mapa aparece na camada do mundo ----------------------------------------
+
+    /** A área da camada do mundo em que o mapa aparece e a câmera dela. */
+    private class Vista(val x: Int, val y: Int, val largura: Int, val altura: Int, val camera: Camera) {
+        /** Do mapa para a camada do mundo. */
+        fun xNoMundo(mx: Float) = mx.roundToInt() - camera.esquerda + x
+        fun yNoMundo(my: Float) = my.roundToInt() - camera.topo + y
+    }
+
+    /** Onde começa o painel de baixo do celular, na interface. */
+    private fun yDoPainel(ap: Aparelho) = ap.altura - ap.margemBase - PAINEL_DA_LUTA
+
+    private fun vista(ap: Aparelho): Vista {
+        val x = 0
+        val y: Int
+        val largura = ap.larguraDoMundo
+        val altura: Int
+        val telaY: Int
+        if (ap.redondo) {
+            y = 0
+            altura = ap.alturaDoMundo
+            // A ação fica um pouco acima do meio: os botões ocupam a parte de baixo do círculo.
+            telaY = altura * 44 / 100
+        } else {
+            y = ap.yNoMundo(ap.margemTopo)
+            altura = minOf(ap.yNoMundo(yDoPainel(ap)) - y, batalha.mapa.chao.altura)
+            telaY = altura / 2
+        }
+        // No relógio, a câmera passa um pouco das bordas do mapa (ali aparece a mata fechada): perto
+        // da borda, o herói continua no meio, e não atrás dos botões ou do nome do alvo.
+        val mapaL = batalha.mapa.chao.largura
+        val mapaA = batalha.mapa.chao.altura
+        val sobraX = if (ap.redondo) largura * 15 / 100 else 0
+        val sobraCima = if (ap.redondo) altura * 15 / 100 else 0
+        val sobraBaixo = if (ap.redondo) altura * 30 / 100 else 0
+        val minX = -sobraX
+        val maxX = (mapaL - largura + sobraX).coerceAtLeast(minX)
+        val minY = -sobraCima
+        val maxY = (mapaA - altura + sobraBaixo).coerceAtLeast(minY)
+        var esquerda = (focoX.roundToInt() - largura / 2).coerceIn(minX, maxX)
+        var topo = (focoY.roundToInt() - telaY).coerceIn(minY, maxY)
+        // O tremor mexe a câmera 1 ou 2 pixels.
+        val forca = ceil(batalha.tremor * 8f).toInt().coerceAtMost(2)
+        if (forca > 0) {
+            val sinal = if ((t * 45f).toInt() % 2 == 0) 1 else -1
+            esquerda = (esquerda + sinal * forca).coerceIn(minX, maxX)
+            topo = (topo - sinal * (forca / 2)).coerceIn(minY, maxY)
+        }
+        return Vista(x, y, largura, altura, Camera(esquerda, topo))
+    }
+
+    /**
+     * As duas camadas juntas, no tamanho físico da tela ([Aparelho.larguraPx]×[Aparelho.alturaPx]): o
+     * mundo ampliado [Aparelho.escalaDoMundo] vezes e, por cima, a interface ampliada [Aparelho.escala]
+     * vezes. É o que a plataforma mostra.
+     */
+    fun compor(ap: Aparelho): Imagem {
+        val mundo = Imagem(ap.larguraDoMundo, ap.alturaDoMundo)
+        desenharMundo(Pincel(mundo), ap)
+        val interfaceDaLuta = Imagem(ap.largura, ap.altura)
+        desenhar(Pincel(interfaceDaLuta, camada = true), ap)
+        val saida = Imagem(ap.larguraPx, ap.alturaPx)
+        val em = ap.escalaDoMundo
+        for (y in 0 until ap.alturaPx) {
+            val iy = (y - ap.sobraY).floorDiv(ap.escala)
+            for (x in 0 until ap.larguraPx) {
+                var c = mundo[x / em, y / em] or (0xFF shl 24)
+                val ix = (x - ap.sobraX).floorDiv(ap.escala)
+                if (ix in 0 until ap.largura && iy in 0 until ap.altura) {
+                    val u = interfaceDaLuta[ix, iy]
+                    if (u ushr 24 != 0) c = Cor.sobre(c, u)
+                }
+                saida[x, y] = c
+            }
+        }
+        return saida
+    }
+
+    // ---- O mundo --------------------------------------------------------------------------------
+
+    /** Desenha a camada do mundo, numa imagem de [Aparelho.larguraDoMundo]×[Aparelho.alturaDoMundo]. */
+    fun desenharMundo(p: Pincel, ap: Aparelho) {
+        val v = vista(ap)
+        p.retangulo(0, 0, ap.larguraDoMundo, ap.alturaDoMundo, Paleta.PRETO)
+        mata(p, v)
+        VistaDoMapa.desenhar(
+            p, batalha.mapa, v.x, v.y, v.largura, v.altura, v.camera, heroi = null,
+            noChao = { q -> chao(q) }, atores = atores(p), porCima = { q -> porCima(q) },
+        )
+        // A câmera lenta da esquiva perfeita deixa o mundo azulado.
+        if (batalha.lento > 0f) {
+            val forca = (batalha.lento / Batalha.DURACAO_DA_LENTIDAO).coerceIn(0f, 1f) * 0.3f
+            p.recortado(v.x, v.y, v.largura, v.altura) {
+                p.filtrar(v.x, v.y, v.largura, v.altura) { cor, _, _ -> Cor.misturar(cor, LENTO, forca) }
+            }
+        }
+    }
+
+    /** Fora do mapa, a mata fechada: aparece quando a câmera passa da borda (no relógio, atrás dos botões). */
+    private fun mata(p: Pincel, v: Vista) {
+        val mapaL = batalha.mapa.chao.largura
+        val mapaA = batalha.mapa.chao.altura
+        val esq = v.camera.esquerda
+        val topo = v.camera.topo
+        if (esq >= 0 && topo >= 0 && esq + v.largura <= mapaL && topo + v.altura <= mapaA) return
+        val colunas = mapaL / TILE
+        val linhas = mapaA / TILE
+        val c0 = esq.floorDiv(TILE) - 2
+        val c1 = (esq + v.largura).floorDiv(TILE) + 1
+        val l0 = topo.floorDiv(TILE) - 2
+        val l1 = (topo + v.altura).floorDiv(TILE) + 1
+        fun fora(c: Int, l: Int) = c < 0 || l < 0 || c >= colunas || l >= linhas
+        p.recortado(v.x, v.y, v.largura, v.altura) {
+            p.deslocado(v.x - esq, v.y - topo) {
+                // O chão da mata: folhas escuras.
+                for (l in l0..l1) for (c in c0..c1) {
+                    if (!fora(c, l)) continue
+                    for (yy in 0 until TILE) for (xx in 0 until TILE) {
+                        val px = c * TILE + xx
+                        val py = l * TILE + yy
+                        val q = ruidoF(px, py, 31)
+                        p.ponto(px, py, if (q < 0.55f) MATA_FUNDO else if (q < 0.9f) Paleta.FOLHA1 else Paleta.FOLHA2)
+                    }
+                }
+                // As árvores, de duas em duas, em fileiras desencontradas; as de baixo na frente.
+                val arvore = Objetos.ARVORE
+                for (l in l0..l1) for (c in c0..c1) {
+                    if (!fora(c, l) || (c + l).mod(2) != 0) continue
+                    val dx = ruido(c, l, 5) % 5 - 2
+                    p.sprite(arvore, c * TILE + TILE / 2 - arvore.largura / 2 + dx, (l + 1) * TILE - arvore.altura)
+                }
+            }
+        }
+    }
+
+    /** O que fica rente ao chão, embaixo de todo mundo. */
+    private fun chao(p: Pincel) {
+        val campo = batalha.campo
+        val fogo = campo.fogo
+        for (l in 0 until campo.linhas) for (c in 0 until campo.colunas) {
+            when {
+                fogo.queimado(c, l) -> cinza(p, c, l)
+                fogo.queimando(c, l) -> brasa(p, c, l, fogo.aceso(c, l))
+            }
+        }
+        zona(p)
+        for (a in batalha.avisos) aviso(p, a)
+        batalha.alvo?.let { m -> if (m.estado != Estado.DORMINDO) anelDoAlvo(p, m) }
+        sombras(p)
+    }
+
+    /** O trigo e o arbusto queimados viram cinza, com brasas que se apagam aos poucos. */
+    private fun cinza(p: Pincel, c: Int, l: Int) {
+        val x0 = c * TILE
+        val y0 = l * TILE
+        // O arbusto queimado vira um toco preto; o trigo, um chão de cinza.
+        for (yy in 0 until TILE) for (xx in 0 until TILE) {
+            val r = ruido(x0 + xx, y0 + yy, 7) % 100
+            val cor = when {
+                r < 45 -> CINZA[0]
+                r < 80 -> CINZA[1]
+                r < 96 -> CINZA[2]
+                else -> CINZA[3]
+            }
+            p.ponto(x0 + xx, y0 + yy, cor)
+        }
+        // Brasas: piscam devagar.
+        for (i in 0 until 3) {
+            val bx = x0 + 2 + ruido(c, l, 11 + i) % (TILE - 4)
+            val by = y0 + 2 + ruido(c, l, 21 + i) % (TILE - 4)
+            val aceso = sin(t * 3f + i * 2.1f + c) > 0.2f
+            if (aceso) p.ponto(bx, by, if (i == 0) BRASA_CLARA else BRASA)
+        }
+    }
+
+    /** O chão embaixo das chamas: o trigo escurece e brilha laranja. */
+    private fun brasa(p: Pincel, c: Int, l: Int, aceso: Float) {
+        val x0 = c * TILE
+        val y0 = l * TILE
+        val forca = (aceso / Incendio.DURACAO).coerceIn(0f, 1f)
+        p.filtrar(x0, y0, TILE, TILE) { cor, xx, yy ->
+            val q = ruidoF(xx, yy, 5)
+            val escurece = 0.25f + 0.55f * forca
+            val base = Cor.misturar(cor, CINZA[0], (escurece + q * 0.15f).coerceAtMost(0.9f))
+            if (q > 0.82f) Cor.misturar(base, BRASA, 0.7f) else base
+        }
+    }
+
+    /** A zona da luta: um anel tracejado no chão. Perto da borda, ele fica vermelho (sair é fugir). */
+    private fun zona(p: Pincel) {
+        val r = batalha.zonaRaio
+        val cx = batalha.zonaX
+        val cy = batalha.zonaY
+        val perto = sqrt((h.x - cx) * (h.x - cx) + (h.y - cy) * (h.y - cy)) / r
+        val cor = if (perto > 0.8f) Cor.comAlfa(Paleta.VIDA_INIMIGO, 200) else Cor.comAlfa(Paleta.TEXTO, 120)
+        val passos = (2f * PI.toFloat() * r).toInt()
+        for (i in 0 until passos) {
+            val a = i.toFloat() / passos * 2f * PI.toFloat()
+            // Traços de 6 px, com 4 de vão, que andam devagar.
+            if (((i + (t * 8f).toInt()) % 10) >= 6) continue
+            val x = (cx + cos(a) * r).roundToInt()
+            val y = (cy + sin(a) * r * Aviso.ACHATAMENTO).roundToInt()
+            p.ponto(x, y, cor)
+            p.ponto(x, y + 1, Cor.comAlfa(Paleta.PRETO, 90))
+        }
+    }
+
+    private fun aviso(p: Pincel, a: Aviso) {
+        when (a) {
+            is Aviso.Circulo -> {
+                val cx = a.cx.roundToInt()
+                val cy = a.cy.roundToInt()
+                val rx = a.raio.roundToInt()
+                val ry = a.raioY.roundToInt()
+                p.elipseCheia(cx, cy, rx, ry, Cor.comAlfa(VERMELHO, 60))
+                val gx = (a.raio * a.carga).roundToInt()
+                val gy = (a.raioY * a.carga).roundToInt()
+                if (gx > 0 && gy > 0) p.elipseCheia(cx, cy, gx, gy, Cor.comAlfa(VERMELHO, 80))
+                anel(p, cx, cy, rx, ry, VERMELHO_VIVO)
+                if (gx > 2 && gy > 1) anel(p, cx, cy, gx, gy, Cor.comAlfa(VERMELHO_VIVO, 150))
+            }
+            is Aviso.Linha -> faixa(p, a)
+        }
+    }
+
+    /** Anel elíptico de 1 pixel. */
+    private fun anel(p: Pincel, cx: Int, cy: Int, rx: Int, ry: Int, cor: Int, tracejado: Boolean = false) {
+        if (rx <= 0 || ry <= 0) return
+        for (yy in cy - ry - 1..cy + ry + 1) {
+            for (xx in cx - rx - 1..cx + rx + 1) {
+                val nx = (xx - cx).toFloat() / rx
+                val ny = (yy - cy).toFloat() / ry
+                val d = sqrt(nx * nx + ny * ny)
+                val passo = 1f / minOf(rx, ry)
+                if (d > 1f + passo * 0.5f || d < 1f - passo * 0.9f) continue
+                if (tracejado) {
+                    val ang = atan2(ny, nx) * 57.29578f + 180f + t * 40f
+                    if ((ang / 30f).toInt() % 2 == 1) continue
+                }
+                p.ponto(xx, yy, cor)
+            }
+        }
+    }
+
+    private fun faixa(p: Pincel, a: Aviso.Linha) {
+        val vx = a.x1 - a.x0
+        val vy = a.y1 - a.y0
+        val comp = sqrt(vx * vx + vy * vy).coerceAtLeast(1f)
+        val ux = vx / comp
+        val uy = vy / comp
+        val meia = a.largura / 2f
+        val margem = a.largura.toInt() + 1
+        val x0 = minOf(a.x0, a.x1).toInt() - margem
+        val y0 = minOf(a.y0, a.y1).toInt() - margem
+        val x1 = maxOf(a.x0, a.x1).toInt() + margem
+        val y1 = maxOf(a.y0, a.y1).toInt() + margem
+        for (yy in y0..y1) {
+            for (xx in x0..x1) {
+                val px = xx + 0.5f - a.x0
+                val py = yy + 0.5f - a.y0
+                val ao = px * ux + py * uy
+                val lado = -px * uy + py * ux
+                if (ao < 0f || ao > comp || abs(lado) > meia) continue
+                val borda = abs(lado) > meia - 1f || ao > comp - 1f
+                // Setas que correm para a frente, mostrando a direção do ataque.
+                val seta = ((ao - abs(lado) * 0.8f - t * 60f) % 14f + 14f) % 14f < 2f
+                val cor = when {
+                    borda -> VERMELHO_VIVO
+                    ao < comp * a.carga -> if (seta) Cor.comAlfa(VERMELHO_VIVO, 170) else Cor.comAlfa(VERMELHO, 120)
+                    else -> if (seta) Cor.comAlfa(VERMELHO, 110) else Cor.comAlfa(VERMELHO, 55)
+                }
+                p.ponto(xx, yy, cor)
+            }
+        }
+    }
+
+    /** Anel tracejado dourado no chão, embaixo do alvo, girando devagar. */
+    private fun anelDoAlvo(p: Pincel, m: Inimigo) {
+        val rx = (m.raio + 5f).roundToInt()
+        val ry = (rx * Aviso.ACHATAMENTO).roundToInt()
+        val x = m.x.roundToInt()
+        val y = m.y.roundToInt()
+        anel(p, x, y + 1, rx, ry, Cor.comAlfa(Paleta.PRETO, 140), tracejado = true)
+        anel(p, x, y, rx, ry, Paleta.DESTAQUE, tracejado = true)
+    }
+
+    private fun sombras(p: Pincel) {
+        val sombra = Cor.comAlfa(Paleta.PRETO, 80)
+        p.elipseCheia(h.x.roundToInt(), h.y.roundToInt(), 6, 2, sombra)
+        for (m in batalha.inimigos) {
+            if (!m.vivo) continue
+            val (rx, ry) = when (m.especie) {
+                Especie.JAVALI -> 10 to 3
+                Especie.ESPANTALHO, Especie.BONECO -> 6 to 2
+                // Quem voa tem a sombra menor, que encolhe com a altura.
+                else -> (if (m.altura > 8f) 4 else 5) to 1
+            }
+            p.elipseCheia(m.x.roundToInt(), m.y.roundToInt(), rx, ry, sombra)
+        }
+        for (tiro in batalha.tiros) {
+            if (tiro.tipo == TipoDeTiro.BOLA_DE_FOGO) p.elipseCheia(tiro.x.roundToInt(), tiro.y.roundToInt(), 3, 1, sombra)
+        }
+    }
+
+    /** Tudo o que fica em pé no mapa e entra na fila de quem está mais na frente. */
+    private fun atores(p: Pincel): List<Ator> = buildList {
+        val fogo = batalha.campo.fogo
+        for ((c, l) in fogo.focos) add(Ator((l + 1) * TILE - 1) { chamas(p, c, l, fogo.aceso(c, l)) })
+        for (e in h.rastro) add(Ator(e.y.roundToInt() - 1) { eco(p, e.x, e.y, e.esquerda, e.idade) })
+        add(Ator(h.y.roundToInt()) { heroi(p) })
+        for (m in batalha.inimigos) if (m.vivo) add(Ator(m.y.roundToInt()) { monstro(p, m) })
+    }
+
+    /** As chamas de um tile: três línguas de fogo que tremem, crescem no começo e baixam no fim. */
+    private fun chamas(p: Pincel, c: Int, l: Int, aceso: Float) {
+        val forca = when {
+            aceso < 0.4f -> aceso / 0.4f
+            aceso > Incendio.DURACAO - 0.8f -> ((Incendio.DURACAO - aceso) / 0.8f).coerceAtLeast(0f)
+            else -> 1f
+        }
+        val base = (l + 1) * TILE - 2
+        for (i in 0 until 3) {
+            val x = c * TILE + 3 + i * 5 + ruido(c, l, 31 + i) % 3 - 1
+            val y = base - (ruido(c, l, 41 + i) % 5)
+            val treme = sin(t * (11f + i * 3f) + c * 1.7f + l * 2.3f)
+            val altura = ((5f + ruido(c, l, 51 + i) % 4) * forca * (0.85f + 0.15f * treme)).roundToInt()
+            if (altura < 2) continue
+            lingua(p, x, y, altura, (treme * 1.2f).roundToInt())
+        }
+        // Fumaça subindo, em fiapos.
+        if (forca > 0.5f) {
+            val sobe = (t * 14f + ruido(c, l, 61) % 20) % 20f
+            val fx = c * TILE + 8 + (sin(t * 2f + c) * 2f).roundToInt()
+            val fy = base - 12 - sobe.roundToInt()
+            p.ponto(fx, fy, Cor.comAlfa(FUMACA, (110 * (1f - sobe / 20f)).toInt()))
+            p.ponto(fx + 1, fy - 1, Cor.comAlfa(FUMACA, (80 * (1f - sobe / 20f)).toInt()))
+        }
+    }
+
+    /** Uma língua de fogo de [altura] pixels, com a ponta puxada [vento] pixels para o lado. */
+    private fun lingua(p: Pincel, x: Int, y: Int, altura: Int, vento: Int) {
+        for (j in 0 until altura) {
+            val f = j.toFloat() / altura
+            val meia = when {
+                f < 0.35f -> 2
+                f < 0.7f -> 1
+                else -> 0
+            }
+            val dx = (vento * f * f).roundToInt()
+            val cor = when {
+                f < 0.25f -> FOGO[0]
+                f < 0.55f -> FOGO[1]
+                f < 0.85f -> FOGO[2]
+                else -> FOGO[3]
+            }
+            p.linhaH(x - meia + dx, y - j, 2 * meia + 1, cor)
+            // O miolo, mais claro.
+            if (f in 0.15f..0.6f) p.ponto(x + dx, y - j, FOGO[3])
+        }
+        p.ponto(x - 2, y + 1, Cor.comAlfa(FOGO[0], 160))
+        p.ponto(x + 2, y + 1, Cor.comAlfa(FOGO[0], 160))
+    }
+
+    /** Um eco da arrancada: a silhueta azulada do herói, sumindo. */
+    private fun eco(p: Pincel, x: Float, y: Float, esquerda: Boolean, idade: Float) {
+        val forca = 1f - idade / Batalha.DURACAO_DO_ECO
+        if (forca <= 0f) return
+        guarda.desenhar(p, x.roundToInt(), y.roundToInt(), esquerda, tinta = Cor.comAlfa(ECO, (170 * forca).toInt()))
+    }
+
+    private fun heroi(p: Pincel) {
+        val x = h.x.roundToInt()
+        val y = h.y.roundToInt()
+        val figura = if (h.golpe > 0f) golpe else guarda
+        val esconderijo = escondido()
+        // Apanhando, pisca de vermelho; escondido, fica apagado, só com o contorno claro.
+        val tinta = if (h.apanhou > 0f && (t * 30f).toInt() % 2 == 0) Cor.comAlfa(APANHOU, 200) else null
+        if (esconderijo != null) {
+            furtivo(p, figura, x, y, h.esquerda)
+        } else {
+            figura.desenhar(p, x, y, h.esquerda, tinta)
+        }
+        when (esconderijo) {
+            Solo.TRIGO -> trigoNaFrente(p, x, y)
+            null -> Unit
+            else -> arbustoNaFrente(p, x, y)
+        }
+        if (h.escudo > 0) anel(p, x, y - 10, 11, 13, Cor.comAlfa(ESCUDO, 150 + (40 * sin(t * 8f)).toInt()))
+        if (h.queimando > 0f) labaredas(p, x, y - 6, 2)
+    }
+
+    /** Onde o herói está escondido: no trigo ([Solo.TRIGO]), num arbusto ([Solo.GRAMA]) ou em lugar nenhum (null). */
+    private fun escondido(): Solo? {
+        if (!h.escondido) return null
+        val c = Campo.tile(h.x)
+        val l = Campo.tile(h.y)
+        return if (batalha.campo.objeto(c, l) == TipoDeObjeto.ARBUSTO) Solo.GRAMA else Solo.TRIGO
+    }
+
+    /**
+     * O herói escondido: o corpo apagado, meio transparente, e o contorno claro, para o jogador não perder
+     * de vista onde ele está (os monstros perdem).
+     */
+    private fun furtivo(p: Pincel, f: Figura, x: Int, y: Int, esquerda: Boolean) {
+        val s = f.sprite
+        val x0 = f.esquerdaEm(x, esquerda)
+        val y0 = y - f.pesY
+        val espelhar = esquerda != f.olhaParaEsquerda
+        fun cor(sx: Int, sy: Int): Int {
+            if (sx !in 0 until s.largura || sy !in 0 until s.altura) return 0
+            return s[if (espelhar) s.largura - 1 - sx else sx, sy]
+        }
+        val brilho = Cor.comAlfa(FURTIVO, 200 + (40 * sin(t * 5f)).roundToInt())
+        for (sy in 0 until s.altura) for (sx in 0 until s.largura) {
+            val c = cor(sx, sy)
+            if (c ushr 24 == 0) continue
+            val borda = cor(sx - 1, sy) ushr 24 == 0 || cor(sx + 1, sy) ushr 24 == 0 ||
+                cor(sx, sy - 1) ushr 24 == 0 || cor(sx, sy + 1) ushr 24 == 0
+            p.ponto(x0 + sx, y0 + sy, if (borda) brilho else Cor.comAlfa(Cor.misturar(c, SOMBRA_FURTIVA, 0.5f), 170))
+        }
+    }
+
+    /** Espigas de trigo na frente das pernas de quem está escondido no trigo. */
+    private fun trigoNaFrente(p: Pincel, x: Int, y: Int) {
+        for (i in -8..8) {
+            val alto = 7 + (ruido(i, 3, 9) % 4)
+            val balanco = (sin(t * 2.5f + i * 0.7f) * 1.2f).roundToInt()
+            for (j in 0 until alto) {
+                val cor = when {
+                    j < 2 -> Paleta.TRIGO0
+                    j < alto - 3 -> if ((i + j) % 3 == 0) Paleta.TRIGO2 else Paleta.TRIGO1
+                    else -> if (j == alto - 1) Paleta.TRIGO3 else Paleta.TRIGO2
+                }
+                val dx = if (j > alto / 2) balanco else 0
+                if (abs(i) == 8 && j > 3) continue
+                p.ponto(x + i + dx, y + 1 - j, cor)
+            }
+        }
+    }
+
+    /** Folhas do arbusto na frente de quem está escondido nele. */
+    private fun arbustoNaFrente(p: Pincel, x: Int, y: Int) {
+        for (yy in -9..1) for (xx in -9..9) {
+            val nx = xx / 9.5f
+            val ny = (yy + 4) / 6f
+            if (nx * nx + ny * ny > 1f) continue
+            val q = ruidoF(xx + x, yy + y, 13)
+            val cor = when {
+                q < 0.25f -> Paleta.FOLHA1
+                q < 0.7f -> Paleta.FOLHA2
+                q < 0.92f -> Paleta.FOLHA3
+                else -> Paleta.FOLHA4
+            }
+            p.ponto(x + xx, y + yy, cor)
+        }
+    }
+
+    /** Labaredas pequenas sobre quem está pegando fogo. */
+    private fun labaredas(p: Pincel, x: Int, y: Int, quantas: Int) {
+        for (i in 0 until quantas) {
+            val dx = (i * 2 - quantas + 1) * 3
+            val alto = 4 + (sin(t * 14f + i * 2f) * 1.5f).roundToInt()
+            lingua(p, x + dx, y, alto, 0)
+        }
+    }
+
+    private fun monstro(p: Pincel, m: Inimigo) {
+        val f = figuraDo(m)
+        var x = m.x.roundToInt()
+        var y = (m.y - m.altura).roundToInt()
+        if (m.especie.voa) y += (sin(t * 6f + m.x * 0.1f) * 1.2f).roundToInt()
+        // O javali raspa o casco antes da investida.
+        if (m.especie == Especie.JAVALI && m.estado == Estado.PREPARANDO) x += if ((m.tempo * 18f).toInt() % 2 == 0) 1 else -1
+        if (m.especie == Especie.JAVALI && m.estado == Estado.ATACANDO) poeira(p, m, x, y)
+        val tinta = if (m.piscando > 0f) Paleta.BRANCO else null
+        f.desenhar(p, x, y, m.esquerda, tinta)
+        // O diabrete junta o fogo nas mãos antes de atirar.
+        if (m.especie == Especie.DIABRETE && m.estado == Estado.PREPARANDO) {
+            val carga = (m.tempo / 0.6f).coerceIn(0f, 1f)
+            val bx = x + if (m.esquerda) -8 else 8
+            val by = y - 14
+            val r = (1 + carga * 2.5f).roundToInt()
+            p.circuloCheio(bx, by, r + 1, Cor.comAlfa(FOGO[1], 120))
+            p.circuloCheio(bx, by, r, FOGO[2])
+            p.ponto(bx, by, FOGO[3])
+        }
+        if (m.queimando > 0f) labaredas(p, x, y - f.pesY / 2, 3)
+        if (m.encharcado > 0f) gotas(p, x, y - f.pesY - 2)
+    }
+
+    private fun figuraDo(m: Inimigo): Figura = when (m.especie) {
+        Especie.JAVALI -> Personagens.JAVALI
+        Especie.ESPANTALHO -> if (m.estado == Estado.DORMINDO) ESPANTALHO_DORMINDO else Personagens.ESPANTALHO
+        Especie.CORVO -> Personagens.CORVO
+        Especie.DIABRETE -> Personagens.DIABRETE_NA_LUTA
+        Especie.BONECO -> Personagens.BONECO
+    }
+
+    /** A poeira que o javali levanta na investida. */
+    private fun poeira(p: Pincel, m: Inimigo, x: Int, y: Int) {
+        val atras = if (m.esquerda) 1 else -1
+        for (i in 0 until 4) {
+            val d = 10 + i * 5 + ((t * 30f).toInt() + i) % 3
+            val r = 1 + i / 2
+            p.circuloCheio(x + atras * d, y - 1 - (i % 2), r, Cor.comAlfa(POEIRA, 170 - i * 35))
+        }
+    }
+
+    private fun gotas(p: Pincel, x: Int, y: Int) {
+        for (i in 0 until 2) {
+            val cai = ((t * 20f + i * 7f) % 8f).toInt()
+            p.ponto(x - 3 + i * 6, y + cai, Paleta.AGUA3)
+            p.ponto(x - 3 + i * 6, y + cai + 1, Paleta.AGUA2)
+        }
+    }
+
+    /** Tiros, golpes, ondas, impactos, moedas e as estrelas de quem está tonto, por cima de tudo. */
+    private fun porCima(p: Pincel) {
+        for (tiro in batalha.tiros) tiro(p, tiro)
+        for (e in batalha.efeitos) {
+            when (e) {
+                is Efeito.Corte -> corte(p, e)
+                is Efeito.Onda -> onda(p, e)
+                is Efeito.Impacto -> impacto(p, e)
+                is Efeito.Penas -> penas(p, e)
+                is Efeito.Moeda -> moeda(p, e)
+                is Efeito.Numero -> Unit
+            }
+        }
+        for (m in batalha.inimigos) if (m.vivo && m.estado == Estado.TONTO) estrelas(p, m)
+    }
+
+    private fun tiro(p: Pincel, tiro: Tiro) {
+        when (tiro.tipo) {
+            TipoDeTiro.BOLA_DE_FOGO -> bolaDeFogo(p, tiro.x, tiro.y - 10f, tiro.dx, tiro.dy)
+            TipoDeTiro.FLECHA -> {
+                val x = tiro.x.roundToInt()
+                val y = (tiro.y - 9f).roundToInt()
+                val cx = (tiro.dx * 6f).roundToInt()
+                val cy = (tiro.dy * 6f).roundToInt()
+                p.linha(x - cx, y - cy, x, y, Paleta.MADEIRA2)
+                p.ponto(x, y, Paleta.PEDRA3)
+                p.ponto(x - cx, y - cy, Paleta.BRANCO)
+            }
+            TipoDeTiro.MAGIA -> {
+                val x = tiro.x.roundToInt()
+                val y = (tiro.y - 9f).roundToInt()
+                p.circuloCheio(x, y, 3, Cor.comAlfa(Paleta.MAGIA, 110))
+                p.circuloCheio(x, y, 2, Paleta.MAGIA)
+                p.ponto(x, y, Paleta.BRANCO)
+            }
+        }
+    }
+
+    private fun bolaDeFogo(p: Pincel, bx: Float, by: Float, dx: Float, dy: Float) {
+        val rastro = listOf(4f to 2.6f, 7f to 2.1f, 10f to 1.6f, 13f to 1.1f)
+        for ((i, par) in rastro.withIndex()) {
+            val (dist, raio) = par
+            val cor = if (i < 2) Cor.comAlfa(FOGO[1], 200 - i * 40) else Cor.comAlfa(FOGO[0], 150 - i * 30)
+            p.elipseCheia((bx - dx * dist).roundToInt(), (by - dy * dist).roundToInt(), raio.roundToInt(), raio.roundToInt(), cor)
+        }
+        val x = bx.roundToInt()
+        val y = by.roundToInt()
+        p.circuloCheio(x, y, 5, Cor.comAlfa(FOGO[1], 70))
+        p.circuloCheio(x, y, 3, FOGO[0])
+        p.circuloCheio(x, y, 2, FOGO[2])
+        p.retangulo(x - 1, y - 1, 2, 2, FOGO[3])
+        p.ponto(x - 1, y - 1, Paleta.BRANCO)
+        p.ponto((bx - dx * 9 + dy * 4).roundToInt(), (by - dy * 9 - dx * 4).roundToInt(), FOGO[2])
+        p.ponto((bx - dx * 12 - dy * 3).roundToInt(), (by - dy * 12 + dx * 3).roundToInt(), FOGO[1])
+    }
+
+    /** O rastro da arma: um crescente branco e dourado na frente do herói. */
+    private fun corte(p: Pincel, e: Efeito.Corte) {
+        val cx = e.x.roundToInt()
+        val cy = e.y.roundToInt()
+        val externo = if (e.forte) 14f else 11f
+        val interno = externo - if (e.forte) 6f else 4f
+        val varre = e.fracao
+        val lado = if (e.esquerda) -1 else 1
+        for (yy in cy - 15..cy + 15) {
+            for (xx in cx - 15..cx + 15) {
+                val dx = (xx + 0.5f - cx) * lado
+                val dy = yy + 0.5f - cy
+                val r = sqrt(dx * dx + dy * dy)
+                val ang = atan2(dy, dx) * 57.29578f
+                // O arco varre de cima para baixo: só aparece até onde o golpe já chegou.
+                if (ang < -80f || ang > -80f + 150f * (0.35f + varre)) continue
+                val tt = (ang + 80f) / 150f
+                val grossura = (externo - interno) * sin(tt.coerceIn(0f, 1f) * PI.toFloat())
+                if (r > externo || r < externo - grossura) continue
+                val perto = (externo - r) / grossura.coerceAtLeast(0.01f)
+                val some = varre > 0.6f && limiarBayer(xx, yy) < (varre - 0.6f) * 2.5f
+                if (some) continue
+                val cor = when {
+                    perto < 0.35f -> Paleta.BRANCO
+                    perto < 0.7f -> Cor.comAlfa(Paleta.OURO3, 220)
+                    else -> Cor.comAlfa(Paleta.OURO2, 150)
+                }
+                p.ponto(xx, yy, cor)
+            }
+        }
+    }
+
+    /** A onda de uma habilidade de área: um anel que cresce e some. */
+    private fun onda(p: Pincel, e: Efeito.Onda) {
+        val f = e.fracao
+        val r = (e.raio * (0.3f + 0.7f * f)).roundToInt()
+        val ry = (r * Aviso.ACHATAMENTO).roundToInt()
+        val alfa = (230 * (1f - f)).toInt()
+        val cor = if (e.ult) Paleta.ENERGIA_CLARA else Paleta.OURO3
+        val x = e.x.roundToInt()
+        val y = e.y.roundToInt()
+        anel(p, x, y, r, ry, Cor.comAlfa(cor, alfa))
+        if (r > 3) anel(p, x, y, r - 1, ry - 1, Cor.comAlfa(if (e.ult) Paleta.ENERGIA else Paleta.OURO2, alfa / 2))
+        if (e.ult && f < 0.5f) {
+            p.elipseCheia(x, y, r, ry, Cor.comAlfa(Paleta.ENERGIA, (90 * (1f - f * 2f)).toInt()))
+        }
+    }
+
+    /** Um tiro batendo numa árvore, uma explosão de fogo ou um monstro batendo numa pedra. */
+    private fun impacto(p: Pincel, e: Efeito.Impacto) {
+        val f = e.fracao
+        val x = e.x.roundToInt()
+        val y = e.y.roundToInt()
+        val raio = (2f + f * 6f).roundToInt()
+        val alfa = (255 * (1f - f)).toInt()
+        if (e.fogo) {
+            p.circuloCheio(x, y, raio, Cor.comAlfa(FOGO[0], alfa / 2))
+            p.circuloCheio(x, y, (raio * 0.6f).roundToInt(), Cor.comAlfa(FOGO[2], alfa))
+        }
+        // Faíscas em estrela.
+        for (i in 0 until 8) {
+            val a = i * PI.toFloat() / 4f + 0.3f
+            val d = 2f + f * 8f
+            val cor = if (e.fogo) FOGO[if (i % 2 == 0) 2 else 3] else if (i % 2 == 0) Paleta.BRANCO else Paleta.OURO3
+            p.ponto((x + cos(a) * d).roundToInt(), (y + sin(a) * d * 0.8f).roundToInt(), Cor.comAlfa(cor, alfa))
+        }
+        if (!e.fogo && f < 0.4f) {
+            p.retangulo(x - 1, y - 1, 3, 3, Paleta.BRANCO)
+        }
+    }
+
+    private fun penas(p: Pincel, e: Efeito.Penas) {
+        for (i in 0 until 5) {
+            val a = i * 1.3f
+            val d = 3f + e.fracao * 10f
+            val x = (e.x + cos(a) * d).roundToInt()
+            val y = (e.y + sin(a) * d * 0.6f + e.fracao * 6f).roundToInt()
+            p.ponto(x, y, Cor.comAlfa(PENA, (255 * (1f - e.fracao)).toInt()))
+            p.ponto(x + 1, y, Cor.comAlfa(PENA_CLARA, (200 * (1f - e.fracao)).toInt()))
+        }
+    }
+
+    /** As moedas pulam do monstro e voam até o herói. */
+    private fun moeda(p: Pincel, e: Efeito.Moeda) {
+        val f = e.fracao
+        for (i in 0 until minOf(3, 1 + e.valor / 4)) {
+            val atraso = i * 0.12f
+            val g = ((f - atraso) / (1f - atraso)).coerceIn(0f, 1f)
+            val sobe = if (g < 0.4f) sin(g / 0.4f * PI.toFloat()) * 10f else 0f
+            val voa = ((g - 0.4f) / 0.6f).coerceIn(0f, 1f)
+            val x0 = e.x + (i - 1) * 5f
+            val x = (x0 + (h.x - x0) * voa * voa).roundToInt()
+            val y = (e.y - sobe + (h.y - 12f - e.y) * voa * voa).roundToInt()
+            if (g >= 1f) continue
+            p.circuloCheio(x, y, 2, Paleta.OURO1)
+            p.ponto(x, y - 1, Paleta.OURO3)
+            p.ponto(x - 1, y, Paleta.OURO2)
+            p.ponto(x + 2, y + 1, Paleta.OURO0)
+        }
+    }
+
+    /** Três estrelinhas girando em volta da cabeça de quem está tonto. */
+    private fun estrelas(p: Pincel, m: Inimigo) {
+        val f = figuraDo(m)
+        val cx = m.x.roundToInt()
+        val cy = (m.y - m.altura).roundToInt() - f.pesY - 3
+        for (i in 0 until 3) {
+            val a = t * 5f + i * 2f * PI.toFloat() / 3f
+            val x = (cx + cos(a) * 7f).roundToInt()
+            val y = (cy + sin(a) * 2.5f).roundToInt()
+            val cor = if (i == 0) Paleta.BRANCO else Paleta.OURO2
+            p.ponto(x, y, cor)
+            p.ponto(x - 1, y, Paleta.OURO3)
+            p.ponto(x + 1, y, Paleta.OURO3)
+            p.ponto(x, y - 1, Paleta.OURO3)
+            p.ponto(x, y + 1, Paleta.OURO3)
+        }
+    }
+
+    // ---- A interface ------------------------------------------------------------------------------
+
+    /** Desenha a interface, transparente, por cima do mundo (use um [Pincel] com camada). */
+    fun desenhar(p: Pincel, ap: Aparelho) = if (ap.redondo) relogio(p, ap) else celular(p, ap)
+
+    /**
+     * O ponto do mapa embaixo do ponto ([xMundo], [yMundo]) da camada do mundo (um toque no chão, que a
+     * plataforma passa para os pixels do mundo dividindo por [Aparelho.escalaDoMundo]).
+     */
+    fun noMapa(ap: Aparelho, xMundo: Float, yMundo: Float): Pair<Float, Float> {
+        val v = vista(ap)
+        return (xMundo - v.x + v.camera.esquerda) to (yMundo - v.y + v.camera.topo)
+    }
+
+    /** As barras de vida dos monstros e os números que sobem, convertidos do mundo para a interface. */
+    private fun sobreOMundo(p: Pincel, ap: Aparelho, v: Vista, x0: Int, y0: Int, largura: Int, altura: Int) {
+        // Cada monstro vivo se toca: ele vira o alvo.
+        for (m in batalha.inimigos) {
+            if (!m.vivo) continue
+            val f = figuraDo(m)
+            val xm = v.xNoMundo(m.x) - f.pesX
+            val ym = v.yNoMundo(m.y - m.altura) - f.pesY
+            val ax = ap.xNaTela(xm)
+            val ay = ap.yNaTela(ym)
+            val bx = ap.xNaTela(xm + f.sprite.largura)
+            val by = ap.yNaTela(ym + f.sprite.altura)
+            if (by < y0 || ay > y0 + altura) continue
+            p.alvo(ax - 2, ay - 2, bx - ax + 4, by - ay + 4, m)
+        }
+        p.recortado(x0, y0, largura, altura) {
+            val alvo = batalha.alvo
+            for (m in batalha.inimigos) {
+                if (!m.vivo || m.estado == Estado.DORMINDO) continue
+                val f = figuraDo(m)
+                val x = ap.xNaTela(v.xNoMundo(m.x))
+                val topo = ap.yNaTela(v.yNoMundo(m.y - m.altura) - f.pesY)
+                barraDoMonstro(p, m, x, topo - 4, m === alvo)
+            }
+            // Os números e as palavras que se encostam não se tapam: o mais novo fica onde nasceu e
+            // empurra os mais velhos para cima.
+            val ocupados = mutableListOf<IntArray>()
+            val numeros = batalha.efeitos.filterIsInstance<Efeito.Numero>().sortedBy { it.idade }
+            for (e in numeros) {
+                val fonte = fonteDo(e)
+                // A caixa do texto, com o contorno e 1 pixel de folga.
+                val largura = fonte.largura(e.texto) + 2
+                val alturaDaCaixa = fonte.alturaMaiuscula + 3
+                val x = ap.xNaTela(v.xNoMundo(e.x))
+                val esquerda = x - largura / 2
+                var topo = ap.yNaTela(v.yNoMundo(e.y)) - (e.fracao * 12f).roundToInt() - 1
+                for (tentativa in 0 until 8) {
+                    val bate = ocupados.firstOrNull { o ->
+                        esquerda < o[0] + o[2] && o[0] < esquerda + largura && topo < o[1] + o[3] && o[1] < topo + alturaDaCaixa
+                    } ?: break
+                    topo = bate[1] - alturaDaCaixa
+                }
+                ocupados += intArrayOf(esquerda, topo, largura, alturaDaCaixa)
+                numero(p, e, x, topo + 1)
+            }
+        }
+    }
+
+    private fun barraDoMonstro(p: Pincel, m: Inimigo, cx: Int, y: Int, alvo: Boolean) {
+        val largura = 14
+        val x = cx - largura / 2
+        p.retangulo(x - 1, y - 1, largura + 2, 4, Paleta.PRETO)
+        p.retangulo(x, y, largura, 2, Paleta.BARRA_VAZIA)
+        val cheio = (largura * m.vida.coerceIn(0, m.vidaMax)) / m.vidaMax
+        p.linhaH(x, y, cheio, Paleta.VIDA_INIMIGO)
+        p.linhaH(x, y + 1, cheio, Paleta.VIDA_INIMIGO_ESCURA)
+        if (alvo) {
+            val seta = Interface.SETA_BAIXO
+            p.sprite(seta, cx - seta.largura / 2, y - seta.altura - 2 + ((t * 4f).toInt() % 2))
+        }
+    }
+
+    private fun fonteDo(e: Efeito.Numero) = if (e.tipo == TipoDeNumero.AVISO) Fontes.mini else Fontes.normal
+
+    /** Um número (ou palavra) com a linha de baixo das maiúsculas em [y]. */
+    private fun numero(p: Pincel, e: Efeito.Numero, x: Int, y: Int) {
+        val fonte = fonteDo(e)
+        val cor = when (e.tipo) {
+            TipoDeNumero.DANO -> Paleta.BRANCO
+            TipoDeNumero.CRITICO -> Paleta.DESTAQUE
+            TipoDeNumero.NO_HEROI -> Paleta.VIDA_INIMIGO
+            TipoDeNumero.FOGO -> FOGO[2]
+            TipoDeNumero.CURA -> Paleta.VIDA
+            TipoDeNumero.OURO -> Paleta.OURO2
+            TipoDeNumero.AVISO -> Paleta.OURO3
+        }
+        // No fim, o número some.
+        val alfa = if (e.fracao < 0.7f) 255 else (255 * (1f - (e.fracao - 0.7f) / 0.3f)).toInt()
+        val tx = x - fonte.largura(e.texto) / 2
+        val ty = y - fonte.topoMaiuscula
+        for (dy in -1..1) for (dx in -1..1) {
+            if (dx != 0 || dy != 0) p.texto(e.texto, tx + dx, ty + dy, Cor.comAlfa(Paleta.PRETO, alfa), fonte)
+        }
+        p.texto(e.texto, tx, ty, Cor.comAlfa(cor, alfa), fonte)
+    }
+
+    private fun fracao(valor: Int, maximo: Int) = if (maximo <= 0) 0f else (valor.toFloat() / maximo).coerceIn(0f, 1f)
+
+    /** O nome do alvo, o nível e a vida dele. */
+    private fun nomeDoAlvo(): Pair<String, Inimigo?> {
+        val m = batalha.alvo ?: return "" to null
+        return m.especie.nome to m
+    }
+
+    // ---- Relógio ----------------------------------------------------------------------------------
+
+    private fun relogio(p: Pincel, ap: Aparelho) {
+        val v = vista(ap)
+        val r = ap.largura / 2
+        val cx = ap.centroX
+        val cy = ap.centroY
+        sobreOMundo(p, ap, v, 0, 0, ap.largura, ap.altura)
+
+        // Vida (esquerda) e magia (direita) na borda da tela, enchendo de baixo para cima.
+        val rExt = r - 3
+        val rInt = r - 5
+        Componentes.arco(p, cx, cy, rInt, rExt, 160f, 250f, fracao(h.vida, h.vidaMax), Paleta.VIDA, Paleta.VIDA_ESCURA)
+        Componentes.arco(p, cx, cy, rInt, rExt, 20f, -70f, fracao(h.magia, h.magiaMax), Paleta.MAGIA, Paleta.MAGIA_ESCURA)
+
+        // O alvo no alto, em letra pequena para tapar pouco do terreno: o nome, o nível e a vida.
+        val (nome, alvo) = nomeDoAlvo()
+        if (alvo != null) {
+            val m = Fontes.mini
+            val texto = nome.uppercase()
+            val nivel = "NV${alvo.nivel}"
+            val larguraNome = m.largura(texto) + 4 + m.largura(nivel)
+            val larguraTitulo = larguraNome + 12
+            val yTitulo = ap.altura - 1 - ap.ultimaLinhaComMeiaLargura(larguraTitulo / 2 + 3) + 1
+            Interface.janela(p, cx - larguraTitulo / 2, yTitulo, larguraTitulo, 16)
+            val xNome = cx - larguraNome / 2
+            p.texto(texto, xNome, yTitulo + 3, Paleta.TEXTO, m)
+            p.texto(nivel, xNome + m.largura(texto) + 4, yTitulo + 3, Paleta.DESTAQUE, m)
+            Interface.barra(p, cx - larguraTitulo / 2 + 4, yTitulo + 9, larguraTitulo - 8, alvo.vida, alvo.vidaMax, Paleta.VIDA_INIMIGO, Paleta.VIDA_INIMIGO_ESCURA)
+        }
+
+        // O combo, à direita, por dentro do arco da magia, longe das palavras que sobem do herói.
+        if (!batalha.vitoria) combo(p, cx + r * 86 / 100, cy - r * 22 / 100, alinharDireita = true)
+
+        // Botões no arco de baixo: a simples e a forte à esquerda, a esquiva no meio, a ult (com a
+        // barra de energia na borda) e a do peito à direita. A poção, pequena, sobe para a ponta de
+        // baixo da barra de vida, que ela enche. Sem armadura no peito, a poção fica no lugar dela.
+        val raioDoArco = r * 78 / 100
+        val raioBotao = (r * 0.165f).roundToInt()
+        fun posicao(angulo: Float, raio: Int = raioDoArco): Pair<Int, Int> {
+            val a = angulo * 0.017453292f
+            return (cx + cos(a) * raio).roundToInt() to (cy + sin(a) * raio).roundToInt()
+        }
+        val (sx, sy) = posicao(150f)
+        botao(p, sx, sy, raioBotao, simples.icone, h.faltaSimples, h.recargaSimples)
+        p.alvoRedondo(sx, sy, raioBotao + 2, BotaoDaLuta.SIMPLES)
+        val (fx, fy) = posicao(120f)
+        botao(p, fx, fy, raioBotao, forte.icone, h.faltaForte, h.recargaForte)
+        p.alvoRedondo(fx, fy, raioBotao + 2, BotaoDaLuta.FORTE)
+        val (ex, ey) = posicao(90f)
+        esquiva(p, ex, ey, raioBotao + 2)
+        p.alvoRedondo(ex, ey, raioBotao + 4, BotaoDaLuta.ESQUIVA)
+        val (ux, uy) = posicao(60f)
+        Interface.botaoDaUlt(p, ux, uy, raioBotao + 1, ult.icone, h.energia.toFloat() / Energia.MAXIMA)
+        p.alvoRedondo(ux, uy, raioBotao + 3, BotaoDaLuta.ULT)
+        val pt = peito
+        if (pt != null) {
+            val (ax, ay) = posicao(30f)
+            botao(p, ax, ay, raioBotao, pt.icone, h.faltaPeito, h.recargaPeito)
+            p.alvoRedondo(ax, ay, raioBotao + 2, BotaoDaLuta.PEITO)
+        }
+        val (px, py) = if (pt != null) posicao(176f, r * 74 / 100) else posicao(30f)
+        Interface.botaoRedondo(p, px, py, raioBotao - 3, Interface.POCAO, contador = h.pocoes)
+        p.alvoRedondo(px, py, raioBotao, BotaoDaLuta.POCAO)
+        if (batalha.vitoria) {
+            val largura = larguraDaVitoria()
+            vitoria(p, cx, ap.altura - ap.ultimaLinhaComMeiaLargura(largura / 2 + 3))
+        }
+    }
+
+    private fun botao(p: Pincel, cx: Int, cy: Int, raio: Int, icone: Sprite, falta: Float, recarga: Float) {
+        val fracao = if (recarga <= 0f) 0f else (falta / recarga).coerceIn(0f, 1f)
+        Interface.botaoRedondo(p, cx, cy, raio, icone, fracao, ceil(falta).toInt())
+    }
+
+    /** A esquiva, com as 2 cargas em cima: cheias, douradas; a que está voltando enche aos poucos. */
+    private fun esquiva(p: Pincel, cx: Int, cy: Int, raio: Int) {
+        val e = h.esquiva
+        val semCarga = e.cargas == 0
+        Interface.botaoRedondo(p, cx, cy, raio, Interface.ESQUIVA, if (semCarga) e.falta / Esquiva.RECARGA else 0f, ceil(e.falta).toInt(), destaque = true)
+        for (i in 0 until Esquiva.CARGAS) {
+            val x = cx - 4 + i * 8
+            val y = cy - raio - 4
+            val cheia = i < e.cargas
+            val enchendo = i == e.cargas && e.falta > 0f
+            p.retangulo(x - 2, y - 1, 5, 3, Paleta.PRETO)
+            p.retangulo(x - 1, y - 2, 3, 5, Paleta.PRETO)
+            val cor = when {
+                cheia -> Paleta.DESTAQUE
+                enchendo -> Cor.misturar(Paleta.BARRA_VAZIA, Paleta.DESTAQUE, 1f - e.falta / Esquiva.RECARGA)
+                else -> Paleta.BARRA_VAZIA
+            }
+            p.linhaH(x - 1, y, 3, cor)
+            p.linhaV(x, y - 1, 3, cor)
+        }
+    }
+
+    /** O combo: quantos golpes seguidos sem apanhar e o bônus de dano. Só aparece a partir de 3. */
+    private fun combo(p: Pincel, x: Int, y: Int, alinharDireita: Boolean) {
+        val golpes = h.combo.golpes
+        if (golpes < 3) return
+        val numero = "$golpes"
+        val f = Fontes.normal
+        val img = Imagem(f.largura(numero) + 2, f.altura + 2)
+        val q = Pincel(img)
+        q.texto(numero, 1, 1, Paleta.DESTAQUE)
+        // O número é desenhado em dobro, com contorno.
+        val largura = img.largura * 2
+        val x0 = if (alinharDireita) x - largura else x
+        val ty = y - f.topoMaiuscula * 2
+        for (dy in -1..1) for (dx in -1..1) {
+            if (dx == 0 && dy == 0) continue
+            val sombra = Imagem(img.largura, img.altura)
+            for (i in img.pixels.indices) if (img.pixels[i] ushr 24 != 0) sombra.pixels[i] = Paleta.PRETO
+            p.ampliada(sombra, x0 + dx, ty + dy, 2)
+        }
+        p.ampliada(img, x0, ty, 2)
+        val m = Fontes.mini
+        val rotulo = "GOLPES"
+        val bonus = (h.combo.bonusDeDano * 100).roundToInt()
+        val ry = ty + (f.topoMaiuscula + f.alturaMaiuscula) * 2 + 3
+        val rx = if (alinharDireita) x - m.largura(rotulo) else x
+        Componentes.textoComContorno(p, rotulo, rx, ry, Paleta.TEXTO, m)
+        if (bonus > 0) {
+            val b = "+$bonus%"
+            Componentes.textoComContorno(p, b, if (alinharDireita) x - m.largura(b) else x, ry + m.altura + 2, Paleta.DESTAQUE, m)
+        }
+    }
+
+    private fun larguraDaVitoria() = maxOf(Fontes.normal.largura("VITÓRIA!"), Fontes.normal.largura("+${batalha.ouro} ouro")) + 16
+
+    private fun vitoria(p: Pincel, cx: Int, y: Int) {
+        val titulo = "VITÓRIA!"
+        val ouro = "+${batalha.ouro} ouro"
+        val largura = larguraDaVitoria()
+        Interface.janela(p, cx - largura / 2, y, largura, 26, destaque = true)
+        p.textoCentro(titulo, cx, y + 2, Paleta.DESTAQUE)
+        p.textoCentro(ouro, cx, y + 13, Paleta.TEXTO)
+    }
+
+    // ---- Celular ----------------------------------------------------------------------------------
+
+    private fun celular(p: Pincel, ap: Aparelho) {
+        val v = vista(ap)
+        val w = ap.largura
+        val topo = ap.margemTopo
+        val baseY = ap.altura - ap.margemBase
+        val yPainel = yDoPainel(ap)
+        sobreOMundo(p, ap, v, 0, topo, w, yPainel - topo)
+
+        // O alvo no canto de cima, quantos monstros ainda há e a pausa.
+        val (nome, alvo) = nomeDoAlvo()
+        val fonte = Fontes.normal
+        val m = Fontes.mini
+        if (alvo != null) {
+            val larguraAlvo = maxOf(92, fonte.largura(nome) + fonte.largura("Nv ${alvo.nivel}") + 16)
+            Interface.janela(p, 5, topo + 5, larguraAlvo, 23)
+            p.texto(nome, 10, topo + 7, Paleta.TEXTO)
+            p.texto("Nv ${alvo.nivel}", 10 + fonte.largura(nome) + 4, topo + 7, Paleta.DESTAQUE)
+            Interface.barra(p, 10, topo + 19, larguraAlvo - 10, alvo.vida, alvo.vidaMax, Paleta.VIDA_INIMIGO, Paleta.VIDA_INIMIGO_ESCURA)
+        }
+        val vivos = batalha.inimigos.count { it.vivo }
+        if (vivos > 0) {
+            val restantes = if (vivos == 1) "1 MONSTRO" else "$vivos MONSTROS"
+            p.retangulo(6, topo + 30, m.largura(restantes) + 6, m.altura + 4, Cor.comAlfa(Paleta.PRETO, 150))
+            p.texto(restantes, 9, topo + 32, Paleta.TEXTO, m)
+        }
+        Interface.botaoRedondo(p, w - 15, topo + 15, 9, Interface.PAUSA)
+        p.alvoRedondo(w - 15, topo + 15, 13, BotaoDaLuta.PAUSA)
+        if (!batalha.vitoria) combo(p, w - 8, topo + 46, alinharDireita = true)
+        if (batalha.vitoria) vitoria(p, w / 2, topo + (yPainel - topo) / 3)
+
+        // O painel de baixo: a ficha do herói.
+        Componentes.painel(p, 0, yPainel, w, ap.altura - yPainel)
+        val y = yPainel + 5
+        Interface.janela(p, 6, y, w - 12, 28)
+        p.texto(h.nome, 12, y + 3, Paleta.TEXTO)
+        p.texto("Nv ${h.nivel}", 12 + fonte.largura(h.nome) + 5, y + 3, Paleta.DESTAQUE)
+        p.texto(classe, w - 12 - fonte.largura(classe), y + 3, Paleta.TEXTO_APAGADO)
+        val yBarras = y + 17
+        val usado = Componentes.medidor(p, 12, yBarras, "HP", 56, h.vida, h.vidaMax, Paleta.VIDA, Paleta.VIDA_ESCURA)
+        Componentes.medidor(p, 12 + usado + 10, yBarras, "MP", 44, h.magia, h.magiaMax, Paleta.MAGIA, Paleta.MAGIA_ESCURA)
+
+        // Os controles no pé da tela, onde os polegares ficam. À direita, a esquiva grande e, em volta
+        // dela, a simples, a forte e a ult, maior, no alto do arco. A do peito fica embaixo e a poção,
+        // perto do direcional.
+        val ex = w - 38
+        val ey = baseY - 3 - 53
+        // O direcional se toca primeiro: os botões, por cima, ganham dele.
+        val (dx, dy, dr) = direcional(ap)
+        p.alvoRedondo(dx, dy, dr + 10, BotaoDaLuta.DIRECIONAL)
+        esquiva(p, ex, ey, 20)
+        p.alvoRedondo(ex, ey, 22, BotaoDaLuta.ESQUIVA)
+        fun emVolta(angulo: Float, distancia: Int): Pair<Int, Int> {
+            val a = angulo * 0.017453292f
+            return (ex + cos(a) * distancia).roundToInt() to (ey + sin(a) * distancia).roundToInt()
+        }
+        val (sx, sy) = emVolta(180f, 45)
+        botao(p, sx, sy, 16, simples.icone, h.faltaSimples, h.recargaSimples)
+        p.alvoRedondo(sx, sy, 18, BotaoDaLuta.SIMPLES)
+        val (fx, fy) = emVolta(228f, 45)
+        botao(p, fx, fy, 16, forte.icone, h.faltaForte, h.recargaForte)
+        p.alvoRedondo(fx, fy, 18, BotaoDaLuta.FORTE)
+        val (ux, uy) = emVolta(278f, 47)
+        Interface.botaoDaUlt(p, ux, uy, 18, ult.icone, h.energia.toFloat() / Energia.MAXIMA)
+        p.alvoRedondo(ux, uy, 20, BotaoDaLuta.ULT)
+        peito?.let { pt ->
+            val (ax, ay) = emVolta(132f, 48)
+            botao(p, ax, ay, 16, pt.icone, h.faltaPeito, h.recargaPeito)
+            p.alvoRedondo(ax, ay, 18, BotaoDaLuta.PEITO)
+        }
+        Interface.botaoRedondo(p, ex - 78, ey + 36, 11, Interface.POCAO, contador = h.pocoes)
+        p.alvoRedondo(ex - 78, ey + 36, 14, BotaoDaLuta.POCAO)
+        p.texto("ESQUIVA", ex - m.largura("ESQUIVA") / 2, ey + 24, Paleta.TEXTO_APAGADO, m)
+        desenharDirecional(p, dx, dy)
+    }
+
+    /** O direcional: uma base redonda e o botão do polegar puxado para onde o herói anda. */
+    private fun desenharDirecional(p: Pincel, cx: Int, cy: Int) {
+        val r = RAIO_DO_DIRECIONAL
+        p.circuloCheio(cx, cy, r + 1, Paleta.PRETO)
+        p.circuloCheio(cx, cy, r, Paleta.JANELA_BORDA_INTERNA)
+        p.circuloCheio(cx, cy, r - 2, Paleta.JANELA_FUNDO_CLARO)
+        p.circuloCheio(cx, cy, r - 12, Cor.misturar(Paleta.JANELA_FUNDO_CLARO, Paleta.JANELA_FUNDO, 0.5f))
+        for (i in 0 until 3) {
+            p.linhaH(cx - i, cy - r + 5 + i, 2 * i + 1, Paleta.TEXTO_APAGADO)
+            p.linhaH(cx - i, cy + r - 5 - i, 2 * i + 1, Paleta.TEXTO_APAGADO)
+            p.linhaV(cx - r + 5 + i, cy - i, 2 * i + 1, Paleta.TEXTO_APAGADO)
+            p.linhaV(cx + r - 5 - i, cy - i, 2 * i + 1, Paleta.TEXTO_APAGADO)
+        }
+        // O polegar vai para onde o herói anda (parado, fica no meio).
+        val (dx, dy) = if (h.andando || h.arrancada > 0f) direcaoDoHeroi() else (0f to 0f)
+        val kx = cx + (dx * 10f).roundToInt()
+        val ky = cy + (dy * 10f).roundToInt()
+        p.circuloCheio(kx, ky + 1, 13, Paleta.PRETO)
+        p.circuloCheio(kx, ky, 12, Paleta.JANELA_BORDA)
+        p.circuloCheio(kx, ky, 11, Cor.misturar(Paleta.JANELA_BORDA, Paleta.TEXTO_APAGADO, 0.45f))
+        p.circuloCheio(kx - 2, ky - 2, 6, Cor.misturar(Paleta.JANELA_BORDA, Paleta.BRANCO, 0.4f))
+    }
+
+    /** Para onde o herói está indo, pelo último eco ou pelo lado para que olha. */
+    private fun direcaoDoHeroi(): Pair<Float, Float> {
+        val dx = focoX - h.x
+        val dy = focoY - h.y
+        val n = sqrt(dx * dx + dy * dy)
+        if (n > 1f) return dx / n to dy / n
+        return (if (h.esquerda) -1f else 1f) to 0f
+    }
+
+    companion object {
+        /** Pixels do mapa que o herói anda longe do meio da câmera antes de ela ir atrás. */
+        const val FOLGA = 24f
+
+        /** O raio do direcional do celular. */
+        const val RAIO_DO_DIRECIONAL = 32
+
+        /** No celular: o meio do direcional e o raio dele, na interface. */
+        fun direcional(ap: Aparelho): Triple<Int, Int, Int> {
+            val baseY = ap.altura - ap.margemBase
+            val ey = baseY - 3 - 53
+            return Triple(50, ey - 8, RAIO_DO_DIRECIONAL)
+        }
+
+        /** Quanto do caminho até o herói a câmera anda por segundo, quando ele passa da folga. */
+        const val RAPIDEZ_DA_CAMERA = 5f
+
+        private val VERMELHO = Cor.rgb(0xE8283A)
+        private val VERMELHO_VIVO = Cor.rgb(0xFF5A4A)
+        private val LENTO = Cor.rgb(0x3A4A7A)
+        private val FURTIVO = Cor.rgb(0xD8F4FF)
+        private val SOMBRA_FURTIVA = Cor.rgb(0x1C2A30)
+        private val MATA_FUNDO = Cor.rgb(0x16301E)
+        private val ECO = Cor.rgb(0x9AD8FF)
+        private val APANHOU = Cor.rgb(0xFF4040)
+        private val ESCUDO = Cor.rgb(0xA8E0FF)
+        private val POEIRA = Cor.rgb(0xC8B48A)
+        private val FUMACA = Cor.rgb(0x5A5460)
+        private val PENA = Cor.rgb(0x1E1927)
+        private val PENA_CLARA = Cor.rgb(0x46466A)
+        private val BRASA = Cor.rgb(0xE8601C)
+        private val BRASA_CLARA = Cor.rgb(0xFFB040)
+        private val CINZA = listOf(Cor.rgb(0x2A2420), Cor.rgb(0x3A322C), Cor.rgb(0x52463C), Cor.rgb(0x6E6258))
+        private val FOGO = listOf(Cor.rgb(0xC8301C), Cor.rgb(0xF2701E), Cor.rgb(0xFFB838), Cor.rgb(0xFFF2A8))
+
+        /** O espantalho fingindo ser um espantalho qualquer: com os olhos apagados. */
+        private val ESPANTALHO_DORMINDO: Figura by lazy {
+            val f = Personagens.ESPANTALHO
+            val apagar = mapOf(
+                Cor.rgb(0xC070F8) to Cor.rgb(0x24140C),
+                Cor.rgb(0xF0D8FF) to Cor.rgb(0x3A2A22),
+            )
+            Figura(f.sprite.recolorir(apagar), f.pesX, f.pesY, f.olhaParaEsquerda)
+        }
+    }
+}

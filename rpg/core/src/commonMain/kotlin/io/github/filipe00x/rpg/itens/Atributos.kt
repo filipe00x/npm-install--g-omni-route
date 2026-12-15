@@ -70,7 +70,7 @@ object Forca {
     val FATORES = floatArrayOf(1.0f, 1.3f, 1.6f, 2.0f, 2.4f, 2.9f, 3.5f, 4.2f)
 
     /** O nível mínimo para usar cada tier: o começo da faixa da primeira cidade que o vende. */
-    val NIVEL_MINIMO = intArrayOf(1, 3, 6, 9, 15, 18, 26, 30)
+    val NIVEL_MINIMO = intArrayOf(1, 10, 18, 26, 42, 50, 66, 74)
 
     /** O preço de uma arma em cada tier, em ouro. As peças de armadura custam uma parte disso. */
     val PRECO_DA_ARMA = intArrayOf(60, 150, 320, 600, 1000, 1600, 2500, 4000)

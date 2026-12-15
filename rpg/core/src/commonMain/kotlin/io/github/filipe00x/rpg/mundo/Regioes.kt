@@ -1,18 +1,33 @@
 package io.github.filipe00x.rpg.mundo
 
 /**
- * As 10 regiões comuns, na ordem da jornada, com a faixa de nível e a cidade de cada uma. Os nomes
- * das regiões vêm do plano; os das cidades, menos a Vila Aurora, são sugestões.
+ * As 10 regiões comuns, na ordem da jornada, com a faixa de nível, a cidade e o chefe de cada uma. O
+ * chefe é a missão principal da região: o nível do herói para no [teto] da região até ele cair (veja
+ * [io.github.filipe00x.rpg.jogo.Progressao.teto]). Os chefes são os da história (docs/HISTORIA.md); os
+ * nomes das cidades, menos a Vila Aurora, são sugestões.
  */
-enum class Regiao(val numero: Int, val nome: String, val niveis: IntRange, val cidade: String) {
-    VALE_DO_TRIGO(1, "Vale do Trigo", 1..4, "Vila Aurora"),
-    BOSQUE_DOS_SUSSURROS(2, "Bosque dos Sussurros", 3..7, "Aldeia do Musgo"),
-    ESTRADA_REAL(3, "Estrada Real", 6..10, "Valcoroa"),
-    LAGOS_DE_NEVOA(4, "Lagos de Névoa", 9..13, "Brumal"),
-    MONTES_DE_FERRO(5, "Montes de Ferro", 12..16, "Forja Funda"),
-    COSTA_DAS_GAIVOTAS(6, "Costa das Gaivotas", 15..19, "Porto Gaivota"),
-    DESERTO_DE_AMBAR(7, "Deserto de Âmbar", 18..23, "Oásis Dourado"),
-    TUNDRA_DE_CRISTAL(8, "Tundra de Cristal", 22..27, "Vila Geada"),
-    RUINAS_DE_AELORIA(9, "Ruínas de Aeloria", 26..31, "Refúgio de Aeloria"),
-    TERRAS_DE_CINZA(10, "Terras de Cinza", 30..35, "Forte da Cinza"),
+enum class Regiao(val numero: Int, val nome: String, val niveis: IntRange, val cidade: String, val chefe: String) {
+    VALE_DO_TRIGO(1, "Vale do Trigo", 1..10, "Vila Aurora", "Fagulho, o Diabrete-Mor"),
+    BOSQUE_DOS_SUSSURROS(2, "Bosque dos Sussurros", 10..18, "Aldeia do Musgo", "a Tecelã de Sombras"),
+    ESTRADA_REAL(3, "Estrada Real", 18..26, "Valcoroa", "o Barão de Ferrugem"),
+    LAGOS_DE_NEVOA(4, "Lagos de Névoa", 26..34, "Brumal", "a Bruxa do Brejo"),
+    MONTES_DE_FERRO(5, "Montes de Ferro", 34..42, "Forja Funda", "Rachapedra, o ogro demoníaco"),
+    COSTA_DAS_GAIVOTAS(6, "Costa das Gaivotas", 42..50, "Porto Gaivota", "o Capitão Lodo"),
+    DESERTO_DE_AMBAR(7, "Deserto de Âmbar", 50..58, "Oásis Dourado", "o Rei Escaravelho"),
+    TUNDRA_DE_CRISTAL(8, "Tundra de Cristal", 58..66, "Vila Geada", "o Uivo Branco"),
+    RUINAS_DE_AELORIA(9, "Ruínas de Aeloria", 66..74, "Refúgio de Aeloria", "o Bibliotecário Oco"),
+    TERRAS_DE_CINZA(10, "Terras de Cinza", 74..82, "Forte da Cinza", "a Fornalha Viva"),
+    ;
+
+    /** O nível mais alto da região: o herói para nele até vencer o [chefe]. */
+    val teto: Int get() = niveis.last
+
+    /** O marco que a vitória sobre o [chefe] deixa na partida. */
+    val marcoDoChefe: String get() = "chefe." + name.lowercase()
+
+    /** "Nível 1 a 10", para o canto do mapa. */
+    val faixa: String get() = "Nível ${niveis.first} a ${niveis.last}"
+
+    /** A região seguinte na jornada (a última não tem). */
+    val seguinte: Regiao? get() = entries.getOrNull(ordinal + 1)
 }

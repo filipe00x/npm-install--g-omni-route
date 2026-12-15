@@ -103,20 +103,38 @@ class Partida(var aparencia: Aparencia) {
         magia = magia.coerceIn(0, magiaMax)
     }
 
+    /** A etapa da jornada em que o herói está: a primeira cujo chefe ainda não caiu. */
+    val etapa: Etapa? get() = Progressao.etapa(marcos)
+
+    /** O nível mais alto que o herói pode ter agora. Sobe quando o chefe da área cai. */
+    val teto: Int get() = Progressao.teto(marcos)
+
+    /** Se o herói parou no teto: a barra de experiência fica cheia até o chefe da área cair. */
+    val noTeto: Boolean get() = nivel >= teto && nivel < Progressao.NIVEL_MAXIMO
+
     /**
-     * Soma [xp] de experiência e sobe os níveis que ela pagar, até o [Progressao.NIVEL_MAXIMO]. Cada
-     * nível novo enche a vida e a magia. Devolve os níveis alcançados.
+     * Soma [xp] de experiência e sobe os níveis que ela pagar, até o [teto]. No teto, a barra enche e
+     * para um ponto antes do fim: o resto da experiência se perde até o chefe da área cair. Cada nível
+     * novo enche a vida e a magia. Devolve os níveis alcançados.
      */
     fun ganharExperiencia(xp: Int): List<Int> {
         val novos = mutableListOf<Int>()
-        if (nivel >= Progressao.NIVEL_MAXIMO) return novos
+        if (nivel >= Progressao.NIVEL_MAXIMO) {
+            experiencia = 0
+            return novos
+        }
+        val teto = teto
         experiencia += xp
-        while (nivel < Progressao.NIVEL_MAXIMO && experiencia >= experienciaProxima) {
+        while (nivel < teto && experiencia >= experienciaProxima) {
             experiencia -= experienciaProxima
             nivel++
             novos += nivel
         }
-        if (nivel >= Progressao.NIVEL_MAXIMO) experiencia = 0
+        experiencia = when {
+            nivel >= Progressao.NIVEL_MAXIMO -> 0
+            nivel >= teto -> experiencia.coerceAtMost(experienciaProxima - 1)
+            else -> experiencia
+        }
         if (novos.isNotEmpty()) curar()
         return novos
     }

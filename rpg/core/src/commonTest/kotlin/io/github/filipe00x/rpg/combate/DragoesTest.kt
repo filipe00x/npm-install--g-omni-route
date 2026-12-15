@@ -5,6 +5,7 @@ import io.github.filipe00x.rpg.arte.Conjunto
 import io.github.filipe00x.rpg.arte.TipoDeArma
 import io.github.filipe00x.rpg.gfx.Fontes
 import io.github.filipe00x.rpg.itens.Efeitos
+import io.github.filipe00x.rpg.jogo.Progressao
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -24,7 +25,7 @@ class DragoesTest {
             assertEquals(d.nome, d.personagem.nome, "${d.nome}: o dragão é o mesmo personagem das falas")
         }
         assertEquals(provas.map { it.nivel }.sorted(), provas.map { it.nivel }, "O nível sobe com as regiões")
-        assertTrue(provas.last().nivel < 38, "A última prova vem antes do Castelo do Eclipse")
+        assertTrue(provas.last().nivel <= Progressao.NIVEIS_DO_ECLIPSE.first, "A última prova vem antes do Castelo do Eclipse")
         assertEquals(4, Dragao.entries.map { it.testa }.toSet().size, "Cada prova testa uma coisa diferente")
     }
 

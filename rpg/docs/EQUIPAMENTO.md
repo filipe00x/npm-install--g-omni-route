@@ -33,13 +33,13 @@ Os números do T1 são multiplicados pelo fator do tier. As porcentagens crescem
 | Tier | Gema | Fator | % (crítico, esquiva, velocidade) | Nível mínimo | Proficiência (armas) |
 | --- | --- | --- | --- | --- | --- |
 | T1 | Quartzo | ×1 | ×1 | 1 | 1 |
-| T2 | Âmbar | ×1,3 | ×1,14 | 3 | 2 |
-| T3 | Jade | ×1,6 | ×1,29 | 6 | 3 |
-| T4 | Safira | ×2 | ×1,43 | 9 | 4 |
-| T5 | Ametista | ×2,4 | ×1,57 | 15 | 5 |
-| T6 | Rubi | ×2,9 | ×1,71 | 18 | 6 |
-| T7 ✦ | Topázio | ×3,5 | ×1,86 | 26 | 7 |
-| T8 ✦ | Diamante | ×4,2 | ×2 | 30 | 8 |
+| T2 | Âmbar | ×1,3 | ×1,14 | 10 | 2 |
+| T3 | Jade | ×1,6 | ×1,29 | 18 | 3 |
+| T4 | Safira | ×2 | ×1,43 | 26 | 4 |
+| T5 | Ametista | ×2,4 | ×1,57 | 42 | 5 |
+| T6 | Rubi | ×2,9 | ×1,71 | 50 | 6 |
+| T7 ✦ | Topázio | ×3,5 | ×1,86 | 66 | 7 |
+| T8 ✦ | Diamante | ×4,2 | ×2 | 74 | 8 |
 
 ✦ brilha.
 
@@ -459,13 +459,13 @@ São 10 cidades e 8 tiers: Forja Funda e Vila Geada repetem o tier da cidade ant
 
 | Região | Níveis | Cidade | Vendedor | Tier | Nível mínimo do tier |
 | --- | --- | --- | --- | --- | --- |
-| 1. Vale do Trigo | 1 a 4 | Vila Aurora | Tetsu, ferreiro | T1 (quartzo) | 1 |
-| 2. Bosque dos Sussurros | 3 a 7 | Aldeia do Musgo | Hisa, curtidora | T2 (âmbar) | 3 |
-| 3. Estrada Real | 6 a 10 | Valcoroa | Mestre Bizen, armeiro do rei | T3 (jade) | 6 |
-| 4. Lagos de Névoa | 9 a 13 | Brumal | Tsumugi, tecelã | T4 (safira) | 9 |
-| 5. Montes de Ferro | 12 a 16 | Forja Funda | Brom, ferreiro anão | T4 (safira) | 9 |
-| 6. Costa das Gaivotas | 15 a 19 | Porto Gaivota | Capitã Isana, mercadora do porto | T5 (ametista) | 15 |
-| 7. Deserto de Âmbar | 18 a 23 | Oásis Dourado | Zahir, mercador de caravana | T6 (rubi) | 18 |
-| 8. Tundra de Cristal | 22 a 27 | Vila Geada | Shimo, peleira | T6 (rubi) | 18 |
-| 9. Ruínas de Aeloria | 26 a 31 | Refúgio de Aeloria | Elarin, armeiro élfico | T7 (topázio) | 26 |
-| 10. Terras de Cinza | 30 a 35 | Forte da Cinza | Ittetsu, o último ferreiro | T8 (diamante) | 30 |
+| 1. Vale do Trigo | 1 a 10 | Vila Aurora | Tetsu, ferreiro | T1 (quartzo) | 1 |
+| 2. Bosque dos Sussurros | 10 a 18 | Aldeia do Musgo | Hisa, curtidora | T2 (âmbar) | 10 |
+| 3. Estrada Real | 18 a 26 | Valcoroa | Mestre Bizen, armeiro do rei | T3 (jade) | 18 |
+| 4. Lagos de Névoa | 26 a 34 | Brumal | Tsumugi, tecelã | T4 (safira) | 26 |
+| 5. Montes de Ferro | 34 a 42 | Forja Funda | Brom, ferreiro anão | T4 (safira) | 26 |
+| 6. Costa das Gaivotas | 42 a 50 | Porto Gaivota | Capitã Isana, mercadora do porto | T5 (ametista) | 42 |
+| 7. Deserto de Âmbar | 50 a 58 | Oásis Dourado | Zahir, mercador de caravana | T6 (rubi) | 50 |
+| 8. Tundra de Cristal | 58 a 66 | Vila Geada | Shimo, peleira | T6 (rubi) | 50 |
+| 9. Ruínas de Aeloria | 66 a 74 | Refúgio de Aeloria | Elarin, armeiro élfico | T7 (topázio) | 66 |
+| 10. Terras de Cinza | 74 a 82 | Forte da Cinza | Ittetsu, o último ferreiro | T8 (diamante) | 74 |

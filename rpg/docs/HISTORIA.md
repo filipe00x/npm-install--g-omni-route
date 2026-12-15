@@ -271,7 +271,7 @@ Os nomes ficam como estão, como você decidiu. A maior parte do elenco tem nome
 
 ## A trama, ato por ato
 
-### Prólogo: A Colheita (Vale do Trigo, níveis 1 a 4)
+### Prólogo: A Colheita (Vale do Trigo, níveis 1 a 10)
 
 > *"Ninguém escreve sobre lavradores. Por isso eu comecei por um."* (Crônica dos Selos)
 
@@ -311,10 +311,10 @@ Os nomes ficam como estão, como você decidiu. A maior parte do elenco tem nome
 
 | Castelo | Nível | O companheiro que sofre | A cena |
 | --- | --- | --- | --- |
-| Fortaleza Escarlate | ~14 | Kazan | Karzog oferece a Kazan a força da raiva: "Deixa ela crescer, garoto." Kazan larga o machado no chão, de propósito, e o pega de volta para lutar pelo grupo |
-| Castelo Afundado | ~20 | Dona Berta | Ela reconhece Koji em Vorag. Antes da última fase, serve a ele o ensopado de quando tinha seis anos; Vorag para de comer e chora |
-| Cidadela de Ouro | ~26 | Moll | Mamrak oferece 10 mil moedas para o herói ir embora. Aceitar vira estátua de ouro (um fim de brincadeira: "Tudo tem preço."). Moll descobre que Mamrak é o Zenji da Casa do Beco |
-| Torre de Obsidiana | ~32 | Akari | Lucendra mostra que conhece as orações de Akari, palavra por palavra. Varion perde o elmo e mostra a luz da Deusa por dentro |
+| Fortaleza Escarlate | ~45 | Kazan | Karzog oferece a Kazan a força da raiva: "Deixa ela crescer, garoto." Kazan larga o machado no chão, de propósito, e o pega de volta para lutar pelo grupo |
+| Castelo Afundado | ~55 | Dona Berta | Ela reconhece Koji em Vorag. Antes da última fase, serve a ele o ensopado de quando tinha seis anos; Vorag para de comer e chora |
+| Cidadela de Ouro | ~65 | Moll | Mamrak oferece 10 mil moedas para o herói ir embora. Aceitar vira estátua de ouro (um fim de brincadeira: "Tudo tem preço."). Moll descobre que Mamrak é o Zenji da Casa do Beco |
+| Torre de Obsidiana | ~75 | Akari | Lucendra mostra que conhece as orações de Akari, palavra por palavra. Varion perde o elmo e mostra a luz da Deusa por dentro |
 
 | Castelos caídos | O que acontece |
 | --- | --- |
@@ -325,7 +325,7 @@ Os nomes ficam como estão, como você decidiu. A maior parte do elenco tem nome
 
 **A véspera.** Na noite antes do Castelo do Eclipse, à fogueira, Piaro conta tudo o que viu 45 anos atrás: as três noites em que Julius disse "não" dormindo, a quarta noite, a Marca vermelha, o "eu aceito" e a fuga. Pede desculpas a cada um. É a mesma noite de 45 anos atrás, com gente nova, e desta vez ele fica: "Dessa vez eu não fujo."
 
-### Ato III: A Queda do Rei (Castelo do Eclipse, níveis 38 a 40)
+### Ato III: A Queda do Rei (Castelo do Eclipse, níveis 82 a 88)
 
 > *"Os reis caem. E sempre tem alguém embaixo."*
 
@@ -354,7 +354,7 @@ Os nomes ficam como estão, como você decidiu. A maior parte do elenco tem nome
 | Os vagalumes dourados, os olhos da Deusa | Piaro vira vagalumes verdes, os comuns do trigal. O jogo termina com eles |
 | "Você me deve uma dança há quarenta e cinco anos", diz a Vó Ume | A frase dele fica pela metade. No Reino dos Mortos, ele a completa, e, no epílogo, a Vó Ume dança com ele |
 
-### Ato IV: O Reino dos Mortos (níveis 40 a 45)
+### Ato IV: O Reino dos Mortos (níveis 88 a 94)
 
 > *"Nos livros, os mortos não falam. Nos livros."*
 
@@ -368,7 +368,7 @@ Os nomes ficam como estão, como você decidiu. A maior parte do elenco tem nome
 
 **Interlúdio: enquanto isso, no mundo.** Cenas curtas com os companheiros, que o jogador vê entre um capítulo e outro do Ato IV: Akari conta a verdade na praça de Valcoroa, e o Hierofante manda prender os hereges; Kazan segura os guardas do templo na ponte; a Moll rouba do Hierofante o *Livro dos Ciclos*; Frei Lourenço o copia na *Crônica Verdadeira*; e a Dona Berta espalha a história nas tavernas, de prato em prato. O povo para de rezar por medo, e a Escada das Almas treme: a Deusa está ficando fraca.
 
-### Final: O Altar dos Céus (níveis 45 a 50)
+### Final: O Altar dos Céus (níveis 94 a 100)
 
 > *"Para subir ao céu, primeiro foi preciso descer."*
 

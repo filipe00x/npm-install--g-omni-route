@@ -176,7 +176,7 @@ private fun apresentacao(chefe: Chefe, tempo: Float = TelaDoChefe.duracao(chefe,
 private fun partidaDeExemplo(passo: String = "vale", classe: Boolean = true): Partida = Partida(APARENCIA).apply {
     if (classe) {
         escolherClasse(TipoDeArma.ESPADA)
-        ganharExperiencia(110)
+        ganharExperiencia(320)
         ouro = 145
         companheiros += Companheiro.AKARI
         marcos += "missao.vale.javalis"

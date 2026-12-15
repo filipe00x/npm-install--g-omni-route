@@ -74,19 +74,19 @@ São 13 lutas: 8 Altos Demônios (o Leonel no lugar do Rhazor), 4 Arquidemônios
 
 | Chefe | Nível | Golpes | Marcas únicas | Ponto fraco | Companheiro |
 | --- | --- | --- | --- | --- | --- |
-| **Leonel** | 13 | 7 | Linha que gira, Chuva em ordem, Anel que cresce | Os pilares | Akari |
-| **Skarna** | 14 | 6 | Linha com finta, Roda que segue o herói, Metade que gira | A esquiva perfeita |  |
-| **Karzog** | 15 | 7 | Parede que anda, Metade que fica | As costas | Kazan |
-| **Bulgor** | 20 | 5 | Círculo que segue o herói, Leque que fica, Chuva | A terra seca | Dona Berta |
-| **Vessa** | 20 | 5 | Fio, Círculo que fica, Círculo em ordem | As árvores |  |
-| **Vorag** | 21 | 6 | Cruz que cresce, Zona inteira que fecha | A boca da barriga | Dona Berta |
-| **Kobrix** | 26 | 6 | Linha que fica, Leque que vai e volta, Linhas em ordem, Leque em ordem, Parede que fecha | Pagar em dia | Moll |
-| **Midra** | 26 | 5 | Tiros que quicam, Xadrez em ordem, Roda que cresce | As moedas frias | Moll |
-| **Mamrak** | 27 | 7 | Tiros, Círculo com finta, Linha que segue o herói, Anel que fecha, Metade com finta | As estátuas | Moll |
-| **Seraphel** | 32 | 7 | Cópia, Tiros que vão e voltam, Linhas que quicam | Guardar as habilidades | Kazan |
-| **Varion** | 32 | 5 | Linha em ordem, Linha que anda, Xadrez | As Ordens | Akari |
-| **Lucendra** | 33 | 7 | Tiros que giram, Círculo que cresce, Anel, Linhas que andam, Metade | Os vagalumes | Akari |
-| **Diabolus** | 40 | 7 | Leque que segue o herói, Cruz que gira, Linhas que vão e voltam, Zona inteira que anda | A falha de herói | Piaro |
+| **Leonel** | 43 | 7 | Linha que gira, Chuva em ordem, Anel que cresce | Os pilares | Akari |
+| **Skarna** | 44 | 6 | Linha com finta, Roda que segue o herói, Metade que gira | A esquiva perfeita |  |
+| **Karzog** | 46 | 7 | Parede que anda, Metade que fica | As costas | Kazan |
+| **Bulgor** | 54 | 5 | Círculo que segue o herói, Leque que fica, Chuva | A terra seca | Dona Berta |
+| **Vessa** | 54 | 5 | Fio, Círculo que fica, Círculo em ordem | As árvores |  |
+| **Vorag** | 56 | 6 | Cruz que cresce, Zona inteira que fecha | A boca da barriga | Dona Berta |
+| **Kobrix** | 64 | 6 | Linha que fica, Leque que vai e volta, Linhas em ordem, Leque em ordem, Parede que fecha | Pagar em dia | Moll |
+| **Midra** | 64 | 5 | Tiros que quicam, Xadrez em ordem, Roda que cresce | As moedas frias | Moll |
+| **Mamrak** | 66 | 7 | Tiros, Círculo com finta, Linha que segue o herói, Anel que fecha, Metade com finta | As estátuas | Moll |
+| **Seraphel** | 74 | 7 | Cópia, Tiros que vão e voltam, Linhas que quicam | Guardar as habilidades | Kazan |
+| **Varion** | 74 | 5 | Linha em ordem, Linha que anda, Xadrez | As Ordens | Akari |
+| **Lucendra** | 76 | 7 | Tiros que giram, Círculo que cresce, Anel, Linhas que andam, Metade | Os vagalumes | Akari |
+| **Diabolus** | 88 | 7 | Leque que segue o herói, Cruz que gira, Linhas que vão e voltam, Zona inteira que anda | A falha de herói | Piaro |
 
 ## Ira: Fortaleza Escarlate
 
@@ -94,7 +94,7 @@ O **Rhazor**, o primeiro Alto Demônio da Ira, não tem luta: no fim do Ato I, S
 
 ### Leonel, o Novo Carniceiro
 
-*Alto Demônio da Ira · nível 13 · Ala do Carniceiro*
+*Alto Demônio da Ira · nível 43 · Ala do Carniceiro*
 
 **A sala.** Um salão de pedra com 4 pilares e ganchos de carne pendurados no teto. Os pilares seguram os tiros e o gancho, e cada um aguenta 2 batidas da Corrida Cega antes de cair.
 
@@ -130,7 +130,7 @@ O **Rhazor**, o primeiro Alto Demônio da Ira, não tem luta: no fim do Ato I, S
 
 ### Skarna, a Lâmina Rubra
 
-*Alta Demônia da Ira · nível 14 · Ala dos Duelos*
+*Alta Demônia da Ira · nível 44 · Ala dos Duelos*
 
 **A sala.** Um salão comprido e vazio, com as marcas dos duelos riscadas nas paredes. Não tem onde se esconder: é um duelo.
 
@@ -161,7 +161,7 @@ O **Rhazor**, o primeiro Alto Demônio da Ira, não tem luta: no fim do Ato I, S
 
 ### Karzog
 
-*Arquidemônio da Ira · nível 15 · Topo da Fortaleza*
+*Arquidemônio da Ira · nível 46 · Topo da Fortaleza*
 
 **A sala.** O pátio no alto da fortaleza, com braseiros acesos e a vista dos Campos em guerra. Os braseiros seguram os tiros, e quem é empurrado contra um deles fica tonto.
 
@@ -200,7 +200,7 @@ O **Rhazor**, o primeiro Alto Demônio da Ira, não tem luta: no fim do Ato I, S
 
 ### Bulgor, o Inchado
 
-*Alto Demônio da Gula · nível 20 · Ala do Lamaçal*
+*Alto Demônio da Gula · nível 54 · Ala do Lamaçal*
 
 **A sala.** Um lamaçal dentro do castelo, com ilhas de terra seca. As poças rasas deixam todo mundo lento, e as touceiras de junco escondem como o trigo.
 
@@ -234,7 +234,7 @@ O **Rhazor**, o primeiro Alto Demônio da Ira, não tem luta: no fim do Ato I, S
 
 ### Vessa, a Sanguessuga
 
-*Alta Demônia da Gula · nível 20 · Ala do Bosque Afogado*
+*Alta Demônia da Gula · nível 54 · Ala do Bosque Afogado*
 
 **A sala.** Árvores mortas dentro da água rasa, com uma poça de sangue no meio. As árvores seguram os tiros e o fio vermelho.
 
@@ -264,7 +264,7 @@ O **Rhazor**, o primeiro Alto Demônio da Ira, não tem luta: no fim do Ato I, S
 
 ### Vorag
 
-*Arquidemônio da Gula · nível 21 · Cozinha Afundada*
+*Arquidemônio da Gula · nível 56 · Cozinha Afundada*
 
 **A sala.** A cozinha no alto do castelo, alagada até o joelho, com um caldeirão gigante no meio, que segura os tiros. A cada fase, a água sobe.
 
@@ -302,7 +302,7 @@ O **Rhazor**, o primeiro Alto Demônio da Ira, não tem luta: no fim do Ato I, S
 
 ### Kobrix, o Cobrador
 
-*Alto Demônio da Ganância · nível 26 · Ala do Cartório*
+*Alto Demônio da Ganância · nível 64 · Ala do Cartório*
 
 **A sala.** Corredores estreitos entre pilhas de livros-caixa, que seguram os tiros.
 
@@ -334,7 +334,7 @@ O **Rhazor**, o primeiro Alto Demônio da Ira, não tem luta: no fim do Ato I, S
 
 ### Midra, a Moedeira
 
-*Alta Demônia da Ganância · nível 26 · Ala da Casa da Moeda*
+*Alta Demônia da Ganância · nível 64 · Ala da Casa da Moeda*
 
 **A sala.** Fornalhas e bigornas entre montes de moedas. As bigornas seguram os tiros, e os montes de moedas escondem como o trigo.
 
@@ -366,7 +366,7 @@ O **Rhazor**, o primeiro Alto Demônio da Ira, não tem luta: no fim do Ato I, S
 
 ### Mamrak
 
-*Arquidemônio da Ganância · nível 27 · Cofre do Topo*
+*Arquidemônio da Ganância · nível 66 · Cofre do Topo*
 
 **A sala.** O cofre no alto da cidadela, com uma balança gigante e estátuas de ouro de gente de verdade. As estátuas seguram os tiros e são o abrigo do Leilão.
 
@@ -405,7 +405,7 @@ O **Rhazor**, o primeiro Alto Demônio da Ira, não tem luta: no fim do Ato I, S
 
 ### Seraphel, o Espelho
 
-*Alto Demônio da Soberba · nível 32 · Ala dos Espelhos*
+*Alto Demônio da Soberba · nível 74 · Ala dos Espelhos*
 
 **A sala.** Um salão cercado de espelhos altos, que seguram os tiros. No chão de vidro, só quem é de verdade tem sombra.
 
@@ -441,7 +441,7 @@ O **Rhazor**, o primeiro Alto Demônio da Ira, não tem luta: no fim do Ato I, S
 
 ### Varion, o Cavaleiro sem Rosto
 
-*Alto Demônio da Soberba · nível 32 · Pátio das Ordens*
+*Alto Demônio da Soberba · nível 74 · Pátio das Ordens*
 
 **A sala.** Um pátio com estandartes da Aurora rasgados e colunas de obsidiana. As colunas seguram os tiros e a luz.
 
@@ -476,7 +476,7 @@ O **Rhazor**, o primeiro Alto Demônio da Ira, não tem luta: no fim do Ato I, S
 
 ### Lucendra
 
-*Arquidemônia da Soberba · nível 33 · Topo da Torre*
+*Arquidemônia da Soberba · nível 76 · Topo da Torre*
 
 **A sala.** Um círculo de obsidiana acima das nuvens. A borda é o vazio: quem cai volta pelo vento, mas perde 10% da vida.
 
@@ -515,7 +515,7 @@ O **Rhazor**, o primeiro Alto Demônio da Ira, não tem luta: no fim do Ato I, S
 
 ### Diabolus
 
-*Rei Demônio · nível 40 · Sala do Trono*
+*Rei Demônio · nível 88 · Sala do Trono*
 
 **A sala.** Uma sala enorme sob a lua de sangue, com as espadas dos heróis antigos fincadas no chão. O trono faz sombra, e a sombra é o abrigo da Lua de Sangue.
 

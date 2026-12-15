@@ -218,7 +218,4 @@ object NivelDoMonstro {
     fun vida(e: Especie, nivel: Int): Int = (e.vida * (1f + 0.18f * (nivel - e.nivel))).roundToInt().coerceAtLeast(1)
 
     fun forca(e: Especie, nivel: Int): Float = (1f + 0.12f * (nivel - e.nivel)).coerceAtLeast(0.5f)
-
-    /** A experiência que o monstro dá ao ser derrotado. */
-    fun experiencia(nivel: Int): Int = 6 * nivel + 4
 }

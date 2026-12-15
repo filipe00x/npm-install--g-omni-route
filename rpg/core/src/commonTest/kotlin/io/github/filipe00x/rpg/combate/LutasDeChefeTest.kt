@@ -8,6 +8,7 @@ import io.github.filipe00x.rpg.historia.Chefe
 import io.github.filipe00x.rpg.historia.Personagem
 import io.github.filipe00x.rpg.historia.Posto
 import io.github.filipe00x.rpg.itens.Efeitos
+import io.github.filipe00x.rpg.jogo.Progressao
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -33,7 +34,7 @@ class LutasDeChefeTest {
             assertEquals(2, altos.size, arqui.chefe.nome)
             assertTrue(altos.all { it.nivel < arqui.nivel }, "${arqui.chefe.nome} fica no topo, depois dos Altos Demônios")
         }
-        assertTrue(lutas.last().nivel in 38..40, "O Castelo do Eclipse é dos níveis 38 a 40")
+        assertTrue(lutas.last().nivel in Progressao.NIVEIS_DO_ECLIPSE, "O Diabolus fica no Castelo do Eclipse")
     }
 
     @Test

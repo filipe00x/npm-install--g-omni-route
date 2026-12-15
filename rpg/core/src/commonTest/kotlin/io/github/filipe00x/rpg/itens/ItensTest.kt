@@ -201,6 +201,6 @@ class ItensTest {
         assertEquals(1, ItemDeArma(Arma.ESPADA_LONGA, Tier.T1).proficienciaMinima)
         assertEquals(8, ItemDeArma(Arma.ESPADA_LONGA, Tier.T8).proficienciaMinima)
         assertEquals(1, ItemDeArmadura(Conjunto.SABIO, Espaco.CABECA, Tier.T1).nivelMinimo)
-        assertEquals(30, ItemDeArmadura(Conjunto.SABIO, Espaco.CABECA, Tier.T8).nivelMinimo)
+        assertEquals(74, ItemDeArmadura(Conjunto.SABIO, Espaco.CABECA, Tier.T8).nivelMinimo)
     }
 }

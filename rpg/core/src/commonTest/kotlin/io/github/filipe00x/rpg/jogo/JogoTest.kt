@@ -260,7 +260,8 @@ class JogoTest {
             // O quadro de missões: a primeira missão, ganha, paga o prêmio e fica marcada.
             j.irPara(TipoLugar.MISSOES)
             assertEquals("missoes", j.nomeDoModo)
-            val missao = Encontros.MISSOES_DO_VALE.first()
+            val missao = Missoes.DO_VALE.first()
+            val nivelAntes = p.nivel
             val xpAntes = p.experiencia + (1 until p.nivel).sumOf { Progressao.experienciaPara(it) }
             val ouroDaMissao = p.ouro
             j.escolher(missao.nome)
@@ -269,7 +270,7 @@ class JogoTest {
             assertTrue("missao.${missao.id}" in p.marcos)
             assertTrue(p.ouro >= ouroDaMissao + missao.ouro)
             val xpDepois = p.experiencia + (1 until p.nivel).sumOf { Progressao.experienciaPara(it) }
-            assertTrue(xpDepois >= xpAntes + missao.experiencia)
+            assertTrue(xpDepois >= xpAntes + missao.experiencia(nivelAntes))
             j.escolher("Continuar")
             assertEquals("mapa", j.nomeDoModo)
 
@@ -307,7 +308,7 @@ class JogoTest {
             val j = Jogo(ap, p.salvar())
             j.escolher("Continuar")
             j.irPara(TipoLugar.MISSOES)
-            j.escolher(Encontros.MISSOES_DO_VALE.first().nome)
+            j.escolher(Missoes.DO_VALE.first().nome)
             assertTrue(j.emLuta)
             val b = assertNotNull(j.lutaAtual)
 
@@ -346,7 +347,7 @@ class JogoTest {
             j.escolher("Fugir")
             assertEquals("mapa", j.nomeDoModo)
             assertEquals("Você fugiu da luta.", j.avisoAgora)
-            assertFalse("missao.${Encontros.MISSOES_DO_VALE.first().id}" in p.marcos)
+            assertFalse("missao.${Missoes.DO_VALE.first().id}" in p.marcos)
         }
     }
 
@@ -362,7 +363,7 @@ class JogoTest {
         val j = Jogo(ap, p.salvar())
         j.escolher("Continuar")
         j.irPara(TipoLugar.MISSOES)
-        j.escolher(Encontros.MISSOES_DO_VALE.last().nome)
+        j.escolher(Missoes.DO_VALE.last().nome)
         assertTrue(j.emLuta)
         j.autoLuta = { Comando.NADA }
         var t = 0f
@@ -423,8 +424,8 @@ class JogoTest {
     fun aExperienciaSobeOsNiveisEAProficiencia() {
         val p = Partida(io.github.filipe00x.rpg.arte.Aparencia("Ana"))
         assertEquals(1, p.nivel)
-        assertEquals(40, Progressao.experienciaPara(1))
-        assertEquals(listOf(2), p.ganharExperiencia(40))
+        assertEquals(100, Progressao.experienciaPara(1))
+        assertEquals(listOf(2), p.ganharExperiencia(100))
         assertEquals(0, p.experiencia)
         assertEquals(listOf(3, 4), p.ganharExperiencia(Progressao.experienciaPara(2) + Progressao.experienciaPara(3)))
         assertEquals(p.vidaMax, p.vida)

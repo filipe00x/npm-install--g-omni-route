@@ -20,14 +20,14 @@ Os dragões perderam a Guerra do Céu contra Paimon e juraram nunca mais lutar n
 
 | Dragão | Onde | Nível | Testa | A regra | Marcas só dele |
 | --- | --- | --- | --- | --- | --- |
-| **Voltheron**, o Dragão da Tempestade | Pico da Tempestade, Montes de Ferro | 16 | A coragem | Não fuja. | Leque que gira, Leque com finta, Linha que quica, Chuva que cresce, Metade que anda |
-| **Nerissa**, a Dragoa das Marés | Gruta das Marés, Costa das Gaivotas | 19 | A compaixão | Salve os pescadores. | Metade que vai e volta, Tiros que seguem o herói, Anel que gira, Círculo que quica, Zona inteira que cresce |
-| **Hjalmira**, a Dragoa do Gelo | Palácio de Gelo, Tundra de Cristal | 27 | A verdade | Ache a verdadeira. | Leque que cresce, Xadrez que cresce, Parede que gira, Zona inteira com finta |
-| **Ignavar**, o Dragão do Fogo | Coração do Vulcão, Terras de Cinza | 35 | A resistência | Aguente. | Roda que fica, Linha que cresce, Tiros que ficam, Chuva que fecha, Cruz |
+| **Voltheron**, o Dragão da Tempestade | Pico da Tempestade, Montes de Ferro | 42 | A coragem | Não fuja. | Leque que gira, Leque com finta, Linha que quica, Chuva que cresce, Metade que anda |
+| **Nerissa**, a Dragoa das Marés | Gruta das Marés, Costa das Gaivotas | 50 | A compaixão | Salve os pescadores. | Metade que vai e volta, Tiros que seguem o herói, Anel que gira, Círculo que quica, Zona inteira que cresce |
+| **Hjalmira**, a Dragoa do Gelo | Palácio de Gelo, Tundra de Cristal | 66 | A verdade | Ache a verdadeira. | Leque que cresce, Xadrez que cresce, Parede que gira, Zona inteira com finta |
+| **Ignavar**, o Dragão do Fogo | Coração do Vulcão, Terras de Cinza | 82 | A resistência | Aguente. | Roda que fica, Linha que cresce, Tiros que ficam, Chuva que fecha, Cruz |
 
 ## Voltheron, o Dragão da Tempestade
 
-*A coragem · nível 16 · Pico da Tempestade, Montes de Ferro*
+*A coragem · nível 42 · Pico da Tempestade, Montes de Ferro*
 
 **O covil.** O topo da montanha: um platô de pedra sem árvores, debaixo da tempestade. Três pedras de ferro saem do chão e chamam os raios: um raio marcado perto de uma pedra cai nela, e não no herói. A borda é um penhasco, e o vento empurra para lá.
 
@@ -69,7 +69,7 @@ Os dragões perderam a Guerra do Céu contra Paimon e juraram nunca mais lutar n
 
 ## Nerissa, a Dragoa das Marés
 
-*A compaixão · nível 19 · Gruta das Marés, Costa das Gaivotas*
+*A compaixão · nível 50 · Gruta das Marés, Costa das Gaivotas*
 
 **O covil.** Uma gruta do mar, com poças, pedras altas e a água funda no fundo, onde ela descansa. A maré sobe a luta inteira: a água deixa lento, e só as pedras altas ficam secas até o fim.
 
@@ -111,7 +111,7 @@ Os dragões perderam a Guerra do Céu contra Paimon e juraram nunca mais lutar n
 
 ## Hjalmira, a Dragoa do Gelo
 
-*A verdade · nível 27 · Palácio de Gelo, Tundra de Cristal*
+*A verdade · nível 66 · Palácio de Gelo, Tundra de Cristal*
 
 **O covil.** Um salão de gelo com 6 espelhos altos, que seguram os tiros como pilares. O chão é liso: o herói escorrega um pouco quando para.
 
@@ -153,7 +153,7 @@ Os dragões perderam a Guerra do Céu contra Paimon e juraram nunca mais lutar n
 
 ## Ignavar, o Dragão do Fogo
 
-*A resistência · nível 35 · Coração do Vulcão, Terras de Cinza*
+*A resistência · nível 82 · Coração do Vulcão, Terras de Cinza*
 
 **O covil.** Uma caverna no meio do vulcão, com rios de lava e pilares de basalto. A lava queima. Os pilares seguram os tiros, e cada golpe grande dele racha um deles.
 

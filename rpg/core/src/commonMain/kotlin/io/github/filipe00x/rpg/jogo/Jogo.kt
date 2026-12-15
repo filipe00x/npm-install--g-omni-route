@@ -22,7 +22,6 @@ import io.github.filipe00x.rpg.combate.Habilidades
 import io.github.filipe00x.rpg.combate.Inimigo
 import io.github.filipe00x.rpg.combate.Lutador
 import io.github.filipe00x.rpg.combate.Montagem
-import io.github.filipe00x.rpg.combate.NivelDoMonstro
 import io.github.filipe00x.rpg.gfx.Alvo
 import io.github.filipe00x.rpg.gfx.Fontes
 import io.github.filipe00x.rpg.gfx.Imagem
@@ -918,23 +917,30 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
     private fun vitoria(l: Luta) {
         val p = partida!!
         p.vida = max(1, l.heroi.vida)
-        var xp = l.batalha.inimigos.sumOf { NivelDoMonstro.experiencia(it.nivel) }
+        val nivelAntes = p.nivel
+        var xp = l.batalha.inimigos.sumOf { Progressao.experienciaDoMonstro(nivelAntes, it.nivel) }
         var ouro = l.batalha.ouro
         val m = l.missao
+        val tetoAntes = p.teto
         if (m != null) {
-            val marco = "missao.${m.id}"
-            val fator = if (marco in p.marcos) 0.5f else 1f
-            xp += (m.experiencia * fator).roundToInt()
+            val fator = if (m.marco in p.marcos) Missoes.PARTE_DE_NOVO else 1f
+            xp += (m.experiencia(nivelAntes) * fator).roundToInt()
             ouro += (m.ouro * fator).roundToInt()
-            p.marcos += marco
+            p.marcos += m.marco
+            // A missão principal é a do chefe da área: vencê-la levanta o teto antes da experiência entrar.
+            if (m.principal) p.marcos += m.encontro.regiao.marcoDoChefe
         }
+        if (l.historia) xp += (Enredo.passo(p.passo) as? Passo.Luta)?.experiencia ?: 0
         p.ouro += ouro
         val tipo = p.tipo
         val pontos = l.batalha.inimigos.sumOf { Progressao.usoPorMonstro(p.nivel, it.nivel) }
+        val noTetoAntes = p.noTeto
         val niveis = p.ganharExperiencia(xp)
         val proficiencias = p.usarArma(tipo, pontos)
-        val partes = mutableListOf("+$xp XP e +$ouro de ouro.")
+        val partes = mutableListOf(if (noTetoAntes) "+$ouro de ouro." else "+$xp XP e +$ouro de ouro.")
         if (niveis.isNotEmpty()) partes += "Nível ${niveis.last()}!"
+        if (p.teto > tetoAntes) partes += "O teto de nível subiu para ${p.teto}."
+        if (p.noTeto) partes += avisoDoTeto(p)
         if (proficiencias.isNotEmpty()) partes += "${tipo.classe}: proficiência ${proficiencias.last()}."
         if (p.tem(Companheiro.AKARI) && niveis.isEmpty() && p.vida < p.vidaMax) {
             val cura = min(p.vidaMax - p.vida, (p.vidaMax * 0.25f).roundToInt())
@@ -950,6 +956,12 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
                 texto = partes.joinToString(" "), figura = heroiGrande(), ouro = p.ouro,
             )
         }) { seguir() }
+    }
+
+    /** O aviso de quem chegou ao teto de nível: só o chefe da área destrava os próximos níveis. */
+    private fun avisoDoTeto(p: Partida): String {
+        val e = p.etapa ?: return ""
+        return "Nível ${p.teto} é o teto de ${e.nome}: vença ${e.chefe} para subir mais."
     }
 
     private fun derrota(l: Luta) {
@@ -1143,18 +1155,16 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
 
     private fun quadroDeMissoes(): Modo {
         val p = partida!!
-        val missoes = Encontros.missoesDa(p.regiao)
+        val missoes = Missoes.da(p.regiao)
         return Menu("missoes", tocarEscolhe = false, aoVoltar = { irParaOMapa() }, montar = { s ->
             TelaLista(
                 "Quadro de missões",
                 missoes.map { m ->
-                    val feita = "missao.${m.id}" in p.marcos
+                    val feita = m.marco in p.marcos
+                    val fator = if (feita) Missoes.PARTE_DE_NOVO else 1f
+                    val xp = if (p.noTeto) "sem XP (teto)" else "${(m.experiencia(p.nivel) * fator).roundToInt()} XP"
                     // O prêmio vem primeiro: no relógio, a descrição comprida pode não caber inteira.
-                    val premio = if (feita) {
-                        "De novo: ${(m.experiencia * 0.5f).roundToInt()} XP e ${(m.ouro * 0.5f).roundToInt()} de ouro."
-                    } else {
-                        "Prêmio: ${m.experiencia} XP e ${m.ouro} de ouro."
-                    }
+                    val premio = (if (feita) "De novo: " else "Prêmio: ") + "$xp e ${(m.ouro * fator).roundToInt()} de ouro."
                     ItemDaLista(m.nome, Interface.ALERTA, "NV ${m.nivel}" + if (feita) " · FEITA" else "", "$premio ${m.descricao}")
                 } + ItemDaLista("Voltar", Interface.SETA_DIREITA, descricao = "Voltar para o mapa."),
                 s, botao = if (s < missoes.size) "Aceitar" else "Voltar", ouro = p.ouro,
@@ -1273,7 +1283,11 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
             TelaLista(
                 p.aparencia.nome,
                 listOf(
-                    ItemDaLista("Nível", Interface.ALERTA, "${p.nivel}", "Experiência: ${p.experiencia} de ${p.experienciaProxima}."),
+                    ItemDaLista(
+                        "Nível", Interface.ALERTA, "${p.nivel}",
+                        "Experiência: ${p.experiencia} de ${p.experienciaProxima}. " +
+                            if (p.noTeto) avisoDoTeto(p) else "Teto agora: nível ${p.teto}.",
+                    ),
                     ItemDaLista("Vida", Interface.CORACAO, "${p.vida}/${p.vidaMax}", "Magia: ${p.magia} de ${p.magiaMax}."),
                     ItemDaLista(
                         nomeDaClasse(p), IconesDasHabilidades.daArma(p.tipo), "PROF. ${p.proficiencia()}",

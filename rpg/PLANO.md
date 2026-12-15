@@ -69,7 +69,7 @@ A história inteira está em [docs/HISTORIA.md](docs/HISTORIA.md), e as falas de
 
 | Parte | Onde | O que acontece |
 | --- | --- | --- |
-| Prólogo: A Colheita | Vale do Trigo (níveis 1 a 4) | O treino com Piaro (é o tutorial da luta) e a escolha da primeira classe. Depois, o ataque à vila, a bênção de Paimon e a partida, com Akari |
+| Prólogo: A Colheita | Vale do Trigo (níveis 1 a 10) | O treino com Piaro (é o tutorial da luta) e a escolha da primeira classe. Depois, o ataque à vila, a bênção de Paimon e a partida, com Akari |
 | Ato I: A Marca da Aurora | Regiões 1 a 5 | Kazan e Dona Berta entram no grupo, e a Moll rouba a bolsa do herói. O Rei Demônio ataca Valcoroa, se mostra imortal e poupa o herói: "Volte quando estiver cheio". No fim, Sir Leonel vira o novo Carniceiro |
 | Ato II: Os Doze Selos | Regiões 6 a 10 e os 4 castelos | A Moll entra no grupo. Os castelos, em qualquer ordem, e a prova obrigatória de um dos 4 Altos Dragões. Em cada castelo, uma lembrança da viagem de Julius. Na véspera, Piaro conta tudo |
 | Ato III: A Queda do Rei | Castelo do Eclipse | A Galeria dos Reis, a luta contra Diabolus, a coroa sobre o herói e a morte de Piaro, que a quebra com a lança: "Dessa vez eu não fujo" |
@@ -83,18 +83,20 @@ A história inteira está em [docs/HISTORIA.md](docs/HISTORIA.md), e as falas de
 
 Nomes e níveis são *sugestões*, menos a Vila Aurora. Cada região tem uma cidade, com a loja de equipamento (veja [Lojas](#lojas)).
 
-| # | Região | Nível | Cidade | Destaque |
-| --- | --- | --- | --- | --- |
-| 1 | Vale do Trigo | 1–4 | Vila Aurora | Vila natal, com o prólogo e o tutorial |
-| 2 | Bosque dos Sussurros | 3–7 | Aldeia do Musgo | Floresta antiga |
-| 3 | Estrada Real | 6–10 | Valcoroa | Capital do reino, com a guilda e o maior quadro de missões |
-| 4 | Lagos de Névoa | 9–13 | Brumal | Vilarejos de pescadores |
-| 5 | Montes de Ferro | 12–16 | Forja Funda | Minas dos anões e covil de Voltheron, o Dragão da Tempestade |
-| 6 | Costa das Gaivotas | 15–19 | Porto Gaivota | Porto e grutas marinhas, com o covil de Nerissa, a Dragoa das Marés |
-| 7 | Deserto de Âmbar | 18–23 | Oásis Dourado | Dunas e oásis |
-| 8 | Tundra de Cristal | 22–27 | Vila Geada | Neve eterna e covil de Hjalmira, a Dragoa do Gelo |
-| 9 | Ruínas de Aeloria | 26–31 | Refúgio de Aeloria | Antiga capital élfica |
-| 10 | Terras de Cinza | 30–35 | Forte da Cinza | Vulcão e covil de Ignavar, o Dragão do Fogo |
+| # | Região | Nível | Cidade | Chefe da área (missão principal) | Destaque |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Vale do Trigo | 1–10 | Vila Aurora | Fagulho, o Diabrete-Mor | Vila natal, com o prólogo e o tutorial |
+| 2 | Bosque dos Sussurros | 10–18 | Aldeia do Musgo | Tecelã de Sombras | Floresta antiga |
+| 3 | Estrada Real | 18–26 | Valcoroa | Barão de Ferrugem | Capital do reino, com a guilda e o maior quadro de missões |
+| 4 | Lagos de Névoa | 26–34 | Brumal | Bruxa do Brejo | Vilarejos de pescadores |
+| 5 | Montes de Ferro | 34–42 | Forja Funda | Rachapedra, o ogro demoníaco | Minas dos anões e covil de Voltheron, o Dragão da Tempestade |
+| 6 | Costa das Gaivotas | 42–50 | Porto Gaivota | Capitão Lodo | Porto e grutas marinhas, com o covil de Nerissa, a Dragoa das Marés |
+| 7 | Deserto de Âmbar | 50–58 | Oásis Dourado | Rei Escaravelho | Dunas e oásis |
+| 8 | Tundra de Cristal | 58–66 | Vila Geada | Uivo Branco | Neve eterna e covil de Hjalmira, a Dragoa do Gelo |
+| 9 | Ruínas de Aeloria | 66–74 | Refúgio de Aeloria | Bibliotecário Oco | Antiga capital élfica |
+| 10 | Terras de Cinza | 74–82 | Forte da Cinza | Fornalha Viva | Vulcão e covil de Ignavar, o Dragão do Fogo |
+
+O nível mais alto de cada região é o **teto**: o herói para nele até vencer o chefe da área, que é a missão principal da região. A vitória levanta o teto para o da região seguinte e abre o caminho para ela.
 
 ### 4 regiões dos Arquidemônios
 
@@ -102,18 +104,18 @@ Nomes e níveis são *sugestões*, menos a Vila Aurora. Cada região tem uma cid
 
 | Arquidemônio (*sugestão de nome*) | Região | Castelo | Nível |
 | --- | --- | --- | --- |
-| Karzog, da Ira | Campos Escarlates, uma planície em guerra eterna | Fortaleza Escarlate | ~14 |
-| Vorag, da Gula | Brejo Faminto, um pântano que devora tudo | Castelo Afundado | ~20 |
-| Mamrak, da Ganância | Desfiladeiro Dourado, com seu ouro amaldiçoado | Cidadela de Ouro | ~26 |
-| Lucendra, da Soberba | Picos de Obsidiana, acima das nuvens | Torre de Obsidiana | ~32 |
+| Karzog, da Ira | Campos Escarlates, uma planície em guerra eterna | Fortaleza Escarlate | ~45 |
+| Vorag, da Gula | Brejo Faminto, um pântano que devora tudo | Castelo Afundado | ~55 |
+| Mamrak, da Ganância | Desfiladeiro Dourado, com seu ouro amaldiçoado | Cidadela de Ouro | ~65 |
+| Lucendra, da Soberba | Picos de Obsidiana, acima das nuvens | Torre de Obsidiana | ~75 |
 
 ### 3 áreas especiais
 
 | Área | Nível | Observação |
 | --- | --- | --- |
-| Castelo do Rei Demônio | ~38–40 | Fica numa região própria, separada dos outros castelos |
-| Reino dos Mortos | ~40–45 | Onde está a alma do antigo herói |
-| Altar dos Céus | ~45–50 | Batalha final contra a Deusa |
+| Castelo do Rei Demônio | 82–88 | Fica numa região própria, separada dos outros castelos |
+| Reino dos Mortos | 88–94 | Onde está a alma do antigo herói |
+| Altar dos Céus | 94–100 | Batalha final contra a Deusa |
 
 ## A cadeia de selos
 
@@ -407,7 +409,11 @@ A luta de exemplo, jogada do começo à vitória, está em movimento em [`docs/p
 
 ### Progressão
 
-- O herói vai do nível 1 ao 50. XP e ouro vêm das missões.
+- O herói vai do nível 1 ao 100. A experiência vem das missões e dos monstros, e o ouro, das missões, dos monstros e das vendas.
+- Cada nível pede mais experiência que o anterior: 60 × nível^1,5 + 40 pontos (100 para o nível 2, 1.660 para o 10, 59 mil para o 100). Do nível 1 ao 10 são 7.024 pontos.
+- Uma missão paga 60% do que o nível dela pede, e um monstro, 3%. A missão principal, a do chefe da área, paga o dobro. Feita de novo, a missão paga a metade.
+- A diferença de nível muda a experiência: contra quem está acima do herói, até 25% a mais; até 2 níveis abaixo, o normal; mais abaixo, 75%, 50%, 30% e, a partir de 6 níveis, 10%. Quem fica forte demais para a região ganha pouco nela.
+- **O teto de nível.** Cada região tem um teto, o nível mais alto dela. No teto, a barra de experiência enche e para: só o chefe da área, a missão principal, levanta o teto para o da região seguinte. Depois das 10 regiões, o Castelo do Eclipse (88) e o Reino dos Mortos (94) também têm teto; o Altar dos Céus vai até o 100.
 - O nível aumenta a vida, a magia e os atributos. As habilidades da classe vêm da proficiência com cada arma, e a ult vem da própria arma; veja [Classes e armas](#classes-e-armas).
 - O equipamento tem 5 espaços, vai do T1 ao T8 e muda o visual do herói; veja [Equipamento](#equipamento).
 

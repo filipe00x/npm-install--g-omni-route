@@ -81,7 +81,7 @@ object ValeDoTrigo {
         }
         MapaRegiao(
             nome = "Vale do Trigo",
-            niveis = "Nível 1 a 4",
+            niveis = Regiao.VALE_DO_TRIGO.faixa,
             terreno = Terreno.de(CHAO),
             objetos = objetos,
             lugares = listOf(

@@ -175,7 +175,7 @@ object LutasDeChefe {
     // ---- Ira: a Fortaleza Escarlate -----------------------------------------------------------
 
     private fun leonel() = LutaDeChefe(
-        Chefe.LEONEL, nivel = 13, sala = "Ala do Carniceiro",
+        Chefe.LEONEL, nivel = 43, sala = "Ala do Carniceiro",
         terreno = "Um salão de pedra com 4 pilares e ganchos de carne pendurados no teto. Os pilares " +
             "seguram os tiros e o gancho, e cada um aguenta 2 batidas da Corrida Cega antes de cair.",
         padrao = "Avança sempre, sem parar. De longe, joga o gancho; de perto, corta; e, se o herói se esconde atrás de um pilar, corre contra ele. Quando o herói foge para longe, gira a corrente.",
@@ -202,7 +202,7 @@ object LutasDeChefe {
     )
 
     private fun skarna() = LutaDeChefe(
-        Chefe.SKARNA, nivel = 14, sala = "Ala dos Duelos",
+        Chefe.SKARNA, nivel = 44, sala = "Ala dos Duelos",
         terreno = "Um salão comprido e vazio, com as marcas dos duelos riscadas nas paredes. Não tem onde se esconder: é um duelo.",
         padrao = "Duelo de verdade: ataca em sequências curtas e rápidas. Golpe que acerta puxa outro logo depois; quando o herói esquiva, ela recua um passo e tenta uma finta.",
         fases = listOf(
@@ -225,7 +225,7 @@ object LutasDeChefe {
     )
 
     private fun karzog() = LutaDeChefe(
-        Chefe.KARZOG, nivel = 15, sala = "Topo da Fortaleza",
+        Chefe.KARZOG, nivel = 46, sala = "Topo da Fortaleza",
         terreno = "O pátio no alto da fortaleza, com braseiros acesos e a vista dos Campos em guerra. Os braseiros seguram os tiros, e quem é empurrado contra um deles fica tonto.",
         padrao = "Uma muralha: anda devagar, sempre virado para o herói, e só ataca de perto. Fecha o caminho com a parede de escudos, empurra o herói contra os braseiros e deixa os mortos e o fogo fazerem o resto.",
         fases = listOf(
@@ -257,7 +257,7 @@ object LutasDeChefe {
     // ---- Gula: o Castelo Afundado -------------------------------------------------------------
 
     private fun bulgor() = LutaDeChefe(
-        Chefe.BULGOR, nivel = 20, sala = "Ala do Lamaçal",
+        Chefe.BULGOR, nivel = 54, sala = "Ala do Lamaçal",
         terreno = "Um lamaçal dentro do castelo, com ilhas de terra seca. As poças rasas deixam todo mundo lento, e as touceiras de junco escondem como o trigo.",
         padrao = "Emboscada: fica parado dentro da água, esperando. Usa a língua em quem fica longe e engole quem chega perto. Quando o herói foge para a terra seca, pula atrás dele.",
         fases = listOf(
@@ -284,7 +284,7 @@ object LutasDeChefe {
     )
 
     private fun vessa() = LutaDeChefe(
-        Chefe.VESSA, nivel = 20, sala = "Ala do Bosque Afogado",
+        Chefe.VESSA, nivel = 54, sala = "Ala do Bosque Afogado",
         terreno = "Árvores mortas dentro da água rasa, com uma poça de sangue no meio. As árvores seguram os tiros e o fio vermelho.",
         padrao = "Foge e drena: luta de longe, liga o fio e espalha os gomos pelo caminho. Quando o herói chega perto, afunda na poça de sangue e sobe longe dele.",
         fases = listOf(
@@ -306,7 +306,7 @@ object LutasDeChefe {
     )
 
     private fun vorag() = LutaDeChefe(
-        Chefe.VORAG, nivel = 21, sala = "Cozinha Afundada",
+        Chefe.VORAG, nivel = 56, sala = "Cozinha Afundada",
         terreno = "A cozinha no alto do castelo, alagada até o joelho, com um caldeirão gigante no meio, que segura os tiros. A cada fase, a água sobe.",
         padrao = "Não sai do caldeirão, no meio da cozinha: tudo sai dele para fora, e quem chega perto apanha da concha. A cada 15 s, para para comer, e a boca da barriga fica aberta.",
         fases = listOf(
@@ -337,7 +337,7 @@ object LutasDeChefe {
     // ---- Ganância: a Cidadela de Ouro ---------------------------------------------------------
 
     private fun kobrix() = LutaDeChefe(
-        Chefe.KOBRIX, nivel = 26, sala = "Ala do Cartório",
+        Chefe.KOBRIX, nivel = 64, sala = "Ala do Cartório",
         terreno = "Corredores estreitos entre pilhas de livros-caixa, que seguram os tiros.",
         padrao = "Cobra com juros: quanto mais dívida o herói tem, mais forte vem o próximo golpe. Risca o chão, carimba em volta dele e lê a conta linha por linha; quando a dívida está alta, fecha o livro.",
         fases = listOf(
@@ -363,7 +363,7 @@ object LutasDeChefe {
     )
 
     private fun midra() = LutaDeChefe(
-        Chefe.MIDRA, nivel = 26, sala = "Ala da Casa da Moeda",
+        Chefe.MIDRA, nivel = 64, sala = "Ala da Casa da Moeda",
         terreno = "Fornalhas e bigornas entre montes de moedas. As bigornas seguram os tiros, e os montes de moedas escondem como o trigo.",
         padrao = "Martela no ritmo da forja: um, dois, três, e de novo. Cada golpe deixa mais moedas no chão, e cada moeda a deixa mais dura: quanto mais a luta demora, mais cheia de moedas fica a sala.",
         fases = listOf(
@@ -389,7 +389,7 @@ object LutasDeChefe {
     )
 
     private fun mamrak() = LutaDeChefe(
-        Chefe.MAMRAK, nivel = 27, sala = "Cofre do Topo",
+        Chefe.MAMRAK, nivel = 66, sala = "Cofre do Topo",
         terreno = "O cofre no alto da cidadela, com uma balança gigante e estátuas de ouro de gente de verdade. As estátuas seguram os tiros e são o abrigo do Leilão.",
         padrao = "Não luta de perto: paga para os outros lutarem. Fica longe, atrás das estátuas, joga com a sorte do herói e, quando perde, aposta mais alto.",
         fases = listOf(
@@ -424,7 +424,7 @@ object LutasDeChefe {
     // ---- Soberba: a Torre de Obsidiana --------------------------------------------------------
 
     private fun seraphel() = LutaDeChefe(
-        Chefe.SERAPHEL, nivel = 32, sala = "Ala dos Espelhos",
+        Chefe.SERAPHEL, nivel = 74, sala = "Ala dos Espelhos",
         terreno = "Um salão cercado de espelhos altos, que seguram os tiros. No chão de vidro, só quem é de verdade tem sombra.",
         padrao = "Espelha o herói: fica do outro lado da sala, sempre na mesma distância, e responde a cada habilidade com a mesma, logo depois. Quem ataca sem pensar apanha do próprio golpe.",
         fases = listOf(
@@ -453,7 +453,7 @@ object LutasDeChefe {
     )
 
     private fun varion() = LutaDeChefe(
-        Chefe.VARION, nivel = 32, sala = "Pátio das Ordens",
+        Chefe.VARION, nivel = 74, sala = "Pátio das Ordens",
         terreno = "Um pátio com estandartes da Aurora rasgados e colunas de obsidiana. As colunas seguram os tiros e a luz.",
         padrao = "Sempre a mesma ordem: corte, corte, avançar, fenda, e de novo. Quem decora a ordem sabe o que vem. Na fase 2, a Luz Fria entra no fim da ordem.",
         fases = listOf(
@@ -481,7 +481,7 @@ object LutasDeChefe {
     )
 
     private fun lucendra() = LutaDeChefe(
-        Chefe.LUCENDRA, nivel = 33, sala = "Topo da Torre",
+        Chefe.LUCENDRA, nivel = 76, sala = "Topo da Torre",
         terreno = "Um círculo de obsidiana acima das nuvens. A borda é o vazio: quem cai volta pelo vento, mas perde 10% da vida.",
         padrao = "Fica no meio da torre, no ar, e luta de longe: espirais de vidro negro, preces embaixo do herói e o vento empurrando para a borda. Perto dela, quase nada pega.",
         fases = listOf(
@@ -513,7 +513,7 @@ object LutasDeChefe {
     // ---- O Rei: o Castelo do Eclipse ----------------------------------------------------------
 
     private fun diabolus() = LutaDeChefe(
-        Chefe.DIABOLUS, nivel = 40, sala = "Sala do Trono",
+        Chefe.DIABOLUS, nivel = 88, sala = "Sala do Trono",
         terreno = "Uma sala enorme sob a lua de sangue, com as espadas dos heróis antigos fincadas no chão. O trono faz sombra, e a sombra é o abrigo da Lua de Sangue.",
         padrao = "Luta como o herói que foi: lê o herói, esquiva das habilidades fortes e pune quem ataca sem pensar. Na fase 2, cada golpe da espada abre caminho para um da coroa.",
         fases = listOf(

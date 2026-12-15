@@ -36,21 +36,6 @@ class Encontro(
     }
 }
 
-/**
- * Uma missão do quadro: uma luta com recompensa. As patrulhas podem ser feitas quantas vezes o jogador
- * quiser, para subir de nível.
- */
-class Missao(
-    val id: String,
-    val nome: String,
-    val descricao: String,
-    val encontro: Encontro,
-    val experiencia: Int,
-    val ouro: Int,
-) {
-    val nivel: Int get() = encontro.nivel ?: encontro.monstros.maxOf { it.especie.nivel }
-}
-
 /** As lutas do jogo, por região. */
 object Encontros {
     fun mapaDa(r: Regiao): MapaRegiao = when (r) {
@@ -59,7 +44,7 @@ object Encontros {
         else -> ValeDoTrigo.mapa
     }
 
-    private fun m(e: Especie, c: Float, l: Float, dormindo: Boolean = false) = MonstroNoEncontro(e, c, l, dormindo)
+    internal fun m(e: Especie, c: Float, l: Float, dormindo: Boolean = false) = MonstroNoEncontro(e, c, l, dormindo)
 
     // ---- O prólogo ------------------------------------------------------------------------
 
@@ -92,73 +77,4 @@ object Encontros {
         ),
         podeFugir = false, semente = 11,
     )
-
-    // ---- As missões do Vale do Trigo ------------------------------------------------------
-
-    val MISSOES_DO_VALE: List<Missao> = listOf(
-        Missao(
-            "vale.javalis", "Javalis na estrada",
-            "Dois javalis corrompidos fecham o cruzamento. Use as pedras e as cercas: quem bate fica tonto.",
-            Encontro(
-                "vale.javalis", "Javalis na estrada", Regiao.VALE_DO_TRIGO,
-                heroiColuna = 11.5f, heroiLinha = 15.5f, zonaColuna = 11.5f, zonaLinha = 14f,
-                monstros = listOf(m(Especie.JAVALI, 15.5f, 13.5f), m(Especie.JAVALI, 8.5f, 14.5f)),
-                nivel = 2, semente = 21,
-            ),
-            experiencia = 30, ouro = 25,
-        ),
-        Missao(
-            "vale.espantalhos", "Espantalhos no trigal",
-            "O Seu Inaba jura que os espantalhos do trigal grande se mexem. E chamam corvos.",
-            Encontro(
-                "vale.espantalhos", "Espantalhos no trigal", Regiao.VALE_DO_TRIGO,
-                heroiColuna = 12.5f, heroiLinha = 21.5f, zonaColuna = 17f, zonaLinha = 21f,
-                monstros = listOf(
-                    m(Especie.ESPANTALHO, 16.5f, 20.5f, dormindo = true),
-                    m(Especie.ESPANTALHO, 19.5f, 22.5f, dormindo = true),
-                    m(Especie.CORVO, 18f, 19f),
-                ),
-                nivel = 3, semente = 23,
-            ),
-            experiencia = 45, ouro = 35,
-        ),
-        Missao(
-            "vale.diabretes", "Diabretes no rio",
-            "Diabretes atiram fogo da beira do rio. As árvores seguram as bolas de fogo.",
-            Encontro(
-                "vale.diabretes", "Diabretes no rio", Regiao.VALE_DO_TRIGO,
-                heroiColuna = 20.5f, heroiLinha = 13.5f, zonaColuna = 20f, zonaLinha = 14f,
-                monstros = listOf(
-                    m(Especie.DIABRETE, 22.5f, 17.5f),
-                    m(Especie.DIABRETE, 16.5f, 13.5f),
-                    m(Especie.CORVO, 22f, 11f),
-                    m(Especie.CORVO, 18f, 12f),
-                ),
-                nivel = 3, semente = 29,
-            ),
-            experiencia = 50, ouro = 40,
-        ),
-        Missao(
-            "vale.ronda", "A ronda do vale",
-            "Patrulha completa pelo cruzamento: um pouco de cada monstro do vale, mais fortes.",
-            Encontro(
-                "vale.ronda", "A ronda do vale", Regiao.VALE_DO_TRIGO,
-                heroiColuna = 11.5f, heroiLinha = 12.5f, zonaColuna = 11f, zonaLinha = 12.5f,
-                monstros = listOf(
-                    m(Especie.JAVALI, 15.5f, 13.5f),
-                    m(Especie.DIABRETE, 8.5f, 13.5f),
-                    m(Especie.ESPANTALHO, 6.5f, 11.5f, dormindo = true),
-                    m(Especie.CORVO, 13f, 9f),
-                ),
-                nivel = 4, semente = 31,
-            ),
-            experiencia = 70, ouro = 55,
-        ),
-    )
-
-    /** As missões do quadro da região. */
-    fun missoesDa(r: Regiao): List<Missao> = when (r) {
-        Regiao.VALE_DO_TRIGO -> MISSOES_DO_VALE
-        else -> emptyList()
-    }
 }

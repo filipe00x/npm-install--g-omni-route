@@ -15,33 +15,153 @@ import kotlin.random.Random
 
 /**
  * Aviso no chão: a área que um ataque vai acertar. [carga] vai de 0 a 1 até o golpe sair; quem sair da
- * área a tempo não leva dano. As posições são em pixels do mapa.
+ * área a tempo não leva dano. [falta] é quanto falta para o golpe, em segundos: nos últimos
+ * [Esquiva.JANELA_PERFEITA] s a marca pisca (é a janela da esquiva perfeita). A marca [soEfeito] não
+ * machuca, só prende ou deixa lento: ela é roxa, e não vermelha. As posições são em pixels do mapa.
  */
-sealed class Aviso(val carga: Float) {
+sealed class Aviso(val carga: Float, val falta: Float, val soEfeito: Boolean) {
     abstract fun dentro(x: Float, y: Float): Boolean
 
     /** Uma elipse no chão (um pouco achatada, como os círculos vistos de cima e de frente). */
-    class Circulo(val cx: Float, val cy: Float, val raio: Float, carga: Float) : Aviso(carga) {
+    class Circulo(
+        val cx: Float,
+        val cy: Float,
+        val raio: Float,
+        carga: Float,
+        falta: Float = SEM_PRAZO,
+        soEfeito: Boolean = false,
+    ) : Aviso(carga, falta, soEfeito) {
         val raioY get() = raio * ACHATAMENTO
         override fun dentro(x: Float, y: Float) = naElipse(x, y, cx, cy, raio, raioY)
     }
 
     /** Uma faixa reta de ([x0], [y0]) até ([x1], [y1]): uma investida ou um mergulho. */
-    class Linha(val x0: Float, val y0: Float, val x1: Float, val y1: Float, val largura: Float, carga: Float) : Aviso(carga) {
+    class Linha(
+        val x0: Float,
+        val y0: Float,
+        val x1: Float,
+        val y1: Float,
+        val largura: Float,
+        carga: Float,
+        falta: Float = SEM_PRAZO,
+        soEfeito: Boolean = false,
+    ) : Aviso(carga, falta, soEfeito) {
+        override fun dentro(x: Float, y: Float) = naFaixa(x, y, x0, y0, x1, y1, largura)
+    }
+
+    /**
+     * Um leque com a ponta em ([cx], [cy]), virado para [direcao] e aberto [abertura] (os dois em radianos,
+     * medidos no chão, sem o achatamento), até [raio] pixels.
+     */
+    class Leque(
+        val cx: Float,
+        val cy: Float,
+        val raio: Float,
+        val direcao: Float,
+        val abertura: Float,
+        carga: Float,
+        falta: Float = SEM_PRAZO,
+        soEfeito: Boolean = false,
+    ) : Aviso(carga, falta, soEfeito) {
         override fun dentro(x: Float, y: Float): Boolean {
+            val dx = x - cx
+            val dy = (y - cy) / ACHATAMENTO
+            val d = sqrt(dx * dx + dy * dy)
+            if (d > raio) return false
+            if (d < 2f) return true
+            return abs(diferencaDeAngulo(atan2(dy, dx), direcao)) <= abertura / 2f
+        }
+    }
+
+    /** Um anel em volta de ([cx], [cy]): de [raioDentro] até [raio] pega; bem perto e longe, não. */
+    class Anel(
+        val cx: Float,
+        val cy: Float,
+        val raioDentro: Float,
+        val raio: Float,
+        carga: Float,
+        falta: Float = SEM_PRAZO,
+        soEfeito: Boolean = false,
+    ) : Aviso(carga, falta, soEfeito) {
+        override fun dentro(x: Float, y: Float) =
+            naElipse(x, y, cx, cy, raio, raio * ACHATAMENTO) && !naElipse(x, y, cx, cy, raioDentro, raioDentro * ACHATAMENTO)
+    }
+
+    /**
+     * Uma parede de ([x0], [y0]) até ([x1], [y1]), com [largura] pixels, e um vão de [vao] pixels em [vaoEm]
+     * (de 0, no começo, a 1, no fim). Quem está no vão não leva nada.
+     */
+    class Parede(
+        val x0: Float,
+        val y0: Float,
+        val x1: Float,
+        val y1: Float,
+        val largura: Float,
+        val vao: Float,
+        val vaoEm: Float,
+        carga: Float,
+        falta: Float = SEM_PRAZO,
+        soEfeito: Boolean = false,
+    ) : Aviso(carga, falta, soEfeito) {
+        override fun dentro(x: Float, y: Float): Boolean {
+            if (!naFaixa(x, y, x0, y0, x1, y1, largura)) return false
             val vx = x1 - x0
             val vy = y1 - y0
-            val comp2 = vx * vx + vy * vy
-            if (comp2 == 0f) return distancia(x, y, x0, y0) <= largura / 2
-            val t = (((x - x0) * vx + (y - y0) * vy) / comp2).coerceIn(0f, 1f)
-            return distancia(x, y, x0 + vx * t, y0 + vy * t) <= largura / 2
+            val comp = sqrt(vx * vx + vy * vy)
+            if (comp < 1f) return true
+            val ao = ((x - x0) * vx + (y - y0) * vy) / comp
+            return abs(ao - vaoEm * comp) > vao / 2f
+        }
+    }
+
+    /**
+     * O chão em casas de [casa] pixels, como um tabuleiro, até [raio] pixels de ([cx], [cy]): caem só as
+     * casas pares (ou só as ímpares, sem [pares]). As casas seguem a grade dos tiles.
+     */
+    class Xadrez(
+        val cx: Float,
+        val cy: Float,
+        val raio: Float,
+        val casa: Float,
+        val pares: Boolean,
+        carga: Float,
+        falta: Float = SEM_PRAZO,
+        soEfeito: Boolean = false,
+    ) : Aviso(carga, falta, soEfeito) {
+        /** Se a casa da coluna [c] e da linha [l] cai. */
+        fun cai(c: Int, l: Int) = ((c + l) % 2 == 0) == pares
+
+        override fun dentro(x: Float, y: Float): Boolean {
+            if (!naElipse(x, y, cx, cy, raio, raio * ACHATAMENTO)) return false
+            return cai(kotlin.math.floor(x / casa).toInt(), kotlin.math.floor(y / casa).toInt())
         }
     }
 
     companion object {
         /** A altura de um círculo no chão, comparada com a largura. */
         const val ACHATAMENTO = 0.7f
+
+        /** O [falta] das marcas sem prazo: elas nunca piscam. */
+        const val SEM_PRAZO = 99f
     }
+}
+
+/** Se ([x], [y]) está na faixa reta de ([x0], [y0]) até ([x1], [y1]), de [largura] pixels. */
+internal fun naFaixa(x: Float, y: Float, x0: Float, y0: Float, x1: Float, y1: Float, largura: Float): Boolean {
+    val vx = x1 - x0
+    val vy = y1 - y0
+    val comp2 = vx * vx + vy * vy
+    if (comp2 == 0f) return distancia(x, y, x0, y0) <= largura / 2
+    val t = (((x - x0) * vx + (y - y0) * vy) / comp2).coerceIn(0f, 1f)
+    return distancia(x, y, x0 + vx * t, y0 + vy * t) <= largura / 2
+}
+
+/** A diferença entre dois ângulos, de −π a π. */
+internal fun diferencaDeAngulo(a: Float, b: Float): Float {
+    var d = (a - b) % (2f * PI.toFloat())
+    if (d > PI.toFloat()) d -= 2f * PI.toFloat()
+    if (d < -PI.toFloat()) d += 2f * PI.toFloat()
+    return d
 }
 
 /** O que o jogador manda o herói fazer num instante: a direção para andar e os botões apertados. */
@@ -260,17 +380,37 @@ class Inimigo(
     var piscando = 0f
         internal set
 
-    /** A mira do ataque que está preparando e onde ele termina. */
+    /** O golpe que ele prepara, solta ou de que descansa (null no resto do tempo). */
+    var golpe: GolpeDoMonstro? = null
+        internal set
+
+    /** A ficha de ataque que ele segura (veja [FichaDeAtaque]). */
+    var ficha: FichaDeAtaque? = null
+        internal set
+
+    /** Segundos de preparo do golpe de agora, já com o ritmo da luta. */
+    internal var preparoTotal = 0f
+
+    /** O que falta de recarga de cada golpe da espécie, na ordem de [Especie.golpes]. */
+    internal val recargas = FloatArray(especie.golpes.size) { especie.golpes[it].primeira }
+
+    /** A mira do golpe que está preparando, onde a linha dele termina e de onde ele saiu. */
     internal var miraX = 0f
     internal var miraY = 0f
     internal var fimX = 0f
     internal var fimY = 0f
+    internal var saidaX = 0f
+    internal var saidaY = 0f
+
+    /** Para onde o leque aponta, em radianos, no chão. */
+    internal var direcao = 0f
     internal var bate = false
     internal var acertou = false
-    internal var recarga = 0f
-    internal var chamar = 0f
     internal var angulo = 0f
     internal var fogoAcumulado = 0f
+
+    /** Para que lado ele anda em volta do herói, esperando a vez (1 ou −1). */
+    internal var lado = 1f
 
     /** Para que lado ele contorna os obstáculos (1 ou −1): o último que serviu. */
     internal var desvio = 1f
@@ -287,31 +427,46 @@ class Inimigo(
     val vivo get() = estado != Estado.MORTO
     val raio get() = RAIO.getValue(especie)
 
-    /** O aviso no chão do ataque que ele está preparando. */
-    fun aviso(): Aviso? {
+    /**
+     * A área do golpe que ele prepara, com marca no chão ou sem (os golpes leves); null fora do preparo e nos
+     * golpes que não têm área (os tiros marcam o chão quando saem).
+     */
+    fun areaDoGolpe(): Aviso? {
+        val g = golpe ?: return null
         if (estado != Estado.PREPARANDO) return null
-        val duracao = PREPARO.getValue(especie)
-        val carga = (tempo / duracao).coerceIn(0f, 1f)
-        return when (especie) {
-            Especie.JAVALI, Especie.CORVO -> Aviso.Linha(x, y, fimX, fimY, if (especie == Especie.JAVALI) 13f else 9f, carga)
-            Especie.ESPANTALHO, Especie.BONECO -> Aviso.Circulo(x, y, RAIO_DO_PULO, carga)
-            Especie.DIABRETE -> null
-        }
+        if (g.execucao == Execucao.TIRO || g.execucao == Execucao.OUTRA) return null
+        return area(g, cargaDoGolpe, faltaParaOGolpe)
+    }
+
+    /** O aviso no chão do golpe que ele está preparando (os golpes leves não marcam o chão). */
+    fun aviso(): Aviso? = if (golpe?.leve == true) null else areaDoGolpe()
+
+    internal fun area(g: GolpeDoMonstro, carga: Float, falta: Float): Aviso = when (g.forma) {
+        FormaDoGolpe.CIRCULO -> Aviso.Circulo(miraX, miraY, g.tamanho, carga, falta)
+        FormaDoGolpe.LINHA -> Aviso.Linha(x, y, fimX, fimY, g.tamanho, carga, falta)
+        FormaDoGolpe.LEQUE -> Aviso.Leque(x, y, g.tamanho, direcao, g.abertura * GRAU, carga, falta)
+        FormaDoGolpe.RODA -> Aviso.Circulo(x, y, g.tamanho, carga, falta)
+        FormaDoGolpe.ANEL -> Aviso.Anel(x, y, g.abertura, g.tamanho, carga, falta)
     }
 
     /** Quanto falta para o golpe que ele prepara sair, em segundos. */
-    val faltaParaOGolpe get() = PREPARO.getValue(especie) - tempo
+    val faltaParaOGolpe get() = if (estado == Estado.PREPARANDO) preparoTotal - tempo else 0f
+
+    /** Quanto do preparo já passou, de 0 a 1. */
+    val cargaDoGolpe get() = if (estado == Estado.PREPARANDO && preparoTotal > 0f) (tempo / preparoTotal).coerceIn(0f, 1f) else 0f
+
+    /** O brilho de aviso do golpe leve: uma estrelinha branca nos últimos [BRILHO] s do preparo. */
+    val brilho get() = golpe?.leve == true && estado == Estado.PREPARANDO && faltaParaOGolpe <= BRILHO
 
     companion object {
         const val ALTURA_DO_VOO = 12f
         const val RAIO_DO_PULO = 22f
+
+        /** Segundos de brilho antes do golpe leve. */
+        const val BRILHO = 0.2f
+        internal const val GRAU = (PI / 180.0).toFloat()
         internal val RAIO = mapOf(
             Especie.JAVALI to 10f, Especie.ESPANTALHO to 8f, Especie.CORVO to 6f, Especie.DIABRETE to 7f, Especie.BONECO to 7f,
-        )
-        internal val PREPARO = mapOf(
-            Especie.JAVALI to 0.9f, Especie.ESPANTALHO to 0.7f, Especie.CORVO to 0.45f, Especie.DIABRETE to 0.6f,
-            // O boneco do treino avisa com folga: é ali que o herói aprende a sair do chão vermelho.
-            Especie.BONECO to 1.3f,
         )
     }
 }
@@ -336,6 +491,10 @@ class Tiro(
     internal val critico: Boolean = false,
     /** Dano mágico (a resistência segura), e não físico (a defesa segura). */
     internal val magico: Boolean = false,
+    /** Pixels por segundo. */
+    val velocidade: Float = if (tipo == TipoDeTiro.BOLA_DE_FOGO) Batalha.VELOCIDADE_DA_BOLA else Batalha.VELOCIDADE_DA_FLECHA,
+    /** O raio da explosão da bola de fogo. */
+    val raio: Float = Batalha.RAIO_DA_EXPLOSAO,
 ) {
     var x = x
         internal set
@@ -355,12 +514,12 @@ class Tiro(
     val dy get() = (paraY - origemY) / max(comprimento, 0.001f)
 
     /** Segundos até a bola de fogo cair. */
-    val faltaParaCair get() = (comprimento - andou) / Batalha.VELOCIDADE_DA_BOLA
+    val faltaParaCair get() = (comprimento - andou) / velocidade
 
     /** A bola de fogo marca no chão onde vai cair, se nada estiver no caminho. */
     fun aviso(): Aviso? {
         if (tipo != TipoDeTiro.BOLA_DE_FOGO || bloqueio != null) return null
-        return Aviso.Circulo(paraX, paraY, Batalha.RAIO_DA_EXPLOSAO, (andou / max(comprimento, 1f)).coerceIn(0f, 1f))
+        return Aviso.Circulo(paraX, paraY, raio, (andou / max(comprimento, 1f)).coerceIn(0f, 1f), faltaParaCair)
     }
 }
 
@@ -390,6 +549,12 @@ sealed class Efeito(val x: Float, val y: Float, val duracao: Float) {
 
     /** Penas: os corvos chegando ou caindo. */
     class Penas(x: Float, y: Float) : Efeito(x, y, 0.6f)
+
+    /** A marca de um golpe que acabou de sair: brilha um instante, para o jogador ver o que aconteceu. */
+    class Marca(val aviso: Aviso) : Efeito(0f, 0f, 0.12f)
+
+    /** Uma nuvem de fumaça preta: o diabrete sumindo ou aparecendo. */
+    class Fumaca(x: Float, y: Float) : Efeito(x, y, 0.45f)
 }
 
 /**
@@ -413,6 +578,10 @@ class Batalha(
     val bonusDeOuro: Float = 1f,
     /** Nas lutas da história e dos chefes não dá para fugir: a borda da zona segura o herói. */
     val podeFugir: Boolean = true,
+    /** As fichas de ataque e o tempo das marcas da região (veja [Ritmo]). */
+    val ritmo: Ritmo = Ritmo.LIVRE,
+    /** Quanto as marcas duram a mais: no relógio, que é menor, elas duram 25% a mais. */
+    val escalaDosAvisos: Float = 1f,
 ) {
     val campo = Campo.de(mapa)
     val inimigos = monstros.toMutableList()
@@ -441,6 +610,13 @@ class Batalha(
     /** Onde os monstros viram o herói pela última vez. */
     private var vistoX = heroi.x
     private var vistoY = heroi.y
+
+    /** As fichas de cada pote que estão com os monstros agora, e quando saiu a última pesada. */
+    private val fichasEmUso = IntArray(FichaDeAtaque.entries.size)
+    private var inicioDaPesada = -99f
+
+    /** Quantas fichas do pote [f] estão com os monstros agora. */
+    fun fichasEmUso(f: FichaDeAtaque): Int = fichasEmUso[f.ordinal]
 
     val vitoria get() = inimigos.none { it.vivo }
     val acabou get() = vitoria || fugiu || !heroi.vivo
@@ -486,6 +662,7 @@ class Batalha(
         tremor = max(0f, tremor - dt)
         heroiPasso(dt, c)
         for (m in inimigos.toList()) inimigoPasso(m, dtMundo)
+        separar()
         tirosPasso(dtMundo)
         campo.fogo.passo(dtMundo)
         for (e in efeitos) e.idade += dt
@@ -627,7 +804,7 @@ class Batalha(
         var perfeita = false
         var desviou = false
         for (m in inimigos) {
-            val a = m.aviso() ?: continue
+            val a = m.areaDoGolpe() ?: continue
             if (!a.dentro(h.x, h.y)) continue
             desviou = true
             if (Esquiva.perfeita(m.faltaParaOGolpe, estavaNaArea = true)) perfeita = true
@@ -722,7 +899,8 @@ class Batalha(
         mover(mx, my)
         val longe = distancia(h.x, h.y, zonaX, zonaY)
         val limite = zonaRaio - 2f
-        if (longe > limite) {
+        // Só corrige quem vai para fora: de volta para dentro, sempre pode.
+        if (longe > limite && longe > distancia(x0, y0, zonaX, zonaY)) {
             val k = limite / longe
             val x = zonaX + (h.x - zonaX) * k
             val y = zonaY + (h.y - zonaY) * k
@@ -815,8 +993,11 @@ class Batalha(
     }
 
     /** O dano de um golpe do herói depois da defesa do monstro e da diferença de nível. */
-    private fun danoNoMonstro(m: Inimigo, bruto: Float): Int =
-        max(1, (bruto * (1f - m.defesa) * Paridade.danoDoHeroi(m.nivel - heroi.nivel)).roundToInt())
+    private fun danoNoMonstro(m: Inimigo, bruto: Float): Int {
+        // No descanso depois de um golpe, o monstro leva mais: é a hora de punir.
+        val descanso = if (m.estado == Estado.DESCANSANDO) DESCANSO else 1f
+        return max(1, (bruto * descanso * (1f - m.defesa) * Paridade.danoDoHeroi(m.nivel - heroi.nivel)).roundToInt())
+    }
 
     private fun ganharEnergia(quanto: Int) {
         heroi.energia = min(Energia.MAXIMA, heroi.energia + quanto)
@@ -934,8 +1115,6 @@ class Batalha(
     // ---- Os monstros ---------------------------------------------------------------------------
 
     /** O dano de um golpe do monstro: a % da vida de referência do nível dele, e a diferença de nível. */
-    private fun danoDe(m: Inimigo) = danoDoGolpe(m, DANO.getValue(m.especie))
-
     private fun danoDoGolpe(m: Inimigo, porcento: Float) =
         max(1, (porcento * m.forca * Paridade.danoDoMonstro(m.nivel - heroi.nivel)).roundToInt())
 
@@ -993,7 +1172,11 @@ class Batalha(
         numero(m.x, m.y - 30f - m.altura, "TONTO!", TipoDeNumero.AVISO)
     }
 
+    /** Troca o estado do monstro. Saindo do golpe (tonto, morto, fugindo), ele devolve a ficha. */
     private fun mudar(m: Inimigo, estado: Estado) {
+        val noGolpe = estado == Estado.PREPARANDO || estado == Estado.ATACANDO || estado == Estado.DESCANSANDO
+        if (!noGolpe && m.golpe != null) encerrarGolpe(m)
+        if (!m.especie.voa) m.altura = 0f
         m.estado = estado
         m.tempo = 0f
         m.acertou = false
@@ -1004,8 +1187,14 @@ class Batalha(
         m.piscando = max(0f, m.piscando - dt)
         m.encharcado = max(0f, m.encharcado - dt)
         if (!m.vivo) return
+        for (i in m.recargas.indices) m.recargas[i] = max(0f, m.recargas[i] - dt)
         if (m.especie.voa) {
-            val base = if (m.estado == Estado.ATACANDO && m.especie == Especie.CORVO) 3f else Inimigo.ALTURA_DO_VOO
+            val base = when {
+                // O corvo desce no mergulho e pousa no descanso.
+                m.especie == Especie.CORVO && m.estado == Estado.ATACANDO -> 3f
+                m.especie == Especie.CORVO && m.estado == Estado.DESCANSANDO -> 0f
+                else -> Inimigo.ALTURA_DO_VOO
+            }
             m.altura += (base - m.altura) * min(1f, dt * 8f)
         }
 
@@ -1038,15 +1227,211 @@ class Batalha(
                 if (m.tonto <= 0f) mudar(m, Estado.ANDANDO)
             }
             Estado.FUGINDO -> fugir(m, dt)
+            Estado.PREPARANDO -> preparar(m)
+            Estado.ATACANDO -> golpear(m, dt)
+            Estado.DESCANSANDO -> if (m.tempo >= (m.golpe?.descanso ?: 0f)) mudar(m, Estado.ANDANDO)
             else -> when (m.especie) {
                 Especie.JAVALI -> javali(m, dt)
                 Especie.ESPANTALHO -> espantalho(m, dt)
                 Especie.CORVO -> corvo(m, dt)
                 Especie.DIABRETE -> diabrete(m, dt)
-                Especie.BONECO -> boneco(m, dt)
+                Especie.BONECO -> boneco(m)
             }
         }
     }
+
+    // ---- O golpe do monstro: ficha, preparo, golpe e descanso ----------------------------------
+
+    /** O que deu a tentativa de começar um golpe. */
+    private enum class Tentativa {
+        /** Começou o preparo. */
+        FOI,
+
+        /** Podia, mas o pote da ficha está vazio: espera em volta. */
+        SEM_FICHA,
+
+        /** Não pode agora (recarga, distância, nível). */
+        NAO,
+    }
+
+    /**
+     * Tenta começar o golpe [g] mirando em ([alvoX], [alvoY]), que fica a [d] pixels. Ninguém ataca a mais de
+     * [ALCANCE_DA_TELA] pixels do herói: quem está fora da tela do relógio só chega perto.
+     */
+    private fun tentar(m: Inimigo, g: GolpeDoMonstro, d: Float, alvoX: Float = heroi.x, alvoY: Float = heroi.y): Tentativa {
+        val i = m.especie.golpes.indexOf(g)
+        if (i < 0 || m.recargas[i] > 0f || m.nivel < g.nivelMinimo || d > g.alcance) return Tentativa.NAO
+        if (distancia(m.x, m.y, heroi.x, heroi.y) > ALCANCE_DA_TELA) return Tentativa.NAO
+        if (!pegarFicha(m, g)) return Tentativa.SEM_FICHA
+        comecar(m, g, alvoX, alvoY)
+        return Tentativa.FOI
+    }
+
+    /**
+     * Pega uma ficha do pote do golpe. Os lacaios usam o pote leve até nos golpes marcados; a elite e o chefe
+     * têm a própria ficha pesada. Com duas fichas pesadas, a segunda só sai [ESPACO_DAS_PESADAS] s depois.
+     */
+    private fun pegarFicha(m: Inimigo, g: GolpeDoMonstro): Boolean {
+        var f = g.ficha ?: return true
+        if (m.especie.papel == Papel.LACAIO) f = FichaDeAtaque.LEVE
+        if (f == FichaDeAtaque.PESADA && (m.especie.papel == Papel.ELITE || m.especie.papel == Papel.CHEFE)) return true
+        val k = f.ordinal
+        if (fichasEmUso[k] >= ritmo.fichas(f)) return false
+        if (f == FichaDeAtaque.PESADA && fichasEmUso[k] > 0 && tempo - inicioDaPesada < ESPACO_DAS_PESADAS) return false
+        fichasEmUso[k]++
+        if (f == FichaDeAtaque.PESADA) inicioDaPesada = tempo
+        m.ficha = f
+        return true
+    }
+
+    /** O golpe acabou (ou foi cortado): a recarga começa e a ficha volta para o pote. */
+    private fun encerrarGolpe(m: Inimigo) {
+        val g = m.golpe ?: return
+        val i = m.especie.golpes.indexOf(g)
+        if (i >= 0) {
+            val folga = g.recargaMaxima - g.recarga
+            m.recargas[i] = g.recarga + if (folga > 0f) folga * sorte.nextFloat() else 0f
+        }
+        m.ficha?.let { fichasEmUso[it.ordinal]-- }
+        m.ficha = null
+        m.golpe = null
+    }
+
+    /** Começa o preparo: a mira, a linha da corrida ou o ponto do salto ficam marcados. */
+    private fun comecar(m: Inimigo, g: GolpeDoMonstro, alvoX: Float, alvoY: Float) {
+        m.golpe = g
+        m.preparoTotal = g.preparo(ritmo, escalaDosAvisos)
+        m.miraX = alvoX
+        m.miraY = alvoY
+        m.saidaX = m.x
+        m.saidaY = m.y
+        m.direcao = atan2((alvoY - m.y) / Aviso.ACHATAMENTO, alvoX - m.x)
+        m.bate = false
+        if (abs(alvoX - m.x) > 0.5f) m.esquerda = alvoX < m.x
+        when (g.execucao) {
+            Execucao.CORRIDA -> {
+                val dx = alvoX - m.x
+                val dy = alvoY - m.y
+                val n = max(1f, sqrt(dx * dx + dy * dy))
+                val comprimento = if (g.comprimento > 0f) g.comprimento else n + g.alem
+                if (m.especie.voa) {
+                    m.fimX = m.x + dx / n * comprimento
+                    m.fimY = m.y + dy / n * comprimento
+                } else {
+                    // A linha vai até onde a corrida para: uma árvore, uma pedra, uma cerca.
+                    val c = campo.deslizar(m.x, m.y, dx, dy, comprimento)
+                    m.fimX = c.x
+                    m.fimY = c.y
+                    m.bate = c.bateuEm != null
+                }
+                // A corrida para na borda da zona.
+                val limite = zonaRaio - BORDA_DOS_MONSTROS
+                var k = 1f
+                while (k > 0f && distancia(m.x + (m.fimX - m.x) * k, m.y + (m.fimY - m.y) * k, zonaX, zonaY) > limite) k -= 0.05f
+                if (k < 1f) {
+                    m.fimX = m.x + (m.fimX - m.x) * max(0f, k)
+                    m.fimY = m.y + (m.fimY - m.y) * max(0f, k)
+                    m.bate = false
+                }
+            }
+            Execucao.SALTO -> {
+                // Cai onde o herói está, até o alcance do salto, num chão em que dá para pisar.
+                var x = alvoX
+                var y = alvoY
+                val n = distancia(m.x, m.y, x, y)
+                if (n > g.alcance) {
+                    x = m.x + (x - m.x) / n * g.alcance
+                    y = m.y + (y - m.y) / n * g.alcance
+                }
+                var k = 1f
+                while (k > 0f && !pisavel(m, m.x + (x - m.x) * k, m.y + (y - m.y) * k)) k -= 0.1f
+                m.miraX = m.x + (x - m.x) * max(0f, k)
+                m.miraY = m.y + (y - m.y) * max(0f, k)
+            }
+            else -> Unit
+        }
+        mudar(m, Estado.PREPARANDO)
+    }
+
+    /** O preparo: a marca enche. O círculo que segue anda atrás do herói; o salto sai no fim. */
+    private fun preparar(m: Inimigo) {
+        val g = m.golpe ?: return mudar(m, Estado.ANDANDO)
+        val falta = m.preparoTotal - m.tempo
+        if (g.segue && falta > GolpeDoMonstro.PARA_DE_SEGUIR) {
+            m.miraX += (heroi.x - m.miraX) * 0.08f
+            m.miraY += (heroi.y - m.miraY) * 0.08f
+        }
+        if (g.execucao == Execucao.SALTO && falta <= DURACAO_DO_SALTO) {
+            val k = (1f - falta / DURACAO_DO_SALTO).coerceIn(0f, 1f)
+            m.x = m.saidaX + (m.miraX - m.saidaX) * k
+            m.y = m.saidaY + (m.miraY - m.saidaY) * k
+            m.altura = sin(k * PI.toFloat()) * ALTURA_DO_SALTO
+        }
+        if (m.tempo >= m.preparoTotal) soltar(m, g)
+    }
+
+    /** O preparo acabou: o golpe sai. */
+    private fun soltar(m: Inimigo, g: GolpeDoMonstro) {
+        when (g.execucao) {
+            Execucao.AREA, Execucao.SALTO -> {
+                if (g.execucao == Execucao.SALTO) {
+                    m.x = m.miraX
+                    m.y = m.miraY
+                    m.altura = 0f
+                }
+                val a = m.area(g, 1f, 0f)
+                if (a.dentro(heroi.x, heroi.y) && ferirHeroi(danoDoGolpe(m, g.dano), m.x, m.y, magico = g.magico) && g.empurra > 0f) {
+                    empurrarHeroi(heroi.x - m.x, heroi.y - m.y, g.empurra)
+                }
+                if (!g.leve) efeitos += Efeito.Marca(a)
+                if (g.forma == FormaDoGolpe.RODA || g.forma == FormaDoGolpe.CIRCULO) {
+                    if (!g.leve) efeitos += Efeito.Onda(m.x, m.y, g.tamanho, ult = false)
+                }
+            }
+            Execucao.TIRO -> atirar(m, g)
+            Execucao.OUTRA -> when (g) {
+                GolpesDosMonstros.CHAMAR_CORVOS -> chamarCorvos(m)
+                GolpesDosMonstros.PULO_PARA_TRAS -> puloParaTras(m, g)
+                else -> Unit
+            }
+            Execucao.CORRIDA -> Unit
+        }
+        mudar(m, Estado.ATACANDO)
+    }
+
+    /** O golpe em si. A corrida anda pela linha marcada; o resto só mostra a pose. */
+    private fun golpear(m: Inimigo, dt: Float) {
+        val g = m.golpe ?: return mudar(m, Estado.ANDANDO)
+        if (g.execucao != Execucao.CORRIDA) {
+            if (m.tempo >= g.ativo) mudar(m, Estado.DESCANSANDO)
+            return
+        }
+        val h = heroi
+        val falta = distancia(m.x, m.y, m.fimX, m.fimY)
+        val passo = min(falta, g.velocidade * dt)
+        if (falta > 0.5f) {
+            m.x += (m.fimX - m.x) / falta * passo
+            m.y += (m.fimY - m.y) / falta * passo
+        }
+        if (!m.acertou && distancia(m.x, m.y, h.x, h.y) < g.tamanho / 2f + 4f) {
+            m.acertou = true
+            if (ferirHeroi(danoDoGolpe(m, g.dano), m.x, m.y, magico = g.magico) && g.empurra > 0f) {
+                empurrarHeroi(m.fimX - m.saidaX, m.fimY - m.saidaY, g.empurra)
+            }
+        }
+        if (falta - passo > 0.5f) return
+        if (m.bate) {
+            // Bateu numa árvore, pedra, cerca ou casa: fica tonto. É a hora de bater nele.
+            efeitos += Efeito.Impacto(m.x + (if (m.esquerda) -9f else 9f), m.y - 5f, fogo = false)
+            tremor = max(tremor, 0.25f)
+            ferir(m, max(1, (m.vidaMax * DANO_DA_BATIDA).roundToInt()), critico = false)
+            if (m.vivo) atordoar(m, m.especie.tontoAoBater)
+        } else {
+            mudar(m, Estado.DESCANSANDO)
+        }
+    }
+
+    // ---- O andar dos monstros ------------------------------------------------------------------
 
     /**
      * Anda na direção dada, deslizando pelas paredes (quem voa passa por cima). Se algo segura o passo, contorna
@@ -1113,136 +1498,160 @@ class Batalha(
     }
 
     private fun passoDoMonstro(m: Inimigo, mx: Float, my: Float) {
-        if (pisavel(m, m.x + mx, m.y)) m.x += mx
-        if (pisavel(m, m.x, m.y + my)) m.y += my
+        // Quem ficou num lugar em que não podia estar (um empurrão, um salto) sai dali andando.
+        val preso = !pisavel(m, m.x, m.y)
+        if (preso || pisavel(m, m.x + mx, m.y)) m.x += mx
+        if (preso || pisavel(m, m.x, m.y + my)) m.y += my
     }
 
     /** Se o monstro pode estar no ponto: quem anda e quem voa alto, como o [Campo] diz; quem voa baixo, desviando do alto. */
     private fun pisavel(m: Inimigo, x: Float, y: Float) =
         if (m.especie.voaBaixo) campo.livreVoandoBaixo(x, y) else campo.podePisar(x, y, m.especie.voa)
 
-    private fun javali(m: Inimigo, dt: Float) {
+    /**
+     * Sem ficha, o monstro de perto espera a vez em volta do herói: a 40–60 px, andando de lado a 60% da
+     * velocidade, virado para ele.
+     */
+    private fun rodear(m: Inimigo, dt: Float, velocidade: Float) {
         val h = heroi
-        val d = distancia(m.x, m.y, h.x, h.y)
-        when (m.estado) {
-            Estado.PREPARANDO -> {
-                m.esquerda = m.fimX < m.x
-                if (m.tempo >= Inimigo.PREPARO.getValue(m.especie)) mudar(m, Estado.ATACANDO)
+        val dx = m.x - h.x
+        val dy = m.y - h.y
+        val d = max(1f, sqrt(dx * dx + dy * dy))
+        val radial = when {
+            d < ESPERA_PERTO -> 1f
+            d > ESPERA_LONGE -> -1f
+            else -> 0f
+        }
+        val mx = dx / d * radial - dy / d * m.lado
+        val my = dy / d * radial + dx / d * m.lado
+        if (!andarMonstro(m, mx, my, velocidade * 0.6f, dt)) m.lado = -m.lado
+        m.esquerda = h.x < m.x
+    }
+
+    /** Os monstros ficam a pelo menos [SEPARACAO] pixels um do outro: assim os desenhos não se cobrem. */
+    private fun separar() {
+        val n = inimigos.size
+        for (i in 0 until n) {
+            val a = inimigos[i]
+            if (!separavel(a)) continue
+            for (j in i + 1 until n) {
+                val b = inimigos[j]
+                if (!separavel(b)) continue
+                val dx = b.x - a.x
+                val dy = b.y - a.y
+                val d2 = dx * dx + dy * dy
+                if (d2 >= SEPARACAO * SEPARACAO) continue
+                val d = sqrt(d2)
+                val ux = if (d < 0.01f) 1f else dx / d
+                val uy = if (d < 0.01f) 0f else dy / d
+                val meio = (SEPARACAO - d) / 2f
+                passoDoMonstro(a, -ux * meio, -uy * meio)
+                passoDoMonstro(b, ux * meio, uy * meio)
             }
-            Estado.ATACANDO -> {
-                // A investida: reta até o fim marcado no chão.
-                val falta = distancia(m.x, m.y, m.fimX, m.fimY)
-                val passo = min(falta, VELOCIDADE_DA_INVESTIDA * dt)
-                if (falta > 0.5f) {
-                    m.x += (m.fimX - m.x) / falta * passo
-                    m.y += (m.fimY - m.y) / falta * passo
-                }
-                if (!m.acertou && distancia(m.x, m.y, h.x, h.y) < m.raio + 5f) {
-                    m.acertou = true
-                    if (ferirHeroi(danoDe(m), m.x, m.y)) empurrarHeroi(m.fimX - m.miraX, m.fimY - m.miraY, 14f)
-                }
-                if (falta - passo <= 0.5f) {
-                    if (m.bate) {
-                        efeitos += Efeito.Impacto(m.x + (if (m.esquerda) -9f else 9f), m.y - 5f, fogo = false)
-                        tremor = max(tremor, 0.25f)
-                        ferir(m, max(1, (m.vidaMax * DANO_DA_BATIDA).roundToInt()), critico = false)
-                        if (m.vivo) atordoar(m, m.especie.tontoAoBater)
-                    } else {
-                        mudar(m, Estado.DESCANSANDO)
-                    }
-                }
-            }
-            Estado.DESCANSANDO -> if (m.tempo >= 1f) {
-                mudar(m, Estado.ANDANDO)
-                m.recarga = 1.2f
-            }
-            else -> {
-                m.recarga -= dt
-                // Raspa o casco e marca a linha da investida até onde ela vai parar. Se o caminho está
-                // fechado logo na frente (uma cerca, uma pedra), ele contorna andando.
-                val caminho = if (veOHeroi(m) && d < 110f && m.recarga <= 0f) {
-                    campo.deslizar(m.x, m.y, h.x - m.x, h.y - m.y, ALCANCE_DA_INVESTIDA).takeIf { it.distancia >= 30f }
-                } else {
-                    null
-                }
-                if (caminho != null) {
-                    m.miraX = m.x
-                    m.miraY = m.y
-                    m.fimX = caminho.x
-                    m.fimY = caminho.y
-                    m.bate = caminho.bateuEm != null
-                    mudar(m, Estado.PREPARANDO)
-                } else if (veOHeroi(m)) {
-                    // Sem espaço para investir, chega mais perto ou contorna o que está no meio.
-                    if (d > 18f) perseguir(m, h.x, h.y, 26f, dt)
-                } else {
-                    vagar(m, dt, 18f)
-                }
-            }
+        }
+        // E ninguém fica fora da zona: quem passou da borda volta um pouco a cada passo.
+        val limite = zonaRaio - BORDA_DOS_MONSTROS
+        for (m in inimigos) {
+            if (!separavel(m)) continue
+            val longe = distancia(m.x, m.y, zonaX, zonaY)
+            if (longe <= limite + 1f) continue
+            val k = min(1f, (longe - limite) / longe)
+            passoDoMonstro(m, (zonaX - m.x) * k, (zonaY - m.y) * k)
         }
     }
 
-    private fun espantalho(m: Inimigo, dt: Float) {
+    /** Quem dorme e quem está correndo ou saltando num golpe não é afastado. */
+    private fun separavel(m: Inimigo): Boolean {
+        if (!m.vivo || m.estado == Estado.DORMINDO) return false
+        val e = m.golpe?.execucao ?: return true
+        return !(m.estado == Estado.ATACANDO && e == Execucao.CORRIDA) && !(m.estado == Estado.PREPARANDO && e == Execucao.SALTO)
+    }
+
+    // ---- Cada espécie --------------------------------------------------------------------------
+
+    /** O javali: chifrada colado no herói, investida de longe. Sem ficha, espera em volta. */
+    private fun javali(m: Inimigo, dt: Float) {
         val h = heroi
+        if (!veOHeroi(m)) {
+            vagar(m, dt, 18f)
+            return
+        }
         val d = distancia(m.x, m.y, h.x, h.y)
-        when (m.estado) {
-            Estado.DORMINDO -> if (d < 34f && !h.escondido) {
-                numero(m.x, m.y - 36f, "!", TipoDeNumero.AVISO)
-                mudar(m, Estado.PREPARANDO)
-            }
-            Estado.PREPARANDO -> if (m.tempo >= Inimigo.PREPARO.getValue(m.especie)) {
-                // O pulo: cai em volta de onde estava.
-                if (Aviso.Circulo(m.x, m.y, Inimigo.RAIO_DO_PULO, 1f).dentro(h.x, h.y)) {
-                    ferirHeroi(danoDe(m), m.x, m.y)
-                }
-                efeitos += Efeito.Onda(m.x, m.y, Inimigo.RAIO_DO_PULO, ult = false)
-                mudar(m, Estado.DESCANSANDO)
-            }
-            Estado.DESCANSANDO -> if (m.tempo >= 0.8f) {
-                mudar(m, Estado.ANDANDO)
-                m.recarga = 2.5f
-            }
-            else -> {
-                m.recarga -= dt
-                m.chamar -= dt
-                if (m.chamar <= 0f) {
-                    m.chamar = 8f
-                    if (inimigos.count { it.vivo && it.especie == Especie.CORVO } < 2) chamarCorvos(m)
-                }
-                if (m.recarga <= 0f && d < 28f && veOHeroi(m)) {
-                    mudar(m, Estado.PREPARANDO)
-                } else if (veOHeroi(m)) {
-                    // Anda aos pulinhos, apoiado no pau.
-                    if (d > 16f && (m.tempo * 3f).toInt() % 2 == 0) perseguir(m, h.x, h.y, 30f, dt)
-                } else {
-                    vagar(m, dt, 12f)
+        if (tentar(m, GolpesDosMonstros.CHIFRADA, d) == Tentativa.FOI) return
+        // Raspa o casco e marca a linha da investida, se tem espaço para correr.
+        var esperando = false
+        if (d >= ESPACO_DA_INVESTIDA) {
+            val caminho = campo.deslizar(m.x, m.y, h.x - m.x, h.y - m.y, GolpesDosMonstros.INVESTIDA.comprimento)
+            if (caminho.distancia >= ESPACO_DA_INVESTIDA) {
+                when (tentar(m, GolpesDosMonstros.INVESTIDA, d)) {
+                    Tentativa.FOI -> return
+                    Tentativa.SEM_FICHA -> esperando = true
+                    Tentativa.NAO -> Unit
                 }
             }
         }
+        if (esperando) {
+            rodear(m, dt, VELOCIDADE_DO_JAVALI)
+        } else if (d > 18f) {
+            // Sem espaço para investir, chega mais perto ou contorna o que está no meio.
+            perseguir(m, h.x, h.y, VELOCIDADE_DO_JAVALI, dt)
+        }
+    }
+
+    /** O espantalho: dorme no trigo, salta em quem passa, varre a palha de perto e chama corvos. */
+    private fun espantalho(m: Inimigo, dt: Float) {
+        val h = heroi
+        val d = distancia(m.x, m.y, h.x, h.y)
+        if (m.estado == Estado.DORMINDO) {
+            if (d < 34f && !h.escondido) {
+                numero(m.x, m.y - 36f, "!", TipoDeNumero.AVISO)
+                mudar(m, Estado.ANDANDO)
+            }
+            return
+        }
+        if (!veOHeroi(m)) {
+            vagar(m, dt, 12f)
+            return
+        }
+        if (inimigos.count { it.vivo && it.especie == Especie.CORVO } < 2 &&
+            tentar(m, GolpesDosMonstros.CHAMAR_CORVOS, d) == Tentativa.FOI
+        ) {
+            return
+        }
+        if (tentar(m, GolpesDosMonstros.VARRIDA, d) == Tentativa.FOI) return
+        when (tentar(m, GolpesDosMonstros.SALTO, d)) {
+            Tentativa.FOI -> return
+            Tentativa.SEM_FICHA -> if (d < ESPERA_LONGE + 10f) {
+                rodear(m, dt, 30f)
+                return
+            }
+            Tentativa.NAO -> Unit
+        }
+        // Anda aos pulinhos, apoiado no pau.
+        if (d > 16f && (m.tempo * 3f).toInt() % 2 == 0) perseguir(m, h.x, h.y, 30f, dt)
     }
 
     /**
      * O boneco de palha do treino do Piaro: não sai do lugar. Quando o herói chega perto, o Piaro gira o
      * cajado em volta dele, com o chão marcado em vermelho; quem sair a tempo não leva nada.
      */
-    private fun boneco(m: Inimigo, dt: Float) {
-        val h = heroi
-        when (m.estado) {
-            Estado.PREPARANDO -> if (m.tempo >= Inimigo.PREPARO.getValue(m.especie)) {
-                if (Aviso.Circulo(m.x, m.y, Inimigo.RAIO_DO_PULO, 1f).dentro(h.x, h.y)) ferirHeroi(danoDe(m), m.x, m.y)
-                efeitos += Efeito.Onda(m.x, m.y, Inimigo.RAIO_DO_PULO, ult = false)
-                mudar(m, Estado.DESCANSANDO)
-            }
-            Estado.DESCANSANDO -> if (m.tempo >= 2.2f) mudar(m, Estado.ANDANDO)
-            else -> if (distancia(m.x, m.y, h.x, h.y) < 36f) mudar(m, Estado.PREPARANDO)
-        }
+    private fun boneco(m: Inimigo) {
+        tentar(m, GolpesDosMonstros.GIRO_DO_CAJADO, distancia(m.x, m.y, heroi.x, heroi.y))
     }
 
+    /** Chama 2 corvos, que chegam pela borda da zona e não valem nada. Nunca passa de [MAXIMO_DE_VIVOS] vivos. */
     private fun chamarCorvos(m: Inimigo) {
-        for (lado in listOf(-1f, 1f)) {
-            val c = Inimigo(Especie.CORVO, m.x + lado * 22f, m.y - 10f, nivel = m.nivel, invocado = true)
-            c.recarga = 1.2f + sorte.nextFloat()
-            c.angulo = if (lado < 0) PI.toFloat() else 0f
+        val vivos = inimigos.count { it.vivo }
+        val quantos = min(2, MAXIMO_DE_VIVOS - vivos)
+        if (quantos <= 0) return
+        val base = atan2(m.y - zonaY, m.x - zonaX)
+        for (k in 0 until quantos) {
+            val a = base + if (k == 0) -0.5f else 0.5f
+            val r = zonaRaio - BORDA_DOS_MONSTROS - 4f
+            val c = Inimigo(Especie.CORVO, zonaX + cos(a) * r, zonaY + sin(a) * r * Aviso.ACHATAMENTO, nivel = m.nivel, invocado = true)
+            c.recargas[0] = 1.2f + sorte.nextFloat()
+            c.angulo = a
+            c.lado = if (k == 0) 1f else -1f
             inimigos += c
             efeitos += Efeito.Penas(c.x, c.y - c.altura)
         }
@@ -1260,96 +1669,88 @@ class Batalha(
         campo.fogo.acender(Campo.tile(m.x), Campo.tile(m.y))
     }
 
+    /** O corvo voa em volta do herói (ou de onde ele foi visto), mergulha e, colado, bica. */
     private fun corvo(m: Inimigo, dt: Float) {
         val h = heroi
-        when (m.estado) {
-            Estado.PREPARANDO -> {
-                m.esquerda = m.fimX < m.x
-                if (m.tempo >= Inimigo.PREPARO.getValue(m.especie)) mudar(m, Estado.ATACANDO)
-            }
-            Estado.ATACANDO -> {
-                val falta = distancia(m.x, m.y, m.fimX, m.fimY)
-                val passo = min(falta, 150f * dt)
-                if (falta > 0.5f) {
-                    m.x += (m.fimX - m.x) / falta * passo
-                    m.y += (m.fimY - m.y) / falta * passo
-                }
-                if (!m.acertou && distancia(m.x, m.y, h.x, h.y) < 9f) {
-                    m.acertou = true
-                    ferirHeroi(danoDe(m), m.x, m.y)
-                }
-                if (falta - passo <= 0.5f) {
-                    mudar(m, Estado.ANDANDO)
-                    m.recarga = 2.2f + sorte.nextFloat() * 1.5f
-                    m.angulo = atan2(m.y - h.y, m.x - h.x)
-                }
-            }
-            else -> {
-                // Voa em volta do herói (ou de onde ele foi visto) e mergulha.
-                m.recarga -= dt
-                val cx = if (veOHeroi(m)) h.x else vistoX
-                val cy = if (veOHeroi(m)) h.y else vistoY
-                m.angulo += dt * 1.6f
-                val ax = cx + cos(m.angulo) * 44f
-                val ay = cy + sin(m.angulo) * 30f
-                andarMonstro(m, ax - m.x, ay - m.y, 70f, dt)
-                if (m.recarga <= 0f && veOHeroi(m)) {
-                    val dx = h.x - m.x
-                    val dy = h.y - m.y
-                    val n = max(1f, sqrt(dx * dx + dy * dy))
-                    m.miraX = m.x
-                    m.miraY = m.y
-                    m.fimX = m.x + dx / n * (n + 18f)
-                    m.fimY = m.y + dy / n * (n + 18f)
-                    mudar(m, Estado.PREPARANDO)
-                }
-            }
-        }
+        val ve = veOHeroi(m)
+        val cx = if (ve) h.x else vistoX
+        val cy = if (ve) h.y else vistoY
+        m.angulo += dt * 1.6f * m.lado
+        val ax = cx + cos(m.angulo) * 44f
+        val ay = cy + sin(m.angulo) * 30f
+        andarMonstro(m, ax - m.x, ay - m.y, 70f, dt)
+        if (!ve) return
+        val d = distancia(m.x, m.y, h.x, h.y)
+        if (tentar(m, GolpesDosMonstros.BICADA, d) == Tentativa.FOI) return
+        tentar(m, GolpesDosMonstros.MERGULHO, d)
     }
 
+    /** O diabrete fica longe, anda de lado e atira. Com o herói perto demais, some e aparece mais longe. */
     private fun diabrete(m: Inimigo, dt: Float) {
         val h = heroi
         val ve = veOHeroi(m)
         val alvoX = if (ve) h.x else vistoX
         val alvoY = if (ve) h.y else vistoY
         val d = distancia(m.x, m.y, alvoX, alvoY)
-        when (m.estado) {
-            Estado.PREPARANDO -> {
-                m.esquerda = m.miraX < m.x
-                if (m.tempo >= Inimigo.PREPARO.getValue(m.especie)) {
-                    atirar(m)
-                    mudar(m, Estado.ANDANDO)
-                    m.recarga = 2.4f + sorte.nextFloat() * 0.8f
-                }
-            }
-            else -> {
-                m.recarga -= dt
-                // Fica longe: nem perto demais, nem longe demais, e anda de lado.
-                val dx = alvoX - m.x
-                val dy = alvoY - m.y
-                val n = max(1f, d)
-                val lado = if ((tempo / 3f).toInt() % 2 == 0) 1f else -1f
-                val perto = when {
-                    d < 55f -> -1f
-                    d > 95f -> 1f
-                    else -> 0f
-                }
-                andarMonstro(m, dx / n * perto - dy / n * 0.6f * lado, dy / n * perto + dx / n * 0.6f * lado, 34f, dt)
-                m.esquerda = alvoX < m.x
-                if (m.recarga <= 0f && d < 150f) {
-                    // Sem ver o herói, atira onde ele foi visto: no trigo, isso vira um incêndio.
-                    m.miraX = alvoX
-                    m.miraY = alvoY
-                    mudar(m, Estado.PREPARANDO)
-                }
-            }
+        if (tentar(m, GolpesDosMonstros.PULO_PARA_TRAS, distancia(m.x, m.y, h.x, h.y)) == Tentativa.FOI) return
+        // Fica longe: nem perto demais, nem longe demais, e anda de lado.
+        val dx = alvoX - m.x
+        val dy = alvoY - m.y
+        val n = max(1f, d)
+        val lado = if ((tempo / 3f).toInt() % 2 == 0) 1f else -1f
+        val perto = when {
+            d < 55f -> -1f
+            d > 95f -> 1f
+            else -> 0f
+        }
+        andarMonstro(m, dx / n * perto - dy / n * 0.6f * lado, dy / n * perto + dx / n * 0.6f * lado, VELOCIDADE_DO_DIABRETE, dt)
+        m.esquerda = alvoX < m.x
+        // Sem ver o herói, atira onde ele foi visto: no trigo, isso vira um incêndio.
+        if (tentar(m, GolpesDosMonstros.RAJADA_TRIPLA, d, alvoX, alvoY) == Tentativa.FOI) return
+        tentar(m, GolpesDosMonstros.BOLA_DE_FOGO, d, alvoX, alvoY)
+    }
+
+    /** O tiro sai onde o herói está agora (ou onde foi visto) e marca o chão por pelo menos o voo mínimo. */
+    private fun atirar(m: Inimigo, g: GolpeDoMonstro) {
+        val ve = veOHeroi(m)
+        val ax = if (ve) heroi.x else vistoX
+        val ay = if (ve) heroi.y else vistoY
+        val dx = ax - m.x
+        val dy = ay - m.y
+        val n = max(1f, sqrt(dx * dx + dy * dy))
+        val voo = g.marca(ritmo, escalaDosAvisos, GolpeDoMonstro.VOO_MINIMO)
+        val velocidade = min(g.velocidade, n / voo)
+        for (k in 0 until g.tiros) {
+            val giro = if (g.tiros == 1) 0f else (k - (g.tiros - 1) / 2f) * g.abertura / (g.tiros - 1) * Inimigo.GRAU
+            val px = dx * cos(giro) - dy * sin(giro)
+            val py = dx * sin(giro) + dy * cos(giro)
+            val t = Tiro(
+                TipoDeTiro.BOLA_DE_FOGO, m.x, m.y, m.x + px, m.y + py, danoDoGolpe(m, g.dano),
+                magico = g.magico, velocidade = velocidade, raio = g.tamanho,
+            )
+            t.bloqueio = campo.linhaDeTiro(t.x, t.y, t.paraX, t.paraY)
+            tiros += t
         }
     }
 
-    private fun atirar(m: Inimigo) {
-        val t = Tiro(TipoDeTiro.BOLA_DE_FOGO, m.x, m.y, m.miraX, m.miraY, danoDe(m), magico = true)
-        t.bloqueio = campo.linhaDeTiro(t.x, t.y, t.paraX, t.paraY)
-        tiros += t
+    /** O diabrete some numa fumaça preta e aparece uns 40 px mais longe do herói. */
+    private fun puloParaTras(m: Inimigo, g: GolpeDoMonstro) {
+        efeitos += Efeito.Fumaca(m.x, m.y - m.altura)
+        val dx = m.x - heroi.x
+        val dy = m.y - heroi.y
+        val n = max(1f, sqrt(dx * dx + dy * dy))
+        val passos = 8
+        for (i in 0 until passos) {
+            val x0 = m.x
+            val y0 = m.y
+            passoDoMonstro(m, dx / n * g.tamanho / passos, dy / n * g.tamanho / passos)
+            if (distancia(m.x, m.y, zonaX, zonaY) > zonaRaio - BORDA_DOS_MONSTROS) {
+                m.x = x0
+                m.y = y0
+                break
+            }
+        }
+        efeitos += Efeito.Fumaca(m.x, m.y - m.altura)
     }
 
     /** Anda à toa, devagar. */
@@ -1368,7 +1769,7 @@ class Batalha(
 
     private fun tirosPasso(dt: Float) {
         for (t in tiros.toList()) {
-            val velocidade = if (t.tipo == TipoDeTiro.BOLA_DE_FOGO) VELOCIDADE_DA_BOLA else VELOCIDADE_DA_FLECHA
+            val velocidade = t.velocidade
             // As flechas e magias do herói seguem o monstro.
             val paraX = t.alvo?.takeIf { it.vivo }?.x ?: t.paraX
             val paraY = t.alvo?.takeIf { it.vivo }?.y ?: t.paraY
@@ -1404,7 +1805,9 @@ class Batalha(
 
     private fun explodir(t: Tiro) {
         efeitos += Efeito.Impacto(t.x, t.y - 4f, fogo = true)
-        if (Aviso.Circulo(t.x, t.y, RAIO_DA_EXPLOSAO, 1f).dentro(heroi.x, heroi.y)) {
+        val area = Aviso.Circulo(t.x, t.y, t.raio, 1f)
+        efeitos += Efeito.Marca(area)
+        if (area.dentro(heroi.x, heroi.y)) {
             if (ferirHeroi(t.dano, t.x, t.y, magico = t.magico) && heroi.escudo == 0) heroi.queimando = Incendio.QUEIMADURA
         }
         campo.fogo.acenderEm(t.x, t.y)
@@ -1471,9 +1874,35 @@ class Batalha(
         /** O javali que bate numa pedra perde esta parte da vida. */
         const val DANO_DA_BATIDA = 0.05f
 
-        /** O dano de cada ataque dos monstros, em % da vida de referência do nível deles. */
-        val DANO = mapOf(
-            Especie.JAVALI to 12f, Especie.ESPANTALHO to 9f, Especie.CORVO to 7f, Especie.DIABRETE to 9f, Especie.BONECO to 6f,
-        )
+        /** O maior golpe de cada espécie, em % da vida de referência do nível dela. */
+        val DANO: Map<Especie, Float> = Especie.entries.associateWith { e -> e.golpes.maxOf { it.dano } }
+
+        /** No descanso depois de um golpe, o monstro leva esta vez o dano. */
+        const val DESCANSO = 1.25f
+
+        /** Ninguém ataca a mais que isto do herói: é o que a tela do relógio mostra. */
+        const val ALCANCE_DA_TELA = 110f
+
+        /** Com duas fichas pesadas, a segunda só sai tantos segundos depois da primeira. */
+        const val ESPACO_DAS_PESADAS = 0.6f
+
+        /** Os monstros ficam pelo menos a esta distância um do outro. */
+        const val SEPARACAO = 14f
+
+        /** Quem espera a vez fica entre estas distâncias do herói. */
+        const val ESPERA_PERTO = 40f
+        const val ESPERA_LONGE = 60f
+
+        /** No máximo tantos monstros vivos ao mesmo tempo, contando os chamados. */
+        const val MAXIMO_DE_VIVOS = 5
+
+        /** O salto do espantalho: os últimos segundos do preparo, no ar, e a altura. */
+        const val DURACAO_DO_SALTO = 0.25f
+        const val ALTURA_DO_SALTO = 10f
+
+        /** O javali só investe com tanto espaço livre na frente. */
+        const val ESPACO_DA_INVESTIDA = 30f
+        const val VELOCIDADE_DO_JAVALI = 34f
+        const val VELOCIDADE_DO_DIABRETE = 40f
     }
 }

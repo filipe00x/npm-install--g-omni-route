@@ -21,7 +21,9 @@ import io.github.filipe00x.rpg.combate.Estado
 import io.github.filipe00x.rpg.combate.Habilidades
 import io.github.filipe00x.rpg.combate.Inimigo
 import io.github.filipe00x.rpg.combate.Lutador
+import io.github.filipe00x.rpg.combate.LutasDeChefe
 import io.github.filipe00x.rpg.combate.Montagem
+import io.github.filipe00x.rpg.combate.Ritmo
 import io.github.filipe00x.rpg.gfx.Alvo
 import io.github.filipe00x.rpg.gfx.Fontes
 import io.github.filipe00x.rpg.gfx.Imagem
@@ -720,6 +722,9 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
             semente = encontro.semente + (tempo * 10f).toInt(),
             bonusDeOuro = if (p.tem(Companheiro.MOLL)) 1.25f else 1f,
             podeFugir = encontro.podeFugir && !historia,
+            // As fichas e o tempo das marcas são os da região; no relógio, que é menor, as marcas duram mais.
+            ritmo = Ritmo.da(encontro.regiao),
+            escalaDosAvisos = if (ap.redondo) LutasDeChefe.AVISO_NO_RELOGIO else 1f,
         )
 
         private val ult = Habilidades.ultDa(p.equipamento.arma?.arma ?: Arma.FORCADO)

@@ -21,11 +21,12 @@ import io.github.filipe00x.rpg.combate.Energia
 import io.github.filipe00x.rpg.combate.Especie
 import io.github.filipe00x.rpg.combate.Esquiva
 import io.github.filipe00x.rpg.combate.Estado
+import io.github.filipe00x.rpg.combate.Execucao
 import io.github.filipe00x.rpg.combate.Incendio
 import io.github.filipe00x.rpg.combate.Inimigo
-import io.github.filipe00x.rpg.combate.Tiro
 import io.github.filipe00x.rpg.combate.TipoDeNumero
 import io.github.filipe00x.rpg.combate.TipoDeTiro
+import io.github.filipe00x.rpg.combate.Tiro
 import io.github.filipe00x.rpg.gfx.Cor
 import io.github.filipe00x.rpg.gfx.Fontes
 import io.github.filipe00x.rpg.gfx.Imagem
@@ -37,6 +38,7 @@ import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.ceil
 import kotlin.math.cos
+import kotlin.math.floor
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
@@ -307,21 +309,99 @@ class TelaLuta(
         }
     }
 
+    /**
+     * Uma marca no chão. Vermelha a que machuca; roxa a que só prende ou deixa lento. O fundo é fraco, a parte
+     * que já encheu é mais forte e a borda é clara. Nos últimos 0,2 s a borda pisca branco a cada 2 quadros:
+     * é a janela da esquiva perfeita.
+     */
     private fun aviso(p: Pincel, a: Aviso) {
+        val fundo = if (a.soEfeito) ROXO else VERMELHO
+        val vivo = if (a.soEfeito) ROXO_VIVO else VERMELHO_VIVO
+        val borda = if (a.falta <= Esquiva.JANELA_PERFEITA && (t * 30f).toInt() % 2 == 0) Paleta.BRANCO else vivo
         when (a) {
             is Aviso.Circulo -> {
                 val cx = a.cx.roundToInt()
                 val cy = a.cy.roundToInt()
                 val rx = a.raio.roundToInt()
                 val ry = a.raioY.roundToInt()
-                p.elipseCheia(cx, cy, rx, ry, Cor.comAlfa(VERMELHO, 60))
+                p.elipseCheia(cx, cy, rx, ry, Cor.comAlfa(fundo, 60))
                 val gx = (a.raio * a.carga).roundToInt()
                 val gy = (a.raioY * a.carga).roundToInt()
-                if (gx > 0 && gy > 0) p.elipseCheia(cx, cy, gx, gy, Cor.comAlfa(VERMELHO, 80))
-                anel(p, cx, cy, rx, ry, VERMELHO_VIVO)
-                if (gx > 2 && gy > 1) anel(p, cx, cy, gx, gy, Cor.comAlfa(VERMELHO_VIVO, 150))
+                if (gx > 0 && gy > 0) p.elipseCheia(cx, cy, gx, gy, Cor.comAlfa(fundo, 80))
+                anel(p, cx, cy, rx, ry, borda)
+                if (gx > 2 && gy > 1) anel(p, cx, cy, gx, gy, Cor.comAlfa(vivo, 150))
             }
-            is Aviso.Linha -> faixa(p, a)
+            is Aviso.Linha -> faixa(p, a, fundo, vivo, borda)
+            // O leque e o anel enchem de dentro para fora; a parede, do começo para o fim; o xadrez, aos poucos.
+            is Aviso.Leque -> {
+                val r = a.raio * a.carga
+                area(p, a, fundo, borda) { x, y ->
+                    val dx = x - a.cx
+                    val dy = (y - a.cy) / Aviso.ACHATAMENTO
+                    dx * dx + dy * dy <= r * r
+                }
+            }
+            is Aviso.Anel -> {
+                val r = a.raioDentro + (a.raio - a.raioDentro) * a.carga
+                area(p, a, fundo, borda) { x, y ->
+                    val dx = x - a.cx
+                    val dy = (y - a.cy) / Aviso.ACHATAMENTO
+                    dx * dx + dy * dy <= r * r
+                }
+            }
+            is Aviso.Parede -> {
+                val vx = a.x1 - a.x0
+                val vy = a.y1 - a.y0
+                val comp2 = (vx * vx + vy * vy).coerceAtLeast(1f)
+                area(p, a, fundo, borda) { x, y -> ((x - a.x0) * vx + (y - a.y0) * vy) / comp2 <= a.carga }
+            }
+            is Aviso.Xadrez -> area(p, a, fundo, borda) { x, y -> limiarBayer(x.toInt(), y.toInt()) < a.carga }
+        }
+    }
+
+    /** O retângulo em volta da marca, em pixels do mapa: esquerda, topo, direita e baixo. */
+    private fun caixa(a: Aviso): FloatArray = when (a) {
+        is Aviso.Circulo -> floatArrayOf(a.cx - a.raio, a.cy - a.raioY, a.cx + a.raio, a.cy + a.raioY)
+        is Aviso.Linha -> caixaDaFaixa(a.x0, a.y0, a.x1, a.y1, a.largura)
+        is Aviso.Parede -> caixaDaFaixa(a.x0, a.y0, a.x1, a.y1, a.largura)
+        is Aviso.Leque -> floatArrayOf(a.cx - a.raio, a.cy - a.raio * Aviso.ACHATAMENTO, a.cx + a.raio, a.cy + a.raio * Aviso.ACHATAMENTO)
+        is Aviso.Anel -> floatArrayOf(a.cx - a.raio, a.cy - a.raio * Aviso.ACHATAMENTO, a.cx + a.raio, a.cy + a.raio * Aviso.ACHATAMENTO)
+        is Aviso.Xadrez -> floatArrayOf(a.cx - a.raio, a.cy - a.raio * Aviso.ACHATAMENTO, a.cx + a.raio, a.cy + a.raio * Aviso.ACHATAMENTO)
+    }
+
+    private fun caixaDaFaixa(x0: Float, y0: Float, x1: Float, y1: Float, largura: Float) =
+        floatArrayOf(minOf(x0, x1) - largura, minOf(y0, y1) - largura, maxOf(x0, x1) + largura, maxOf(y0, y1) + largura)
+
+    /**
+     * Pinta uma marca de qualquer forma, pixel a pixel: o fundo fraco, a parte [cheia] mais forte e a borda.
+     * Sem [fundo], só a borda (a marca do golpe que acabou de sair).
+     */
+    private inline fun area(p: Pincel, a: Aviso, fundo: Int?, borda: Int, cheia: (Float, Float) -> Boolean) {
+        val c = caixa(a)
+        for (yy in floor(c[1]).toInt() - 1..ceil(c[3]).toInt() + 1) {
+            for (xx in floor(c[0]).toInt() - 1..ceil(c[2]).toInt() + 1) {
+                val px = xx + 0.5f
+                val py = yy + 0.5f
+                if (!a.dentro(px, py)) continue
+                val naBorda = !a.dentro(px - 1f, py) || !a.dentro(px + 1f, py) || !a.dentro(px, py - 1f) || !a.dentro(px, py + 1f)
+                when {
+                    naBorda -> p.ponto(xx, yy, borda)
+                    fundo == null -> Unit
+                    cheia(px, py) -> p.ponto(xx, yy, Cor.comAlfa(fundo, 120))
+                    else -> p.ponto(xx, yy, Cor.comAlfa(fundo, 55))
+                }
+            }
+        }
+    }
+
+    /** A marca do golpe que acabou de sair: a borda brilha clara um instante e some. */
+    private fun marcaDoGolpe(p: Pincel, e: Efeito.Marca) {
+        val cor = Cor.comAlfa(BRILHO_DA_MARCA, (255 * (1f - e.fracao)).toInt().coerceIn(0, 255))
+        val a = e.aviso
+        if (a is Aviso.Circulo) {
+            anel(p, a.cx.roundToInt(), a.cy.roundToInt(), a.raio.roundToInt(), a.raioY.roundToInt(), cor)
+        } else {
+            area(p, a, null, cor) { _, _ -> false }
         }
     }
 
@@ -344,7 +424,7 @@ class TelaLuta(
         }
     }
 
-    private fun faixa(p: Pincel, a: Aviso.Linha) {
+    private fun faixa(p: Pincel, a: Aviso.Linha, fundo: Int, vivo: Int, cor: Int) {
         val vx = a.x1 - a.x0
         val vy = a.y1 - a.y0
         val comp = sqrt(vx * vx + vy * vy).coerceAtLeast(1f)
@@ -366,12 +446,12 @@ class TelaLuta(
                 val borda = abs(lado) > meia - 1f || ao > comp - 1f
                 // Setas que correm para a frente, mostrando a direção do ataque.
                 val seta = ((ao - abs(lado) * 0.8f - t * 60f) % 14f + 14f) % 14f < 2f
-                val cor = when {
-                    borda -> VERMELHO_VIVO
-                    ao < comp * a.carga -> if (seta) Cor.comAlfa(VERMELHO_VIVO, 170) else Cor.comAlfa(VERMELHO, 120)
-                    else -> if (seta) Cor.comAlfa(VERMELHO, 110) else Cor.comAlfa(VERMELHO, 55)
+                val pixel = when {
+                    borda -> cor
+                    ao < comp * a.carga -> if (seta) Cor.comAlfa(vivo, 170) else Cor.comAlfa(fundo, 120)
+                    else -> if (seta) Cor.comAlfa(fundo, 110) else Cor.comAlfa(fundo, 55)
                 }
-                p.ponto(xx, yy, cor)
+                p.ponto(xx, yy, pixel)
             }
         }
     }
@@ -571,14 +651,34 @@ class TelaLuta(
         var x = m.x.roundToInt()
         var y = (m.y - m.altura).roundToInt()
         if (m.especie.voa) y += (sin(t * 6f + m.x * 0.1f) * 1.2f).roundToInt()
-        // O javali raspa o casco antes da investida.
-        if (m.especie == Especie.JAVALI && m.estado == Estado.PREPARANDO) x += if ((m.tempo * 18f).toInt() % 2 == 0) 1 else -1
+        val frente = if (m.esquerda) -1 else 1
+        val g = m.golpe
+        when (m.estado) {
+            // O preparo: o golpe leve recua 1 pixel; quem corre raspa o chão; quem salta agacha.
+            Estado.PREPARANDO -> when {
+                g == null -> Unit
+                g.leve -> x -= frente
+                g.execucao == Execucao.SALTO -> y += 1
+                g.execucao == Execucao.AREA || (g.execucao == Execucao.CORRIDA && !m.especie.voa) ->
+                    x += if ((m.tempo * 18f).toInt() % 2 == 0) 1 else -1
+                else -> Unit
+            }
+            // O golpe vai 2 pixels para a frente; no descanso, ele arria.
+            Estado.ATACANDO -> x += frente * 2
+            Estado.DESCANSANDO -> y += 1
+            else -> Unit
+        }
         if (m.especie == Especie.JAVALI && m.estado == Estado.ATACANDO) poeira(p, m, x, y)
         val tinta = if (m.piscando > 0f) Paleta.BRANCO else null
         f.desenhar(p, x, y, m.esquerda, tinta)
+        // O brilho de aviso do golpe leve, no olho; a gota de suor do descanso, a hora de punir.
+        if (m.brilho) brilho(p, x + frente * 4, y - f.pesY + 3)
+        if (m.estado == Estado.DESCANSANDO) suor(p, x - frente * 5, y - f.pesY - 2)
+        // O grito de quem chama ajuda.
+        if (m.estado == Estado.PREPARANDO && g?.execucao == Execucao.OUTRA && g.ficha == null && g.alcance > 100f) grito(p, x, y - f.pesY - 4)
         // O diabrete junta o fogo nas mãos antes de atirar.
-        if (m.especie == Especie.DIABRETE && m.estado == Estado.PREPARANDO) {
-            val carga = (m.tempo / 0.6f).coerceIn(0f, 1f)
+        if (m.especie == Especie.DIABRETE && m.estado == Estado.PREPARANDO && g?.execucao == Execucao.TIRO) {
+            val carga = m.cargaDoGolpe
             val bx = x + if (m.esquerda) -8 else 8
             val by = y - 14
             val r = (1 + carga * 2.5f).roundToInt()
@@ -588,6 +688,33 @@ class TelaLuta(
         }
         if (m.queimando > 0f) labaredas(p, x, y - f.pesY / 2, 3)
         if (m.encharcado > 0f) gotas(p, x, y - f.pesY - 2)
+    }
+
+    /** A estrelinha branca de 3×3 pixels: o golpe leve vai sair. */
+    private fun brilho(p: Pincel, x: Int, y: Int) {
+        p.ponto(x, y - 1, BRILHO_DA_MARCA)
+        p.ponto(x - 1, y, BRILHO_DA_MARCA)
+        p.ponto(x + 1, y, BRILHO_DA_MARCA)
+        p.ponto(x, y + 1, BRILHO_DA_MARCA)
+        p.ponto(x, y, Paleta.BRANCO)
+    }
+
+    /** A gota de suor de 3×3 pixels de quem descansa depois do golpe. */
+    private fun suor(p: Pincel, x: Int, y: Int) {
+        p.ponto(x, y - 1, Paleta.AGUA3)
+        p.retangulo(x - 1, y, 3, 2, Paleta.AGUA3)
+        p.ponto(x - 1, y, Paleta.BRANCO)
+        p.ponto(x, y + 2, Paleta.AGUA2)
+    }
+
+    /** Três risquinhos roxos em cima da cabeça: o monstro grita, chamando ajuda. */
+    private fun grito(p: Pincel, x: Int, y: Int) {
+        if ((t * 8f).toInt() % 2 == 1) return
+        p.linhaV(x, y - 3, 3, ROXO_VIVO)
+        p.ponto(x - 3, y - 1, ROXO_VIVO)
+        p.ponto(x - 4, y - 2, ROXO_VIVO)
+        p.ponto(x + 3, y - 1, ROXO_VIVO)
+        p.ponto(x + 4, y - 2, ROXO_VIVO)
     }
 
     private fun figuraDo(m: Inimigo): Figura = when (m.especie) {
@@ -626,6 +753,8 @@ class TelaLuta(
                 is Efeito.Impacto -> impacto(p, e)
                 is Efeito.Penas -> penas(p, e)
                 is Efeito.Moeda -> moeda(p, e)
+                is Efeito.Marca -> marcaDoGolpe(p, e)
+                is Efeito.Fumaca -> fumaca(p, e)
                 is Efeito.Numero -> Unit
             }
         }
@@ -773,6 +902,19 @@ class TelaLuta(
         }
     }
 
+    /** A fumaça preta e vermelho-escura do diabrete que some ou aparece. */
+    private fun fumaca(p: Pincel, e: Efeito.Fumaca) {
+        val f = e.fracao
+        val alfa = (200 * (1f - f)).toInt()
+        for (i in 0 until 4) {
+            val a = i * 1.7f + 0.4f
+            val d = 2f + f * 7f
+            val x = (e.x + cos(a) * d).roundToInt()
+            val y = (e.y - 6f + sin(a) * d * 0.6f - f * 5f).roundToInt()
+            p.circuloCheio(x, y, 2 + (f * 2f).toInt(), Cor.comAlfa(if (i % 2 == 0) FUMACA_ESCURA else FUMACA_VERMELHA, alfa))
+        }
+    }
+
     /** Três estrelinhas girando em volta da cabeça de quem está tonto. */
     private fun estrelas(p: Pincel, m: Inimigo) {
         val f = figuraDo(m)
@@ -849,6 +991,59 @@ class TelaLuta(
                 }
                 ocupados += intArrayOf(esquerda, topo, largura, alturaDaCaixa)
                 numero(p, e, x, topo + 1)
+            }
+        }
+        setasDeFora(p, ap, v, x0, y0, largura, altura)
+    }
+
+    /** Quem está fora da tela ganha uma setinha vermelha na borda, apontando para ele. */
+    private fun setasDeFora(p: Pincel, ap: Aparelho, v: Vista, x0: Int, y0: Int, largura: Int, altura: Int) {
+        if (batalha.vitoria) return
+        val cx = if (ap.redondo) ap.centroX else x0 + largura / 2
+        val cy = if (ap.redondo) ap.centroY else y0 + altura / 2
+        for (m in batalha.inimigos) {
+            if (!m.vivo || m.estado == Estado.DORMINDO) continue
+            val dx = (ap.xNaTela(v.xNoMundo(m.x)) - cx).toFloat()
+            val dy = (ap.yNaTela(v.yNoMundo(m.y - m.altura)) - cy).toFloat()
+            val d = sqrt(dx * dx + dy * dy)
+            if (d < 1f) continue
+            val ux = dx / d
+            val uy = dy / d
+            // A seta fica na borda: no círculo do relógio ou no retângulo do celular, um pouco para dentro.
+            val limite = if (ap.redondo) {
+                (ap.largura / 2 - 12).toFloat()
+            } else {
+                val kx = if (abs(ux) > 0.001f) (largura / 2 - 7) / abs(ux) else Float.MAX_VALUE
+                val ky = if (abs(uy) > 0.001f) (altura / 2 - 7) / abs(uy) else Float.MAX_VALUE
+                minOf(kx, ky)
+            }
+            if (d <= limite + 6f) continue
+            seta(p, (cx + ux * limite).roundToInt(), (cy + uy * limite).roundToInt(), ux, uy)
+        }
+    }
+
+    /** Um triângulo vermelho de contorno escuro, com a ponta na direção ([ux], [uy]). */
+    private fun seta(p: Pincel, x: Int, y: Int, ux: Float, uy: Float) {
+        val px = floatArrayOf(x + ux * 4f, x - ux * 2f - uy * 3.5f, x - ux * 2f + uy * 3.5f)
+        val py = floatArrayOf(y + uy * 4f, y - uy * 2f + ux * 3.5f, y - uy * 2f - ux * 3.5f)
+        fun dentro(qx: Float, qy: Float): Boolean {
+            var positivo = false
+            var negativo = false
+            for (i in 0 until 3) {
+                val j = (i + 1) % 3
+                val c = (px[j] - px[i]) * (qy - py[i]) - (py[j] - py[i]) * (qx - px[i])
+                if (c > 0f) positivo = true
+                if (c < 0f) negativo = true
+            }
+            return !(positivo && negativo)
+        }
+        for (yy in y - 6..y + 6) for (xx in x - 6..x + 6) {
+            val qx = xx + 0.5f
+            val qy = yy + 0.5f
+            if (dentro(qx, qy)) {
+                p.ponto(xx, yy, Paleta.VIDA_INIMIGO)
+            } else if (dentro(qx + 1f, qy) || dentro(qx - 1f, qy) || dentro(qx, qy + 1f) || dentro(qx, qy - 1f)) {
+                p.ponto(xx, yy, Paleta.PRETO)
             }
         }
     }
@@ -1167,6 +1362,11 @@ class TelaLuta(
 
         private val VERMELHO = Cor.rgb(0xE8283A)
         private val VERMELHO_VIVO = Cor.rgb(0xFF5A4A)
+        private val ROXO = Cor.rgb(0xA070E0)
+        private val ROXO_VIVO = Cor.rgb(0xD0A8FF)
+        private val BRILHO_DA_MARCA = Cor.rgb(0xFFF4E0)
+        private val FUMACA_ESCURA = Cor.rgb(0x18141A)
+        private val FUMACA_VERMELHA = Cor.rgb(0x4A1418)
         private val LENTO = Cor.rgb(0x3A4A7A)
         private val FURTIVO = Cor.rgb(0xD8F4FF)
         private val SOMBRA_FURTIVA = Cor.rgb(0x1C2A30)

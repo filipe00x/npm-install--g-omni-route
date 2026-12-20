@@ -73,8 +73,13 @@ internal fun lutar(
     zonaX: Float = heroi.x,
     zonaY: Float = heroi.y,
     maximo: Float = 400f,
+    ritmo: Ritmo = Ritmo.VALE,
+    escalaDosAvisos: Float = 1f,
 ): ResultadoDaLuta {
-    val b = Batalha(mapa, heroi, monstros, zonaX, zonaY, semente = semente, podeFugir = false)
+    val b = Batalha(
+        mapa, heroi, monstros, zonaX, zonaY, semente = semente, podeFugir = false,
+        ritmo = ritmo, escalaDosAvisos = escalaDosAvisos,
+    )
     val piloto = Piloto(perfil = perfil, semente = semente)
     while (!b.acabou && b.tempo < maximo) b.passo(Batalha.PASSO, piloto.comando(b))
     val e = b.estatisticas
@@ -97,6 +102,7 @@ internal fun lutar(encontro: Encontro, heroi: Lutador, perfil: PerfilDoPiloto, s
     return lutar(
         encontro.mapa, heroi, encontro.inimigos(), perfil, semente,
         zonaX = encontro.zonaColuna * TILE, zonaY = encontro.zonaLinha * TILE, maximo = maximo,
+        ritmo = Ritmo.da(encontro.regiao),
     )
 }
 

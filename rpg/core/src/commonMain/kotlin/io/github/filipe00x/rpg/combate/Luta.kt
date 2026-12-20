@@ -127,8 +127,10 @@ object Empurrao {
 
     /** Empurra o monstro que está em ([x], [y]) na direção ([dx], [dy]). */
     fun aplicar(campo: Campo, x: Float, y: Float, dx: Float, dy: Float, distancia: Float, especie: Especie): Resultado {
-        val d = campo.deslizar(x, y, dx, dy, distancia, especie.voa)
-        val bateu = d.bateuEm?.takeIf { !especie.voa && it.bloqueiaPasso }
+        // Quem voa baixo bate nas árvores, pedras e casas como quem anda: dá para encurralar.
+        val alto = especie.voa && !especie.voaBaixo
+        val d = campo.deslizar(x, y, dx, dy, distancia, alto)
+        val bateu = d.bateuEm?.takeIf { !alto && it.bloqueiaPasso }
         val c = Campo.tile(d.x)
         val l = Campo.tile(d.y)
         return Resultado(
@@ -243,6 +245,9 @@ enum class Especie(
 
     /** A vida no nível da própria espécie. */
     val vida: Int get() = NivelDoMonstro.vida(this, nivel)
+
+    /** Os golpes da espécie (veja [GolpesDosMonstros]). */
+    val golpes: List<GolpeDoMonstro> get() = GolpesDosMonstros.da(this)
 }
 
 /**

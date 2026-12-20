@@ -185,9 +185,11 @@ class BatalhaTest {
         var perfeitas = 0
         val vistos = HashSet<Efeito>()
         var queimou = false
+        var atirou = false
         while (!b.acabou && b.tempo < 120f) {
             b.passo(1f / 30, piloto.comando(b))
             queimou = queimou || monstros.last().estado == Estado.FUGINDO
+            atirou = atirou || b.tiros.any { it.tipo == TipoDeTiro.BOLA_DE_FOGO }
             perfeitas += b.efeitos.count { it is Efeito.Numero && it.texto == "PERFEITA!" && vistos.add(it) }
         }
         assertTrue(b.vitoria, "o piloto perdeu: vida ${heroi.vida}, fugiu ${b.fugiu}, em ${b.tempo} s")
@@ -195,8 +197,7 @@ class BatalhaTest {
         // O espantalho acorda e chama os corvos, a não ser que o fogo do trigo o pegue antes, dormindo.
         val espantalho = monstros.last()
         assertTrue(b.inimigos.any { it.especie == Especie.CORVO } || espantalho.queimando > 0f || queimou, "o espantalho não fez nada")
-        assertTrue(b.campo.fogo.focos.isNotEmpty() || (0 until b.campo.linhas).any { l ->
-            (0 until b.campo.colunas).any { c -> b.campo.fogo.queimado(c, l) }
-        }, "a bola de fogo do diabrete põe fogo no trigo")
+        // O diabrete atira (o fogo no trigo tem o teste dele).
+        assertTrue(atirou, "o diabrete não atirou")
     }
 }

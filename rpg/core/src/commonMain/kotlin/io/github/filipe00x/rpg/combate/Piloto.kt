@@ -1,6 +1,7 @@
 package io.github.filipe00x.rpg.combate
 
 import io.github.filipe00x.rpg.arte.TILE
+import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
@@ -52,8 +53,8 @@ class Piloto(
      */
     class Ordem(val inicio: Float, val dx: Float = 0f, val dy: Float = 0f, val especie: Especie? = null)
 
-    /** Um golpe que vem: a área dele, quanto falta e de quem é (o monstro ou o tiro). */
-    private class Golpe(val aviso: Aviso, val falta: Float, val dono: Any)
+    /** Um golpe que vem: a área dele, quanto falta, de quem é (o monstro ou o tiro) e se é leve (sem marca). */
+    private class Golpe(val aviso: Aviso, val falta: Float, val dono: Any, val leve: Boolean)
 
     /** O que o piloto decidiu, uma vez só, sobre um golpe que viu. */
     private class Ameaca(val visto: Float, val erra: Boolean, val cedo: Boolean) {
@@ -156,10 +157,10 @@ class Piloto(
         g.falta <= ESPERA * 2 && g.aviso.dentro(b.heroi.x, b.heroi.y) && viu(b, g)
     }
 
-    /** Os golpes marcados no chão e quanto falta para cada um sair. */
+    /** Os golpes que vêm (os marcados no chão e os leves, pela pose) e quanto falta para cada um sair. */
     private fun golpes(b: Batalha): List<Golpe> = buildList {
-        for (m in b.inimigos) m.aviso()?.let { add(Golpe(it, m.faltaParaOGolpe, m)) }
-        for (t in b.tiros) t.aviso()?.let { add(Golpe(it, t.faltaParaCair, t)) }
+        for (m in b.inimigos) m.areaDoGolpe()?.let { add(Golpe(it, m.faltaParaOGolpe, m, m.golpe?.leve == true)) }
+        for (t in b.tiros) t.aviso()?.let { add(Golpe(it, t.faltaParaCair, t, leve = false)) }
     }
 
     /** Sorteia uma vez o que fazer com cada golpe novo e esquece os que já saíram. */
@@ -171,7 +172,9 @@ class Piloto(
                 a.ativa = true
                 continue
             }
-            val erra = perfil.erra > 0f && sorte.nextFloat() < perfil.erra
+            // O golpe leve não marca o chão: só quem lê a pose do monstro vê que ele vem.
+            val naoVe = g.leve && perfil.veGolpeLeve < 1f && sorte.nextFloat() >= perfil.veGolpeLeve
+            val erra = naoVe || (perfil.erra > 0f && sorte.nextFloat() < perfil.erra)
             val cedo = perfil.esquivaCedo > 0f && sorte.nextFloat() < perfil.esquivaCedo
             ameacas[g.dono] = Ameaca(b.tempo, erra, cedo)
         }
@@ -192,17 +195,8 @@ class Piloto(
             val cedo = ameacas[g.dono]?.cedo == true
             (g.falta <= ESPERA || cedo) && g.aviso.dentro(h.x, h.y) && viu(b, g)
         } ?: return null
-        val aviso = golpe.aviso
         // A saída mais curta da área; se ali tem parede, fogo ou outra área, tenta os lados.
-        val (sx, sy) = when (aviso) {
-            is Aviso.Circulo -> direcao(h.x - aviso.cx, h.y - aviso.cy, if (h.esquerda) -1f else 1f, 0f)
-            is Aviso.Linha -> {
-                val (lx, ly) = direcao(aviso.x1 - aviso.x0, aviso.y1 - aviso.y0, 1f, 0f)
-                // A perpendicular, para o lado em que o herói já está.
-                val lado = (h.x - aviso.x0) * -ly + (h.y - aviso.y0) * lx
-                if (lado >= 0f) -ly to lx else ly to -lx
-            }
-        }
+        val (sx, sy) = saida(golpe.aviso, h)
         // O MÉDIO e o INICIANTE não procuram a melhor saída: sorteiam uma das que servem.
         val sorteia = perfil == PerfilDoPiloto.MEDIO || perfil == PerfilDoPiloto.INICIANTE
         val boas = if (sorteia) ArrayList<Pair<Float, Float>>() else null
@@ -260,6 +254,37 @@ class Piloto(
             }
         }
         return melhor
+    }
+
+    /** A direção mais curta para sair da área. */
+    private fun saida(aviso: Aviso, h: Lutador): Pair<Float, Float> {
+        val frente = if (h.esquerda) -1f else 1f
+        return when (aviso) {
+            is Aviso.Circulo -> direcao(h.x - aviso.cx, h.y - aviso.cy, frente, 0f)
+            is Aviso.Linha -> lado(h, aviso.x0, aviso.y0, aviso.x1, aviso.y1)
+            is Aviso.Parede -> lado(h, aviso.x0, aviso.y0, aviso.x1, aviso.y1)
+            // Do leque, sai pelo lado mais perto da borda: o giro para fora da abertura.
+            is Aviso.Leque -> {
+                val a = atan2((h.y - aviso.cy) / Aviso.ACHATAMENTO, h.x - aviso.cx)
+                val gira = if (diferencaDeAngulo(a, aviso.direcao) >= 0f) 1f else -1f
+                val fora = aviso.direcao + gira * (aviso.abertura / 2f + 0.6f)
+                cos(fora) to sin(fora) * Aviso.ACHATAMENTO
+            }
+            // Do anel, sai para o lado da borda mais perto: para dentro ou para fora.
+            is Aviso.Anel -> {
+                val d = distancia(h.x, h.y, aviso.cx, aviso.cy)
+                val (ux, uy) = direcao(h.x - aviso.cx, h.y - aviso.cy, frente, 0f)
+                if (d - aviso.raioDentro < aviso.raio - d) -ux to -uy else ux to uy
+            }
+            is Aviso.Xadrez -> direcao(h.x - aviso.cx, h.y - aviso.cy, frente, 0f)
+        }
+    }
+
+    /** A perpendicular da faixa de ([x0], [y0]) até ([x1], [y1]), para o lado em que o herói já está. */
+    private fun lado(h: Lutador, x0: Float, y0: Float, x1: Float, y1: Float): Pair<Float, Float> {
+        val (lx, ly) = direcao(x1 - x0, y1 - y0, 1f, 0f)
+        val lado = (h.x - x0) * -ly + (h.y - y0) * lx
+        return if (lado >= 0f) -ly to lx else ly to -lx
     }
 
     private fun direcao(dx: Float, dy: Float, padraoX: Float, padraoY: Float): Pair<Float, Float> {

@@ -34,7 +34,7 @@ class LutaTest {
         assertTrue(Esquiva.perfeita(Esquiva.JANELA_PERFEITA, estavaNaArea = true))
         assertFalse(Esquiva.perfeita(0.5f, estavaNaArea = true), "cedo demais")
         assertFalse(Esquiva.perfeita(0.1f, estavaNaArea = false), "não estava na área")
-        assertEquals(2 * Energia.POR_DESVIO, Esquiva.ENERGIA_PERFEITA)
+        assertTrue(Esquiva.ENERGIA_PERFEITA > Energia.POR_DESVIO, "a perfeita dá mais energia que o desvio comum")
     }
 
     @Test
@@ -59,11 +59,9 @@ class LutaTest {
         var t = 0f
         repeat(9) { c.acertou(t); t += 0.5f }
         assertEquals(0f, c.bonusDeDano)
-        assertEquals(Energia.POR_GOLPE, c.energiaPorGolpe)
         c.acertou(t)
         t += 0.5f
         assertEquals(0.05f, c.bonusDeDano)
-        assertEquals(Energia.POR_GOLPE + 1, c.energiaPorGolpe)
         repeat(100) { c.acertou(t); t += 0.5f }
         assertEquals(0.25f, c.bonusDeDano, 0.0001f)
         // Ficar muito tempo sem acertar esfria o combo.

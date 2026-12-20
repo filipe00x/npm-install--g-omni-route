@@ -700,12 +700,17 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
             recargaPeito = ativa?.recarga?.toFloat() ?: 0f,
             pocoes = p.pocoes,
             forca = Progressao.forca(p.nivel, p.tipo, p.atributos),
-            defesa = Progressao.defesa(p.atributos),
+            defesa = Progressao.defesa(p.atributos, p.nivel),
             temForte = montagem.forte.proficiencia <= p.proficiencia(),
             curaDaPocao = if (p.tem(Companheiro.BERTA)) 0.6f else 0.4f,
+            resistencia = Progressao.resistencia(p.atributos, p.nivel),
+            chanceDeCritico = Progressao.critico(p.atributos),
+            velocidade = Progressao.velocidade(p.atributos),
+            recargaDaEsquiva = Progressao.recargaDaEsquiva(p.atributos),
         ).also {
             it.vida = p.vida.coerceIn(1, it.vidaMax)
-            it.magia = p.magia.coerceIn(0, it.magiaMax)
+            // A magia enche batendo; toda luta começa com pelo menos metade dela.
+            it.magia = p.magia.coerceIn(it.magiaMax / 2, it.magiaMax)
             it.energia = p.energia
         }
 
@@ -929,7 +934,8 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
         val p = partida!!
         p.vida = max(1, l.heroi.vida)
         val nivelAntes = p.nivel
-        var xp = l.batalha.inimigos.sumOf { Progressao.experienciaDoMonstro(nivelAntes, it.nivel) }
+        // Cada monstro vale pelo peso dele; os chamados na luta não valem nada.
+        var xp = l.batalha.inimigos.filter { it.peso > 0f }.sumOf { Progressao.experienciaDoMonstro(nivelAntes, it.nivel, it.peso) }
         var ouro = l.batalha.ouro
         val m = l.missao
         val tetoAntes = p.teto

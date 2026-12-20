@@ -91,8 +91,10 @@ class Piloto(
             dy = it.second
         }
         if (perfil != PerfilDoPiloto.PERFEITO && entraEmGolpe(b, golpes, dx, dy, alvo)) {
-            dx = 0f
-            dy = 0f
+            // Espera o golpe sair dando um passo para trás (parado, a Batalha o levaria até o alvo).
+            val m = alvo ?: b.alvo
+            dx = if (m != null) h.x - m.x else -dx
+            dy = if (m != null) h.y - m.y else -dy
         }
 
         val vivos = b.inimigos.count { it.vivo }
@@ -282,6 +284,6 @@ class Piloto(
         private val GIROS = listOf(0f, 0.6f, -0.6f, 1.2f, -1.2f, 1.9f, -1.9f, 3.14159f)
 
         /** Quem ataca de longe: o BOM vai neles primeiro. */
-        private fun deLonge(e: Especie) = e == Especie.DIABRETE
+        private fun deLonge(e: Especie) = e.papel == Papel.ATIRADOR || e.papel == Papel.CONJURADOR
     }
 }

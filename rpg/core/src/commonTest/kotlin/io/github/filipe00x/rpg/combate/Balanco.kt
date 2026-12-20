@@ -2,7 +2,6 @@ package io.github.filipe00x.rpg.combate
 
 import io.github.filipe00x.rpg.arte.LinhaDeArmadura
 import io.github.filipe00x.rpg.arte.TILE
-import io.github.filipe00x.rpg.arte.Tier
 import io.github.filipe00x.rpg.arte.TipoDeArma
 import io.github.filipe00x.rpg.itens.Atributos
 import io.github.filipe00x.rpg.itens.Espaco
@@ -11,16 +10,9 @@ import io.github.filipe00x.rpg.jogo.Encontro
 import io.github.filipe00x.rpg.jogo.Progressao
 import io.github.filipe00x.rpg.mundo.MapaRegiao
 
-/** O tier que um herói do [nivel] costuma usar: o último que ele já pode comprar antes deste nível. */
-internal fun tierDePar(nivel: Int): Tier {
-    var t = 0
-    for (i in Forca.NIVEL_MINIMO.indices) if (Forca.NIVEL_MINIMO[i] < nivel) t = i
-    return Tier.entries[t]
-}
-
 /** As 4 peças da [linha] e a arma do [tipo], todas no tier de par do [nivel]. */
 internal fun atributosDePar(nivel: Int, tipo: TipoDeArma, linha: LinhaDeArmadura): Atributos {
-    val tier = tierDePar(nivel)
+    val tier = Paridade.tier(nivel)
     var total = Forca.daArma(tipo, tier)
     for (e in listOf(Espaco.CABECA, Espaco.PEITO, Espaco.PES, Espaco.CAPA)) total += Forca.daArmadura(linha, e, tier)
     return total
@@ -39,16 +31,21 @@ internal fun heroiDePar(
     y: Float = 0f,
 ): Lutador {
     val eq = atributosDePar(nivel, tipo, linha)
+    val magiaMax = Progressao.magiaMaxima(nivel, eq)
     return Lutador(
         "Teste", nivel, tipo,
         vidaMax = Progressao.vidaMaxima(nivel, eq),
-        magiaMax = Progressao.magiaMaxima(nivel, eq),
+        magiaMax = magiaMax,
         x = x, y = y,
         recargaSimples = montagem.simples.recarga.toFloat(),
         recargaForte = montagem.forte.recarga.toFloat(),
         forca = Progressao.forca(nivel, tipo, eq),
-        defesa = Progressao.defesa(eq),
-    )
+        defesa = Progressao.defesa(eq, nivel),
+        resistencia = Progressao.resistencia(eq, nivel),
+        chanceDeCritico = Progressao.critico(eq),
+        velocidade = Progressao.velocidade(eq),
+        recargaDaEsquiva = Progressao.recargaDaEsquiva(eq),
+    ).also { it.magia = magiaMax / 2 }
 }
 
 /** Como uma luta de teste acabou. [dano] é a vida perdida em % da vida máxima (passa de 100 com as poções). */

@@ -22,6 +22,20 @@ class Peca(val x: Int, val y: Int, val sprite: Sprite) {
     }
 }
 
+/**
+ * Os quadros de alguém andando no mapa ([frente] e [costas], 4 de cada), todos com os pés em
+ * ([PES_X], [PES_Y]).
+ */
+class Passos(val frente: List<Sprite>, val costas: List<Sprite>) {
+    companion object {
+        const val PES_X = 1 + DesenhosDoMapa.LARGURA / 2
+        const val PES_Y = 2 + DesenhosDoMapa.ALTURA - 1
+
+        /** A primeira linha das pernas, no desenho do mapa. */
+        internal const val CINTURA = 17
+    }
+}
+
 private const val SIMBOLOS = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
 
 /** Lê uma peça exportada: as cores em hexadecimal, separadas por espaço, e o desenho com um símbolo por cor. */
@@ -307,8 +321,12 @@ object Heroi {
         return Sprite.de(img)
     }
 
-    /** O corpo do herói do mapa, sem contorno; com [armaNasCostas], a arma vai nas costas. */
-    private fun corpoNoMapa(aparencia: Aparencia, eq: Equipamento, armaNasCostas: Boolean): Imagem {
+    /**
+     * O corpo do herói do mapa, sem contorno; com [armaNasCostas], a arma vai nas costas. [deCostas]
+     * desenha o herói visto de trás: o rosto vira a nuca (o mesmo contorno, com as cores do cabelo), e
+     * a capa e a arma das costas vêm por cima de tudo.
+     */
+    private fun corpoNoMapa(aparencia: Aparencia, eq: Equipamento, armaNasCostas: Boolean, deCostas: Boolean = false): Imagem {
         val d = DesenhosDoMapa
         val img = Imagem(d.LARGURA, d.ALTURA)
         val p = Pincel(img)
@@ -320,18 +338,96 @@ object Heroi {
         val peito = eq.peito?.conjunto?.mapa
         // O chapéu de palha faz parte da roupa do lavrador: some com uma armadura no peito ou na cabeça.
         val chapeu = cabeca == null && peito == null && aparencia.roupa == RoupaInicial.LAVRADOR
+        val rosto = if (aparencia.genero == Genero.HEROINA) d.ROSTO_FEMININO else d.ROSTO
 
-        por(eq.capa?.conjunto?.mapa?.capa)
-        por(arma?.atras)
-        por(if (aparencia.genero == Genero.HEROINA) d.ROSTO_FEMININO else d.ROSTO)
+        if (!deCostas) {
+            por(eq.capa?.conjunto?.mapa?.capa)
+            por(arma?.atras)
+            por(rosto)
+        } else {
+            por(nuca(rosto))
+        }
         por(eq.pes?.conjunto?.mapa?.botas ?: d.SAPATOS)
         por(peito?.peito ?: aparencia.roupa.mapa)
         val y0 = cabeca?.escondeCabeloAte ?: if (chapeu) d.CHAPEU_LAVRADOR_ESCONDE else 0
         p.recortado(0, y0, d.LARGURA, d.ALTURA - y0) { por(aparencia.penteado.mapa) }
         por(cabeca?.cabeca ?: if (chapeu) d.CHAPEU_LAVRADOR else null)
-        por(arma?.frente)
+        if (!deCostas) {
+            por(arma?.frente)
+        } else {
+            por(eq.capa?.conjunto?.mapa?.capa)
+            por(arma?.atras)
+            por(arma?.frente)
+        }
         for (i in img.pixels.indices) aparencia.trocas[img.pixels[i]]?.let { img.pixels[i] = it }
         return img
+    }
+
+    /**
+     * A nuca: o desenho do [rosto] com as cores do cabelo padrão (que as trocas da aparência depois
+     * pintam com o cabelo escolhido). O olho e a boca, os tons mais escuros, viram a sombra do cabelo.
+     */
+    private fun nuca(rosto: Peca): Peca {
+        val cabelo = DesenhosDoHeroi.CABELO_PADRAO.map { Cor.rgb(it) }
+        val s = rosto.sprite
+        val img = Imagem(s.largura, s.altura)
+        for (y in 0 until s.altura) for (x in 0 until s.largura) {
+            val c = s[x, y]
+            if (Cor.alfa(c) == 0) continue
+            val brilho = Cor.vermelho(c) + Cor.verde(c) + Cor.azul(c)
+            img[x, y] = when {
+                brilho < 200 -> cabelo[0]
+                brilho < 420 -> cabelo[1]
+                // A parte de baixo da nuca fica mais escura: a sombra do cabelo sobre o pescoço.
+                y >= s.altura - 2 -> cabelo[1]
+                brilho < 560 -> cabelo[2]
+                else -> cabelo[3]
+            }
+        }
+        return Peca(rosto.x, rosto.y, Sprite.de(img))
+    }
+
+    /**
+     * O herói andando no mapa: 4 quadros de frente e 4 de costas (parado, um passo, parado, o outro
+     * passo), como nos jogos de 16 bits. No passo, o tronco sobe 1 pixel, uma perna fica firme no chão
+     * e o outro pé sobe 2. Os lados usam os quadros de frente, espelhados.
+     */
+    fun andandoNoMapa(aparencia: Aparencia, eq: Equipamento = Equipamento.INICIAL): Passos {
+        fun quadros(base: Imagem) = listOf(passo(base, 0), passo(base, 1), passo(base, 0), passo(base, -1))
+        return Passos(
+            quadros(corpoNoMapa(aparencia, eq, armaNasCostas = true)),
+            quadros(corpoNoMapa(aparencia, eq, armaNasCostas = true, deCostas = true)),
+        )
+    }
+
+    /** Um quadro do andar: [lado] 0 é parado; 1 levanta o pé da direita da tela, e -1, o da esquerda. */
+    private fun passo(base: Imagem, lado: Int): Sprite {
+        val d = DesenhosDoMapa
+        val img = Imagem(d.LARGURA + 2, d.ALTURA + 3)
+        val cintura = Passos.CINTURA
+        fun copiar(x: Int, y: Int, dy: Int) {
+            val cor = base[x, y]
+            if (Cor.alfa(cor) != 0) img[x + 1, y + 2 + dy] = cor
+        }
+        if (lado == 0) {
+            for (y in 0 until d.ALTURA) for (x in 0 until d.LARGURA) copiar(x, y, 0)
+        } else {
+            val levantaDireita = lado > 0
+            // Primeiro as pernas: a que fica no chão estica 1 pixel para alcançar o tronco, que subiu;
+            // a outra sobe 2, e o tronco cobre o alto dela.
+            for (y in cintura until d.ALTURA) for (x in 0 until d.LARGURA) {
+                val direita = x >= d.LARGURA / 2
+                if (direita == levantaDireita) {
+                    copiar(x, y, -2)
+                } else {
+                    copiar(x, y, 0)
+                    if (y == cintura) copiar(x, y, -1)
+                }
+            }
+            for (y in 0 until cintura) for (x in 0 until d.LARGURA) copiar(x, y, -1)
+        }
+        contornarColorido(img)
+        return Sprite.de(img)
     }
 
     /** A arma que o herói segura na luta: o forcado tem a sua; as outras, uma por tipo. */

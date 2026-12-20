@@ -10,10 +10,12 @@ import io.github.filipe00x.rpg.arte.Genero
 import io.github.filipe00x.rpg.arte.Heroi
 import io.github.filipe00x.rpg.arte.LinhaDeArmadura
 import io.github.filipe00x.rpg.arte.Paleta
+import io.github.filipe00x.rpg.arte.Passos
 import io.github.filipe00x.rpg.arte.Penteado
 import io.github.filipe00x.rpg.arte.Personagens
 import io.github.filipe00x.rpg.arte.Retratos
 import io.github.filipe00x.rpg.arte.RoupaInicial
+import io.github.filipe00x.rpg.arte.TILE
 import io.github.filipe00x.rpg.arte.Tier
 import io.github.filipe00x.rpg.arte.TipoDeArma
 import io.github.filipe00x.rpg.arte.TomDePele
@@ -41,6 +43,8 @@ import io.github.filipe00x.rpg.mundo.Regiao
 import io.github.filipe00x.rpg.mundo.TipoLugar
 import io.github.filipe00x.rpg.mundo.ValeDoTrigo
 import io.github.filipe00x.rpg.telas.Aparelho
+import io.github.filipe00x.rpg.telas.Ator
+import io.github.filipe00x.rpg.telas.Camera
 import io.github.filipe00x.rpg.telas.CampoDaCriacao
 import io.github.filipe00x.rpg.telas.EspacoDaMontagem
 import io.github.filipe00x.rpg.telas.Ficha
@@ -51,10 +55,11 @@ import io.github.filipe00x.rpg.telas.TelaCriacao
 import io.github.filipe00x.rpg.telas.TelaDialogo
 import io.github.filipe00x.rpg.telas.TelaDoChefe
 import io.github.filipe00x.rpg.telas.TelaHabilidades
-import io.github.filipe00x.rpg.telas.TelaLuta
 import io.github.filipe00x.rpg.telas.TelaLoja
+import io.github.filipe00x.rpg.telas.TelaLuta
 import io.github.filipe00x.rpg.telas.TelaMapa
 import io.github.filipe00x.rpg.telas.Toque
+import io.github.filipe00x.rpg.telas.VistaDoMapa
 import java.awt.BasicStroke
 import java.awt.Color
 import java.awt.GradientPaint
@@ -309,6 +314,12 @@ private val AMOSTRAS = listOf(
 private class Tela(val aparelho: Aparelho, val larguraPx: Int, val alturaPx: Int)
 
 fun main(args: Array<String>) {
+    // Só o mapa inteiro da região, para conferir o desenho: `run --args="mapa pasta"`.
+    if (args.firstOrNull() == "mapa") {
+        val destino = File(args.getOrNull(1) ?: "docs/prova-visual").apply { mkdirs() }
+        salvar(mapaInteiro(), File(destino, "mapa-vale-do-trigo.png"))
+        return
+    }
     val pasta = File(args.firstOrNull() ?: "docs/prova-visual").apply { mkdirs() }
     val relogio44 = Tela(Aparelho.relogio(480, "Galaxy Watch8 44 mm"), 480, 480)
     val relogio40 = Tela(Aparelho.relogio(438, "Galaxy Watch8 40 mm"), 438, 438)
@@ -337,6 +348,7 @@ fun main(args: Array<String>) {
     salvar(catalogo("O herói no mapa muda com o equipamento", fileirasDoMapa(), escala = 6), File(pasta, "catalogo-mapa.png"))
     salvar(folhaDasLojas(celular), File(pasta, "catalogo-lojas.png"))
     salvar(catalogo("Os retratos do diálogo", fileirasDosRetratos()), File(pasta, "catalogo-retratos.png"))
+    salvar(mapaInteiro(), File(pasta, "mapa-vale-do-trigo.png"))
     // Os documentos do equipamento, das habilidades, dos diálogos, dos chefes e dos dragões saem dos mesmos dados do
     // jogo, ao lado da pasta dos prints.
     val documento = File(pasta.absoluteFile.parentFile, "EQUIPAMENTO.md")
@@ -469,6 +481,24 @@ private fun mascaraRedonda(img: BufferedImage, foraTransparente: Boolean) {
             )
         }
     }
+}
+
+/** O mapa inteiro do Vale do Trigo, em tamanho real (1 pixel do jogo por pixel), com os moradores em casa. */
+private fun mapaInteiro(): BufferedImage {
+    val mapa = ValeDoTrigo.mapa
+    val img = Imagem(mapa.chao.largura, mapa.chao.altura)
+    val p = Pincel(img)
+    val moradores = mapa.moradores.map { m ->
+        val passos = Heroi.andandoNoMapa(m.aparencia, m.equipamento)
+        val s = passos.frente[0]
+        Ator((m.linha + 1) * TILE) {
+            p.sprite(s, m.coluna * TILE + TILE / 2 - Passos.PES_X, (m.linha + 1) * TILE - 3 - Passos.PES_Y)
+        }
+    }
+    VistaDoMapa.desenhar(p, mapa, 0, 0, img.largura, img.altura, Camera(0, 0), heroi = null, noChao = {}, atores = moradores)
+    val saida = BufferedImage(img.largura, img.altura, BufferedImage.TYPE_INT_ARGB)
+    saida.setRGB(0, 0, img.largura, img.altura, img.pixels, 0, img.largura)
+    return saida
 }
 
 private fun salvar(img: BufferedImage, arquivo: File) {

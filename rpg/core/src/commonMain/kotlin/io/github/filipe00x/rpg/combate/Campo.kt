@@ -69,7 +69,7 @@ class Campo private constructor(
         return when {
             objeto(c, l) == TipoDeObjeto.PONTE -> NO_CAMINHO
             aguaRasa(c, l) -> NA_AGUA
-            solo(c, l) == Solo.CAMINHO -> NO_CAMINHO
+            solo(c, l) == Solo.CAMINHO || solo(c, l) == Solo.CALCADA -> NO_CAMINHO
             else -> 1f
         }
     }

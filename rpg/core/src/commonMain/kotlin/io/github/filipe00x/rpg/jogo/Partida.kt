@@ -55,8 +55,21 @@ class Partida(var aparencia: Aparencia) {
     var magia = 0
     var regiao = Regiao.VALE_DO_TRIGO
 
-    /** O lugar escolhido no mapa da região. */
+    /** O lugar escolhido no mapa da região (o mapa antigo, de lugares; ficou para as partidas salvas). */
     var lugar = 0
+
+    /**
+     * Onde o herói está no mapa da região, em tiles: a coluna e a linha dos pés. -1 quando ainda não
+     * andou nesta região (ele começa no [io.github.filipe00x.rpg.mundo.MapaRegiao.inicio]).
+     */
+    var coluna = -1
+    var linha = -1
+
+    /** Põe o herói no tile ([c], [l]) do mapa da região. */
+    fun posicionar(c: Int, l: Int) {
+        coluna = c
+        linha = l
+    }
 
     /** O passo da história em que o jogador está (veja [Enredo]). */
     var passo: String = Enredo.PRIMEIRO
@@ -273,6 +286,7 @@ class Partida(var aparencia: Aparencia) {
         }
         linha("regiao", regiao.name)
         linha("lugar", lugar)
+        if (coluna >= 0 && linha >= 0) linha("posicao", "$coluna,$linha")
         linha("passo", passo)
         if (marcos.isNotEmpty()) linha("marcos", marcos.sorted().joinToString(","))
         if (companheiros.isNotEmpty()) linha("companheiros", companheiros.joinToString(",") { it.name })
@@ -345,6 +359,11 @@ class Partida(var aparencia: Aparencia) {
             }
             p.regiao = enum(Regiao.entries.toTypedArray(), "regiao", Regiao.VALE_DO_TRIGO)
             p.lugar = int("lugar", 0).coerceAtLeast(0)
+            v["posicao"]?.split(',')?.let { partes ->
+                val c = partes.getOrNull(0)?.toIntOrNull()
+                val l = partes.getOrNull(1)?.toIntOrNull()
+                if (c != null && l != null && c >= 0 && l >= 0) p.posicionar(c, l)
+            }
             p.passo = v["passo"]?.takeIf { Enredo.existe(it) } ?: Enredo.PRIMEIRO
             v["marcos"]?.split(',')?.filter { it.isNotBlank() }?.let { p.marcos += it }
             v["companheiros"]?.split(',')?.forEach { n -> Companheiro.entries.firstOrNull { it.name == n }?.let { p.companheiros += it } }

@@ -1,5 +1,6 @@
 package io.github.filipe00x.rpg.arte
 
+import io.github.filipe00x.rpg.gfx.Cor
 import io.github.filipe00x.rpg.gfx.Imagem
 import kotlin.math.min
 import kotlin.math.sqrt
@@ -13,6 +14,18 @@ enum class Solo(val simbolo: Char) {
     CAMINHO('='),
     TRIGO('w'),
     AGUA('~'),
+
+    /** Terra arada, em sulcos: as hortas e a roça da fazenda. */
+    ARADA('a'),
+
+    /** As pedras da praça de Vila Aurora. Para os passos, vale como caminho. */
+    CALCADA('#'),
+
+    /** Os campos que queimaram na noite do ataque: carvão, cinza e alguma brasa. */
+    QUEIMADO('x'),
+
+    /** O cascalho da pedreira. */
+    CASCALHO('r'),
     ;
 
     companion object {
@@ -29,9 +42,17 @@ class Terreno(val colunas: Int, val linhas: Int, private val solos: Array<Solo>)
     operator fun get(c: Int, l: Int): Solo =
         solos[l.coerceIn(0, linhas - 1) * colunas + c.coerceIn(0, colunas - 1)]
 
-    /** Grama e flores contam como o mesmo terreno para efeito de bordas. */
-    private fun mesmaArea(a: Solo, b: Solo) =
-        a == b || (a == Solo.GRAMA && b == Solo.FLORES) || (a == Solo.FLORES && b == Solo.GRAMA)
+    /**
+     * Grama e flores contam como o mesmo terreno para efeito de bordas; o caminho e a calçada também (a
+     * calçada emenda reta no caminho, sem a grama no meio).
+     */
+    private fun mesmaArea(a: Solo, b: Solo) = a == b || (a.grupo == b.grupo && a.grupo != 0)
+
+    private val Solo.grupo: Int get() = when (this) {
+        Solo.GRAMA, Solo.FLORES -> 1
+        Solo.CAMINHO, Solo.CALCADA -> 2
+        else -> 0
+    }
 
     /**
      * Distância (em pixels) do ponto (lx, ly) dentro do tile (c, l) até a borda da
@@ -160,6 +181,84 @@ class Terreno(val colunas: Int, val linhas: Int, private val solos: Array<Solo>)
                     else -> Paleta.TRIGO1
                 }
             }
+            Solo.ARADA -> {
+                val d = distanciaDaBorda(c, l, lx, ly, raio = 3f)
+                when {
+                    d < 0f -> Paleta.GRAMA2
+                    d < 1f -> Paleta.GRAMA0
+                    else -> {
+                        // Sulcos na horizontal: a crista clara em cima, o fundo escuro embaixo e, na
+                        // crista, um broto aqui e ali.
+                        val sulco = y % 4
+                        val broto = sulco == 0 && x % 4 == 1 && ruido(x / 4, y / 4, 13) % 5 == 0
+                        when {
+                            broto -> Paleta.GRAMA3
+                            sulco == 0 -> Paleta.TERRA3
+                            sulco == 1 -> Paleta.TERRA2
+                            sulco == 2 -> if (ruido(x, y, 14) % 7 == 0) Paleta.TERRA2 else Paleta.TERRA1
+                            else -> Paleta.TERRA0
+                        }
+                    }
+                }
+            }
+            Solo.CALCADA -> {
+                val d = distanciaDaBorda(c, l, lx, ly, raio = 3f)
+                when {
+                    d < 0f -> Paleta.GRAMA2
+                    d < 1f -> Paleta.TERRA1
+                    else -> {
+                        // Pedras de 5×3 em fileiras desencontradas, com o rejunte escuro, a luz em cima
+                        // e, numa pedra ou outra, um tom diferente.
+                        val fileira = y / 4
+                        val desloc = if (fileira % 2 == 0) 0 else 3
+                        val px = (x + desloc) % 6
+                        val py = y % 4
+                        val tom = ruido((x + desloc) / 6, fileira, 15) % 5
+                        when {
+                            px == 5 || py == 3 -> PEDRA_REJUNTE
+                            py == 0 && px < 4 -> if (tom == 0) Paleta.PEDRA2 else Paleta.PEDRA3
+                            tom == 0 -> Paleta.PEDRA1
+                            tom == 1 -> PEDRA_MORNA
+                            else -> Paleta.PEDRA2
+                        }
+                    }
+                }
+            }
+            Solo.QUEIMADO -> {
+                val d = distanciaDaBorda(c, l, lx, ly, raio = 4f)
+                when {
+                    d < 0f -> Paleta.GRAMA2
+                    // A grama em volta ficou amarela e seca antes de queimar.
+                    d < 1.5f -> if (limiarBayer(x, y) < 0.5f) Paleta.TRIGO0 else Paleta.GRAMA1
+                    d < 3f -> if (limiarBayer(x, y) < (3f - d) / 1.5f) Paleta.TERRA0 else CARVAO
+                    else -> {
+                        val r = ruido(x, y, 16) % 100
+                        when {
+                            r < 4 -> CINZA
+                            r < 6 -> Paleta.TERRA1
+                            r < 30 -> CARVAO_CLARO
+                            else -> CARVAO
+                        }
+                    }
+                }
+            }
+            Solo.CASCALHO -> {
+                val d = distanciaDaBorda(c, l, lx, ly, raio = 4f)
+                when {
+                    d < 0f -> Paleta.GRAMA2
+                    d < 1f -> Paleta.GRAMA0
+                    d < 2f -> if (limiarBayer(x, y) < 0.5f) Paleta.TERRA1 else CASCALHO_ESCURO
+                    else -> {
+                        val r = ruido(x, y, 18) % 100
+                        when {
+                            r < 5 -> Paleta.PEDRA3
+                            r < 12 -> Paleta.PEDRA0
+                            r < 40 -> CASCALHO_ESCURO
+                            else -> CASCALHO_CLARO
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -218,6 +317,14 @@ class Terreno(val colunas: Int, val linhas: Int, private val solos: Array<Solo>)
     }
 
     companion object {
+        private val PEDRA_REJUNTE = Cor.misturar(Paleta.PEDRA0, Paleta.TERRA0, 0.4f)
+        private val PEDRA_MORNA = Cor.misturar(Paleta.PEDRA2, Paleta.TERRA3, 0.35f)
+        private val CARVAO = Cor.misturar(Paleta.TERRA0, Paleta.PRETO, 0.55f)
+        private val CARVAO_CLARO = Cor.misturar(Paleta.TERRA0, Paleta.PEDRA0, 0.5f)
+        private val CINZA = Cor.misturar(Paleta.PEDRA1, Paleta.PEDRA2, 0.5f)
+        private val CASCALHO_CLARO = Cor.misturar(Paleta.PEDRA2, Paleta.TERRA2, 0.45f)
+        private val CASCALHO_ESCURO = Cor.misturar(Paleta.PEDRA1, Paleta.TERRA1, 0.45f)
+
         fun de(mapa: String): Terreno {
             val linhas = mapa.trimIndent().lines().filter { it.isNotBlank() }
             val colunas = linhas.first().length

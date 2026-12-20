@@ -12,7 +12,7 @@ object Objetos {
     private val ROCHA = listOf(Paleta.PEDRA0, Paleta.PEDRA1, Paleta.PEDRA2, Paleta.PEDRA3)
 
     /** Sombra suave no chão, só onde ainda não há desenho. */
-    private fun sombra(img: Imagem, cx: Int, cy: Int, rx: Int, ry: Int) {
+    internal fun sombra(img: Imagem, cx: Int, cy: Int, rx: Int, ry: Int) {
         val cor = Cor.comAlfa(Paleta.GRAMA0, 120)
         for (y in cy - ry..cy + ry) {
             for (x in cx - rx..cx + rx) {

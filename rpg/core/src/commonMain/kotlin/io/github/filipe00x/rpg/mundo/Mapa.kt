@@ -1,9 +1,12 @@
 package io.github.filipe00x.rpg.mundo
 
+import io.github.filipe00x.rpg.arte.Aparencia
+import io.github.filipe00x.rpg.arte.Equipamento
 import io.github.filipe00x.rpg.arte.TILE
 import io.github.filipe00x.rpg.arte.Terreno
 import io.github.filipe00x.rpg.gfx.Imagem
 import io.github.filipe00x.rpg.gfx.Sprite
+import io.github.filipe00x.rpg.historia.Personagem
 
 /**
  * O que um objeto do mapa é. Como a luta acontece no próprio mapa, cada tipo diz o que faz nela:
@@ -27,6 +30,12 @@ enum class TipoDeObjeto(
 
     /** Dá para entrar no arbusto: ele esconde quem está dentro, até pegar fogo. */
     ARBUSTO("Arbusto", bloqueiaPasso = false, bloqueiaTiro = false, esconde = true, queima = true),
+
+    /**
+     * O fardo de feno segura quem anda e os tiros, e pega fogo. Na arena do Fagulho, os fardos que os
+     * diabretes roubaram da fazenda servem de abrigo até queimarem.
+     */
+    FENO("Fardo de feno", bloqueiaPasso = true, bloqueiaTiro = true, queima = true),
 
     /** A ponte deixa atravessar a água funda. */
     PONTE("Ponte", bloqueiaPasso = false, bloqueiaTiro = false),
@@ -72,13 +81,96 @@ class Lugar(
     val resumo: String = descricao,
 )
 
+/** O que o herói faz num [Ponto] do mapa; [acao] é o verbo do botão. */
+enum class TipoDePonto(val acao: String) {
+    CASA("Descansar"),
+    LOJA("Comprar"),
+    ESTALAGEM("Entrar"),
+    TEMPLO("Entrar"),
+    TREINO("Treinar"),
+    QUADRO("Ver missões"),
+    PLACA("Ler"),
+    MEMORIAL("Ler"),
+    BAU("Abrir"),
+    SAIDA("Seguir"),
+    TOCA("Entrar"),
+}
+
+/**
+ * Um ponto do mapa em que o herói faz alguma coisa: entrar na loja, ler uma placa, abrir um baú.
+ * ([coluna], [linha]) é o canto de cima à esquerda do objeto e [largura]×[altura] o tamanho dele, onde o
+ * toque vale; ([pisoColuna], [pisoLinha]) é o tile em que o herói para, de frente para o objeto.
+ */
+class Ponto(
+    val id: String,
+    val nome: String,
+    val tipo: TipoDePonto,
+    val coluna: Int,
+    val linha: Int,
+    val pisoColuna: Int,
+    val pisoLinha: Int,
+    /** O texto das placas e do memorial. */
+    val texto: String = "",
+    val largura: Int = 1,
+    val altura: Int = 1,
+) {
+    fun contem(c: Int, l: Int) = c in coluna until coluna + largura && l in linha until linha + altura
+}
+
+/** Uma área com nome no mapa (a vila, a fazenda, o cemitério): o nome aparece quando o herói entra nela. */
+class Zona(val nome: String, val coluna: Int, val linha: Int, val largura: Int, val altura: Int) {
+    fun contem(c: Int, l: Int) = c in coluna until coluna + largura && l in linha until linha + altura
+}
+
+/**
+ * Um morador que anda pelo mapa: quem é ([quem], para as falas), como é desenhado e por onde anda, até
+ * [raio] tiles de casa, em ([coluna], [linha]). Os da família ([peleDoHeroi], [cabeloDoHeroi]) puxam a
+ * pele e o cabelo do herói.
+ */
+class Morador(
+    val quem: Personagem,
+    val aparencia: Aparencia,
+    val equipamento: Equipamento,
+    val coluna: Int,
+    val linha: Int,
+    val raio: Int,
+    val peleDoHeroi: Boolean = false,
+    val cabeloDoHeroi: Boolean = false,
+    /** Criança: o desenho é mais baixo. */
+    val crianca: Boolean = false,
+    /** Tiles por segundo. */
+    val velocidade: Float = 1.5f,
+)
+
+/**
+ * O que se mexe sozinho no mapa, só para dar vida: a fumaça das chaminés, as pás dos moinhos, as galinhas
+ * e as brasas. As posições da fumaça e dos moinhos são em pixels do mapa; as áreas, em tiles.
+ */
+class Ambientacao(
+    val fumacas: List<Pair<Int, Int>> = emptyList(),
+    val moinhos: List<Pair<Int, Int>> = emptyList(),
+    val galinhas: List<Zona> = emptyList(),
+    val brasas: List<Zona> = emptyList(),
+)
+
 class MapaRegiao(
     val nome: String,
     val niveis: String,
     val terreno: Terreno,
     val objetos: List<ObjetoNoMapa>,
     val lugares: List<Lugar>,
+    val pontos: List<Ponto> = emptyList(),
+    val moradores: List<Morador> = emptyList(),
+    val zonas: List<Zona> = emptyList(),
+    val ambientacao: Ambientacao = Ambientacao(),
+    /** Onde o herói aparece quando chega ao mapa pela primeira vez. */
+    val inicio: Pair<Int, Int> = 0 to 0,
 ) {
     /** O chão é desenhado uma vez só e guardado. */
     val chao: Imagem by lazy { terreno.desenhar() }
+
+    /** O nome da área do tile ([c], [l]): a primeira zona que o contém, ou o nome da região. */
+    fun zonaEm(c: Int, l: Int): String = zonas.firstOrNull { it.contem(c, l) }?.nome ?: nome
+
+    fun ponto(id: String): Ponto? = pontos.firstOrNull { it.id == id }
 }

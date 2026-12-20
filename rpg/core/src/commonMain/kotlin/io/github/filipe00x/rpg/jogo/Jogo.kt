@@ -670,7 +670,16 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
 
     // ---- A luta ---------------------------------------------------------------------------------
 
-    private inner class Luta(val encontro: Encontro, val missao: Missao?, val historia: Boolean) : Modo("luta:${encontro.id}") {
+    /**
+     * Uma luta. [inicio] é onde o herói começa, em pixels do mapa: na exploração, a luta começa onde ele
+     * estava (sem ele, no lugar marcado no [encontro]).
+     */
+    private inner class Luta(
+        val encontro: Encontro,
+        val missao: Missao?,
+        val historia: Boolean,
+        val inicio: Pair<Float, Float>? = null,
+    ) : Modo("luta:${encontro.id}") {
         override val tocaAoSoltar = false
         override val temMundo = true
 
@@ -684,8 +693,8 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
             tipo = p.tipo,
             vidaMax = p.vidaMax,
             magiaMax = p.magiaMax,
-            x = encontro.heroiColuna * TILE,
-            y = encontro.heroiLinha * TILE,
+            x = inicio?.first ?: (encontro.heroiColuna * TILE),
+            y = inicio?.second ?: (encontro.heroiLinha * TILE),
             recargaSimples = montagem.simples.recarga.toFloat(),
             recargaForte = montagem.forte.recarga.toFloat(),
             recargaPeito = ativa?.recarga?.toFloat() ?: 0f,
@@ -902,6 +911,8 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
         p.energia = h.energia
         p.pocoes = h.pocoes
         p.magia = h.magia
+        // Fora da história, o herói volta a andar de onde a luta terminou.
+        if (!l.historia) guardarPosicao(p, l.encontro.mapa, h.x, h.y)
         when {
             l.batalha.vitoria -> vitoria(l)
             l.desistiu || l.batalha.fugiu -> {
@@ -981,7 +992,9 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
         val perda = p.ouro / 10
         p.ouro -= perda
         p.curar()
-        p.lugar = Encontros.mapaDa(p.regiao).lugares.indexOfFirst { it.tipo == TipoLugar.VILA }.coerceAtLeast(0)
+        val mapa = Encontros.mapaDa(p.regiao)
+        p.lugar = mapa.lugares.indexOfFirst { it.tipo == TipoLugar.VILA }.coerceAtLeast(0)
+        mapa.ponto("estalagem")?.let { p.posicionar(it.pisoColuna, it.pisoLinha) }
         salvar()
         modo = Menu("derrota", aoVoltar = { irParaOMapa() }, montar = { s ->
             TelaLista(
@@ -990,6 +1003,13 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
                 escuro = true,
             )
         }) { irParaOMapa() }
+    }
+
+    /** Guarda na partida o tile livre mais perto de ([x], [y]), em pixels do [mapa]: é dali que o herói volta a andar. */
+    private fun guardarPosicao(p: Partida, mapa: MapaRegiao, x: Float, y: Float) {
+        val campo = campoDe(mapa)
+        val (c, l) = Caminhos.perto(campo, Campo.tile(x), Campo.tile(y))
+        p.posicionar(c, l)
     }
 
     // ---- O mapa da região ------------------------------------------------------------------------

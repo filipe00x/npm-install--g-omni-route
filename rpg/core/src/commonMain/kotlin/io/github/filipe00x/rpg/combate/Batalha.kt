@@ -380,6 +380,46 @@ class Inimigo(
     var piscando = 0f
         internal set
 
+    /** A barra de postura cheia (veja [Postura]); a do chefe cresce a cada quebra. */
+    var posturaMax: Float = especie.postura.toFloat()
+        internal set
+
+    /** O que resta da postura: quando zera, ela quebra. */
+    var postura: Float = posturaMax
+        internal set
+
+    /** Quebrado: a postura zerou, e ele fica atordoado e leva [Postura.QUEBRADO] a mais de dano. */
+    var quebrado = false
+        internal set
+
+    /** Segundos da piscada laranja da quebra. */
+    var quebrou = 0f
+        internal set
+
+    /** Quantas vezes a postura do chefe quebrou na fase de agora. */
+    var quebras = 0
+        internal set
+
+    /** Segundos encolhido, depois de perder o golpe que preparava. */
+    var encolhido = 0f
+        internal set
+
+    /** O preparo de agora não se interrompe: ele já foi interrompido vezes demais. */
+    var firme = false
+        internal set
+
+    /** Segundos em que bater num obstáculo não o deixa tonto de novo. */
+    var semTonto = 0f
+        internal set
+
+    /** Segundos imune a controle (a elite e o chefe, depois de um controle): o escudinho cinza. */
+    var imuneAControle = 0f
+        internal set
+
+    /** Segundos desde o último dano de postura, e as interrupções seguidas. */
+    internal var semDanoDePostura = 0f
+    internal var interrupcoes = 0
+
     /** O golpe que ele prepara, solta ou de que descansa (null no resto do tempo). */
     var golpe: GolpeDoMonstro? = null
         internal set
@@ -495,6 +535,8 @@ class Tiro(
     val velocidade: Float = if (tipo == TipoDeTiro.BOLA_DE_FOGO) Batalha.VELOCIDADE_DA_BOLA else Batalha.VELOCIDADE_DA_FLECHA,
     /** O raio da explosão da bola de fogo. */
     val raio: Float = Batalha.RAIO_DA_EXPLOSAO,
+    /** A flecha que saiu depois da esquiva perfeita gasta o dobro da postura. */
+    internal val dobraAPostura: Boolean = false,
 ) {
     var x = x
         internal set
@@ -524,7 +566,7 @@ class Tiro(
 }
 
 /** Como um número que sobe na tela é pintado. */
-enum class TipoDeNumero { DANO, CRITICO, NO_HEROI, FOGO, CURA, OURO, AVISO }
+enum class TipoDeNumero { DANO, CRITICO, NO_HEROI, FOGO, CURA, OURO, AVISO, QUEBROU }
 
 /** Efeitos que só aparecem no desenho: números, cortes, impactos, ondas e moedas. */
 sealed class Efeito(val x: Float, val y: Float, val duracao: Float) {
@@ -950,6 +992,7 @@ class Batalha(
         virarPara(m)
         val sorteado = h.chanceDeCritico > 0f && sorte.nextFloat() < h.chanceDeCritico
         val critico = h.critico || sorteado || (h.escondido && m.estado != Estado.DORMINDO)
+        val depoisDaPerfeita = h.critico
         val emboscada = h.escondido
         h.critico = false
         var dano = h.ataque.dano * (1f + h.combo.bonusDeDano) * h.forca
@@ -960,10 +1003,10 @@ class Batalha(
             // O tiro sai da mão; colado numa árvore ou pedra, sai do meio do herói.
             val mao = h.x + (if (h.esquerda) -6f else 6f)
             val x = if (campo.linhaDeTiro(h.x, h.y, mao, h.y) == null) mao else h.x
-            tiros += Tiro(tipo, x, h.y, m.x, m.y, dano.roundToInt(), alvo = m, critico = critico)
+            tiros += Tiro(tipo, x, h.y, m.x, m.y, dano.roundToInt(), alvo = m, critico = critico, dobraAPostura = depoisDaPerfeita)
         } else {
             efeitos += Efeito.Corte(h.x + (if (h.esquerda) -9f else 9f), h.y - 9f, h.esquerda, forte = false)
-            acertarComGolpe(m, dano, critico)
+            acertarComGolpe(m, dano, critico, depoisDaPerfeita)
         }
         if (emboscada) numero(h.x, h.y - 28f, "EMBOSCADA!", TipoDeNumero.AVISO)
         // Atacar revela onde ele está: a emboscada vale só para o primeiro golpe.
@@ -976,9 +1019,10 @@ class Batalha(
 
     /**
      * Um golpe normal que acertou, com o dano [bruto] (antes da defesa do monstro). Conta no combo; o terceiro
-     * da sequência bate mais forte e empurra. Cada golpe enche a magia, e a cada dois, a energia.
+     * da sequência bate mais forte, gasta o dobro da postura e empurra (o golpe depois da esquiva perfeita
+     * também gasta o dobro: [dobra]). Cada golpe enche a magia, e a cada dois, a energia.
      */
-    private fun acertarComGolpe(m: Inimigo, bruto: Float, critico: Boolean) {
+    private fun acertarComGolpe(m: Inimigo, bruto: Float, critico: Boolean, dobra: Boolean = false) {
         val h = heroi
         val finalizador = h.combo.acertou(tempo)
         ganharMagia(if (finalizador) MAGIA_DO_FINALIZADOR else MAGIA_POR_GOLPE)
@@ -989,14 +1033,17 @@ class Batalha(
         }
         val dano = danoNoMonstro(m, if (finalizador) bruto * FINALIZADOR else bruto)
         ferir(m, dano, critico)
+        if (!m.vivo) return
+        danoDePostura(m, Postura.daArma(h.tipo) * if (finalizador || dobra) Postura.DOBRO else 1f)
         if (finalizador && m.vivo) empurrar(m, h.x, h.y, Empurrao.DO_FINALIZADOR, dano)
     }
 
     /** O dano de um golpe do herói depois da defesa do monstro e da diferença de nível. */
-    private fun danoNoMonstro(m: Inimigo, bruto: Float): Int {
-        // No descanso depois de um golpe, o monstro leva mais: é a hora de punir.
+    internal fun danoNoMonstro(m: Inimigo, bruto: Float): Int {
+        // No descanso depois de um golpe, o monstro leva mais: é a hora de punir. Quebrado, mais ainda.
         val descanso = if (m.estado == Estado.DESCANSANDO) DESCANSO else 1f
-        return max(1, (bruto * descanso * (1f - m.defesa) * Paridade.danoDoHeroi(m.nivel - heroi.nivel)).roundToInt())
+        val quebrado = if (m.quebrado) 1f + Postura.QUEBRADO else 1f
+        return max(1, (bruto * descanso * quebrado * (1f - m.defesa) * Paridade.danoDoHeroi(m.nivel - heroi.nivel)).roundToInt())
     }
 
     private fun ganharEnergia(quanto: Int) {
@@ -1026,6 +1073,7 @@ class Batalha(
         energiaDaHabilidade(1)
         val dano = danoNoMonstro(m, h.ataque.dano * 1.8f * (1f + h.combo.bonusDeDano) * h.forca)
         ferir(m, dano, critico = false)
+        danoDePostura(m, Postura.DA_HABILIDADE)
         if (m.vivo) empurrar(m, h.x, h.y, 14f, dano)
     }
 
@@ -1043,6 +1091,7 @@ class Batalha(
             alvos++
             val dano = danoNoMonstro(m, bruto)
             ferir(m, dano, critico = false)
+            danoDePostura(m, Postura.DA_HABILIDADE)
             if (m.vivo) empurrar(m, h.x, h.y, 20f, dano)
         }
         energiaDaHabilidade(alvos)
@@ -1063,6 +1112,7 @@ class Batalha(
         for (m in inimigos.filter { it.vivo && distancia(h.x, h.y, it.x, it.y) <= RAIO_DA_ULT + it.raio }) {
             val dano = danoNoMonstro(m, bruto)
             ferir(m, dano, critico = true)
+            danoDePostura(m, Postura.DA_ULT)
             if (m.vivo) empurrar(m, h.x, h.y, 30f, dano)
         }
     }
@@ -1145,11 +1195,14 @@ class Batalha(
     }
 
     /**
-     * Empurra o monstro para longe de ([deX], [deY]). Contra uma árvore, pedra, cerca ou casa, ele fica
-     * tonto e leva o dano do impacto; na água rasa, fica encharcado; no fogo, começa a queimar.
+     * Empurra o monstro para longe de ([deX], [deY]). Contra uma árvore, pedra, cerca ou casa, ele leva o dano
+     * do impacto e fica tonto (veja [baterNoObstaculo]); na água rasa, fica encharcado; no fogo, começa a
+     * queimar. O bruto e a elite só vão quando estão quebrados, e o chefe nunca (veja [Postura.empurrao]).
      */
     private fun empurrar(m: Inimigo, deX: Float, deY: Float, distancia: Float, danoDoGolpe: Int) {
-        val r = Empurrao.aplicar(campo, m.x, m.y, m.x - deX, m.y - deY, distancia, m.especie)
+        val ate = Postura.empurrao(m.especie.papel, distancia, m.quebrado)
+        if (ate <= 0f) return
+        val r = Empurrao.aplicar(campo, m.x, m.y, m.x - deX, m.y - deY, ate, m.especie)
         m.x = r.x
         m.y = r.y
         if (r.bateuEm != null) {
@@ -1157,7 +1210,7 @@ class Batalha(
             efeitos += Efeito.Impacto(m.x + (m.x - deX).coerceIn(-6f, 6f), m.y - 6f, fogo = false)
             tremor = max(tremor, 0.15f)
             ferir(m, impacto, critico = false)
-            if (m.vivo) atordoar(m, r.tonto)
+            if (m.vivo) baterNoObstaculo(m, r.tonto)
         }
         if (r.encharcado) {
             m.encharcado = ENCHARCADO
@@ -1166,16 +1219,76 @@ class Batalha(
         if (r.pegouFogo) m.queimando = Incendio.QUEIMADURA
     }
 
-    private fun atordoar(m: Inimigo, segundos: Float) {
-        m.tonto = segundos
+    /**
+     * Empurrado contra uma árvore, pedra, cerca ou casa, o monstro fica tonto, mas só uma vez a cada
+     * [Postura.SEM_TONTO] s: os empurrões seguintes só machucam. Na elite e no chefe, é controle (veja [Postura.controle]).
+     */
+    private fun baterNoObstaculo(m: Inimigo, segundos: Float) {
+        if (m.semTonto > 0f || m.imuneAControle > 0f) return
+        val papel = m.especie.papel
+        val s = Postura.controle(papel, segundos)
+        m.semTonto = s + Postura.SEM_TONTO
+        val imune = Postura.imuneDepoisDoControle(papel)
+        if (imune > 0f) m.imuneAControle = s + imune
+        atordoar(m, s)
+    }
+
+    /** Deixa o monstro tonto por [segundos] (quem já está tonto fica pelo maior dos dois tempos). */
+    private fun atordoar(m: Inimigo, segundos: Float, aviso: String = "TONTO!", tipo: TipoDeNumero = TipoDeNumero.AVISO) {
+        m.tonto = if (m.estado == Estado.TONTO) max(m.tonto, segundos) else segundos
+        m.encolhido = 0f
         mudar(m, Estado.TONTO)
-        numero(m.x, m.y - 30f - m.altura, "TONTO!", TipoDeNumero.AVISO)
+        numero(m.x, m.y - 30f - m.altura, aviso, tipo)
+    }
+
+    /**
+     * O dano de postura de um golpe do herói. Zerada, a postura quebra; senão, o golpe pode fazer o monstro
+     * perder o golpe que prepara (veja [Postura.interrompe]), a não ser que ele esteja firme.
+     */
+    private fun danoDePostura(m: Inimigo, quanto: Float) {
+        if (!m.vivo || m.quebrado || quanto <= 0f) return
+        m.semDanoDePostura = 0f
+        m.postura = max(0f, m.postura - quanto)
+        when {
+            m.postura <= 0f -> quebrar(m)
+            m.estado == Estado.PREPARANDO && !m.firme && Postura.interrompe(m.especie.papel, m.postura, m.posturaMax) -> interromper(m)
+        }
+    }
+
+    /** A postura quebrou: atordoado, levando mais dano, piscando de laranja. */
+    private fun quebrar(m: Inimigo) {
+        estatisticas.quebras++
+        val papel = m.especie.papel
+        if (papel == Papel.CHEFE) m.quebras++
+        m.postura = 0f
+        m.quebrado = true
+        m.quebrou = PISCADA_DA_QUEBRA
+        m.interrupcoes = 0
+        tremor = max(tremor, TREMOR_DA_QUEBRA)
+        atordoar(m, Postura.quebra(papel), "QUEBROU!", TipoDeNumero.QUEBROU)
+    }
+
+    /** Acabou a quebra: a barra volta cheia (a do chefe, maior a cada quebra). */
+    private fun recompor(m: Inimigo) {
+        m.quebrado = false
+        m.posturaMax = m.especie.postura * (1f + Postura.CRESCE_NO_CHEFE * m.quebras)
+        m.postura = m.posturaMax
+        m.semDanoDePostura = 0f
+    }
+
+    /** O golpe do herói fez o monstro perder o golpe que preparava: ele encolhe um instante e tenta de novo depois. */
+    private fun interromper(m: Inimigo) {
+        estatisticas.interrupcoes++
+        m.interrupcoes++
+        mudar(m, Estado.ANDANDO)
+        m.encolhido = Postura.ENCOLHE
     }
 
     /** Troca o estado do monstro. Saindo do golpe (tonto, morto, fugindo), ele devolve a ficha. */
     private fun mudar(m: Inimigo, estado: Estado) {
         val noGolpe = estado == Estado.PREPARANDO || estado == Estado.ATACANDO || estado == Estado.DESCANSANDO
         if (!noGolpe && m.golpe != null) encerrarGolpe(m)
+        if (m.estado == Estado.TONTO && estado != Estado.TONTO && m.quebrado) recompor(m)
         if (!m.especie.voa) m.altura = 0f
         m.estado = estado
         m.tempo = 0f
@@ -1188,6 +1301,16 @@ class Batalha(
         m.encharcado = max(0f, m.encharcado - dt)
         if (!m.vivo) return
         for (i in m.recargas.indices) m.recargas[i] = max(0f, m.recargas[i] - dt)
+        m.quebrou = max(0f, m.quebrou - dt)
+        m.semTonto = max(0f, m.semTonto - dt)
+        m.imuneAControle = max(0f, m.imuneAControle - dt)
+        // A postura volta sozinha depois de um tempo sem apanhar.
+        if (!m.quebrado) {
+            m.semDanoDePostura += dt
+            if (m.semDanoDePostura >= Postura.VOLTA_DEPOIS && m.postura < m.posturaMax) {
+                m.postura = min(m.posturaMax, m.postura + m.posturaMax * Postura.VOLTA_POR_SEGUNDO * dt)
+            }
+        }
         if (m.especie.voa) {
             val base = when {
                 // O corvo desce no mergulho e pousa no descanso.
@@ -1221,6 +1344,11 @@ class Batalha(
             }
         }
 
+        // Encolhido, depois de perder o golpe, ele não faz nada por um instante.
+        if (m.encolhido > 0f) {
+            m.encolhido = max(0f, m.encolhido - dt)
+            return
+        }
         when (m.estado) {
             Estado.TONTO -> {
                 m.tonto -= dt
@@ -1295,12 +1423,16 @@ class Batalha(
         m.ficha?.let { fichasEmUso[it.ordinal]-- }
         m.ficha = null
         m.golpe = null
+        m.firme = false
     }
 
     /** Começa o preparo: a mira, a linha da corrida ou o ponto do salto ficam marcados. */
     private fun comecar(m: Inimigo, g: GolpeDoMonstro, alvoX: Float, alvoY: Float) {
         m.golpe = g
         m.preparoTotal = g.preparo(ritmo, escalaDosAvisos)
+        // Interrompido vezes demais seguidas, ele fica firme neste preparo.
+        m.firme = m.interrupcoes >= Postura.INTERRUPCOES_ATE_FIRMAR
+        if (m.firme) m.interrupcoes = 0
         m.miraX = alvoX
         m.miraY = alvoY
         m.saidaX = m.x
@@ -1372,6 +1504,8 @@ class Batalha(
 
     /** O preparo acabou: o golpe sai. */
     private fun soltar(m: Inimigo, g: GolpeDoMonstro) {
+        // O golpe saiu: as interrupções seguidas acabaram.
+        m.interrupcoes = 0
         when (g.execucao) {
             Execucao.AREA, Execucao.SALTO -> {
                 if (g.execucao == Execucao.SALTO) {
@@ -1425,7 +1559,12 @@ class Batalha(
             efeitos += Efeito.Impacto(m.x + (if (m.esquerda) -9f else 9f), m.y - 5f, fogo = false)
             tremor = max(tremor, 0.25f)
             ferir(m, max(1, (m.vidaMax * DANO_DA_BATIDA).roundToInt()), critico = false)
-            if (m.vivo) atordoar(m, m.especie.tontoAoBater)
+            // É a janela principal: ele perde metade da postura e fica tonto, sempre (é culpa dele).
+            if (m.vivo) danoDePostura(m, m.posturaMax / 2f)
+            if (m.vivo) {
+                m.semTonto = m.especie.tontoAoBater + Postura.SEM_TONTO
+                atordoar(m, m.especie.tontoAoBater)
+            }
         } else {
             mudar(m, Estado.DESCANSANDO)
         }
@@ -1798,7 +1937,7 @@ class Batalha(
             } else if (falta - passo <= 0.5f) {
                 tiros.remove(t)
                 val m = t.alvo
-                if (m != null && m.vivo) acertarComGolpe(m, t.dano.toFloat(), t.critico)
+                if (m != null && m.vivo) acertarComGolpe(m, t.dano.toFloat(), t.critico, t.dobraAPostura)
             }
         }
     }
@@ -1879,6 +2018,10 @@ class Batalha(
 
         /** No descanso depois de um golpe, o monstro leva esta vez o dano. */
         const val DESCANSO = 1.25f
+
+        /** Segundos da piscada laranja e do tremor da quebra de postura. */
+        const val PISCADA_DA_QUEBRA = 0.1f
+        const val TREMOR_DA_QUEBRA = 0.15f
 
         /** Ninguém ataca a mais que isto do herói: é o que a tela do relógio mostra. */
         const val ALCANCE_DA_TELA = 110f

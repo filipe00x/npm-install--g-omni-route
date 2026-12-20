@@ -668,8 +668,15 @@ class TelaLuta(
             Estado.DESCANSANDO -> y += 1
             else -> Unit
         }
+        // Quem perde o golpe que preparava encolhe um instante.
+        if (m.encolhido > 0f) y += 1
         if (m.especie == Especie.JAVALI && m.estado == Estado.ATACANDO) poeira(p, m, x, y)
-        val tinta = if (m.piscando > 0f) Paleta.BRANCO else null
+        // A quebra de postura pisca de laranja; o golpe, de branco.
+        val tinta = when {
+            m.quebrou > 0f -> FOGO[1]
+            m.piscando > 0f -> Paleta.BRANCO
+            else -> null
+        }
         f.desenhar(p, x, y, m.esquerda, tinta)
         // O brilho de aviso do golpe leve, no olho; a gota de suor do descanso, a hora de punir.
         if (m.brilho) brilho(p, x + frente * 4, y - f.pesY + 3)
@@ -1051,18 +1058,43 @@ class TelaLuta(
     private fun barraDoMonstro(p: Pincel, m: Inimigo, cx: Int, y: Int, alvo: Boolean) {
         val largura = 14
         val x = cx - largura / 2
-        p.retangulo(x - 1, y - 1, largura + 2, 4, Paleta.PRETO)
+        p.retangulo(x - 1, y - 1, largura + 2, 5, Paleta.PRETO)
         p.retangulo(x, y, largura, 2, Paleta.BARRA_VAZIA)
         val cheio = (largura * m.vida.coerceIn(0, m.vidaMax)) / m.vidaMax
         p.linhaH(x, y, cheio, Paleta.VIDA_INIMIGO)
         p.linhaH(x, y + 1, cheio, Paleta.VIDA_INIMIGO_ESCURA)
+        posturaDoMonstro(p, m, x, y + 2, largura)
+        // Imune a controle (a elite e o chefe): um escudinho cinza ao lado da barra.
+        if (m.imuneAControle > 0f && m.estado != Estado.TONTO) escudinho(p, x + largura + 2, y - 1)
         if (alvo) {
             val seta = Interface.SETA_BAIXO
             p.sprite(seta, cx - seta.largura / 2, y - seta.altura - 2 + ((t * 4f).toInt() % 2))
         }
     }
 
-    private fun fonteDo(e: Efeito.Numero) = if (e.tipo == TipoDeNumero.AVISO) Fontes.mini else Fontes.normal
+    /** A postura, 1 pixel embaixo da vida: amarela; laranja abaixo de 30%; quebrada, pisca. */
+    private fun posturaDoMonstro(p: Pincel, m: Inimigo, x: Int, y: Int, largura: Int) {
+        p.linhaH(x, y, largura, POSTURA_VAZIA)
+        if (m.quebrado) {
+            if ((t * 8f).toInt() % 2 == 0) p.linhaH(x, y, largura, FOGO[1])
+            return
+        }
+        val fracao = (m.postura / m.posturaMax).coerceIn(0f, 1f)
+        val cheio = ceil(largura * fracao).toInt()
+        p.linhaH(x, y, cheio, if (fracao < 0.3f) FOGO[1] else POSTURA)
+    }
+
+    /** O escudinho cinza de quem está imune a controle: 3 pixels de largura, com a ponta embaixo. */
+    private fun escudinho(p: Pincel, x: Int, y: Int) {
+        p.retangulo(x - 1, y - 1, 5, 5, Paleta.PRETO)
+        p.ponto(x + 1, y + 4, Paleta.PRETO)
+        p.retangulo(x, y, 3, 3, ESCUDINHO)
+        p.ponto(x + 1, y + 3, ESCUDINHO)
+        p.ponto(x, y, Paleta.BRANCO)
+    }
+
+    private fun fonteDo(e: Efeito.Numero) =
+        if (e.tipo == TipoDeNumero.AVISO || e.tipo == TipoDeNumero.QUEBROU) Fontes.mini else Fontes.normal
 
     /** Um número (ou palavra) com a linha de baixo das maiúsculas em [y]. */
     private fun numero(p: Pincel, e: Efeito.Numero, x: Int, y: Int) {
@@ -1075,6 +1107,7 @@ class TelaLuta(
             TipoDeNumero.CURA -> Paleta.VIDA
             TipoDeNumero.OURO -> Paleta.OURO2
             TipoDeNumero.AVISO -> Paleta.OURO3
+            TipoDeNumero.QUEBROU -> FOGO[1]
         }
         // No fim, o número some.
         val alfa = if (e.fracao < 0.7f) 255 else (255 * (1f - (e.fracao - 0.7f) / 0.3f)).toInt()
@@ -1365,6 +1398,11 @@ class TelaLuta(
         private val ROXO = Cor.rgb(0xA070E0)
         private val ROXO_VIVO = Cor.rgb(0xD0A8FF)
         private val BRILHO_DA_MARCA = Cor.rgb(0xFFF4E0)
+
+        /** A barra de postura: amarela, com o fundo escuro; o escudinho cinza da imunidade a controle. */
+        private val POSTURA = Cor.rgb(0xF0C434)
+        private val POSTURA_VAZIA = Cor.rgb(0x3A3222)
+        private val ESCUDINHO = Cor.rgb(0x9AA0A8)
         private val FUMACA_ESCURA = Cor.rgb(0x18141A)
         private val FUMACA_VERMELHA = Cor.rgb(0x4A1418)
         private val LENTO = Cor.rgb(0x3A4A7A)

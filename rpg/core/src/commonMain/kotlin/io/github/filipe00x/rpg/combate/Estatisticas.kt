@@ -21,6 +21,12 @@ class Estatisticas {
     var perfeitas = 0
         internal set
 
+    /** Vezes que a postura de um monstro quebrou, e golpes de monstro perdidos no preparo. */
+    var quebras = 0
+        internal set
+    var interrupcoes = 0
+        internal set
+
     /** Golpes dos monstros que acertaram o herói (o fogo do chão não conta). */
     var golpesLevados = 0
         internal set

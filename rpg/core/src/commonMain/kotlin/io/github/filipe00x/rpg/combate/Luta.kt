@@ -1,5 +1,6 @@
 package io.github.filipe00x.rpg.combate
 
+import io.github.filipe00x.rpg.arte.TipoDeArma
 import io.github.filipe00x.rpg.mundo.TipoDeObjeto
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -150,6 +151,89 @@ object Empurrao {
         val encharcado: Boolean,
         val pegouFogo: Boolean,
     )
+}
+
+/**
+ * A postura dos monstros, a barra amarela embaixo da vida. Os golpes do herói gastam a barra; quando ela zera,
+ * a postura **quebra**: o monstro fica atordoado e leva [QUEBRADO] a mais de dano. Depois de [VOLTA_DEPOIS] s
+ * sem levar dano de postura, a barra volta a encher.
+ *
+ * Os fracos perdem o golpe que preparam quando apanham (o lacaio sempre; o comum, o atirador e o conjurador,
+ * com a postura abaixo da metade). Interrompido [INTERRUPCOES_ATE_FIRMAR] vezes seguidas, o monstro fica firme
+ * no próximo preparo. Os brutos, as elites e os chefes ficam firmes sempre: com eles, a janela é a quebra.
+ */
+object Postura {
+    /** O dano de postura do golpe automático de cada arma. */
+    fun daArma(tipo: TipoDeArma): Float = when (tipo) {
+        TipoDeArma.ESPADA, TipoDeArma.LANCA, TipoDeArma.BESTA -> 10f
+        TipoDeArma.MACHADO -> 14f
+        TipoDeArma.MARTELO -> 16f
+        TipoDeArma.ADAGAS, TipoDeArma.CETRO -> 6f
+        TipoDeArma.ARCO -> 7f
+        TipoDeArma.CAJADO, TipoDeArma.GRIMORIO -> 8f
+    }
+
+    /** O 3º golpe do combo e o golpe depois da esquiva perfeita gastam o dobro. */
+    const val DOBRO = 2f
+
+    /** O dano de postura das habilidades, por alvo. */
+    const val DA_HABILIDADE = 20f
+    const val DA_HABILIDADE_QUE_ATORDOA = 50f
+    const val DA_ULT = 80f
+
+    /** Segundos sem levar dano de postura até a barra voltar, e a parte dela que enche por segundo. */
+    const val VOLTA_DEPOIS = 3f
+    const val VOLTA_POR_SEGUNDO = 0.25f
+
+    /** Quebrado, o monstro leva 30% a mais. */
+    const val QUEBRADO = 0.3f
+
+    /** A barra do chefe cresce 25% a cada quebra (e volta ao normal na troca de fase). */
+    const val CRESCE_NO_CHEFE = 0.25f
+
+    /** Segundos que o monstro encolhe quando perde o golpe que preparava. */
+    const val ENCOLHE = 0.15f
+
+    /** Interrompido tantas vezes seguidas, o monstro fica firme no próximo preparo. */
+    const val INTERRUPCOES_ATE_FIRMAR = 2
+
+    /** Segundos, depois de ficar tonto por bater num obstáculo, em que ele não fica tonto assim de novo. */
+    const val SEM_TONTO = 6f
+
+    /** Até onde o bruto e a elite quebrados são empurrados. */
+    const val EMPURRAO_QUEBRADO = 16f
+
+    /** Segundos de atordoamento da quebra. */
+    fun quebra(p: Papel): Float = when (p) {
+        Papel.LACAIO -> 1f
+        Papel.COMUM, Papel.ATIRADOR, Papel.CONJURADOR -> 1.5f
+        Papel.BRUTO -> 2.5f
+        Papel.ELITE, Papel.CHEFE -> 3f
+    }
+
+    /** Se um golpe que deixou a postura em [postura] (de [maxima]) faz o monstro perder o golpe que prepara. */
+    fun interrompe(p: Papel, postura: Float, maxima: Float): Boolean = when (p) {
+        Papel.LACAIO -> true
+        Papel.COMUM, Papel.ATIRADOR, Papel.CONJURADOR -> postura < maxima / 2f
+        Papel.BRUTO, Papel.ELITE, Papel.CHEFE -> false
+    }
+
+    /** Até onde vai um empurrão de [distancia]: os fracos vão sempre; o bruto e a elite, só quebrados; o chefe, nunca. */
+    fun empurrao(p: Papel, distancia: Float, quebrado: Boolean): Float = when (p) {
+        Papel.LACAIO, Papel.COMUM, Papel.ATIRADOR, Papel.CONJURADOR -> distancia
+        Papel.BRUTO, Papel.ELITE -> if (quebrado) min(distancia, EMPURRAO_QUEBRADO) else 0f
+        Papel.CHEFE -> 0f
+    }
+
+    /** O controle (atordoar, prender, congelar) dura metade na elite e no chefe. */
+    fun controle(p: Papel, segundos: Float): Float = if (p == Papel.ELITE || p == Papel.CHEFE) segundos / 2f else segundos
+
+    /** Segundos imune a controle depois de um controle: a elite, 4; o chefe, 6; os outros, nada. */
+    fun imuneDepoisDoControle(p: Papel): Float = when (p) {
+        Papel.ELITE -> 4f
+        Papel.CHEFE -> 6f
+        else -> 0f
+    }
 }
 
 /**

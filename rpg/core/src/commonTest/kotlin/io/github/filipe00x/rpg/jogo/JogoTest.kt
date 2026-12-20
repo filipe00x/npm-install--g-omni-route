@@ -1,28 +1,31 @@
 package io.github.filipe00x.rpg.jogo
 
+import io.github.filipe00x.rpg.arte.Aparencia
 import io.github.filipe00x.rpg.arte.TipoDeArma
 import io.github.filipe00x.rpg.combate.Batalha
 import io.github.filipe00x.rpg.combate.Comando
 import io.github.filipe00x.rpg.combate.Habilidades
 import io.github.filipe00x.rpg.combate.Inimigo
 import io.github.filipe00x.rpg.combate.Piloto
-import io.github.filipe00x.rpg.mundo.TipoLugar
-import io.github.filipe00x.rpg.mundo.ValeDoTrigo
+import io.github.filipe00x.rpg.historia.Personagem
 import io.github.filipe00x.rpg.telas.Aparelho
 import io.github.filipe00x.rpg.telas.BotaoDaLuta
 import io.github.filipe00x.rpg.telas.CampoDaCriacao
 import io.github.filipe00x.rpg.telas.Toque
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
  * O jogo inteiro, jogado por toques: o título, a criação, o prólogo com as três lutas e a escolha da
- * classe, e depois o vale (a vila, a loja, a estalagem, o treino, as missões e o menu). Joga em três
- * aparelhos: os dois relógios e um celular. As lutas são do [Piloto], o jogador automático.
+ * classe, e depois o vale, andando livre pelo mapa (a loja, a estalagem, o treino, as missões, os baús,
+ * os moradores, os bandos e o menu). Joga em três aparelhos: os dois relógios e um celular. As lutas são
+ * do [Piloto], o jogador automático.
  */
 class JogoTest {
     private val aparelhos = listOf(
@@ -131,23 +134,48 @@ class JogoTest {
         return vistas
     }
 
-    private fun lugar(t: TipoLugar) = ValeDoTrigo.mapa.lugares.indexOfFirst { it.tipo == t }
-
-    /** Vai a um lugar do mapa: no relógio, a coroa e um toque na placa; no celular, o botão do lugar. */
-    private fun Jogo.irPara(t: TipoLugar) {
+    /**
+     * Vai a pé até o ponto [id] do mapa, como se o jogador tocasse nele, e espera chegar: a tela troca (a
+     * loja, a estalagem) ou aparece a fala (uma placa, um baú). Tira os bandos do caminho antes.
+     */
+    private fun Jogo.irAo(id: String, maximo: Float = 40f) {
         assertEquals("mapa", nomeDoModo)
-        val i = lugar(t)
-        if (ap.redondo) {
-            girar(i - marcada)
-            toque(Toque.Confirmar)
-        } else {
-            toque(Toque.Opcao(i))
-        }
+        assertNull(falaNoMapa)
+        assertNotNull(exploracaoAgora).bandos.clear()
+        irAoPonto(id)
         var espera = 0f
-        while (nomeDoModo == "mapa" && espera < 10f) {
-            andar(0.5f)
-            espera += 0.5f
+        while (nomeDoModo == "mapa" && falaNoMapa == null && espera < maximo) {
+            andar(0.25f)
+            espera += 0.25f
         }
+        assertTrue(nomeDoModo != "mapa" || falaNoMapa != null, "Não chegou em $id (${ap.nome})")
+    }
+
+    /** Lê a fala do mapa até o fim, tocando para passar. Devolve os textos que apareceram. */
+    private fun Jogo.lerAteOFim(): List<String> {
+        val textos = mutableListOf<String>()
+        var voltas = 0
+        while (true) {
+            val f = falaNoMapa ?: break
+            if (voltas++ > 40) fail("A fala não acaba: $f")
+            if (textos.lastOrNull() != f) textos += f
+            toque(Toque.Confirmar)
+        }
+        return textos
+    }
+
+    /** Uma partida já no vale livre, no [nivel], aberta pelo "Continuar" do título. */
+    private fun noVale(ap: Aparelho, nivel: Int = 1, preparar: (Partida) -> Unit = {}): Jogo {
+        val p = Partida(Aparencia("Bia"))
+        p.passo = "vale"
+        p.escolherClasse(TipoDeArma.ESPADA)
+        repeat(nivel - 1) { if (p.nivel < nivel) p.ganharExperiencia(Progressao.experienciaPara(p.nivel) - p.experiencia) }
+        assertEquals(nivel, p.nivel)
+        preparar(p)
+        val j = Jogo(ap, p.salvar())
+        j.escolher("Continuar")
+        assertEquals("mapa", j.nomeDoModo)
+        return j
     }
 
     // ---- Os testes ------------------------------------------------------------------------------
@@ -197,19 +225,18 @@ class JogoTest {
     }
 
     @Test
-    fun oValeTemVilaLojaEstalagemTreinoMissoesEMenu() {
+    fun oValeTemLojaEstalagemTreinoMissoesEMenu() {
         for (ap in aparelhos) {
             val j = Jogo(ap)
             j.criar("Teo")
             j.jogarOPrologo(TipoDeArma.LANCA, recusar = false)
             val p = j.partida!!
 
-            // A vila, a estalagem e a poção.
+            // A estalagem e a poção.
             p.ouro = 500
             p.pocoes = 2
-            j.irPara(TipoLugar.VILA)
-            assertEquals("vila", j.nomeDoModo)
-            j.escolher("Estalagem")
+            j.irAo("estalagem")
+            assertEquals("estalagem", j.nomeDoModo)
             j.escolher("Comprar poção")
             assertEquals(3, p.pocoes)
             assertEquals(500 - Progressao.PRECO_DA_POCAO, p.ouro)
@@ -217,10 +244,10 @@ class JogoTest {
             j.escolher("Descansar")
             assertEquals(p.vidaMax, p.vida)
             j.escolher("Voltar")
-            assertEquals("vila", j.nomeDoModo)
+            assertEquals("mapa", j.nomeDoModo)
 
-            // A loja: a primeira lança da loja já está na mão; a segunda se compra e vai para a mão.
-            j.escolher("Loja")
+            // A forja do Tetsu: a primeira lança da loja já está na mão; a segunda se compra e vai para a mão.
+            j.irAo("forja")
             assertEquals("loja", j.nomeDoModo)
             val antes = p.equipamento.arma!!.arma
             j.toque(Toque.Confirmar)
@@ -238,10 +265,10 @@ class JogoTest {
             assertTrue(p.ouro < ouroDoElmo, "Não comprou o elmo: ${j.avisoAgora}")
             assertNotNull(p.equipamento.cabeca)
             assertTrue(j.voltar())
-            assertEquals("vila", j.nomeDoModo)
+            assertEquals("mapa", j.nomeDoModo)
 
-            // O campo de treino: a segunda simples ainda está presa; com o uso da arma, ela libera.
-            j.escolher("Campo de treino")
+            // A cabana do Piaro: a segunda simples ainda está presa; com o uso da arma, ela libera.
+            j.irAo("cabana")
             assertEquals("treino", j.nomeDoModo)
             val segunda = Habilidades.simples(p.tipo)[1]
             assertTrue(segunda.proficiencia > p.proficiencia())
@@ -253,12 +280,10 @@ class JogoTest {
             j.toque(Toque.Confirmar)
             assertEquals(segunda, p.montagem().simples, j.avisoAgora ?: "")
             assertTrue(j.voltar())
-            assertEquals("vila", j.nomeDoModo)
-            j.escolher("Sair da vila")
             assertEquals("mapa", j.nomeDoModo)
 
             // O quadro de missões: a primeira missão, ganha, paga o prêmio e fica marcada.
-            j.irPara(TipoLugar.MISSOES)
+            j.irAo("quadro")
             assertEquals("missoes", j.nomeDoModo)
             val missao = Missoes.DO_VALE.first()
             val nivelAntes = p.nivel
@@ -274,11 +299,11 @@ class JogoTest {
             j.escolher("Continuar")
             assertEquals("mapa", j.nomeDoModo)
 
-            // A estrada do Bosque ainda está fechada.
-            j.irPara(TipoLugar.SAIDA)
-            assertEquals("estrada", j.nomeDoModo)
-            j.escolher("Voltar")
+            // A estrada do Bosque ainda está fechada: chegando lá, o herói lê o porquê.
+            j.irAo("saida")
             assertEquals("mapa", j.nomeDoModo)
+            assertTrue("Toca das Brasas" in j.lerAteOFim().joinToString(" "))
+            assertNull(j.falaNoMapa)
 
             // O menu: o status, a vibração e a saída para o título.
             assertTrue(j.voltar())
@@ -302,12 +327,12 @@ class JogoTest {
     @Test
     fun naLutaOsToquesMiramEAtacamEAPausaFoge() {
         for (ap in aparelhos) {
-            val p = Partida(io.github.filipe00x.rpg.arte.Aparencia("Bia"))
+            val p = Partida(Aparencia("Bia"))
             p.passo = "vale"
             p.escolherClasse(TipoDeArma.ESPADA)
             val j = Jogo(ap, p.salvar())
             j.escolher("Continuar")
-            j.irPara(TipoLugar.MISSOES)
+            j.irAo("quadro")
             j.escolher(Missoes.DO_VALE.first().nome)
             assertTrue(j.emLuta)
             val b = assertNotNull(j.lutaAtual)
@@ -354,7 +379,7 @@ class JogoTest {
     @Test
     fun aDerrotaNaMissaoCustaOuroENaHistoriaRecomeca() {
         val ap = aparelhos.last()
-        val p = Partida(io.github.filipe00x.rpg.arte.Aparencia("Rui"))
+        val p = Partida(Aparencia("Rui"))
         p.passo = "vale"
         p.escolherClasse(TipoDeArma.ESPADA)
         p.ouro = 100
@@ -362,7 +387,7 @@ class JogoTest {
         p.vida = 1
         val j = Jogo(ap, p.salvar())
         j.escolher("Continuar")
-        j.irPara(TipoLugar.MISSOES)
+        j.irAo("quadro")
         j.escolher(Missoes.DO_VALE.last().nome)
         assertTrue(j.emLuta)
         j.autoLuta = { Comando.NADA }
@@ -379,7 +404,7 @@ class JogoTest {
         assertEquals("mapa", j.nomeDoModo)
 
         // Na história, cair só recomeça a luta.
-        val q = Partida(io.github.filipe00x.rpg.arte.Aparencia("Rui"))
+        val q = Partida(Aparencia("Rui"))
         q.passo = "javali.luta"
         q.pocoes = 0
         q.vida = 1
@@ -400,7 +425,7 @@ class JogoTest {
 
     @Test
     fun oSalvamentoGuardaTudo() {
-        val p = Partida(io.github.filipe00x.rpg.arte.Aparencia("Ana"))
+        val p = Partida(Aparencia("Ana"))
         p.escolherClasse(TipoDeArma.CETRO)
         p.ganharExperiencia(500)
         p.usarArma(TipoDeArma.CETRO, 30)
@@ -422,7 +447,7 @@ class JogoTest {
 
     @Test
     fun aExperienciaSobeOsNiveisEAProficiencia() {
-        val p = Partida(io.github.filipe00x.rpg.arte.Aparencia("Ana"))
+        val p = Partida(Aparencia("Ana"))
         assertEquals(1, p.nivel)
         assertEquals(100, Progressao.experienciaPara(1))
         assertEquals(listOf(2), p.ganharExperiencia(100))
@@ -431,5 +456,199 @@ class JogoTest {
         assertEquals(p.vidaMax, p.vida)
         assertEquals(listOf(2), p.usarArma(TipoDeArma.LANCA, Progressao.usoPara(1)))
         assertEquals(2, p.proficiencia(TipoDeArma.LANCA))
+    }
+
+    // ---- O mapa livre ---------------------------------------------------------------------------
+
+    /** Um toque no chão leva o herói até lá; arrastar o dedo faz ele ir atrás. */
+    @Test
+    fun oHeroiAndaAteOndeODedoTocaNaTela() {
+        for (ap in aparelhos) {
+            val j = noVale(ap)
+            val ex = assertNotNull(j.exploracaoAgora)
+            ex.bandos.clear()
+            for (m in ex.moradores) m.oculto = true
+            j.andar(0.2f)
+            val h = ex.heroi
+            // Os tiles livres logo acima do herói, sem ponto (que levaria à porta dele).
+            fun livresPerto(): List<Pair<Int, Int>> = (-3..-1).flatMap { dl -> (-2..2).map { dc -> h.coluna + dc to h.linha + dl } }
+                .filter { (c, l) -> ex.campo.dentro(c, l) && ex.livreParaOHeroi(c, l) && ex.mapa.pontos.none { it.contem(c, l) } }
+                .filter { (c, l) -> Rotas.entre(ex.campo, h.coluna to h.linha, c to l, ex::livreParaOHeroi).isNotEmpty() }
+            val alvo = livresPerto().firstOrNull() ?: fail("Sem chão livre perto de ${h.coluna}, ${h.linha}")
+            val (x, y) = assertNotNull(j.pixelDoTile(alvo.first, alvo.second))
+            j.tocar(x, y)
+            j.andar(3f)
+            assertEquals(alvo, h.coluna to h.linha, "O toque em $alvo não levou o herói (${ap.nome})")
+            assertEquals("mapa", j.nomeDoModo)
+
+            // O arrasto: o herói vai atrás do dedo, até onde ele parou.
+            val (a, b) = livresPerto().let { it.first() to it.last() }
+            val (x1, y1) = assertNotNull(j.pixelDoTile(a.first, a.second))
+            j.apertar(7, x1, y1)
+            j.andar(0.2f)
+            val (x2, y2) = assertNotNull(j.pixelDoTile(b.first, b.second))
+            j.arrastar(7, x2, y2)
+            j.andar(3f)
+            j.soltar(7, x2, y2)
+            assertEquals(b, h.coluna to h.linha, "O arrasto até $b não levou o herói (${ap.nome})")
+        }
+    }
+
+    /** Tocar num morador leva o herói até o lado dele; a fala aparece por cima do mapa e muda na volta. */
+    @Test
+    fun osMoradoresConversamPorCimaDoMapa() {
+        for (ap in aparelhos) {
+            val j = noVale(ap)
+            val ex = assertNotNull(j.exploracaoAgora)
+            ex.bandos.clear()
+            j.falarCom(Personagem.VO_UME)
+            var t = 0f
+            while (j.falaNoMapa == null && t < 20f) {
+                j.andar(0.25f)
+                t += 0.25f
+            }
+            assertEquals("mapa", j.nomeDoModo, "A conversa é no próprio mapa")
+            val vo = ex.moradores.first { it.morador.quem == Personagem.VO_UME }
+            assertEquals(1, abs(vo.coluna - ex.heroi.coluna) + abs(vo.linha - ex.heroi.linha), "O herói fala do lado dela")
+            val primeira = j.lerAteOFim()
+            assertTrue(primeira.isNotEmpty(), "A Vó Ume não disse nada (${ap.nome})")
+            assertTrue(primeira.none { "{" in it }, "Marca sem trocar: $primeira")
+            // Na segunda conversa, ela diz outra coisa.
+            j.falarCom(Personagem.VO_UME)
+            t = 0f
+            while (j.falaNoMapa == null && t < 20f) {
+                j.andar(0.25f)
+                t += 0.25f
+            }
+            val segunda = j.lerAteOFim()
+            assertTrue(segunda.isNotEmpty() && segunda != primeira, "A fala não mudou: $segunda")
+            // O voltar encerra uma conversa no meio.
+            j.falarCom(Personagem.TETSU)
+            t = 0f
+            while (j.falaNoMapa == null && t < 20f) {
+                j.andar(0.25f)
+                t += 0.25f
+            }
+            assertNotNull(j.falaNoMapa)
+            assertTrue(j.voltar())
+            assertNull(j.falaNoMapa)
+            assertEquals("mapa", j.nomeDoModo)
+        }
+    }
+
+    /** Cada baú dá o prêmio uma vez só; a cama da casa cura. */
+    @Test
+    fun oBauDaOPremioUmaVezSoEACamaCura() {
+        val j = noVale(aparelhos.last()) {
+            it.ouro = 0
+            it.pocoes = 0
+        }
+        val p = assertNotNull(j.partida)
+        val (ouro, pocoes) = Jogo.PREMIOS_DOS_BAUS.getValue("bau.celeiro")
+        j.irAo("bau.celeiro")
+        assertTrue("$ouro de ouro" in assertNotNull(j.falaNoMapa))
+        j.lerAteOFim()
+        assertEquals(ouro, p.ouro)
+        assertEquals(pocoes, p.pocoes)
+        assertTrue("bau.celeiro" in p.marcos)
+        // Aberto, ele fica vazio.
+        j.irAo("bau.celeiro")
+        assertTrue(assertNotNull(j.falaNoMapa).startsWith("Vazio"))
+        j.lerAteOFim()
+        assertEquals(ouro, p.ouro)
+        // A cama da Vó Ume cura de graça.
+        p.vida = 1
+        j.irAo("casa")
+        assertTrue("Vida e magia cheias" in assertNotNull(j.falaNoMapa))
+        assertEquals(p.vidaMax, p.vida)
+        j.lerAteOFim()
+        assertEquals("mapa", j.nomeDoModo)
+    }
+
+    /** O bando que vê o herói corre até ele, e a luta começa ali mesmo; vencido, ele some do mapa. */
+    @Test
+    fun oBandoQueEncostaComecaALutaAliMesmoEVencidoSomeDoMapa() {
+        for (ap in aparelhos) {
+            val j = noVale(ap, nivel = 4)
+            val ex = assertNotNull(j.exploracaoAgora)
+            ex.bandos.clear()
+            val (hc, hl) = Caminhos.perto(ex.campo, 20, 22)
+            ex.porHeroi(hc, hl)
+            val (bc, bl) = Caminhos.perto(ex.campo, hc - 3, hl)
+            val bando = BandoNoMapa(Bandos.DO_VALE.first { it.id == "javalis" }, 1, bc, bl, semente = 3)
+            ex.bandos += bando
+            var t = 0f
+            var viuOAlerta = false
+            while (j.nomeDoModo == "mapa" && t < 8f) {
+                j.andar(0.1f, desenharACada = 1)
+                if (bando.alerta >= 0f) viuOAlerta = true
+                t += 0.1f
+            }
+            assertTrue(viuOAlerta)
+            assertEquals("luta:bando.javalis", j.nomeDoModo, "O bando não começou a luta (${ap.nome})")
+            j.lutar()
+            assertEquals("vitoria", j.nomeDoModo, j.textoDoMenu)
+            j.escolher("Continuar")
+            assertEquals("mapa", j.nomeDoModo)
+            val depois = assertNotNull(j.exploracaoAgora)
+            assertTrue(depois === ex, "O mapa é o mesmo de antes da luta")
+            assertFalse(bando in depois.bandos, "O bando vencido sai do mapa")
+            // O herói volta a andar de onde a luta acabou, perto de onde ela começou.
+            val h = depois.heroi
+            assertTrue(abs(h.coluna - hc) + abs(h.linha - hl) <= 12, "O herói voltou longe: ${h.coluna}, ${h.linha}")
+        }
+    }
+
+    /** Fugir de um bando faz ele voltar para a toca, sem emendar outra luta na saída. */
+    @Test
+    fun fugirDoBandoDeixaEleQuietoUmTempo() {
+        val ap = aparelhos.last()
+        val j = noVale(ap, nivel = 3)
+        val ex = assertNotNull(j.exploracaoAgora)
+        ex.bandos.clear()
+        val (hc, hl) = Caminhos.perto(ex.campo, 20, 22)
+        ex.porHeroi(hc, hl)
+        val (bc, bl) = Caminhos.perto(ex.campo, hc - 2, hl)
+        val bando = BandoNoMapa(Bandos.DO_VALE.first { it.id == "corvos" }, 1, bc, bl, semente = 8)
+        ex.bandos += bando
+        var t = 0f
+        while (j.nomeDoModo == "mapa" && t < 8f) {
+            j.andar(0.1f)
+            t += 0.1f
+        }
+        assertTrue(j.emLuta)
+        assertTrue(j.voltar())
+        j.escolher("Fugir")
+        assertEquals("mapa", j.nomeDoModo)
+        assertTrue(bando in ex.bandos, "Quem foge não vence o bando")
+        assertTrue(bando.calma > 0f)
+        j.andar(2f)
+        assertEquals("mapa", j.nomeDoModo, "O bando emendou outra luta")
+    }
+
+    /** O mapa guarda onde o herói parou: o jogo salvo volta dali. */
+    @Test
+    fun oJogoSalvoVoltaDeOndeOHeroiParou() {
+        val ap = aparelhos.first()
+        val j = noVale(ap)
+        val ex = assertNotNull(j.exploracaoAgora)
+        ex.bandos.clear()
+        val destino = Caminhos.perto(ex.campo, 11, 16)
+        ex.andarAte(destino.first, destino.second)
+        j.andar(6f)
+        val p = assertNotNull(j.partida)
+        assertEquals(destino, p.coluna to p.linha)
+        // Abrir o menu salva.
+        assertTrue(j.voltar())
+        assertEquals("menu", j.nomeDoModo)
+        val texto = assertNotNull(j.salvo())
+        val outra = Jogo(ap, texto)
+        outra.escolher("Continuar")
+        val h = assertNotNull(outra.exploracaoAgora).heroi
+        assertEquals(destino, h.coluna to h.linha)
+        // E o menu volta para o mapa, no mesmo lugar.
+        j.escolher("Continuar")
+        assertEquals("mapa", j.nomeDoModo)
+        assertEquals(destino, ex.heroi.coluna to ex.heroi.linha)
     }
 }

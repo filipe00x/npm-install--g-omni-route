@@ -1,6 +1,6 @@
 package io.github.filipe00x.rpg.telas
 
-import io.github.filipe00x.rpg.arte.Interface
+import io.github.filipe00x.rpg.arte.Objetos
 import io.github.filipe00x.rpg.arte.Paleta
 import io.github.filipe00x.rpg.arte.Personagens
 import io.github.filipe00x.rpg.arte.TILE
@@ -9,11 +9,11 @@ import io.github.filipe00x.rpg.arte.limiarBayer
 import io.github.filipe00x.rpg.arte.ruido
 import io.github.filipe00x.rpg.arte.tomDaRampa
 import io.github.filipe00x.rpg.gfx.Cor
+import io.github.filipe00x.rpg.gfx.Imagem
 import io.github.filipe00x.rpg.gfx.Pincel
 import io.github.filipe00x.rpg.gfx.Sprite
-import io.github.filipe00x.rpg.mundo.Lugar
 import io.github.filipe00x.rpg.mundo.MapaRegiao
-import io.github.filipe00x.rpg.mundo.TipoLugar
+import io.github.filipe00x.rpg.mundo.ObjetoNoMapa
 import kotlin.math.abs
 import kotlin.math.sin
 
@@ -64,14 +64,34 @@ object VistaDoMapa {
         p: Pincel, mapa: MapaRegiao, x: Int, y: Int, largura: Int, altura: Int,
         camera: Camera, heroi: HeroiNoMapa?, noChao: (Pincel) -> Unit, atores: List<Ator>,
         porCima: (Pincel) -> Unit = {},
+        /** Troca o desenho de um objeto (o baú aberto); null mantém o dele. */
+        trocar: ((ObjetoNoMapa) -> Sprite?)? = null,
     ) {
+        // Só os objetos que aparecem na câmera: o mapa grande tem centenas deles.
+        val x0 = camera.esquerda
+        val y0 = camera.topo
+        fun aparece(o: ObjetoNoMapa, s: Sprite): Boolean {
+            val ox = o.coluna * TILE + (o.larguraTiles * TILE - s.largura) / 2
+            val oy = o.baseY - s.altura
+            return ox < x0 + largura && ox + s.largura > x0 && oy < y0 + altura && oy + s.altura > y0
+        }
+        fun desenhoDe(o: ObjetoNoMapa): Sprite = trocar?.invoke(o) ?: o.sprite
         p.recortado(x, y, largura, altura) {
             p.deslocado(x - camera.esquerda, y - camera.topo) {
                 p.imagem(mapa.chao, 0, 0)
-                for (o in mapa.objetos) if (o.noChao) p.sprite(o.sprite, o.x, o.y)
+                for (o in mapa.objetos) {
+                    if (!o.noChao) continue
+                    val s = desenhoDe(o)
+                    if (aparece(o, s)) p.sprite(s, o.coluna * TILE + (o.larguraTiles * TILE - s.largura) / 2, o.baseY - s.altura)
+                }
                 noChao(p)
-                val itens = mapa.objetos.filter { !it.noChao }
-                    .map { Triple(it.baseY, 0) { p.sprite(it.sprite, it.x, it.y) } }.toMutableList()
+                val itens = mutableListOf<Triple<Int, Int, () -> Unit>>()
+                for (o in mapa.objetos) {
+                    if (o.noChao) continue
+                    val s = desenhoDe(o)
+                    if (!aparece(o, s)) continue
+                    itens += Triple(o.baseY, 0) { p.sprite(s, o.coluna * TILE + (o.larguraTiles * TILE - s.largura) / 2, o.baseY - s.altura) }
+                }
                 if (heroi != null) {
                     itens += Triple(heroi.pesY + 2, 1) { desenharHeroi(p, heroi) }
                 }
@@ -83,47 +103,61 @@ object VistaDoMapa {
         }
     }
 
+    /**
+     * Fora do mapa, a mata fechada: o chão de folhas escuras e as árvores em fileiras desencontradas. Só
+     * desenha alguma coisa quando a câmera passa da borda do mapa.
+     */
+    fun mata(p: Pincel, mapa: MapaRegiao, x: Int, y: Int, largura: Int, altura: Int, camera: Camera) {
+        val mapaL = mapa.chao.largura
+        val mapaA = mapa.chao.altura
+        val esq = camera.esquerda
+        val topo = camera.topo
+        if (esq >= 0 && topo >= 0 && esq + largura <= mapaL && topo + altura <= mapaA) return
+        val colunas = mapaL / TILE
+        val linhas = mapaA / TILE
+        val c0 = esq.floorDiv(TILE) - 2
+        val c1 = (esq + largura).floorDiv(TILE) + 1
+        val l0 = topo.floorDiv(TILE) - 2
+        val l1 = (topo + altura).floorDiv(TILE) + 1
+        fun fora(c: Int, l: Int) = c < 0 || l < 0 || c >= colunas || l >= linhas
+        p.recortado(x, y, largura, altura) {
+            p.deslocado(x - esq, y - topo) {
+                // O chão da mata, de um ladrilho pronto (desenhar ponto a ponto custaria caro no relógio).
+                val chao = CHAO_DA_MATA
+                for (l in l0..l1) for (c in c0..c1) {
+                    if (!fora(c, l)) continue
+                    p.recortado(c * TILE, l * TILE, TILE, TILE) {
+                        p.imagem(chao, (c * TILE).floorDiv(chao.largura) * chao.largura, (l * TILE).floorDiv(chao.altura) * chao.altura)
+                    }
+                }
+                val arvore = Objetos.ARVORE
+                for (l in l0..l1) for (c in c0..c1) {
+                    if (!fora(c, l) || (c + l).mod(2) != 0) continue
+                    val dx = ruido(c, l, 5).mod(5) - 2
+                    p.sprite(arvore, c * TILE + TILE / 2 - arvore.largura / 2 + dx, (l + 1) * TILE - arvore.altura)
+                }
+            }
+        }
+    }
+
+    private val MATA_FUNDO = Cor.rgb(0x16301E)
+
+    /** O chão de folhas da mata, 64×64, que se repete. */
+    private val CHAO_DA_MATA: Imagem by lazy {
+        val img = Imagem(64, 64)
+        for (yy in 0 until 64) for (xx in 0 until 64) {
+            val q = ruido(xx, yy, 31).mod(100)
+            img[xx, yy] = if (q < 55) MATA_FUNDO else if (q < 90) Paleta.FOLHA1 else Paleta.FOLHA2
+        }
+        img
+    }
+
     /** O herói com a sombra, em coordenadas do mapa. */
     fun desenharHeroi(p: Pincel, h: HeroiNoMapa) {
         val sombra = Cor.comAlfa(Paleta.PRETO, 70)
         p.elipseCheia(h.pesX, h.pesY, 6, 2, sombra)
         val s = h.sprite
         p.sprite(s, h.pesX - s.largura / 2, h.pesY + 1 - s.altura)
-    }
-
-    /** Ícone que representa cada tipo de lugar. */
-    fun iconeDo(lugar: Lugar): Sprite = when (lugar.tipo) {
-        TipoLugar.VILA -> Interface.CASA
-        TipoLugar.MISSOES -> Interface.ALERTA
-        TipoLugar.SAIDA -> Interface.SETA_DIREITA
-    }
-
-    /**
-     * Balão com o ícone do lugar, flutuando sobre ele (em coordenadas do mapa). O lugar
-     * escolhido ganha borda dourada e uma seta por cima.
-     */
-    fun marcador(p: Pincel, lugar: Lugar, selecionado: Boolean) {
-        val icone = iconeDo(lugar)
-        val cx = lugar.marcadorColuna * TILE + TILE / 2
-        val ponta = (lugar.marcadorLinha + 1) * TILE - 5
-        val lado = 13
-        val bx = cx - lado / 2
-        val by = ponta - 3 - lado
-        Interface.janela(p, bx, by, lado, lado, destaque = selecionado)
-        // Rabicho do balão apontando para o lugar.
-        val borda = if (selecionado) Paleta.DESTAQUE else Paleta.JANELA_BORDA
-        p.linhaH(cx - 1, by + lado, 3, borda)
-        p.ponto(cx, by + lado + 1, borda)
-        p.ponto(cx - 2, by + lado, Paleta.PRETO)
-        p.ponto(cx + 2, by + lado, Paleta.PRETO)
-        p.ponto(cx - 1, by + lado + 1, Paleta.PRETO)
-        p.ponto(cx + 1, by + lado + 1, Paleta.PRETO)
-        p.ponto(cx, by + lado + 2, Paleta.PRETO)
-        p.sprite(icone, cx - icone.largura / 2, by + (lado - icone.altura) / 2)
-        if (selecionado) {
-            val seta = Interface.SETA_BAIXO
-            p.sprite(seta, cx - seta.largura / 2, by - seta.altura - 2, tinta = null)
-        }
     }
 }
 

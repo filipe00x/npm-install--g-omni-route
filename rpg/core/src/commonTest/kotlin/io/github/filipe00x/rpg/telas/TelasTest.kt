@@ -13,6 +13,7 @@ import io.github.filipe00x.rpg.arte.Tier
 import io.github.filipe00x.rpg.arte.TipoDeArma
 import io.github.filipe00x.rpg.arte.Vestido
 import io.github.filipe00x.rpg.combate.Batalha
+import io.github.filipe00x.rpg.combate.Campo
 import io.github.filipe00x.rpg.combate.Especie
 import io.github.filipe00x.rpg.combate.Habilidades
 import io.github.filipe00x.rpg.combate.Inimigo
@@ -25,6 +26,8 @@ import io.github.filipe00x.rpg.gfx.Pincel
 import io.github.filipe00x.rpg.historia.Chefe
 import io.github.filipe00x.rpg.historia.Historia
 import io.github.filipe00x.rpg.itens.Loja
+import io.github.filipe00x.rpg.jogo.Bandos
+import io.github.filipe00x.rpg.jogo.Exploracao
 import io.github.filipe00x.rpg.mundo.Regiao
 import io.github.filipe00x.rpg.mundo.ValeDoTrigo
 import kotlin.test.Test
@@ -110,17 +113,39 @@ class TelasTest {
         }
     }
 
+    /**
+     * O mapa com o herói andando livre, no meio da vila, nos cantos e na beira do mapa, com moradores e
+     * bandos: o mundo cobre a tela inteira (a mata cerca o mapa) e a interface cabe por cima. A fala de
+     * um morador aparece por cima do mapa.
+     */
     @Test
-    fun mapaEDialogo() {
+    fun mapaLivreEDialogo() {
+        val mapa = ValeDoTrigo.mapa
+        val andar = Andar.de(Heroi.andandoNoMapa(aparencia))
+        val lugares = listOf(mapa.inicio, 0 to 0, 59 to 43, 0 to 43, 59 to 0, 20 to 22)
+        for ((c, l) in lugares) {
+            val ex = Exploracao(mapa, Campo.de(mapa), c, l)
+            ex.espalharBandos(Bandos.DO_VALE, mapa.niveisDasZonas, 0)
+            repeat(20) { ex.atualizar(0.05f) }
+            val tela = TelaExploracao(ex, andar) { andar }
+            tela.ficha = ficha
+            for (ap in relogios + celulares) {
+                val mundo = Imagem(ap.larguraDoMundo, ap.alturaDoMundo)
+                tela.desenharMundo(Pincel(mundo), ap)
+                assertTudoDesenhado(mundo, "O mapa em $c, $l", ap)
+                tela.desenhar(Pincel(Imagem(ap.largura, ap.altura), camada = true), ap)
+            }
+        }
         for (ap in relogios + celulares) {
-            val mapa = desenhar(ap) { TelaMapa(ValeDoTrigo.mapa, heroiNoMapa, ficha, selecionado = 1).desenhar(it, ap) }
             val fala = desenhar(ap) {
                 TelaDialogo(ValeDoTrigo.mapa, heroiNoMapa, "Deusa", Personagens.RETRATO_DEUSA, "Olá.", "Prólogo").desenhar(it, ap)
             }
-            if (!ap.redondo) {
-                assertTudoDesenhado(mapa, "Mapa", ap)
-                assertTudoDesenhado(fala, "Diálogo", ap)
-            }
+            if (!ap.redondo) assertTudoDesenhado(fala, "Diálogo", ap)
+            // Sem a cena, a fala deixa o mapa aparecer em cima, e só a janela dela fica desenhada.
+            val solta = Imagem(ap.largura, ap.altura)
+            TelaDialogo(ValeDoTrigo.mapa, heroiNoMapa, "Vó Ume", null, "Oi.", "", semCena = true).desenhar(Pincel(solta, camada = true), ap)
+            assertTrue(solta.pixels.any { it ushr 24 == 0 }, "A fala sem cena cobriu o mapa todo em ${ap.nome}")
+            assertTrue(solta.pixels.any { it ushr 24 == 0xFF }, "A fala sem cena não desenhou nada em ${ap.nome}")
         }
     }
 

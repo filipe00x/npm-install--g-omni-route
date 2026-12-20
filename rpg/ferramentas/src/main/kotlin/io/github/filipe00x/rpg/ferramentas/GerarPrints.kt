@@ -40,14 +40,12 @@ import io.github.filipe00x.rpg.jogo.Companheiro
 import io.github.filipe00x.rpg.jogo.Jogo
 import io.github.filipe00x.rpg.jogo.Partida
 import io.github.filipe00x.rpg.mundo.Regiao
-import io.github.filipe00x.rpg.mundo.TipoLugar
 import io.github.filipe00x.rpg.mundo.ValeDoTrigo
 import io.github.filipe00x.rpg.telas.Aparelho
 import io.github.filipe00x.rpg.telas.Ator
 import io.github.filipe00x.rpg.telas.Camera
 import io.github.filipe00x.rpg.telas.CampoDaCriacao
 import io.github.filipe00x.rpg.telas.EspacoDaMontagem
-import io.github.filipe00x.rpg.telas.Ficha
 import io.github.filipe00x.rpg.telas.HeroiNoMapa
 import io.github.filipe00x.rpg.telas.Luz
 import io.github.filipe00x.rpg.telas.SecaoDaLoja
@@ -57,7 +55,6 @@ import io.github.filipe00x.rpg.telas.TelaDoChefe
 import io.github.filipe00x.rpg.telas.TelaHabilidades
 import io.github.filipe00x.rpg.telas.TelaLoja
 import io.github.filipe00x.rpg.telas.TelaLuta
-import io.github.filipe00x.rpg.telas.TelaMapa
 import io.github.filipe00x.rpg.telas.Toque
 import io.github.filipe00x.rpg.telas.VistaDoMapa
 import java.awt.BasicStroke
@@ -80,10 +77,6 @@ import javax.imageio.ImageIO
 /** O herói dos exemplos, como se o jogador tivesse acabado de criá-lo. */
 private val APARENCIA = Aparencia("Caio", TomDePele.MORENA, CorDoCabelo.RUIVO, RoupaInicial.LENHADOR)
 
-private val HEROI = Ficha(
-    APARENCIA.nome, nivel = 3, vida = 34, vidaMax = 40, magia = 12, magiaMax = 15,
-    experiencia = 45, experienciaProxima = 80,
-)
 private val POSICAO_HEROI = HeroiNoMapa(11, 8, Heroi.noMapa(APARENCIA))
 
 /**
@@ -121,6 +114,8 @@ private class Amostra(
     val titulo: String,
     val soRelogio: Boolean = false,
     val luta: (() -> TelaLuta)? = null,
+    /** Um jogo levado até uma tela de duas camadas (o mundo e a interface), como o mapa. */
+    val comMundo: ((Aparelho) -> Jogo)? = null,
     val desenhar: (Pincel, Aparelho) -> Unit = { _, _ -> },
 )
 
@@ -208,21 +203,28 @@ private fun Jogo.escolher(texto: String) {
     andar(0.2f)
 }
 
-/** Anda pelo mapa da região até o lugar do [tipo] e entra nele. */
-private fun Jogo.irPara(tipo: TipoLugar) {
-    val i = ValeDoTrigo.mapa.lugares.indexOfFirst { it.tipo == tipo }
-    if (ap.redondo) {
-        girar(i - marcada)
-        tocarEm(Toque.Confirmar)
-    } else {
-        tocarEm(Toque.Opcao(i))
-    }
+/** Anda pelo mapa da região até o ponto [id] (a estalagem, o quadro) e entra nele. */
+private fun Jogo.irPara(id: String) {
+    exploracaoAgora?.bandos?.clear()
+    irAoPonto(id)
     var t = 0f
-    while (nomeDoModo == "mapa" && t < 10f) {
+    while (nomeDoModo == "mapa" && t < 20f) {
         andar(0.5f)
         t += 0.5f
     }
 }
+
+/**
+ * O herói no mapa do vale, em ([coluna], [linha]), sem bandos por perto, depois de [segundos] (a vila
+ * se mexendo). [levar] faz o resto: andar, falar com alguém.
+ */
+private fun noMapa(ap: Aparelho, nome: String, coluna: Int, linha: Int, segundos: Float = 1.2f, levar: Jogo.() -> Unit = {}): Jogo =
+    jogo(nome, ap, { partidaDeExemplo().apply { posicionar(coluna, linha) } }) {
+        escolher("Continuar")
+        exploracaoAgora?.bandos?.clear()
+        andar(segundos)
+        levar()
+    }
 
 /** O [Piloto] joga a luta; sem alvo marcado, ele persegue o monstro mais perto. */
 private fun piloto(): (Batalha) -> Comando {
@@ -254,19 +256,38 @@ private val AMOSTRAS = listOf(
     Amostra("classe", "O baú do Piaro: a classe") { p, ap ->
         p.doJogo(jogo("classe", ap, { partidaDeExemplo("classe", classe = false) }) { escolher("Continuar") })
     },
-    Amostra("mapa", "Mapa da região") { p, ap ->
-        TelaMapa(ValeDoTrigo.mapa, POSICAO_HEROI, HEROI, selecionado = 1).desenhar(p, ap)
-    },
-    Amostra("vila", "A vila: loja, estalagem e treino") { p, ap ->
-        p.doJogo(jogo("vila", ap, { partidaDeExemplo() }) {
+    Amostra("mapa", "Andando pela vila", comMundo = { ap -> noMapa(ap, "mapa", 13, 8) }),
+    Amostra("mapa-fala", "A Vó Ume, na rua", comMundo = { ap ->
+        noMapa(ap, "mapa-fala", 8, 6) {
+            falarCom(io.github.filipe00x.rpg.historia.Personagem.VO_UME)
+            var t = 0f
+            while (falaNoMapa == null && t < 6f) {
+                andar(0.2f)
+                t += 0.2f
+            }
+        }
+    }),
+    Amostra("mapa-bando", "Um bando viu o herói", comMundo = { ap ->
+        jogo("mapa-bando", ap, { partidaDeExemplo().apply { posicionar(20, 22) } }) {
             escolher("Continuar")
-            irPara(TipoLugar.VILA)
+            val ex = exploracaoAgora!!
+            ex.bandos.clear()
+            ex.bandos += io.github.filipe00x.rpg.jogo.BandoNoMapa(
+                io.github.filipe00x.rpg.jogo.Bandos.DO_VALE.first { it.id == "javalis" }, 3, 16, 21, 1,
+            )
+            andar(1.5f)
+        }
+    }),
+    Amostra("estalagem", "A estalagem") { p, ap ->
+        p.doJogo(jogo("estalagem", ap, { partidaDeExemplo() }) {
+            escolher("Continuar")
+            irPara("estalagem")
         })
     },
     Amostra("missoes", "Quadro de missões") { p, ap ->
         p.doJogo(jogo("missoes", ap, { partidaDeExemplo() }) {
             escolher("Continuar")
-            irPara(TipoLugar.MISSOES)
+            irPara("quadro")
             girar(1)
         })
     },
@@ -277,7 +298,7 @@ private val AMOSTRAS = listOf(
     Amostra("vitoria", "Fim da missão: o prêmio") { p, ap ->
         p.doJogo(jogo("vitoria", ap, { partidaDeExemplo() }) {
             escolher("Continuar")
-            irPara(TipoLugar.MISSOES)
+            irPara("quadro")
             escolher("Espantalhos no trigal")
             autoLuta = piloto()
             var t = 0f
@@ -318,6 +339,19 @@ fun main(args: Array<String>) {
     if (args.firstOrNull() == "mapa") {
         val destino = File(args.getOrNull(1) ?: "docs/prova-visual").apply { mkdirs() }
         salvar(mapaInteiro(), File(destino, "mapa-vale-do-trigo.png"))
+        return
+    }
+    // Só algumas amostras, pelo nome, para conferir uma tela: `run --args="so pasta mapa mapa-fala"`.
+    if (args.firstOrNull() == "so") {
+        val destino = File(args.getOrNull(1) ?: "docs/prova-visual").apply { mkdirs() }
+        val nomes = args.drop(2).toSet()
+        val telas = listOf(
+            "relogio-44mm" to Tela(Aparelho.relogio(480, "Galaxy Watch8 44 mm"), 480, 480),
+            "celular" to Tela(Aparelho.celular(1080, 2400, barraDeStatusPx = 63, barraDeGestosPx = 48, nome = "Celular 1080×2400"), 1080, 2400),
+        )
+        for (a in AMOSTRAS.filter { it.nome in nomes }) for ((prefixo, t) in telas) {
+            salvar(fisica(a, t), File(destino, "$prefixo-${a.nome}.png"))
+        }
         return
     }
     val pasta = File(args.firstOrNull() ?: "docs/prova-visual").apply { mkdirs() }
@@ -374,8 +408,33 @@ fun main(args: Array<String>) {
 
 /** A amostra no tamanho real da tela. No relógio, o que fica fora do círculo é preto (ou transparente). */
 private fun fisica(amostra: Amostra, tela: Tela, foraTransparente: Boolean = false): BufferedImage {
+    amostra.comMundo?.let { return doQuadro(it(tela.aparelho).quadro(), tela, foraTransparente) }
     val luta = amostra.luta ?: return ampliar(renderizar(amostra, tela), tela, foraTransparente = foraTransparente)
     return daLuta(luta(), tela, foraTransparente)
+}
+
+/** As duas camadas de um quadro do jogo (o mundo e, por cima, a interface), no tamanho real da tela. */
+private fun doQuadro(q: io.github.filipe00x.rpg.jogo.Quadro, tela: Tela, foraTransparente: Boolean = false): BufferedImage {
+    val ap = tela.aparelho
+    val mundo = q.mundo
+    val em = ap.escalaDoMundo
+    val saida = BufferedImage(ap.larguraPx, ap.alturaPx, BufferedImage.TYPE_INT_ARGB)
+    val linha = IntArray(ap.larguraPx)
+    for (y in 0 until ap.alturaPx) {
+        val iy = (y - ap.sobraY).floorDiv(ap.escala)
+        for (x in 0 until ap.larguraPx) {
+            var c = if (mundo != null) mundo[minOf(x / em, mundo.largura - 1), minOf(y / em, mundo.altura - 1)] or (0xFF shl 24) else Paleta.PRETO
+            val ix = (x - ap.sobraX).floorDiv(ap.escala)
+            if (ix in 0 until ap.largura && iy in 0 until ap.altura) {
+                val u = q.tela[ix, iy]
+                if (mundo == null) c = u or (0xFF shl 24) else if (u ushr 24 != 0) c = Cor.sobre(c, u)
+            }
+            linha[x] = c
+        }
+        saida.setRGB(0, y, ap.larguraPx, 1, linha, 0, ap.larguraPx)
+    }
+    if (ap.redondo) mascaraRedonda(saida, foraTransparente)
+    return saida
 }
 
 /** A luta com as duas camadas juntas, no tamanho real da tela. */
@@ -634,7 +693,7 @@ private fun folhaDosCelulares(telas: List<Amostra>, tela: Tela): BufferedImage {
  * pixels menores), é reduzida pela média.
  */
 private fun reduzida(amostra: Amostra, tela: Tela, escala: Int): BufferedImage {
-    if (amostra.luta == null) return ampliar(renderizar(amostra, tela), tela, escala)
+    if (amostra.luta == null && amostra.comMundo == null) return ampliar(renderizar(amostra, tela), tela, escala)
     val ap = tela.aparelho
     val grande = fisica(amostra, tela)
     val saida = BufferedImage(ap.largura * escala, ap.altura * escala, BufferedImage.TYPE_INT_ARGB)

@@ -1,0 +1,684 @@
+package io.github.filipe00x.rpg.telas
+
+import io.github.filipe00x.rpg.arte.Construcoes
+import io.github.filipe00x.rpg.arte.Figura
+import io.github.filipe00x.rpg.arte.Interface
+import io.github.filipe00x.rpg.arte.Paleta
+import io.github.filipe00x.rpg.arte.Passos
+import io.github.filipe00x.rpg.arte.Personagens
+import io.github.filipe00x.rpg.arte.Solo
+import io.github.filipe00x.rpg.arte.TILE
+import io.github.filipe00x.rpg.arte.ruido
+import io.github.filipe00x.rpg.combate.Especie
+import io.github.filipe00x.rpg.gfx.Cor
+import io.github.filipe00x.rpg.gfx.Fontes
+import io.github.filipe00x.rpg.gfx.Imagem
+import io.github.filipe00x.rpg.gfx.Pincel
+import io.github.filipe00x.rpg.gfx.Sprite
+import io.github.filipe00x.rpg.jogo.BandoNoMapa
+import io.github.filipe00x.rpg.jogo.Direcao
+import io.github.filipe00x.rpg.jogo.Exploracao
+import io.github.filipe00x.rpg.jogo.Interesse
+import io.github.filipe00x.rpg.jogo.MoradorNoMapa
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.floor
+import kotlin.math.roundToInt
+import kotlin.math.sin
+
+/**
+ * Os quadros de alguém andando no mapa, de frente e de costas (4 de cada: parado, um passo, parado, o
+ * outro passo), com os pés em ([pesX], [pesY]). De lado, usa os de frente, espelhados para a esquerda.
+ */
+class Andar(val frente: List<Sprite>, val costas: List<Sprite>, val pesX: Int, val pesY: Int) {
+    /** Desenha o [quadro] do andar virado para a [direcao], com os pés em ([x], [y]). */
+    fun desenhar(p: Pincel, x: Int, y: Int, direcao: Direcao, quadro: Int) {
+        val lista = if (direcao == Direcao.CIMA) costas else frente
+        val s = lista[quadro.mod(lista.size)]
+        val espelhar = direcao == Direcao.ESQUERDA
+        val px = if (espelhar) s.largura - 1 - pesX else pesX
+        p.sprite(s, x - px, y - pesY, espelhar)
+    }
+
+    companion object {
+        fun de(passos: Passos) = Andar(passos.frente, passos.costas, Passos.PES_X, Passos.PES_Y)
+
+        /**
+         * A criança: a mesma cabeça (criança tem a cabeça grande para o corpo), com o tronco e as pernas
+         * mais curtos. Cada quadro perde as linhas de [LINHAS_DA_CRIANCA].
+         */
+        fun crianca(passos: Passos): Andar {
+            fun encurtar(s: Sprite): Sprite {
+                val fica = (0 until s.altura).filter { it !in LINHAS_DA_CRIANCA }
+                val img = Imagem(s.largura, fica.size)
+                for ((ny, y) in fica.withIndex()) for (x in 0 until s.largura) img[x, ny] = s[x, y]
+                return Sprite.de(img)
+            }
+            val tirados = LINHAS_DA_CRIANCA.count { it < Passos.PES_Y }
+            return Andar(passos.frente.map(::encurtar), passos.costas.map(::encurtar), Passos.PES_X, Passos.PES_Y - tirados)
+        }
+
+        /** As linhas que a criança perde: duas do tronco e uma das pernas (nos quadros de 25 linhas). */
+        private val LINHAS_DA_CRIANCA = setOf(15, 16, 21)
+    }
+}
+
+/**
+ * O herói andando livre pelo mapa da região, como nos jogos de 16 bits: a câmera vai com ele, os moradores
+ * passeiam, os bandos de monstros rondam e a vila tem vida (fumaça, moinho, galinhas, água brilhando, o
+ * trigo balançando, as brasas da toca). São duas camadas, como na luta: o mundo ([desenharMundo]) e, por
+ * cima, a interface ([desenhar]), com o nome da área ao entrar nela, a vida, a etiqueta do que está perto
+ * e os botões.
+ *
+ * Tocar no chão leva o herói até lá (a plataforma passa o toque para [tileEm]); tocar na etiqueta
+ * ([Toque.Confirmar]) usa o que ela mostra. No relógio, a coroa troca o que a etiqueta mostra.
+ */
+class TelaExploracao(
+    val ex: Exploracao,
+    private val andarDoHeroi: Andar,
+    private val andarDo: (MoradorNoMapa) -> Andar,
+) {
+    /** A vida e o nível do herói, para o canto da tela. */
+    var ficha: Ficha? = null
+
+    /** Os baús já abertos, pelo id do ponto. */
+    var abertos: Set<String> = emptySet()
+
+    /** Segundos desde que um bando pegou o herói (o clarão antes da luta); negativo, nada. */
+    var emboscada = -1f
+
+    /** Falando com alguém: a caixa da fala cobre a interface (no celular, a câmera sobe). */
+    var conversando = false
+
+    private val t get() = ex.tempo
+
+    // ---- A vista: a câmera ------------------------------------------------------------------------
+
+    /** A área da camada do mundo em que o mapa aparece e a câmera dela. */
+    private class Vista(val largura: Int, val altura: Int, val camera: Camera) {
+        fun xNoMundo(mx: Float) = mx.roundToInt() - camera.esquerda
+        fun yNoMundo(my: Float) = my.roundToInt() - camera.topo
+    }
+
+    /** A faixa da tela que a interface não cobre, em linhas da camada do mundo: o herói fica no meio dela. */
+    private fun faixaLivre(ap: Aparelho): Pair<Int, Int> = if (ap.redondo) {
+        ap.yNoMundo(10) to ap.yNoMundo(ap.altura - 30)
+    } else {
+        val baixo = if (conversando) ap.margemTopo + ap.alturaDaCenaNoCelular else yDosBotoes(ap) - ALTURA_DO_BOTAO - 4
+        ap.yNoMundo(ap.margemTopo + ALTURA_DA_FICHA + 6) to ap.yNoMundo(baixo)
+    }
+
+    private fun vista(ap: Aparelho): Vista {
+        val largura = ap.larguraDoMundo
+        val altura = ap.alturaDoMundo
+        val (cima, baixo) = faixaLivre(ap)
+        val telaY = (cima + baixo) / 2
+        // A câmera vai com o herói e pode passar um pouco da borda do mapa (ali aparece a mata fechada):
+        // perto da borda, ele continua quase no meio, e não embaixo da etiqueta ou dos botões.
+        val mapaL = ex.mapa.chao.largura
+        val mapaA = ex.mapa.chao.altura
+        val sobraX = largura * 30 / 100
+        val sobraY = altura * 30 / 100
+        val minX = -sobraX
+        val maxX = (mapaL - largura + sobraX).coerceAtLeast(minX)
+        val minY = -sobraY
+        val maxY = (mapaA - altura + sobraY).coerceAtLeast(minY)
+        val h = ex.heroi
+        val esquerda = (h.x.roundToInt() - largura / 2).coerceIn(minX, maxX)
+        val topo = (h.y.roundToInt() - CENTRO_DO_CORPO - telaY).coerceIn(minY, maxY)
+        return Vista(largura, altura, Camera(esquerda, topo))
+    }
+
+    /**
+     * O tile do mapa embaixo do ponto ([xMundo], [yMundo]) da camada do mundo (um toque no chão, que a
+     * plataforma passa para os pixels do mundo dividindo por [Aparelho.escalaDoMundo]).
+     */
+    fun tileEm(ap: Aparelho, xMundo: Float, yMundo: Float): Pair<Int, Int> {
+        val v = vista(ap)
+        val mx = xMundo + v.camera.esquerda
+        val my = yMundo + v.camera.topo
+        return floor(mx / TILE).toInt() to floor(my / TILE).toInt()
+    }
+
+    /** O pixel da camada do mundo sobre o meio do tile ([c], [l]) (para os testes tocarem no mapa). */
+    fun noMundo(ap: Aparelho, c: Int, l: Int): Pair<Int, Int> {
+        val v = vista(ap)
+        return c * TILE + TILE / 2 - v.camera.esquerda to l * TILE + TILE / 2 - v.camera.topo
+    }
+
+    // ---- O mundo ----------------------------------------------------------------------------------
+
+    /** Desenha a camada do mundo, numa imagem de [Aparelho.larguraDoMundo]×[Aparelho.alturaDoMundo]. */
+    fun desenharMundo(p: Pincel, ap: Aparelho) {
+        val v = vista(ap)
+        p.retangulo(0, 0, v.largura, v.altura, Paleta.PRETO)
+        VistaDoMapa.mata(p, ex.mapa, 0, 0, v.largura, v.altura, v.camera)
+        val baus = ex.mapa.pontos.filter { it.id in abertos }.map { it.coluna to it.linha }.toSet()
+        VistaDoMapa.desenhar(
+            p, ex.mapa, 0, 0, v.largura, v.altura, v.camera, heroi = null,
+            noChao = { q -> noChao(q, v) }, atores = atores(p, v), porCima = { q -> porCima(q, v) },
+            trocar = { o -> if (o.sprite === Construcoes.BAU && (o.coluna to o.linha) in baus) Construcoes.BAU_ABERTO else null },
+        )
+        if (emboscada >= 0f) clarao(p, v)
+    }
+
+    /** Os tiles que aparecem na câmera (com um de folga), dentro do mapa. */
+    private fun visiveis(v: Vista): Pair<IntRange, IntRange> {
+        val c0 = (v.camera.esquerda.floorDiv(TILE) - 1).coerceAtLeast(0)
+        val c1 = ((v.camera.esquerda + v.largura).floorDiv(TILE) + 1).coerceAtMost(ex.campo.colunas - 1)
+        val l0 = (v.camera.topo.floorDiv(TILE) - 1).coerceAtLeast(0)
+        val l1 = ((v.camera.topo + v.altura).floorDiv(TILE) + 1).coerceAtMost(ex.campo.linhas - 1)
+        return (c0..c1) to (l0..l1)
+    }
+
+    /** O que fica rente ao chão: o brilho da água, o vento no trigo, as sombras e a marca do toque. */
+    private fun noChao(p: Pincel, v: Vista) {
+        val (colunas, linhas) = visiveis(v)
+        val terreno = ex.mapa.terreno
+        for (l in linhas) for (c in colunas) {
+            when (terreno[c, l]) {
+                Solo.AGUA -> brilhoNaAgua(p, c, l)
+                Solo.TRIGO -> ventoNoTrigo(p, c, l)
+                else -> Unit
+            }
+        }
+        marca(p)
+        // As sombras de quem anda: embaixo de tudo o que fica em pé.
+        sombra(p, ex.heroi.x, ex.heroi.y, 5)
+        for (m in ex.moradores) if (!m.oculto) sombra(p, m.andarilho.x, m.andarilho.y, if (m.morador.crianca) 4 else 5)
+    }
+
+    private fun sombra(p: Pincel, x: Float, y: Float, raio: Int) {
+        p.elipseCheia(x.roundToInt(), y.roundToInt() + 1, raio, 2, SOMBRA)
+    }
+
+    /** Um brilho que pisca na água, num lugar e numa hora diferentes em cada tile. */
+    private fun brilhoNaAgua(p: Pincel, c: Int, l: Int) {
+        val h = ruido(c, l, 77)
+        val periodo = 1.8f + h.mod(7) * 0.35f
+        val fase = (t + h.mod(100) / 37f) % periodo
+        if (fase >= 0.45f) return
+        val x = c * TILE + 3 + h.mod(10)
+        val y = l * TILE + 3 + (h / 10).mod(10)
+        p.ponto(x, y, Paleta.AGUA4)
+        if (fase in 0.1f..0.3f) {
+            p.ponto(x - 1, y, Paleta.AGUA3)
+            p.ponto(x + 1, y, Paleta.AGUA3)
+            p.ponto(x, y - 1, Paleta.AGUA3)
+            p.ponto(x, y + 1, Paleta.AGUA3)
+        }
+    }
+
+    /** O vento passando pelo trigo: uma onda de pontas claras que atravessa o campo. */
+    private fun ventoNoTrigo(p: Pincel, c: Int, l: Int) {
+        for (k in 0 until 3) {
+            val hx = ruido(c, l, 90 + k).mod(14) + 1
+            val hy = ruido(c, l, 95 + k).mod(11) + 2
+            val x = c * TILE + hx
+            val onda = sin(t * 2.2f - x * 0.07f + l * 0.35f)
+            if (onda < 0.6f) continue
+            val y = l * TILE + hy
+            p.ponto(x, y, Paleta.TRIGO3)
+            p.ponto(x + 1, y - 1, Paleta.TRIGO3)
+        }
+    }
+
+    /** O lugar tocado: um anel que fecha e, depois, um losango pulsando até o herói chegar. */
+    private fun marca(p: Pincel) {
+        val (mc, ml) = ex.marca ?: return
+        val cx = mc * TILE + TILE / 2
+        val cy = ml * TILE + TILE - 4
+        val idade = ex.idadeDaMarca
+        if (idade < 0.3f) {
+            val f = idade / 0.3f
+            val rx = (8f - 4f * f).roundToInt()
+            val ry = (4f - 2f * f).roundToInt()
+            for (i in 0 until 16) {
+                val a = i * (PI.toFloat() / 8f)
+                p.ponto(cx + (cos(a) * rx).roundToInt(), cy + (sin(a) * ry).roundToInt(), Cor.comAlfa(Paleta.BRANCO, 220))
+            }
+        } else {
+            val pulso = if ((idade * 4f).toInt() % 2 == 0) Paleta.DESTAQUE else Paleta.BRANCO
+            p.ponto(cx, cy - 1, pulso)
+            p.ponto(cx - 1, cy, pulso)
+            p.ponto(cx + 1, cy, pulso)
+            p.ponto(cx, cy + 1, pulso)
+        }
+    }
+
+    /** Quem fica em pé no mapa, na fila de quem está mais na frente: o herói, os moradores, os bandos e a vila viva. */
+    private fun atores(p: Pincel, v: Vista): List<Ator> {
+        val lista = mutableListOf<Ator>()
+        fun aparece(x: Float, y: Float, folga: Int = 40) =
+            x > v.camera.esquerda - folga && x < v.camera.esquerda + v.largura + folga &&
+                y > v.camera.topo - folga && y < v.camera.topo + v.altura + folga + 30
+
+        val h = ex.heroi
+        lista += Ator((h.y + 3f).toInt()) { andarDoHeroi.desenhar(p, h.x.roundToInt(), h.y.roundToInt(), h.direcao, h.quadro) }
+        for (m in ex.moradores) {
+            val a = m.andarilho
+            if (m.oculto || !aparece(a.x, a.y)) continue
+            lista += Ator((a.y + 3f).toInt()) { andarDo(m).desenhar(p, a.x.roundToInt(), a.y.roundToInt(), a.direcao, a.quadro) }
+        }
+        for (b in ex.bandos) {
+            val a = b.andarilho
+            if (!aparece(a.x, a.y)) continue
+            lista += Ator((a.y + 3f).toInt()) { bando(p, b) }
+        }
+        val amb = ex.mapa.ambientacao
+        for ((mx, my) in amb.moinhos) {
+            if (!aparece(mx.toFloat(), my.toFloat(), 60)) continue
+            val base = my - Construcoes.EIXO_Y + ALTURA_DO_MOINHO
+            lista += Ator(base) {
+                val pas = Construcoes.pas((t * 5f).toInt())
+                p.sprite(pas, mx - pas.largura / 2, my - pas.altura / 2)
+            }
+        }
+        for ((zi, z) in amb.galinhas.withIndex()) {
+            val quantas = if (z.largura * z.altura >= 6) 3 else 1
+            for (k in 0 until quantas) {
+                val g = galinha(zi * 10 + k, z.coluna, z.linha, z.largura, z.altura)
+                if (!aparece(g.x, g.y)) continue
+                lista += Ator(g.y.toInt() + 1) {
+                    val s = if (g.ciscando) GALINHA_CISCANDO else GALINHA
+                    p.sprite(s, g.x.roundToInt() - s.largura / 2, g.y.roundToInt() - s.altura + 1, espelhar = g.esquerda)
+                }
+            }
+        }
+        return lista
+    }
+
+    private class Galinha(val x: Float, val y: Float, val esquerda: Boolean, val ciscando: Boolean)
+
+    /** Onde está a galinha [semente] agora: a cada tanto ela corre para outro ponto do terreiro e cisca. */
+    private fun galinha(semente: Int, coluna: Int, linha: Int, largura: Int, altura: Int): Galinha {
+        val ciclo = 2.6f + semente.mod(5) * 0.3f
+        val tt = t + semente * 0.77f
+        val i = floor(tt / ciclo).toInt()
+        val f = tt / ciclo - i
+        fun ponto(k: Int): Pair<Float, Float> {
+            val x = coluna * TILE + 3 + ruido(semente, k, 3).mod((largura * TILE - 6).coerceAtLeast(1))
+            val y = linha * TILE + 6 + ruido(semente, k, 4).mod((altura * TILE - 8).coerceAtLeast(1))
+            return x.toFloat() to y.toFloat()
+        }
+        val (x0, y0) = ponto(i - 1)
+        val (x1, y1) = ponto(i)
+        val anda = (f / 0.35f).coerceAtMost(1f)
+        val ciscando = anda >= 1f && (tt * 3f).toInt() % 3 == 0
+        return Galinha(x0 + (x1 - x0) * anda, y0 + (y1 - y0) * anda, x1 < x0, ciscando)
+    }
+
+    /** Um bando: até três dos monstros dele, juntos; quem voa, voa por cima, com a sombra no chão. */
+    private fun bando(p: Pincel, b: BandoNoMapa) {
+        val a = b.andarilho
+        val ax = a.x.roundToInt()
+        val ay = a.y.roundToInt()
+        val esquerda = when (a.direcao) {
+            Direcao.ESQUERDA -> true
+            Direcao.DIREITA -> false
+            else -> ex.heroi.x < a.x
+        }
+        val passo = if (a.andando && (a.tempoAndando * 8f).toInt() % 2 == 1) 1 else 0
+        val monstros = b.bando.monstros.take(3).withIndex().sortedBy { it.value.dl }
+        for ((i, m) in monstros) {
+            var x = ax + (m.dc * 6f).roundToInt()
+            var y = ay + (m.dl * 4f).roundToInt()
+            if (m.especie.voa) {
+                if (b.disfarcado) {
+                    // Os corvos rodeiam o espantalho devagar, como em volta de qualquer espantalho.
+                    val ang = t * 1.1f + i * 2.1f
+                    x = ax + (cos(ang) * 12f).roundToInt()
+                    y = ay + (sin(ang) * 5f).roundToInt()
+                }
+                val voo = 10 + (sin(t * 5f + i) * 1.5f).roundToInt()
+                p.elipseCheia(x, y + 1, 3, 1, SOMBRA)
+                figuraDa(m.especie, dormindo = false).desenhar(p, x, y - voo, esquerda)
+            } else {
+                p.elipseCheia(x, y + 1, 6, 2, SOMBRA)
+                val dormindo = m.dormindo && b.disfarcado
+                figuraDa(m.especie, dormindo).desenhar(p, x, y - if (dormindo) 0 else passo, esquerda)
+            }
+        }
+    }
+
+    /** Quanto o bando sobe acima do meio dele: o topo do monstro mais alto (quem voa, no alto do voo). */
+    private fun alturaDo(b: BandoNoMapa): Int = b.bando.monstros.take(3).maxOf { m ->
+        val f = figuraDa(m.especie, m.dormindo && b.disfarcado)
+        val voo = if (m.especie.voa) 11 else 0
+        f.pesY + voo - (m.dl * 4f).roundToInt()
+    }
+
+    private fun figuraDa(e: Especie, dormindo: Boolean): Figura = when (e) {
+        Especie.JAVALI -> Personagens.JAVALI
+        Especie.ESPANTALHO -> if (dormindo) ESPANTALHO_DORMINDO else Personagens.ESPANTALHO
+        Especie.CORVO -> Personagens.CORVO
+        Especie.DIABRETE -> Personagens.DIABRETE_NA_LUTA
+        else -> Personagens.BONECO
+    }
+
+    /** O que fica por cima de tudo: a fumaça das chaminés, as brasas da toca e as borboletas das flores. */
+    private fun porCima(p: Pincel, v: Vista) {
+        val amb = ex.mapa.ambientacao
+        for ((i, f) in amb.fumacas.withIndex()) {
+            val (sx, sy) = f
+            for (k in 0 until 4) {
+                val fase = (t * 0.32f + k / 4f + i * 0.13f) % 1f
+                val x = sx + (sin(fase * 5f + i) * 2.5f + fase * 7f).roundToInt()
+                val y = sy - (fase * 26f).roundToInt()
+                val r = 1 + (fase * 3f).toInt()
+                p.circuloCheio(x, y, r, Cor.comAlfa(FUMACA, (140 * (1f - fase)).toInt()))
+            }
+        }
+        for ((zi, z) in amb.brasas.withIndex()) {
+            for (k in 0 until 10) {
+                val s = zi * 31 + k
+                val periodo = 2.4f + ruido(s, 1, 9).mod(10) * 0.15f
+                val fase = ((t + ruido(s, 2, 9).mod(100) / 40f) % periodo) / periodo
+                val x0 = z.coluna * TILE + ruido(s, 3, 9).mod(z.largura * TILE)
+                val y0 = (z.linha + z.altura) * TILE - ruido(s, 4, 9).mod(z.altura * TILE / 2 + 1)
+                val x = x0 + (sin(fase * 9f + k) * 3f).roundToInt()
+                val y = y0 - (fase * 30f).roundToInt()
+                val cor = when {
+                    fase < 0.3f -> BRASA_CLARA
+                    fase < 0.7f -> BRASA
+                    else -> Cor.comAlfa(BRASA, (255 * (1f - fase) * 2.5f).toInt().coerceIn(0, 255))
+                }
+                p.ponto(x, y, cor)
+            }
+        }
+        borboletas(p, v)
+    }
+
+    /** Algumas borboletas sobre os tiles de flores à vista, batendo as asas. */
+    private fun borboletas(p: Pincel, v: Vista) {
+        val (colunas, linhas) = visiveis(v)
+        val terreno = ex.mapa.terreno
+        for (l in linhas) for (c in colunas) {
+            if (terreno[c, l] != Solo.FLORES) continue
+            val h = ruido(c, l, 41)
+            if (h.mod(7) != 0) continue
+            val x = c * TILE + TILE / 2 + (sin(t * 1.3f + h) * 7f).roundToInt()
+            val y = l * TILE + 2 + (cos(t * 2.1f + h) * 4f).roundToInt()
+            val cor = BORBOLETAS[h.mod(BORBOLETAS.size)]
+            val aberta = (t * 9f + h).toInt() % 2 == 0
+            p.ponto(x, y, Paleta.PRETO)
+            if (aberta) {
+                p.ponto(x - 1, y - 1, cor)
+                p.ponto(x + 1, y - 1, cor)
+                p.ponto(x - 1, y, cor)
+                p.ponto(x + 1, y, cor)
+            } else {
+                p.ponto(x, y - 1, cor)
+            }
+        }
+    }
+
+    /** O clarão da emboscada: a tela pisca branca duas vezes e escurece, e a luta começa. */
+    private fun clarao(p: Pincel, v: Vista) {
+        val e = emboscada
+        when {
+            e < 0.32f -> if ((e / 0.08f).toInt() % 2 == 0) p.retangulo(0, 0, v.largura, v.altura, Cor.comAlfa(Paleta.BRANCO, 170))
+            else -> {
+                val f = ((e - 0.32f) / (DURACAO_DA_EMBOSCADA - 0.32f)).coerceIn(0f, 1f)
+                p.retangulo(0, 0, v.largura, v.altura, Cor.comAlfa(Paleta.PRETO, (230 * f).toInt()))
+            }
+        }
+    }
+
+    // ---- A interface ----------------------------------------------------------------------------
+
+    /** Desenha a interface, transparente, por cima do mundo (use um [Pincel] com camada). */
+    fun desenhar(p: Pincel, ap: Aparelho) {
+        val v = vista(ap)
+        sobreOMundo(p, ap, v)
+        if (conversando || emboscada >= 0f) return
+        if (ap.redondo) relogio(p, ap) else celular(p, ap)
+    }
+
+    /** O "!" dos bandos que viram o herói, o nível dos que estão perto e a seta sobre o que está em foco. */
+    private fun sobreOMundo(p: Pincel, ap: Aparelho, v: Vista) {
+        val nivel = ficha?.nivel ?: 1
+        val h = ex.heroi
+        for (b in ex.bandos) {
+            val a = b.andarilho
+            val x = ap.xNaTela(v.xNoMundo(a.x))
+            val topo = ap.yNaTela(v.yNoMundo(a.y) - alturaDo(b))
+            if (b.alerta in 0f..TEMPO_DO_ALERTA) {
+                val s = Interface.ALERTA
+                val sobe = if (b.alerta < 0.12f) 2 else 0
+                p.sprite(s, x - s.largura / 2, topo - s.altura - 2 - sobe)
+                continue
+            }
+            if (b.disfarcado) continue
+            val longe = abs(b.coluna - h.coluna) + abs(b.linha - h.linha)
+            if (longe > DISTANCIA_DO_NIVEL) continue
+            val texto = "NV ${b.nivel}"
+            val cor = when {
+                b.nivel >= nivel + 2 -> PERIGO
+                b.nivel >= nivel -> Paleta.DESTAQUE
+                else -> Paleta.TEXTO
+            }
+            p.textoCentro(texto, x, topo - 7, cor, Fontes.mini, sombra = Paleta.PRETO)
+        }
+        if (conversando || emboscada >= 0f) return
+        val foco = ex.emFoco() ?: return
+        val (fx, fy) = when (foco) {
+            is Interesse.DeMorador -> {
+                val a = foco.morador.andarilho
+                a.x to a.y - ALTURA_DE_QUEM_ANDA
+            }
+            is Interesse.DePonto -> {
+                val pt = foco.ponto
+                (pt.coluna + pt.largura / 2f) * TILE to pt.linha * TILE.toFloat() - 2f
+            }
+        }
+        val seta = Interface.SETA_BAIXO
+        val pula = if ((t * 3f).toInt() % 2 == 0) 0 else 1
+        val sx = ap.xNaTela(v.xNoMundo(fx)) - seta.largura / 2
+        val sy = ap.yNaTela(v.yNoMundo(fy)) - seta.altura - 1 + pula
+        p.sprite(seta, sx, sy)
+    }
+
+    /** O nome da área entra deslizando do alto quando o herói chega nela e sai depois de um tempo. */
+    private fun deslizeDoNome(): Int {
+        val tz = ex.tempoNaZona
+        return when {
+            tz < 0.25f -> ((1f - tz / 0.25f) * -30f).roundToInt()
+            tz > DURACAO_DO_NOME - 0.3f -> (((tz - (DURACAO_DO_NOME - 0.3f)) / 0.3f) * -30f).roundToInt()
+            else -> 0
+        }
+    }
+
+    private val mostraONome: Boolean get() = ex.tempoNaZona < DURACAO_DO_NOME
+
+    /**
+     * A segunda linha do nome da área: o nível dos monstros, ou que ali é seguro.
+     * Em maiúsculas porque a fonte miúda não tem minúsculas.
+     */
+    private fun subtituloDaZona(): String {
+        val z = ex.mapa.zonaDe(ex.heroi.coluna, ex.heroi.linha)
+        val n = z?.niveis
+        val texto = when {
+            n != null -> "Monstros NV ${n.first}-${n.last}"
+            z != null -> "Lugar seguro"
+            else -> ex.mapa.niveis
+        }
+        return texto.uppercase()
+    }
+
+    private fun relogio(p: Pincel, ap: Aparelho) {
+        val fonte = Fontes.normal
+        if (mostraONome) {
+            val nome = ex.zona
+            val sub = subtituloDaZona()
+            val largura = maxOf(fonte.largura(nome), Fontes.mini.largura(sub)) + 14
+            val altura = 22
+            val y = ap.altura - 1 - ap.ultimaLinhaComMeiaLargura(largura / 2 + 2) + 1 + deslizeDoNome()
+            Interface.janela(p, ap.centroX - largura / 2, y, largura, altura, destaque = true)
+            p.textoCentro(nome, ap.centroX, y + 2, Paleta.DESTAQUE)
+            p.textoCentro(sub, ap.centroX, y + 13, Paleta.TEXTO_APAGADO, Fontes.mini)
+        } else {
+            ficha?.let { vidaNoAlto(p, ap, it) }
+        }
+
+        // O botão do menu, no pé do círculo.
+        val raio = 8
+        val cy = ap.altura - 13
+        Interface.botaoRedondo(p, ap.centroX, cy, raio, Interface.CASA)
+        p.alvoRedondo(ap.centroX, cy, raio + 2, Toque.Menu)
+
+        // A etiqueta do que está perto (ou do escolhido com a coroa), logo acima.
+        val foco = ex.emFoco() ?: return
+        val largura = maxOf(fonte.largura(foco.nome), fonte.largura(foco.acao)) + 18
+        val altura = 24
+        val base = cy - raio - 4
+        val y = base - altura
+        val x = ap.centroX - largura / 2
+        Interface.janela(p, x, y, largura, altura, destaque = true)
+        p.alvo(x, y, largura, altura, Toque.Confirmar)
+        p.textoCentro(foco.acao, ap.centroX, y + 2, Paleta.DESTAQUE)
+        p.textoCentro(foco.nome, ap.centroX, y + 12, Paleta.TEXTO_APAGADO)
+        if (ex.interesses().size > 1) Componentes.setasDeGirar(p, x - 3, x + largura + 2, y + altura / 2)
+    }
+
+    /** No relógio, a vida do herói no alto, quando o nome da área não está lá. */
+    private fun vidaNoAlto(p: Pincel, ap: Aparelho, f: Ficha) {
+        val mini = Fontes.mini
+        val texto = "${f.vida}/${f.vidaMax}"
+        val coracao = Interface.CORACAO
+        val largura = coracao.largura + 3 + mini.largura(texto) + 10
+        val altura = 15
+        val y = ap.altura - 1 - ap.ultimaLinhaComMeiaLargura(largura / 2 + 1) + 1
+        val x = ap.centroX - largura / 2
+        Interface.janela(p, x, y, largura, altura)
+        p.sprite(coracao, x + 5, y + 2)
+        p.texto(texto, x + 5 + coracao.largura + 3, y + 3, Paleta.TEXTO, mini)
+        Interface.barra(p, x + 4, y + altura - 6, largura - 8, f.vida, f.vidaMax, Paleta.VIDA, Paleta.VIDA_ESCURA)
+    }
+
+    private fun yDosBotoes(ap: Aparelho) = ap.altura - ap.margemBase - ALTURA_DO_BOTAO - 4
+
+    private fun celular(p: Pincel, ap: Aparelho) {
+        val w = ap.largura
+        var y = ap.margemTopo + 3
+        ficha?.let { fichaNoCelular(p, 6, y, w - 12, it) }
+        y += ALTURA_DA_FICHA + 4
+        if (mostraONome) {
+            val fonte = Fontes.normal
+            val nome = ex.zona
+            val sub = subtituloDaZona()
+            val largura = maxOf(fonte.largura(nome), Fontes.mini.largura(sub)) + 16
+            val yNome = y + deslizeDoNome()
+            p.recortado(0, y, w, 30) {
+                Interface.janela(p, w / 2 - largura / 2, yNome, largura, 22, destaque = true)
+                p.textoCentro(nome, w / 2, yNome + 2, Paleta.DESTAQUE)
+                p.textoCentro(sub, w / 2, yNome + 13, Paleta.TEXTO_APAGADO, Fontes.mini)
+            }
+        }
+
+        // Os atalhos no pé da tela e, em cima deles, o botão do que está perto.
+        val yBotoes = yDosBotoes(ap)
+        val larguraAtalho = (w - 12 - 4) / 2
+        Interface.botao(p, 6, yBotoes, larguraAtalho, ALTURA_DO_BOTAO, "Mochila", Interface.POCAO)
+        p.alvo(6, yBotoes, larguraAtalho, ALTURA_DO_BOTAO, Toque.Mochila)
+        Interface.botao(p, 6 + larguraAtalho + 4, yBotoes, larguraAtalho, ALTURA_DO_BOTAO, "Menu", Interface.CASA)
+        p.alvo(6 + larguraAtalho + 4, yBotoes, larguraAtalho, ALTURA_DO_BOTAO, Toque.Menu)
+        val foco = ex.emFoco() ?: return
+        val yAcao = yBotoes - ALTURA_DO_BOTAO - 4
+        Interface.botao(p, 6, yAcao, w - 12, ALTURA_DO_BOTAO, "${foco.acao}: ${foco.nome}", Interface.SETA_DIREITA, selecionado = true)
+        p.alvo(6, yAcao, w - 12, ALTURA_DO_BOTAO, Toque.Confirmar)
+    }
+
+    /** A ficha do herói no alto do celular: o nome, o nível, a experiência, a vida e a magia. */
+    private fun fichaNoCelular(p: Pincel, x: Int, y: Int, largura: Int, f: Ficha) {
+        Interface.janela(p, x, y, largura, ALTURA_DA_FICHA)
+        p.texto(f.nome, x + 6, y + 3, Paleta.TEXTO)
+        p.texto("Nv ${f.nivel}", x + 6 + Fontes.normal.largura(f.nome) + 6, y + 3, Paleta.DESTAQUE)
+        Componentes.medidor(
+            p, x + largura - 6 - Componentes.larguraDoMedidor("XP", 40, 0, 1, mostrarNumero = false), y + 7,
+            "XP", 40, f.experiencia, f.experienciaProxima, Paleta.DESTAQUE, Paleta.OURO1, mostrarNumero = false,
+        )
+        val yBarras = y + 19
+        val usado = Componentes.medidor(p, x + 6, yBarras, "HP", 46, f.vida, f.vidaMax, Paleta.VIDA, Paleta.VIDA_ESCURA)
+        Componentes.medidor(p, x + 6 + usado + 10, yBarras, "MP", 34, f.magia, f.magiaMax, Paleta.MAGIA, Paleta.MAGIA_ESCURA)
+    }
+
+    companion object {
+        /** Segundos do clarão da emboscada, antes da luta. */
+        const val DURACAO_DA_EMBOSCADA = 0.7f
+
+        /** Segundos que o nome da área fica no alto. */
+        const val DURACAO_DO_NOME = 2.6f
+
+        /** Segundos que o "!" fica sobre o bando que viu o herói. */
+        const val TEMPO_DO_ALERTA = 0.9f
+
+        /** A tantos tiles do herói, o nível do bando aparece em cima dele. */
+        const val DISTANCIA_DO_NIVEL = 7
+
+        private const val ALTURA_DA_FICHA = 31
+        private const val ALTURA_DO_BOTAO = 24
+
+        /** Pixels do mapa entre os pés e o meio do corpo de quem anda (a câmera mira no meio do corpo). */
+        private const val CENTRO_DO_CORPO = 9
+
+        /** A altura de quem anda, em pixels do mapa: a seta do foco fica por cima. */
+        private const val ALTURA_DE_QUEM_ANDA = 24f
+
+        /** Do eixo das pás até o chão do moinho, em pixels do mapa. */
+        private const val ALTURA_DO_MOINHO = 64
+
+        private val SOMBRA = Cor.comAlfa(Paleta.PRETO, 70)
+        private val FUMACA = Cor.rgb(0xB8B4BC)
+        private val BRASA = Cor.rgb(0xE8601C)
+        private val BRASA_CLARA = Cor.rgb(0xFFC048)
+        private val PERIGO = Cor.rgb(0xFF6050)
+        private val BORBOLETAS = listOf(Cor.rgb(0xF8F8F8), Cor.rgb(0xF8D848), Cor.rgb(0x88C8F8), Cor.rgb(0xF89090))
+
+        /** O espantalho fingindo ser um espantalho qualquer: com os olhos apagados. */
+        private val ESPANTALHO_DORMINDO: Figura by lazy {
+            val f = Personagens.ESPANTALHO
+            val apagar = mapOf(
+                Cor.rgb(0xC070F8) to Cor.rgb(0x24140C),
+                Cor.rgb(0xF0D8FF) to Cor.rgb(0x3A2A22),
+            )
+            Figura(f.sprite.recolorir(apagar), f.pesX, f.pesY, f.olhaParaEsquerda)
+        }
+
+        private val CORES_DA_GALINHA = mapOf(
+            'w' to Cor.rgb(0xF4F0E8), 'g' to Cor.rgb(0xC8C0B4), 'r' to Cor.rgb(0xD83828),
+            'y' to Cor.rgb(0xF0A830), 'k' to Cor.rgb(0x201818), 'o' to Cor.rgb(0xD88828),
+        )
+
+        /** A galinha, virada para a direita. */
+        private val GALINHA: Sprite by lazy {
+            Sprite.de(
+                """
+                ....r..
+                ...wky.
+                w..ww..
+                wwwwg..
+                .wggg..
+                ..o.o..
+                """.trimIndent(),
+                CORES_DA_GALINHA,
+            )
+        }
+
+        /** A galinha ciscando: o bico no chão. */
+        private val GALINHA_CISCANDO: Sprite by lazy {
+            Sprite.de(
+                """
+                .......
+                w......
+                ww.....
+                wwwwr..
+                .wggwky
+                ..o.o..
+                """.trimIndent(),
+                CORES_DA_GALINHA,
+            )
+        }
+    }
+}

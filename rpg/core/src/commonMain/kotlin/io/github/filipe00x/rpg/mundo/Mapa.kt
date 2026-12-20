@@ -117,8 +117,18 @@ class Ponto(
     fun contem(c: Int, l: Int) = c in coluna until coluna + largura && l in linha until linha + altura
 }
 
-/** Uma área com nome no mapa (a vila, a fazenda, o cemitério): o nome aparece quando o herói entra nela. */
-class Zona(val nome: String, val coluna: Int, val linha: Int, val largura: Int, val altura: Int) {
+/**
+ * Uma área com nome no mapa (a vila, a fazenda, o cemitério): o nome aparece quando o herói entra nela.
+ * [niveis] é a faixa de nível dos monstros que andam nela; sem ela, não aparece monstro (a vila).
+ */
+class Zona(
+    val nome: String,
+    val coluna: Int,
+    val linha: Int,
+    val largura: Int,
+    val altura: Int,
+    val niveis: IntRange? = null,
+) {
     fun contem(c: Int, l: Int) = c in coluna until coluna + largura && l in linha until linha + altura
 }
 
@@ -173,4 +183,12 @@ class MapaRegiao(
     fun zonaEm(c: Int, l: Int): String = zonas.firstOrNull { it.contem(c, l) }?.nome ?: nome
 
     fun ponto(id: String): Ponto? = pontos.firstOrNull { it.id == id }
+
+    /** A zona do tile ([c], [l]), ou null fora de todas. */
+    fun zonaDe(c: Int, l: Int): Zona? = zonas.firstOrNull { it.contem(c, l) }
+
+    /** A faixa de nível dos monstros de cada área (só as que têm monstros). */
+    val niveisDasZonas: Map<String, IntRange> by lazy {
+        zonas.mapNotNull { z -> z.niveis?.let { z.nome to it } }.toMap()
+    }
 }

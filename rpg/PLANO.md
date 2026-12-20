@@ -1,6 +1,6 @@
 # RPG para celular e Galaxy Watch 8: plano do jogo
 
-> Rascunho 14, de 14/12/2026, feito a partir das suas respostas. Os itens marcados como *sugestão* são ideias minhas e podem mudar. Novidades desta versão: **o jogo já roda no relógio e no celular**. Os dois APKs levam do título até o jogo livre no Vale do Trigo: o prólogo inteiro, com 3 lutas e a escolha da classe, e depois a vila, a loja, a estalagem, o campo de treino e 4 missões, com salvamento automático. Veja [O que já dá para jogar](#o-que-já-dá-para-jogar). Na versão anterior, as 80 habilidades das classes com o dragão ganharam 2 ou 3 efeitos cada ([docs/DRAGOES.md](docs/DRAGOES.md)). A história completa está em [docs/HISTORIA.md](docs/HISTORIA.md), e as cenas de diálogo do jogo, hoje 78 cenas e 379 falas, em [docs/DIALOGOS.md](docs/DIALOGOS.md).
+> Rascunho 15, de 20/12/2026, feito a partir das suas respostas. Os itens marcados como *sugestão* são ideias minhas e podem mudar. Novidades desta versão: **o Vale do Trigo virou um mapa grande, para andar livre**. O herói vai aonde você toca, os moradores passeiam e conversam, e os bandos de monstros andam à vista: quando veem o herói, correm atrás dele, e a luta começa ali mesmo. Veja [O que já dá para jogar](#o-que-já-dá-para-jogar). Na versão 14, o jogo passou a rodar no relógio e no celular, do título ao Vale do Trigo. Na versão anterior, as 80 habilidades das classes com o dragão ganharam 2 ou 3 efeitos cada ([docs/DRAGOES.md](docs/DRAGOES.md)). A história completa está em [docs/HISTORIA.md](docs/HISTORIA.md), e as cenas de diálogo do jogo, hoje 78 cenas e 379 falas, em [docs/DIALOGOS.md](docs/DIALOGOS.md).
 
 ## Resumo
 
@@ -19,27 +19,30 @@
 
 ## O que já dá para jogar
 
-A primeira parte da v0.1 está pronta. Os APKs do relógio e do celular levam o jogo do título até o jogo livre no Vale do Trigo:
+A primeira parte da v0.1 está pronta. Os APKs do relógio e do celular levam o jogo do título até o Vale do Trigo, onde o herói anda livre:
 
 1. **Título e criação:** Continuar, Novo jogo e Opções, que liga e desliga a vibração. Na criação, você escolhe a aparência, e o nome vem pelo teclado do sistema.
 2. **O prólogo inteiro:** o treino com o Piaro, a escolha da primeira classe no baú, o javali na estrada, a festa, o morro, o ataque à vila à noite, a bênção da Deusa e a partida, com a Akari no grupo. Recusar a bênção só adia: a Deusa pergunta de novo. São 3 lutas, e quem cai na história tenta de novo, sem perder nada.
-3. **O Vale do Trigo, livre:** no mapa da região, você toca num ponto e o herói anda até lá. Na vila ficam:
-   - a estalagem, que cura de graça e vende poções;
-   - a loja do Tetsu, com as armas e as armaduras do T1;
-   - o campo de treino, onde você troca a simples e a forte;
-   - o quadro com 4 missões: Javalis na estrada, Espantalhos no trigal, Diabretes no rio e A ronda do vale. Cada missão dá XP e ouro, e repetir dá a metade.
+3. **O Vale do Trigo, livre:** um mapa de 60 por 44 tiles, com 12 áreas, que o herói atravessa a pé. Toque no chão e ele anda até lá pelo caminho mais curto; arraste o dedo e ele vai atrás. Toque numa porta, numa placa, num baú ou num morador, e ele vai até lá e entra, lê, abre ou conversa. A câmera vai com o herói. Quando ele entra numa área, o nome dela desce do alto, com o nível dos monstros dali.
+   - **A Vila Aurora** é segura: os bandos não entram nela. Lá ficam a casa da Vó Ume, com a cama que cura de graça; a estalagem, que cura e vende poções; a forja do Tetsu, com as armas e as armaduras do T1; o templo; e o quadro com 4 missões: Javalis na estrada, Espantalhos no trigal, Diabretes no rio e A ronda do vale. Cada missão dá XP e ouro, e repetir dá a metade. Na cabana do Piaro, fora da vila, o herói troca a simples e a forte.
+   - **Os moradores** passeiam perto de casa e dizem coisas diferentes a cada conversa, e outras depois do chefe da área. A fala aparece por cima do mapa, que continua vivo atrás.
+   - **Os bandos de monstros** andam à vista nas outras 11 áreas, do nível 1 ao 10: a cabana do Piaro, o trigal grande, a fazenda, o pomar, o moinho, a lagoa, os campos queimados, a beira do bosque, o cemitério, a pedreira e a Toca das Brasas. Perto do herói, o nível do bando aparece em cima dele: branco, amarelo ou vermelho, conforme o perigo. Quando um bando vê o herói, aparece um "!", o relógio vibra e o bando corre atrás dele. Se encostar, a tela pisca e a luta começa ali mesmo. Vencido, o bando some; quem foge deixa o bando quieto por um tempo. O espantalho do trigal finge ser um espantalho qualquer e só acorda com o herói bem perto. Os bandos mudam de lugar quando o herói descansa.
+   - **5 baús** escondidos pelo vale, cada um com ouro e às vezes poções.
+   - **O vale tem vida:** fumaça nas chaminés, as pás do moinho girando, galinhas ciscando, a água brilhando, o trigo balançando, borboletas nas flores e brasas perto da toca.
 
-   A ponte para o Bosque dos Sussurros, a região 2, ainda está fechada.
+   A estrada para o Bosque dos Sussurros, a região 2, ainda está fechada por troncos queimados. A Toca das Brasas, onde está o chefe da área, vira a missão principal na próxima etapa.
 4. **O menu:** a mochila, para equipar as peças; o status do herói e do grupo; a vibração; e sair para o título.
-5. **Derrota numa missão:** o herói acorda na estalagem e perde 10% do ouro.
-6. **Salvamento automático** depois de cada luta, de cada compra e de cada passo da história. Sair do app no meio da luta abre a pausa. Se o app for fechado de vez, a luta não fica salva: na história, ela recomeça; numa missão, o herói volta ao mapa.
+5. **Derrota numa missão ou contra um bando:** o herói acorda na estalagem e perde 10% do ouro, e os bandos mudam de lugar.
+6. **Salvamento automático** depois de cada luta, de cada compra, de cada baú e de cada passo da história. No mapa, o jogo guarda onde o herói parou. Sair do app no meio da luta abre a pausa. Se o app for fechado de vez, a luta não fica salva: na história, ela recomeça; numa missão, o herói volta ao mapa.
 
 Os controles são os de [Controles](#controles). No relógio, a coroa ou a bezel marca as opções e troca o alvo, e deslizar da borda esquerda para a direita volta. No celular, volta o gesto ou o botão de voltar. Na luta, voltar abre a pausa.
 
-Os prints novos, no relógio de 44 mm, no de 40 mm e no celular, estão em `docs/prova-visual`. No relógio de 44 mm: [título](docs/prova-visual/relogio-44mm-titulo.png), [classe](docs/prova-visual/relogio-44mm-classe.png), [vila](docs/prova-visual/relogio-44mm-vila.png), [missões](docs/prova-visual/relogio-44mm-missoes.png) e [vitória](docs/prova-visual/relogio-44mm-vitoria.png).
+Os prints novos, no relógio de 44 mm, no de 40 mm e no celular, estão em `docs/prova-visual`. No relógio de 44 mm: [título](docs/prova-visual/relogio-44mm-titulo.png), [classe](docs/prova-visual/relogio-44mm-classe.png), [o mapa](docs/prova-visual/relogio-44mm-mapa.png), [a conversa no mapa](docs/prova-visual/relogio-44mm-mapa-fala.png), [um bando que viu o herói](docs/prova-visual/relogio-44mm-mapa-bando.png), [missões](docs/prova-visual/relogio-44mm-missoes.png) e [vitória](docs/prova-visual/relogio-44mm-vitoria.png). No celular: [o mapa](docs/prova-visual/celular-mapa.png) e [o bando](docs/prova-visual/celular-mapa-bando.png).
 
 **O que falta na v0.1:**
 
+- as missões com história: aceitar, ir até o lugar e lutar lá; e a missão principal, a do chefe da Toca das Brasas;
+- o combate novo, mais longo e mais difícil, que está sendo feito agora;
 - a região 2, com as suas missões;
 - o efeito próprio de cada habilidade na luta. Hoje, toda simples é um golpe de 1,8 vez o ataque, e toda forte é um golpe em volta do herói que empurra os monstros. O efeito escrito de cada uma, como o sangramento da Investida, vem depois;
 - os chefes e os companheiros no motor da luta, com o primeiro castelo;
@@ -349,7 +352,7 @@ A aparência vale para todas as telas: mapa, batalha e diálogos. O equipamento 
 - A **bezel** rola as listas e, na batalha, troca o alvo. No Watch 8 Classic ela é giratória; no Watch 8 comum, funciona a bezel por toque.
 - No relógio, **deslizar para a direita** volta para a tela anterior, como em todo o Wear OS; na batalha, o gesto abre a pausa. No celular, o gesto ou o botão de voltar faz o mesmo.
 - O relógio e o celular **vibram** quando o herói leva um golpe forte, quando sobe de nível e quando aparece um chefe.
-- No mapa, você toca no destino e o herói anda sozinho até lá.
+- No mapa, você toca no chão e o herói anda até lá pelo caminho mais curto, desviando das casas, das cercas e da água; arrastando o dedo, ele vai atrás. Tocar numa porta, numa placa, num baú ou num morador leva o herói até lá e faz o que ele faz. No relógio, a coroa escolhe entre o que está perto, e a etiqueta embaixo confirma; no celular, o botão acima dos atalhos faz o mesmo.
 - **No celular**, a cena fica em cima e os controles embaixo, ao alcance do polegar, como num console portátil de duas telas.
 
 ### Telas
@@ -357,8 +360,8 @@ A aparência vale para todas as telas: mapa, batalha e diálogos. O equipamento 
 1. **Título:** Continuar, Novo jogo e Opções.
 2. **Criação do personagem:** nome, pele, cabelo e roupa inicial.
 3. **Mapa do mundo:** as regiões ligadas por estradas. Toque numa região para entrar nela.
-4. **Região:** um mapa em pixel art com 3 a 6 pontos, como vila, missões, castelo e covil. Toque num ponto e o herói vai até ele.
-5. **Vila:** estalagem (para curar), loja de equipamento (veja [Lojas](#lojas)), quadro de missões e templo da Deusa.
+4. **Região:** um mapa grande em pixel art, que o herói atravessa a pé, com a vila, as áreas de monstros, os moradores, os bandos e os baús. No celular, a ficha do herói fica no alto e os atalhos embaixo; no relógio, a vida aparece no alto, e o botão do menu, no pé da tela.
+5. **Vila:** a casa da família, a estalagem (para curar), a loja de equipamento (veja [Lojas](#lojas)), o quadro de missões e o templo da Deusa. O herói entra em cada um pela porta.
 6. **Luta:** no próprio mapa da região, com a câmera afastada, o herói e os monstros se movendo em tempo real. No relógio, a vida e a magia acompanham a borda redonda da tela, e os botões de habilidade ficam embaixo.
 7. **Antes da luta com chefe:** uma cena de uns 5 segundos mostra que a luta é com um chefe. A tela escurece, o selo do demônio se desenha atrás dele, e a silhueta sobe do escuro só com os olhos acesos. Um clarão e um tranco revelam o desenho de 128×128, com fogo no chão e brasas subindo, e o letreiro mostra o posto, o nome e o título, na cor do pecado. Por fim, o chefe provoca o herói pelo nome. O Leonel, que luta no lugar do Rhazor no fim do Ato I, entra com o letreiro de Cavaleiro da Aurora, nas cores frias da Aurora; o letreiro racha em brasa, quebra em cacos num clarão, e volta como o de Alto Demônio da Ira. No relógio, a fala fica no lugar do letreiro; no celular, entre faixas de cinema, o chefe aparece em dobro, e a fala fica embaixo do letreiro. Um toque pula para o fim. As provocações estão em [docs/DIALOGOS.md](docs/DIALOGOS.md#antes-das-lutas-com-chefe).
 8. **Diálogos:** caixa de texto com o retrato do personagem em pixel art, sobre o mapa com a luz da cena (dia, fim de tarde, noite ou o feixe da Deusa). Toque para avançar. Quando o jogador escolhe a resposta, as opções aparecem na caixa, com uma seta.

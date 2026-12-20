@@ -167,8 +167,16 @@ class Pincel(val alvo: Imagem, val camada: Boolean = false) {
     }
 
     fun sprite(s: Sprite, x: Int, y: Int, espelhar: Boolean = false, tinta: Int? = null) {
-        for (sy in 0 until s.altura) {
-            for (sx in 0 until s.largura) {
+        // Só a parte do desenho que cai dentro do recorte.
+        val ax = x + dx
+        val ay = y + dy
+        val sx0 = maxOf(0, recX0 - ax)
+        val sy0 = maxOf(0, recY0 - ay)
+        val sx1 = minOf(s.largura, recX1 - ax)
+        val sy1 = minOf(s.altura, recY1 - ay)
+        if (sx0 >= sx1 || sy0 >= sy1) return
+        for (sy in sy0 until sy1) {
+            for (sx in sx0 until sx1) {
                 val c = s.pixels[sy * s.largura + if (espelhar) s.largura - 1 - sx else sx]
                 if (c ushr 24 == 0) continue
                 ponto(x + sx, y + sy, tinta ?: c)

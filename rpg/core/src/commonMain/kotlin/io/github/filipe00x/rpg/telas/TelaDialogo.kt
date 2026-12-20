@@ -40,6 +40,11 @@ class TelaDialogo(
     val escolhas: List<String> = emptyList(),
     val escolhida: Int = 0,
     val luz: Luz = Luz.FEIXE,
+    /**
+     * Sem a cena do mapa atrás: só o retrato e a caixa, por cima do mapa que já está na tela (a conversa
+     * com um morador, no meio da exploração). A tela fica transparente onde não há caixa.
+     */
+    val semCena: Boolean = false,
 ) {
     /** Uma linha da caixa: um pedaço do texto ou uma das escolhas ([opcao] ≥ 0). */
     class Linha(val texto: String, val opcao: Int = -1)
@@ -117,7 +122,7 @@ class TelaDialogo(
         val larguraCaixa = larguraDaCaixa(ap)
         val xCaixa = ap.centroX - larguraCaixa / 2
 
-        cena(p, 0, 0, ap.largura, ap.altura, heroiNaTelaY = yCaixa - 4, topoDoFeixe = if (retrato != null) yRetrato + lado else 0)
+        if (!semCena) cena(p, 0, 0, ap.largura, ap.altura, heroiNaTelaY = yCaixa - 4, topoDoFeixe = if (retrato != null) yRetrato + lado else 0)
         if (retrato != null) Componentes.retrato(p, ap.centroX - lado / 2, yRetrato, retrato)
 
         val todas = paginas(ap)
@@ -130,8 +135,10 @@ class TelaDialogo(
         val w = ap.largura
         val topo = ap.margemTopo
         val alturaDaCena = ap.alturaDaCenaNoCelular
-        p.retangulo(0, 0, w, topo, Paleta.PRETO)
-        cena(p, 0, topo, w, alturaDaCena, heroiNaTelaY = alturaDaCena * 62 / 100)
+        if (!semCena) {
+            p.retangulo(0, 0, w, topo, Paleta.PRETO)
+            cena(p, 0, topo, w, alturaDaCena, heroiNaTelaY = alturaDaCena * 62 / 100)
+        }
 
         val yPainel = topo + alturaDaCena
         Componentes.painel(p, 0, yPainel, w, ap.altura - yPainel)
@@ -191,12 +198,12 @@ class TelaDialogo(
         fun daFala(
             mapa: MapaRegiao, heroi: HeroiNoMapa, fala: Fala, aparencia: Aparencia, capitulo: String,
             retrato: Sprite? = Retratos.de(fala.quem), pagina: Int = 0, haMaisFalas: Boolean = true,
-            escolhida: Int = 0, luz: Luz = Luz.DIA, quadro: Int = 0,
+            escolhida: Int = 0, luz: Luz = Luz.DIA, quadro: Int = 0, semCena: Boolean = false,
         ): TelaDialogo {
             fun montar(s: String) = Texto.montar(s, aparencia.nome, aparencia.genero, quadro)
             return TelaDialogo(
                 mapa, heroi, montar(fala.quem.nome), retrato, montar(fala.texto), capitulo, pagina,
-                haMaisFalas, fala.escolhas.map(::montar), escolhida, luz,
+                haMaisFalas, fala.escolhas.map(::montar), escolhida, luz, semCena,
             )
         }
     }

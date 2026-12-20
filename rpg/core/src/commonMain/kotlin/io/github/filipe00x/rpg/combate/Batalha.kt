@@ -397,6 +397,9 @@ class Batalha(
     var tremor = 0f
         private set
 
+    /** O que aconteceu na luta até agora, para medir o equilíbrio. */
+    val estatisticas = Estatisticas()
+
     /** Onde os monstros viram o herói pela última vez. */
     private var vistoX = heroi.x
     private var vistoY = heroi.y
@@ -434,6 +437,10 @@ class Batalha(
     private fun avancar(dt: Float, c: Comando) {
         // Depois da vitória, o herói ainda anda e as moedas ainda voam; fugir ou cair encerra tudo.
         if (fugiu || !heroi.vivo) return
+        if (!vitoria) {
+            estatisticas.tempoReal += dt
+            estatisticas.tempoDeJogo += dt
+        }
         tempo += dt
         // Na câmera lenta, só o herói anda no tempo normal.
         val dtMundo = if (lento > 0f) dt * LENTIDAO else dt
@@ -475,6 +482,7 @@ class Batalha(
 
         if (c.pocao && h.pocoes > 0 && h.vida < h.vidaMax) {
             h.pocoes--
+            estatisticas.pocoes++
             val cura = min(h.vidaMax - h.vida, (h.vidaMax * h.curaDaPocao).roundToInt())
             h.vida += cura
             numero(h.x, h.y - 24f, "+$cura", TipoDeNumero.CURA)
@@ -543,6 +551,7 @@ class Batalha(
         h.invulneravel = Esquiva.INVULNERAVEL
         if (dx != 0f) h.esquerda = dx < 0f
         h.rastro += Eco(h.x, h.y, h.esquerda)
+        estatisticas.esquivas++
         // Escapou de um ataque marcado? Perto do golpe, é a esquiva perfeita.
         var perfeita = false
         var desviou = false
@@ -560,6 +569,7 @@ class Batalha(
         }
         when {
             perfeita -> {
+                estatisticas.perfeitas++
                 ganharEnergia(Esquiva.ENERGIA_PERFEITA)
                 h.critico = true
                 lento = DURACAO_DA_LENTIDAO
@@ -687,6 +697,7 @@ class Batalha(
         val h = heroi
         if (!h.ultPronta) return
         h.energia = 0
+        estatisticas.ults++
         h.golpe = DURACAO_DO_GOLPE * 2.5f
         h.invulneravel = max(h.invulneravel, 0.6f)
         lento = max(lento, 0.4f)
@@ -726,6 +737,8 @@ class Batalha(
             }
         }
         h.vida = max(0, h.vida - resto)
+        estatisticas.danoRecebido += resto
+        if (!deFogo) estatisticas.golpesLevados++
         h.apanhou = 0.25f
         if (!deFogo) h.combo.levouDano()
         // A energia também enche apanhando: 1 a cada [Energia.VIDA_POR_PONTO]% da vida máxima perdida.
@@ -747,6 +760,7 @@ class Batalha(
     /** Um monstro leva dano. Morto, ele solta moedas. */
     private fun ferir(m: Inimigo, dano: Int, critico: Boolean, deFogo: Boolean = false) {
         if (!m.vivo) return
+        estatisticas.danoCausado += min(dano, m.vida)
         m.vida = max(0, m.vida - dano)
         m.piscando = 0.15f
         val tipo = when {

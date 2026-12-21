@@ -177,6 +177,52 @@ object Interface {
         )
     }
 
+    /** O balão dourado com "!" em cima de quem tem um pedido para o herói (uma missão nova). */
+    val PEDIDO: Sprite by lazy {
+        icone(
+            """
+            .kkkkk.
+            kyokook
+            kookook
+            kookook
+            kooooOk
+            kookoOk
+            .kkkkk.
+            ...k...
+            """,
+        )
+    }
+
+    /** O balão dourado com "?" em cima de quem espera o herói voltar (uma missão para entregar). */
+    val ENTREGA: Sprite by lazy {
+        icone(
+            """
+            .kkkkk.
+            kykkkok
+            koookok
+            kookkok
+            kooooOk
+            kookoOk
+            .kkkkk.
+            ...k...
+            """,
+        )
+    }
+
+    /** O marcador do lugar da missão seguida: uma seta grande, dourada, que aponta para o chão. */
+    val ALVO: Sprite by lazy {
+        icone(
+            """
+            kkkkkkkkk
+            kyooooook
+            .kyoooOk.
+            ..kyoOk..
+            ...kok...
+            ....k....
+            """,
+        )
+    }
+
     val SETA_DIREITA: Sprite by lazy {
         icone(
             """

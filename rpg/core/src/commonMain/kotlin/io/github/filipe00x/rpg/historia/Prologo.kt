@@ -66,6 +66,7 @@ internal val CENAS_DO_PROLOGO: List<Cena> = listOf(
         escolha("Aceitar", "Recusar")
         PAIMON diz "Então levante, {meu campeão|minha campeã}. A Aurora está com você."
         FAGULHO diz "Essa luz?! Ninguém me disse que ela vinha tão cedo!"
+        NARRADOR diz "A luz acertou o Fagulho em cheio. Ele rolou no trigo, ganiu e fugiu para o sudeste, pingando brasa."
         YUTO diz "Você brilhou, {nome}! Você brilhou inteiro!"
         NARRADOR diz "No morro, um cavaleiro sem rosto assistia. Quando a luz desceu, ele se curvou, como quem cumprimenta a dona da casa."
     },
@@ -73,8 +74,25 @@ internal val CENAS_DO_PROLOGO: List<Cena> = listOf(
         PAIMON diz "Eu não ouvi direito, {nome}."
         escolha("Aceitar", "Recusar")
     },
-    cena("prologo.partida", Parte.PROLOGO, "A partida", "Portão de Vila Aurora, de manhã") {
+    cena("prologo.manha", Parte.PROLOGO, "A manhã seguinte", "Praça de Vila Aurora, de manhã") {
+        NARRADOR diz "De manhã, a vila contou o que sobrou: as casas, quase todas. O trigo, quase nada. E uma trilha de brasa para o sudeste."
         AYAME diz "A Marca da Aurora! A Senhora escolheu de novo {um filho|uma filha} de Aurora!"
+        PIARO diz "Escolheu, sim. E {o escolhido|a escolhida} acorda tarde. Vem cá, {nome}. Não, não me mostra a mão."
+        PIARO diz "O diabrete grande, o Fagulho, fugiu ferido pra Toca das Brasas, no sudeste do vale. E diabrete ferido volta."
+        HEROI diz "Então eu vou lá agora."
+        PIARO diz "Agora ele te assa e come com pão. Primeiro fique forte. Sem o Fagulho, os bichos do vale ficaram soltos."
+        PIARO diz "Ajude quem pedir. O quadro da praça tem os avisos, e quem precisar de você vai te chamar."
+        PIARO diz "Quando estiver pront{o|a}, a toca te espera. O Fagulho também: ele não tem pra onde ir."
+    },
+    cena("prologo.toca", Parte.PROLOGO, "A Toca das Brasas", "Toca das Brasas, no sudeste do vale", nota = "Depois da luta com o Fagulho.") {
+        NARRADOR diz "O Fagulho caiu sentado na brasa. O fogo do corpo dele piscava, fraco, como lareira no fim da noite."
+        FAGULHO diz "Hehe... Mandaram queimar a vila até a luz descer. Eu queimei. E ela desceu. Cedo demais."
+        HEROI diz "Quem mandou?"
+        FAGULHO diz "O cavaleiro sem rosto. Ele sabia o dia, a hora e a vila. Só não sabia quem ia brilhar."
+        FAGULHO diz "Pergunta pro velho do cajado quantas vezes essa luz já desceu. Pergunta. E olha a cara dele."
+        NARRADOR diz "O Fagulho virou cinza. O vento levou a cinza para o leste, pela estrada que sai do vale."
+    },
+    cena("prologo.partida", Parte.PROLOGO, "A partida", "Portão de Vila Aurora, de manhã", nota = "Depois da Toca das Brasas.") {
         AYAME diz "A doutrina pede que o herói não viaje só. Akari, minha filha, você será a primeira dos Quatro Fiéis."
         AKARI diz "Eu? ...Eu vou! Alguém tem que garantir que {nome} coma direito."
         PIARO diz "Me mostra a mão, {nome}."

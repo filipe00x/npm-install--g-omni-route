@@ -15,6 +15,7 @@ import io.github.filipe00x.rpg.gfx.Fontes
 import io.github.filipe00x.rpg.gfx.Imagem
 import io.github.filipe00x.rpg.gfx.Pincel
 import io.github.filipe00x.rpg.gfx.Sprite
+import io.github.filipe00x.rpg.historia.Personagem
 import io.github.filipe00x.rpg.jogo.BandoNoMapa
 import io.github.filipe00x.rpg.jogo.Direcao
 import io.github.filipe00x.rpg.jogo.Exploracao
@@ -26,6 +27,7 @@ import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 /**
  * Os quadros de alguém andando no mapa, de frente e de costas (4 de cada: parado, um passo, parado, o
@@ -65,6 +67,13 @@ class Andar(val frente: List<Sprite>, val costas: List<Sprite>, val pesX: Int, v
 }
 
 /**
+ * Para onde a seta da missão seguida aponta: o ponto ([x], [y]) do mapa, em pixels, a [missao] e a [dica]
+ * do que fazer. Num [lugar] (onde a luta começa), um anel no chão e um marcador dourado mostram o ponto;
+ * numa pessoa, o balão em cima dela já basta.
+ */
+class AlvoDaMissao(val x: Float, val y: Float, val missao: String, val dica: String, val lugar: Boolean)
+
+/**
  * O herói andando livre pelo mapa da região, como nos jogos de 16 bits: a câmera vai com ele, os moradores
  * passeiam, os bandos de monstros rondam e a vila tem vida (fumaça, moinho, galinhas, água brilhando, o
  * trigo balançando, as brasas da toca). São duas camadas, como na luta: o mundo ([desenharMundo]) e, por
@@ -90,6 +99,12 @@ class TelaExploracao(
 
     /** Falando com alguém: a caixa da fala cobre a interface (no celular, a câmera sobe). */
     var conversando = false
+
+    /** Quem tem missão para o herói: o balão em cima da cabeça ('!' para pedir, '?' para entregar). */
+    var baloes: Map<Personagem, Char> = emptyMap()
+
+    /** A missão seguida: a seta aponta para ela quando está fora da tela; null, sem missão. */
+    var alvo: AlvoDaMissao? = null
 
     private val t get() = ex.tempo
 
@@ -462,7 +477,11 @@ class TelaExploracao(
             p.textoCentro(texto, x, topo - 7, cor, Fontes.mini, sombra = Paleta.PRETO)
         }
         if (conversando || emboscada >= 0f) return
-        val foco = ex.emFoco() ?: return
+        val foco = ex.emFoco()
+        val seta = Interface.SETA_BAIXO
+        baloes(p, ap, v, foco, seta.altura + 2)
+        alvo?.let { alvo(p, ap, v, it) }
+        if (foco == null) return
         val (fx, fy) = when (foco) {
             is Interesse.DeMorador -> {
                 val a = foco.morador.andarilho
@@ -473,11 +492,121 @@ class TelaExploracao(
                 (pt.coluna + pt.largura / 2f) * TILE to pt.linha * TILE.toFloat() - 2f
             }
         }
-        val seta = Interface.SETA_BAIXO
         val pula = if ((t * 3f).toInt() % 2 == 0) 0 else 1
         val sx = ap.xNaTela(v.xNoMundo(fx)) - seta.largura / 2
         val sy = ap.yNaTela(v.yNoMundo(fy)) - seta.altura - 1 + pula
         p.sprite(seta, sx, sy)
+    }
+
+    /**
+     * O balão de quem tem missão, em cima da cabeça, balançando devagar. Em quem está em foco, ele sobe
+     * [acimaDaSeta] para dar lugar à seta do foco.
+     */
+    private fun baloes(p: Pincel, ap: Aparelho, v: Vista, foco: Interesse?, acimaDaSeta: Int) {
+        if (baloes.isEmpty()) return
+        val focado = (foco as? Interesse.DeMorador)?.morador
+        for (m in ex.moradores) {
+            if (m.oculto) continue
+            val b = when (baloes[m.morador.quem]) {
+                '!' -> Interface.PEDIDO
+                '?' -> Interface.ENTREGA
+                else -> continue
+            }
+            val a = m.andarilho
+            val sobe = if ((t * 2f + m.morador.coluna * 0.37f).toInt() % 2 == 0) 0 else 1
+            val x = ap.xNaTela(v.xNoMundo(a.x)) - b.largura / 2
+            val y = ap.yNaTela(v.yNoMundo(a.y - ALTURA_DE_QUEM_ANDA)) - b.altura - 1 - sobe - if (m === focado) acimaDaSeta else 0
+            p.sprite(b, x, y)
+        }
+    }
+
+    /**
+     * A missão seguida: na tela, um anel no chão e o marcador dourado em cima do lugar; fora dela, uma
+     * seta na borda, apontando para lá (no relógio, num círculo; no celular, na faixa livre do mapa).
+     */
+    private fun alvo(p: Pincel, ap: Aparelho, v: Vista, a: AlvoDaMissao) {
+        val ax = ap.xNaTela(v.xNoMundo(a.x))
+        val ay = ap.yNaTela(v.yNoMundo(a.y))
+        val h = ex.heroi
+        val hx = ap.xNaTela(v.xNoMundo(h.x)).toFloat()
+        val hy = ap.yNaTela(v.yNoMundo(h.y - CENTRO_DO_CORPO)).toFloat()
+        val dx = ax - hx
+        val dy = ay - hy
+        if (ap.redondo) {
+            val cx = ap.centroX.toFloat()
+            val cy = ap.altura / 2f
+            val ddx = ax - cx
+            val ddy = ay - cy
+            if (ddx * ddx + ddy * ddy <= RAIO_DO_ALVO_NO_RELOGIO * RAIO_DO_ALVO_NO_RELOGIO) {
+                if (a.lugar) marcadorDoLugar(p, ax, ay)
+                return
+            }
+            val d = sqrt(dx * dx + dy * dy).coerceAtLeast(0.001f)
+            setaNaBorda(p, cx + dx / d * RAIO_DA_SETA_NO_RELOGIO, cy + dy / d * RAIO_DA_SETA_NO_RELOGIO, dx / d, dy / d)
+            return
+        }
+        val esquerda = MARGEM_DA_SETA.toFloat()
+        val direita = (ap.largura - MARGEM_DA_SETA).toFloat()
+        val cima = (ap.margemTopo + ALTURA_DA_FICHA + 4 + ALTURA_DO_RASTRO + MARGEM_DA_SETA).toFloat()
+        val baixo = (yDosBotoes(ap) - ALTURA_DO_BOTAO - 4 - MARGEM_DA_SETA).toFloat()
+        if (ax.toFloat() in esquerda..direita && ay.toFloat() in cima..baixo) {
+            if (a.lugar) marcadorDoLugar(p, ax, ay)
+            return
+        }
+        // O ponto em que o caminho do herói até o alvo sai da faixa livre.
+        var f = 1f
+        if (dx > 0f) f = minOf(f, (direita - hx) / dx)
+        if (dx < 0f) f = minOf(f, (esquerda - hx) / dx)
+        if (dy > 0f) f = minOf(f, (baixo - hy) / dy)
+        if (dy < 0f) f = minOf(f, (cima - hy) / dy)
+        f = f.coerceIn(0f, 1f)
+        val d = sqrt(dx * dx + dy * dy).coerceAtLeast(0.001f)
+        setaNaBorda(p, hx + dx * f, hy + dy * f, dx / d, dy / d)
+    }
+
+    /** O lugar da missão na tela: um anel que pulsa no chão e o marcador dourado em cima, balançando. */
+    private fun marcadorDoLugar(p: Pincel, x: Int, y: Int) {
+        val r = 5 + (t * 3f).toInt() % 3
+        for (i in 0 until 16) {
+            val ang = i * (PI.toFloat() / 8f)
+            p.ponto(x + (cos(ang) * r).roundToInt(), y + (sin(ang) * r * 0.5f).roundToInt(), Paleta.DESTAQUE)
+        }
+        val s = Interface.ALVO
+        val sobe = (sin(t * 4f) * 2f).roundToInt()
+        p.sprite(s, x - s.largura / 2, y - s.altura - 12 + sobe)
+    }
+
+    /** A seta da missão na borda: um triângulo dourado com contorno, com a ponta em ([ux], [uy]). */
+    private fun setaNaBorda(p: Pincel, x: Float, y: Float, ux: Float, uy: Float) {
+        val pulso = if ((t * 3f).toInt() % 2 == 0) 0f else 1f
+        val cx = x + ux * pulso
+        val cy = y + uy * pulso
+        val px = -uy
+        val py = ux
+        val ax = cx + ux * 5f
+        val ay = cy + uy * 5f
+        val bx = cx - ux * 3f + px * 4f
+        val by = cy - uy * 3f + py * 4f
+        val ccx = cx - ux * 3f - px * 4f
+        val ccy = cy - uy * 3f - py * 4f
+        fun lado(x0: Float, y0: Float, x1: Float, y1: Float, qx: Float, qy: Float) = (x1 - x0) * (qy - y0) - (y1 - y0) * (qx - x0)
+        val x0 = floor(minOf(ax, bx, ccx)).toInt()
+        val x1 = floor(maxOf(ax, bx, ccx)).toInt() + 1
+        val y0 = floor(minOf(ay, by, ccy)).toInt()
+        val y1 = floor(maxOf(ay, by, ccy)).toInt() + 1
+        for (yy in y0..y1) for (xx in x0..x1) {
+            val qx = xx + 0.5f
+            val qy = yy + 0.5f
+            val l1 = lado(ax, ay, bx, by, qx, qy)
+            val l2 = lado(bx, by, ccx, ccy, qx, qy)
+            val l3 = lado(ccx, ccy, ax, ay, qx, qy)
+            val dentro = (l1 >= 0f && l2 >= 0f && l3 >= 0f) || (l1 <= 0f && l2 <= 0f && l3 <= 0f)
+            if (dentro) p.ponto(xx, yy, Paleta.DESTAQUE)
+        }
+        val cor = Paleta.CONTORNO
+        p.linha(ax.roundToInt(), ay.roundToInt(), bx.roundToInt(), by.roundToInt(), cor)
+        p.linha(bx.roundToInt(), by.roundToInt(), ccx.roundToInt(), ccy.roundToInt(), cor)
+        p.linha(ccx.roundToInt(), ccy.roundToInt(), ax.roundToInt(), ay.roundToInt(), cor)
     }
 
     /** O nome da área entra deslizando do alto quando o herói chega nela e sai depois de um tempo. */
@@ -575,6 +704,8 @@ class TelaExploracao(
                 p.textoCentro(nome, w / 2, yNome + 2, Paleta.DESTAQUE)
                 p.textoCentro(sub, w / 2, yNome + 13, Paleta.TEXTO_APAGADO, Fontes.mini)
             }
+        } else {
+            alvo?.let { rastro(p, w, y, it) }
         }
 
         // Os atalhos no pé da tela e, em cima deles, o botão do que está perto.
@@ -588,6 +719,27 @@ class TelaExploracao(
         val yAcao = yBotoes - ALTURA_DO_BOTAO - 4
         Interface.botao(p, 6, yAcao, w - 12, ALTURA_DO_BOTAO, "${foco.acao}: ${foco.nome}", Interface.SETA_DIREITA, selecionado = true)
         p.alvo(6, yAcao, w - 12, ALTURA_DO_BOTAO, Toque.Confirmar)
+    }
+
+    /** No celular, a missão seguida embaixo da ficha: o nome e o que fazer agora. */
+    private fun rastro(p: Pincel, w: Int, y: Int, a: AlvoDaMissao) {
+        val fonte = Fontes.normal
+        val maxima = w - 12 - 16
+        val nome = cortar(a.missao, maxima)
+        val dica = cortar(a.dica, maxima)
+        val largura = maxOf(fonte.largura(nome), fonte.largura(dica)) + 16
+        Interface.janela(p, w / 2 - largura / 2, y, largura, ALTURA_DO_RASTRO)
+        p.textoCentro(nome, w / 2, y + 2, Paleta.DESTAQUE)
+        p.textoCentro(dica, w / 2, y + 12, Paleta.TEXTO_APAGADO)
+    }
+
+    /** O [texto] cortado com reticências para caber em [largura] pixels da fonte normal. */
+    private fun cortar(texto: String, largura: Int): String {
+        val fonte = Fontes.normal
+        if (fonte.largura(texto) <= largura) return texto
+        var fim = texto.length
+        while (fim > 0 && fonte.largura(texto.take(fim).trimEnd() + "...") > largura) fim--
+        return texto.take(fim).trimEnd() + "..."
     }
 
     /** A ficha do herói no alto do celular: o nome, o nível, a experiência, a vida e a magia. */
@@ -619,6 +771,18 @@ class TelaExploracao(
 
         private const val ALTURA_DA_FICHA = 31
         private const val ALTURA_DO_BOTAO = 24
+
+        /** A altura da caixa da missão seguida, embaixo da ficha do celular. */
+        private const val ALTURA_DO_RASTRO = 22
+
+        /** No relógio, o alvo dentro deste raio do meio da tela está à vista; fora, aparece a seta. */
+        private const val RAIO_DO_ALVO_NO_RELOGIO = 60f
+
+        /** No relógio, a seta da missão fica neste raio do meio da tela (longe do botão e da vida). */
+        private const val RAIO_DA_SETA_NO_RELOGIO = 54f
+
+        /** No celular, a seta fica a tantos pixels da borda da faixa livre. */
+        private const val MARGEM_DA_SETA = 8
 
         /** Pixels do mapa entre os pés e o meio do corpo de quem anda (a câmera mira no meio do corpo). */
         private const val CENTRO_DO_CORPO = 9

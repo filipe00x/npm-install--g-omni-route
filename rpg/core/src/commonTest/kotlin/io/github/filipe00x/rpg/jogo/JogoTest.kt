@@ -1,6 +1,7 @@
 package io.github.filipe00x.rpg.jogo
 
 import io.github.filipe00x.rpg.arte.Aparencia
+import io.github.filipe00x.rpg.arte.TILE
 import io.github.filipe00x.rpg.arte.TipoDeArma
 import io.github.filipe00x.rpg.combate.Batalha
 import io.github.filipe00x.rpg.combate.Comando
@@ -8,11 +9,14 @@ import io.github.filipe00x.rpg.combate.Habilidades
 import io.github.filipe00x.rpg.combate.Inimigo
 import io.github.filipe00x.rpg.combate.Piloto
 import io.github.filipe00x.rpg.historia.Personagem
+import io.github.filipe00x.rpg.mundo.Regiao
 import io.github.filipe00x.rpg.telas.Aparelho
 import io.github.filipe00x.rpg.telas.BotaoDaLuta
 import io.github.filipe00x.rpg.telas.CampoDaCriacao
 import io.github.filipe00x.rpg.telas.Toque
 import kotlin.math.abs
+import kotlin.math.min
+import kotlin.math.sqrt
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -164,6 +168,75 @@ class JogoTest {
         return textos
     }
 
+    /** Espera a fala aparecer por cima do mapa (o herói ainda está andando até quem fala). */
+    private fun Jogo.esperarFala(maximo: Float = 20f) {
+        var t = 0f
+        while (falaNoMapa == null && t < maximo) {
+            andar(0.25f)
+            t += 0.25f
+        }
+        assertNotNull(falaNoMapa, "A fala não apareceu em $maximo s (${ap.nome})")
+    }
+
+    /** Lê a fala do mapa até a página das escolhas, sem responder. Devolve os textos que apareceram. */
+    private fun Jogo.lerAtePergunta(): List<String> {
+        val textos = mutableListOf<String>()
+        var voltas = 0
+        while (true) {
+            val f = falaNoMapa ?: fail("A conversa acabou sem pergunta: $textos")
+            if (textos.lastOrNull() != f) textos += f
+            if (perguntaNoMapa) return textos
+            if (voltas++ > 40) fail("A fala não chega na pergunta: $f")
+            toque(Toque.Confirmar)
+        }
+    }
+
+    /** Responde a pergunta do mapa tocando na opção [i]. */
+    private fun Jogo.responder(i: Int) {
+        assertTrue(perguntaNoMapa, "Não há pergunta no mapa (${ap.nome})")
+        toque(Toque.Opcao(i))
+    }
+
+    /** A distância, em tiles, do herói até onde a luta da missão começa. */
+    private fun distanciaDaMissao(ex: Exploracao, m: Missao): Float {
+        val dc = ex.heroi.x / TILE - m.coluna
+        val dl = ex.heroi.y / TILE - m.linha
+        return sqrt(dc * dc + dl * dl)
+    }
+
+    /** Põe o herói no lugar da missão [id] (já aceita) e espera a chegada: a cena e a pergunta, Lutar ou Agora não. */
+    private fun Jogo.chegarNaMissao(id: String): List<String> {
+        val m = assertNotNull(Missoes.missao(id))
+        val ex = assertNotNull(exploracaoAgora)
+        ex.bandos.clear()
+        val (c, l) = Caminhos.perto(ex.campo, m.coluna.toInt(), m.linha.toInt())
+        ex.porHeroi(c, l)
+        esperarFala(3f)
+        val textos = lerAtePergunta()
+        assertEquals(Jogo.ESCOLHAS_DA_CHEGADA, escolhasNoMapa)
+        return textos
+    }
+
+    /** Chega ao lugar da missão [id], escolhe Lutar e espera o clarão: a luta da missão começa. */
+    private fun Jogo.lutarNaMissao(id: String) {
+        chegarNaMissao(id)
+        responder(0)
+        andar(1f)
+        assertEquals("luta:$id", nomeDoModo, "A luta da missão não começou (${ap.nome})")
+    }
+
+    /** Toca para passar as conversas da história até voltar ao mapa. Devolve as telas que apareceram. */
+    private fun Jogo.passarAsConversas(): List<String> {
+        val telas = mutableListOf<String>()
+        var voltas = 0
+        while (nomeDoModo.startsWith("conversa")) {
+            if (voltas++ > 80) fail("Preso em $nomeDoModo")
+            if (telas.lastOrNull() != nomeDoModo) telas += nomeDoModo
+            toque(Toque.Confirmar)
+        }
+        return telas
+    }
+
     /** Uma partida já no vale livre, no [nivel], aberta pelo "Continuar" do título. */
     private fun noVale(ap: Aparelho, nivel: Int = 1, preparar: (Partida) -> Unit = {}): Jogo {
         val p = Partida(Aparencia("Bia"))
@@ -184,9 +257,18 @@ class JogoTest {
     fun oRoteiroDoPrologoBateComAsFalas() {
         Enredo.conferir()
         assertEquals("acorda", Enredo.PRIMEIRO)
-        assertEquals("vale", Enredo.PASSOS.last().id)
-        assertEquals("vale", Enredo.depois("vale").id)
+        // A manhã depois da bênção abre o jogo livre no vale, que dura até o chefe; depois, a Toca e a partida.
+        assertEquals(listOf("bencao", "manha", "vale", "toca", "partida", "estrada"), Enredo.PASSOS.takeLast(6).map { it.id })
+        assertEquals("estrada", Enredo.depois("estrada").id)
         assertEquals(Enredo.PRIMEIRO, Enredo.passo("passo que não existe").id)
+        val chefe = Regiao.VALE_DO_TRIGO.marcoDoChefe
+        assertFalse(Enredo.continua("vale", emptySet()))
+        assertTrue(Enredo.continua("vale", setOf(chefe)))
+        assertFalse(Enredo.continua("estrada", setOf(chefe)), "A estrada não espera nada")
+        // Quem salvou na partida antiga (logo depois da bênção) volta para a manhã seguinte.
+        assertEquals("manha", Enredo.ajustar("partida", emptySet()))
+        assertEquals("partida", Enredo.ajustar("partida", setOf(chefe)))
+        assertEquals("vale", Enredo.ajustar("vale", emptySet()))
     }
 
     @Test
@@ -202,13 +284,17 @@ class JogoTest {
             assertEquals("Heroína", p.aparencia.genero.nome)
 
             val telas = j.jogarOPrologo(classe, recusar = ap.redondo)
-            for (t in listOf("conversa:acorda", "luta:treino", "classe", "luta:javali", "conversa:bencao", "conversa:partida")) {
+            for (t in listOf("conversa:acorda", "luta:treino", "classe", "luta:javali", "conversa:bencao", "conversa:manha")) {
                 assertTrue(t in telas, "Faltou a tela $t (${ap.nome}): $telas")
             }
+            assertFalse("conversa:partida" in telas, "A partida só vem depois do chefe do vale")
             assertEquals("vale", p.passo)
             assertEquals(classe, p.tipo)
             assertEquals(Progressao.PROFICIENCIA_DA_PRIMEIRA_CLASSE, p.proficiencia(classe))
-            assertTrue(Companheiro.AKARI in p.companheiros, "A Akari entra no grupo na partida")
+            assertFalse(Companheiro.AKARI in p.companheiros, "A Akari só entra no grupo na partida")
+            // O jogo livre começa na praça, onde a manhã seguinte aconteceu.
+            val h = assertNotNull(j.exploracaoAgora).heroi
+            assertEquals(11 to 6, h.coluna to h.linha)
             assertTrue(p.nivel >= 2, "As três lutas do prólogo valem ao menos um nível (${p.nivel})")
             assertTrue(p.ouro > 0)
 
@@ -282,22 +368,32 @@ class JogoTest {
             assertTrue(j.voltar())
             assertEquals("mapa", j.nomeDoModo)
 
-            // O quadro de missões: a primeira missão, ganha, paga o prêmio e fica marcada.
+            // O quadro de missões: o que o vale pede agora. Seguir uma missão leva a seta até quem pede.
             j.irAo("quadro")
             assertEquals("missoes", j.nomeDoModo)
-            val missao = Missoes.DO_VALE.first()
+            val principal = assertNotNull(Missoes.principal(Regiao.VALE_DO_TRIGO))
+            assertEquals(principal.nome, j.opcoes.first(), "A principal vem no alto do quadro")
+            val javalis = assertNotNull(Missoes.missao("vale.javalis"))
+            j.escolher(javalis.nome)
+            assertEquals("mapa", j.nomeDoModo, "Seguir uma missão volta para o mapa")
+            assertEquals(javalis.id, p.seguida)
+            assertEquals("Fale com Seu Inaba.", assertNotNull(j.alvoNoMapa).dica)
+
+            // A missão: aceita com o Seu Inaba, vencida na estrada do sul, paga o prêmio e fica marcada.
+            p.marcos += javalis.marcoAceita
             val nivelAntes = p.nivel
             val xpAntes = p.experiencia + (1 until p.nivel).sumOf { Progressao.experienciaPara(it) }
             val ouroDaMissao = p.ouro
-            j.escolher(missao.nome)
+            j.lutarNaMissao(javalis.id)
             j.lutar()
             assertEquals("vitoria", j.nomeDoModo, j.textoDoMenu)
-            assertTrue("missao.${missao.id}" in p.marcos)
-            assertTrue(p.ouro >= ouroDaMissao + missao.ouro)
+            assertTrue(javalis.marco in p.marcos)
+            assertTrue(p.ouro >= ouroDaMissao + javalis.ouro)
             val xpDepois = p.experiencia + (1 until p.nivel).sumOf { Progressao.experienciaPara(it) }
-            assertTrue(xpDepois >= xpAntes + missao.experiencia(nivelAntes))
+            assertTrue(xpDepois >= xpAntes + javalis.experiencia(nivelAntes))
             j.escolher("Continuar")
             assertEquals("mapa", j.nomeDoModo)
+            assertEquals(EstadoDaMissao.VENCIDA, Missoes.estado(javalis, p))
 
             // A estrada do Bosque ainda está fechada: chegando lá, o herói lê o porquê.
             j.irAo("saida")
@@ -327,13 +423,9 @@ class JogoTest {
     @Test
     fun naLutaOsToquesMiramEAtacamEAPausaFoge() {
         for (ap in aparelhos) {
-            val p = Partida(Aparencia("Bia"))
-            p.passo = "vale"
-            p.escolherClasse(TipoDeArma.ESPADA)
-            val j = Jogo(ap, p.salvar())
-            j.escolher("Continuar")
-            j.irAo("quadro")
-            j.escolher(Missoes.DO_VALE.first().nome)
+            val j = noVale(ap) { it.marcos += "missao.vale.javalis.aceita" }
+            val p = assertNotNull(j.partida)
+            j.lutarNaMissao("vale.javalis")
             assertTrue(j.emLuta)
             val b = assertNotNull(j.lutaAtual)
 
@@ -372,23 +464,22 @@ class JogoTest {
             j.escolher("Fugir")
             assertEquals("mapa", j.nomeDoModo)
             assertEquals("Você fugiu da luta.", j.avisoAgora)
-            assertFalse("missao.${Missoes.DO_VALE.first().id}" in p.marcos)
+            assertFalse("missao.vale.javalis" in p.marcos)
+            // Quem fugiu não ouve a chegada de novo ali mesmo: só depois de se afastar.
+            j.andar(1.5f)
+            assertNull(j.falaNoMapa, "A chegada voltou logo depois da fuga (${ap.nome})")
         }
     }
 
     @Test
     fun aDerrotaNaMissaoCustaOuroENaHistoriaRecomeca() {
         val ap = aparelhos.last()
-        val p = Partida(Aparencia("Rui"))
-        p.passo = "vale"
-        p.escolherClasse(TipoDeArma.ESPADA)
-        p.ouro = 100
-        p.pocoes = 0
-        p.vida = 1
-        val j = Jogo(ap, p.salvar())
-        j.escolher("Continuar")
-        j.irAo("quadro")
-        j.escolher(Missoes.DO_VALE.last().nome)
+        val j = noVale(ap) {
+            it.ouro = 100
+            it.pocoes = 0
+            it.vida = 1
+        }
+        j.lutarNaMissao(assertNotNull(Missoes.principal(Regiao.VALE_DO_TRIGO)).id)
         assertTrue(j.emLuta)
         j.autoLuta = { Comando.NADA }
         var t = 0f
@@ -424,6 +515,103 @@ class JogoTest {
     }
 
     @Test
+    fun aMissaoDoYutoVaiDoPedidoAoPresente() {
+        for (ap in aparelhos) {
+            // Os javalis do Seu Inaba já foram entregues: o Yuto tem o "!" dos corvos.
+            val j = noVale(ap) { it.marcos += listOf("missao.vale.javalis.aceita", "missao.vale.javalis", "missao.vale.javalis.entregue") }
+            val p = assertNotNull(j.partida)
+            val corvos = assertNotNull(Missoes.missao("vale.corvos"))
+            assertEquals('!', j.baloesNoMapa[Personagem.YUTO], "Sem o \"!\" do Yuto (${ap.nome})")
+
+            // O pedido: o Yuto conta a história e pergunta. "Aceitar" põe a seta no lugar.
+            j.falarCom(Personagem.YUTO)
+            j.esperarFala()
+            val pedido = j.lerAtePergunta()
+            assertTrue(pedido.size >= corvos.pedido.size, "O pedido pulou falas: $pedido")
+            assertEquals(Jogo.ESCOLHAS_DO_PEDIDO, j.escolhasNoMapa)
+            j.responder(0)
+            j.andar(0.2f)
+            assertNull(j.falaNoMapa)
+            assertTrue(corvos.marcoAceita in p.marcos)
+            assertEquals(corvos.id, p.seguida)
+            assertEquals("Missão aceita: ${corvos.nome}.", j.avisoAgora)
+            val alvo = assertNotNull(j.alvoNoMapa)
+            assertTrue(alvo.lugar, "A seta tem que apontar o lugar, não o Yuto")
+            assertEquals(corvos.nome, alvo.missao)
+            assertNull(j.baloesNoMapa[Personagem.YUTO], "Aceita, o Yuto fica sem balão")
+
+            // A chegada: "Agora não" deixa o herói andar. Ali mesmo, ela não volta.
+            val chegada = j.chegarNaMissao(corvos.id)
+            assertTrue(chegada.size >= corvos.chegada.size, "A chegada pulou falas: $chegada")
+            j.responder(1)
+            j.andar(1.5f)
+            assertNull(j.falaNoMapa, "A chegada voltou logo depois do Agora não (${ap.nome})")
+            assertEquals("mapa", j.nomeDoModo)
+
+            // Longe e de volta, a chegada aparece de novo; "Lutar" abre a luta ali.
+            val ex = assertNotNull(j.exploracaoAgora)
+            val (c, l) = Caminhos.perto(ex.campo, 12, 9)
+            ex.porHeroi(c, l)
+            j.andar(0.5f)
+            assertTrue(distanciaDaMissao(ex, corvos) > Missoes.RAIO_DA_CHEGADA + 2f)
+            j.lutarNaMissao(corvos.id)
+            j.lutar()
+            assertEquals("vitoria", j.nomeDoModo, j.textoDoMenu)
+            j.escolher("Continuar")
+            assertEquals(EstadoDaMissao.VENCIDA, Missoes.estado(corvos, p))
+            assertEquals('?', j.baloesNoMapa[Personagem.YUTO], "Sem o \"?\" do Yuto depois da luta (${ap.nome})")
+            val volta = assertNotNull(j.alvoNoMapa)
+            assertEquals(corvos.nome, volta.missao)
+            assertFalse(volta.lugar, "Vencida, a seta volta para o Yuto")
+
+            // A volta: o Yuto conta o fim e dá o presente.
+            val pocoes = p.pocoes
+            val ouro = p.ouro
+            j.falarCom(Personagem.YUTO)
+            j.esperarFala()
+            j.lerAteOFim()
+            assertTrue(corvos.marcoEntregue in p.marcos)
+            assertEquals(min(pocoes + corvos.presente.pocoes, Progressao.POCOES_MAXIMAS), p.pocoes)
+            assertEquals(ouro + corvos.presente.ouro, p.ouro)
+            assertTrue(j.avisoAgora.orEmpty().startsWith("Missão concluída!"), "Sem o aviso do presente: ${j.avisoAgora}")
+            assertNull(p.seguida)
+            // A próxima história: a Vó Ume pede o pomar.
+            assertEquals('!', j.baloesNoMapa[Personagem.VO_UME], "Sem o \"!\" da Vó Ume (${ap.nome})")
+        }
+    }
+
+    @Test
+    fun oAvisoDoQuadroSeLeNaPracaESeFechaNaVolta() {
+        val ap = aparelhos.first()
+        val j = noVale(ap, nivel = 4)
+        val p = assertNotNull(j.partida)
+        val moinho = Missoes.DO_VALE.first { it.aviso && it.nivelMinimo <= 4 }
+        j.irAo("quadro")
+        assertEquals("missoes", j.nomeDoModo)
+        j.escolher(moinho.nome)
+        // "Ler" volta ao mapa e abre o aviso, que termina na pergunta.
+        assertEquals("mapa", j.nomeDoModo)
+        j.esperarFala(2f)
+        assertEquals("Aviso", j.falanteNoMapa)
+        j.lerAtePergunta()
+        assertEquals(Jogo.ESCOLHAS_DO_PEDIDO, j.escolhasNoMapa)
+        j.responder(0)
+        j.andar(0.2f)
+        assertTrue(moinho.marcoAceita in p.marcos)
+        assertEquals(moinho.id, p.seguida)
+        // Vencida a luta, o fim aparece logo ali, e o presente vem junto.
+        j.lutarNaMissao(moinho.id)
+        j.lutar()
+        assertEquals("vitoria", j.nomeDoModo, j.textoDoMenu)
+        j.escolher("Continuar")
+        j.esperarFala(2f)
+        j.lerAteOFim()
+        assertTrue(moinho.marcoEntregue in p.marcos)
+        assertEquals(EstadoDaMissao.ENTREGUE, Missoes.estado(moinho, p))
+        assertTrue(j.avisoAgora.orEmpty().startsWith("Missão concluída!"), "Sem o aviso do presente: ${j.avisoAgora}")
+    }
+
+    @Test
     fun oSalvamentoGuardaTudo() {
         val p = Partida(Aparencia("Ana"))
         p.escolherClasse(TipoDeArma.CETRO)
@@ -433,9 +621,11 @@ class JogoTest {
         p.pocoes = 4
         p.passo = "vale"
         p.marcos += "missao.vale.javalis"
+        p.seguida = "vale.corvos"
         p.companheiros += Companheiro.AKARI
         p.vibracao = false
         val q = assertNotNull(Partida.carregar(p.salvar()))
+        assertEquals("vale.corvos", q.seguida)
         assertEquals(p.salvar(), q.salvar())
         assertEquals(p.nivel, q.nivel)
         assertEquals(p.proficiencia(TipoDeArma.CETRO), q.proficiencia(TipoDeArma.CETRO))
@@ -443,6 +633,11 @@ class JogoTest {
         assertEquals(listOf(Companheiro.AKARI), q.companheiros)
         assertFalse(q.vibracao)
         assertEquals(null, Partida.carregar("lixo"))
+        // Uma missão seguida que não existe mais é esquecida; a partida antiga, salva na partida, volta à manhã.
+        val antiga = p.salvar().replace("seguida=vale.corvos", "seguida=vale.sumida").replace("passo=vale", "passo=partida")
+        val r = assertNotNull(Partida.carregar(antiga))
+        assertNull(r.seguida)
+        assertEquals("manha", r.passo)
     }
 
     @Test

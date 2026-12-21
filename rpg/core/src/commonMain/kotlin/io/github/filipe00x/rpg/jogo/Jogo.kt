@@ -42,6 +42,7 @@ import io.github.filipe00x.rpg.itens.Loja
 import io.github.filipe00x.rpg.mundo.MapaRegiao
 import io.github.filipe00x.rpg.mundo.Morador
 import io.github.filipe00x.rpg.mundo.TipoDePonto
+import io.github.filipe00x.rpg.telas.AlvoDaMissao
 import io.github.filipe00x.rpg.telas.Andar
 import io.github.filipe00x.rpg.telas.Aparelho
 import io.github.filipe00x.rpg.telas.BotaoDaLuta
@@ -317,7 +318,12 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
             modo = titulo()
             return
         }
-        modo = when (val passo = Enredo.passo(p.passo)) {
+        val passo = Enredo.passo(p.passo)
+        if (passo is Passo.Livre && Enredo.continua(p.passo, p.marcos)) {
+            avancarHistoria()
+            return
+        }
+        modo = when (passo) {
             is Passo.Conversa -> Conversa(passo)
             is Passo.Luta -> Luta(passo.encontro, missao = null, historia = true)
             is Passo.Classe -> escolhaDaClasse()
@@ -647,6 +653,8 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
             }
             val p = partida ?: return
             passo.junta?.let { if (it !in p.companheiros) p.companheiros += it }
+            // O jogo livre começa (ou continua) de onde a cena aconteceu.
+            p.posicionar(passo.coluna, passo.linha)
             avancarHistoria()
         }
     }
@@ -1032,6 +1040,12 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
     /** Quantas vezes o herói já conversou com cada um (as falas mudam a cada conversa). */
     private val conversasCom = mutableMapOf<Personagem, Int>()
 
+    /** A luta de uma missão, e a missão: quem foge dela desarma a chegada até se afastar. */
+    private var lutaDaMissao: Pair<Luta, Missao>? = null
+
+    /** As missões em que o herói disse "Agora não" (ou fugiu): a chegada só volta quando ele se afasta. */
+    private val desarmadas = mutableSetOf<String>()
+
     private fun exploracaoDe(p: Partida): Exploracao {
         val mapa = Encontros.mapaDa(p.regiao)
         exploracao?.let { if (it.mapa === mapa) return it }
@@ -1054,7 +1068,7 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
     }
 
     /** A tela do mapa, com o herói onde a partida diz que ele está. */
-    private fun explorando(): Modo {
+    private fun explorando(): Explorando {
         val p = partida!!
         val ex = exploracaoDe(p)
         // A Akari, quando já anda com o herói, não fica mais passeando pela vila.
@@ -1069,16 +1083,28 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
                 else -> renovarBandos(p, ex)
             }
         }
+        // Depois da luta de uma missão: quem fugiu só ouve a chegada de novo depois de se afastar.
+        lutaDaMissao?.let { (l, m) ->
+            lutaDaMissao = null
+            if (!l.batalha.vitoria && (l.desistiu || l.batalha.fugiu)) desarmadas += m.id
+        }
         // O herói volta a andar de onde a partida diz (o fim da luta, a estalagem, o jogo salvo).
         val pc = p.coluna
         val pl = p.linha
         if (pc >= 0 && pl >= 0 && ex.campo.dentro(pc, pl) && (pc != ex.heroi.coluna || pl != ex.heroi.linha)) ex.porHeroi(pc, pl)
         // Nenhum bando emenda uma luta na outra: os de perto ficam um pouco distraídos.
         for (b in ex.bandos) if (abs(b.coluna - ex.heroi.coluna) + abs(b.linha - ex.heroi.linha) < DISTRAIDOS) b.distrair(3f)
-        return Explorando(ex)
+        // Um aviso do quadro vencido agora conta o fim logo que o mapa volta.
+        return Explorando(ex).also { it.contarAvisos() }
     }
 
+    /** Volta para o mapa; se a vitória acabou de terminar o jogo livre (o chefe da área), a história continua. */
     private fun irParaOMapa() {
+        val p = partida
+        if (p != null && Enredo.continua(p.passo, p.marcos)) {
+            avancarHistoria()
+            return
+        }
         modo = explorando()
     }
 
@@ -1113,47 +1139,105 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
         }
     }
 
-    /** Uma fala no mapa: quem fala (com o retrato, se houver) e o texto, já com o nome do herói. */
-    private class FalaNoMapa(val quem: Personagem?, val falante: String, val retrato: Sprite?, val texto: String)
+    /**
+     * Uma fala no mapa: quem fala (com o retrato, se houver) e o texto, já com o nome do herói. Na última
+     * fala de um pedido ou de uma chegada vêm as [escolhas] (Aceitar e Agora não, Lutar e Agora não).
+     */
+    private class FalaNoMapa(
+        val quem: Personagem?,
+        val falante: String,
+        val retrato: Sprite?,
+        val texto: String,
+        val escolhas: List<String> = emptyList(),
+    )
 
     /**
      * O mapa da região, com o herói andando livre: tocar no chão anda; tocar num morador ou num ponto (a
      * porta da loja, o quadro, um baú) leva até ele e faz o que ele faz. As falas dos moradores e as placas
      * aparecem por cima do mapa, que continua vivo atrás. Um bando que encosta no herói começa uma luta
      * ali mesmo, depois do "!" e do clarão.
+     *
+     * As missões também vivem aqui. Quem tem um pedido mostra o "!" e conta a história; aceita, a missão
+     * espera o herói no lugar dela, e chegar perto abre a fala da chegada, com Lutar e Agora não. Vencida,
+     * quem pediu mostra o "?" e, na volta, conta o fim e dá um presente. A seta aponta para a missão seguida.
      */
     private inner class Explorando(val ex: Exploracao) : Modo("mapa") {
         override val temMundo = true
         private val p = partida!!
         val tela = TelaExploracao(ex, andarDoHeroi(), ::andarDo)
 
-        // A conversa de agora: as falas, a de agora e a página dela, e com quem ou com o quê.
+        // A conversa de agora: as falas, a de agora e a página dela, com quem ou com o quê, a escolha
+        // marcada na pergunta e o que fazer quando ela acabar (com a escolha, ou -1 sem escolha).
         private var falas: List<FalaNoMapa> = emptyList()
         private var fala = 0
         private var pagina = 0
+        private var escolhida = 0
         private var com: Interesse? = null
+        private var aoTerminar: ((Int) -> Unit)? = null
         val conversando: Boolean get() = falas.isNotEmpty()
 
-        private var emboscada: BandoNoMapa? = null
-        private var tempoDaEmboscada = 0f
+        /** O clarão antes de uma luta (a emboscada de um bando, ou o "Lutar" de uma missão) e o que vem depois. */
+        private var aoFimDoClarao: (() -> Unit)? = null
+        private var tempoDoClarao = 0f
+        private val noClarao: Boolean get() = aoFimDoClarao != null
+
         private var dedoNoMapa = -1
         private var andava = ex.heroi.andando
         private var salvoEm = tempo
         private val alertados = mutableSetOf<BandoNoMapa>()
 
+        // As missões, recontadas só quando a partida muda (um marco novo, um nível, a missão seguida).
+        private var chaveDasMissoes: List<Any?>? = null
+        private var aceitas: List<Missao> = emptyList()
+        private var seguida: Missao? = null
+        private var estadoDaSeguida: EstadoDaMissao? = null
+        private var baloes: Map<Personagem, Char> = emptyMap()
+
+        private fun conferirMissoes() {
+            val chave = listOf(p.marcos.size, p.nivel, p.seguida, p.passo)
+            if (chave == chaveDasMissoes) return
+            chaveDasMissoes = chave
+            aceitas = Missoes.noEstado(p, EstadoDaMissao.ACEITA)
+            seguida = Missoes.seguida(p)
+            estadoDaSeguida = seguida?.let { Missoes.estado(it, p) }
+            baloes = ex.moradores.mapNotNull { m -> Missoes.balao(m.morador.quem, p)?.let { m.morador.quem to it } }.toMap()
+        }
+
+        /** Para onde a seta aponta: o lugar da missão aceita, quem pediu (o pedido e a volta) ou o quadro. */
+        private fun alvoDaMissao(): AlvoDaMissao? {
+            val m = seguida ?: return null
+            val e = estadoDaSeguida ?: return null
+            if (e == EstadoDaMissao.ACEITA) return AlvoDaMissao(m.coluna * TILE, m.linha * TILE, m.nome, "Vá até ${m.lugar}.", lugar = true)
+            if (e != EstadoDaMissao.VENCIDA && e != EstadoDaMissao.DISPONIVEL) return null
+            val quem = m.quemPede
+            if (quem == null) {
+                val q = ex.mapa.ponto("quadro") ?: return null
+                return AlvoDaMissao((q.pisoColuna + 0.5f) * TILE, (q.pisoLinha + 0.5f) * TILE, m.nome, "Leia o aviso no quadro da praça.", lugar = true)
+            }
+            val mo = ex.moradores.firstOrNull { it.morador.quem == quem && !it.oculto } ?: return null
+            val dica = if (e == EstadoDaMissao.VENCIDA) "Volte e conte para ${quem.nome}." else "Fale com ${quem.nome}."
+            return AlvoDaMissao(mo.andarilho.x, mo.andarilho.y, m.nome, dica, lugar = false)
+        }
+
         private fun telaDaFala(): TelaDialogo {
             val f = falas[fala]
             return TelaDialogo(
                 ex.mapa, HeroiNoMapa(0, 0), f.falante, f.retrato, f.texto, "", pagina,
-                haMaisFalas = fala < falas.lastIndex, semCena = true,
+                haMaisFalas = fala < falas.lastIndex, escolhas = f.escolhas, escolhida = escolhida, semCena = true,
             )
         }
 
+        /** Se a página de agora é a das escolhas. */
+        fun naPergunta(): Boolean = conversando && falas[fala].escolhas.isNotEmpty() && pagina >= telaDaFala().paginas(ap).lastIndex
+
         private fun preparar() {
+            conferirMissoes()
             tela.ficha = ficha(p)
             tela.abertos = abertos(p)
-            tela.emboscada = if (emboscada != null) tempoDaEmboscada else -1f
+            tela.emboscada = if (noClarao) tempoDoClarao else -1f
             tela.conversando = conversando
+            tela.baloes = baloes
+            tela.alvo = alvoDaMissao()
         }
 
         override fun desenharMundo(p: Pincel) {
@@ -1169,14 +1253,14 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
 
         override fun apertar(dedo: Int, x: Int, y: Int, xMundo: Float, yMundo: Float, chave: Any?) {
             // Os botões valem quando o dedo sai (em tocar); o chão, já no toque.
-            if (conversando || emboscada != null || chave != null) return
+            if (conversando || noClarao || chave != null) return
             dedoNoMapa = dedo
             val (c, l) = tela.tileEm(ap, xMundo, yMundo)
             ex.tocar(c, l)
         }
 
         override fun arrastar(dedo: Int, x: Int, y: Int, xMundo: Float, yMundo: Float) {
-            if (dedo != dedoNoMapa || conversando || emboscada != null) return
+            if (dedo != dedoNoMapa || conversando || noClarao) return
             val (c, l) = tela.tileEm(ap, xMundo, yMundo)
             ex.seguirDedo(c, l)
         }
@@ -1186,9 +1270,14 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
         }
 
         override fun tocar(chave: Any?) {
-            if (emboscada != null) return
+            if (noClarao) return
             if (conversando) {
-                if (chave == Toque.Confirmar || chave is Toque.Opcao) avancar()
+                when {
+                    chave is Toque.Girar -> girar(chave.passos)
+                    naPergunta() && chave is Toque.Opcao -> terminarConversa(chave.indice)
+                    naPergunta() && chave == Toque.Confirmar -> terminarConversa(escolhida)
+                    chave == Toque.Confirmar || chave is Toque.Opcao -> avancar()
+                }
                 return
             }
             when (chave) {
@@ -1201,12 +1290,16 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
         }
 
         override fun girar(passos: Int) {
-            if (!conversando && emboscada == null) ex.girar(passos)
+            when {
+                noClarao -> Unit
+                conversando -> if (naPergunta()) escolhida = (escolhida + passos).mod(falas[fala].escolhas.size)
+                else -> ex.girar(passos)
+            }
         }
 
         override fun voltar(): Boolean {
             when {
-                emboscada != null -> Unit
+                noClarao -> Unit
                 conversando -> terminarConversa()
                 else -> sair(menu())
             }
@@ -1214,17 +1307,17 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
         }
 
         override fun atualizar(segundos: Float) {
-            val b = emboscada
-            if (b != null) {
-                tempoDaEmboscada += segundos
+            val depois = aoFimDoClarao
+            if (depois != null) {
+                tempoDoClarao += segundos
                 ex.atualizar(segundos)
-                if (tempoDaEmboscada >= TelaExploracao.DURACAO_DA_EMBOSCADA) lutarCom(b)
+                if (tempoDoClarao >= TelaExploracao.DURACAO_DA_EMBOSCADA) depois()
                 return
             }
             when (val a = ex.atualizar(segundos)) {
                 is Acontecimento.Chegou -> chegar(a.interesse)
                 is Acontecimento.Emboscada -> emboscar(a.bando)
-                null -> Unit
+                null -> conferirChegada()
             }
             // O "!" de um bando que acabou de ver o herói vem com uma vibração curta.
             for (bando in ex.bandos) {
@@ -1255,16 +1348,19 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
             modo = m
         }
 
-        private fun emboscar(b: BandoNoMapa) {
-            emboscada = b
-            tempoDaEmboscada = 0f
+        /** O clarão: a tela pisca branca duas vezes e escurece; [depois] começa a luta. */
+        private fun clarao(depois: () -> Unit) {
+            aoFimDoClarao = depois
+            tempoDoClarao = 0f
             ex.pausado = true
             vibrar(60)
         }
 
+        private fun emboscar(b: BandoNoMapa) = clarao { lutarCom(b) }
+
         /** O clarão acabou: a luta começa ali mesmo, com o herói onde estava e o bando em volta. */
         private fun lutarCom(b: BandoNoMapa) {
-            emboscada = null
+            aoFimDoClarao = null
             ex.pausado = false
             val h = ex.heroi
             p.posicionar(h.coluna, h.linha)
@@ -1281,18 +1377,30 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
         private fun chegar(i: Interesse) {
             p.posicionar(ex.heroi.coluna, ex.heroi.linha)
             when (i) {
-                is Interesse.DeMorador -> {
-                    val quem = i.morador.morador.quem
-                    conversar(i, Falatorio.falas(quem, p, conversasCom[quem] ?: 0))
-                }
+                is Interesse.DeMorador -> conversarCom(i)
                 is Interesse.DePonto -> usar(i)
             }
         }
 
+        /** Quem tem missão fala dela primeiro: a volta, depois o pedido, depois o lembrete. Senão, o dia a dia. */
+        private fun conversarCom(i: Interesse.DeMorador) {
+            val quem = i.morador.morador.quem
+            Missoes.paraEntregar(quem, p)?.let { return entregar(i, it) }
+            Missoes.paraPedir(quem, p)?.let { return pedir(i, it) }
+            Missoes.emCurso(quem, p)?.lembrete?.let { return conversar(i, listOf(it)) }
+            conversar(i, Falatorio.falas(quem, p, conversasCom[quem] ?: 0))
+        }
+
         private fun montar(s: String) = Texto.montar(s, p.aparencia.nome, p.aparencia.genero)
 
-        private fun conversar(i: Interesse, lista: List<Fala>) {
-            abrirConversa(i, lista.map { FalaNoMapa(it.quem, montar(it.quem.nome), Retratos.de(it.quem), montar(it.texto)) })
+        /** A fala da história no mapa; com [titulo], sem retrato e com o título no lugar do nome (o aviso). */
+        private fun falaNoMapa(f: Fala, escolhas: List<String> = emptyList(), titulo: String? = null) = FalaNoMapa(
+            f.quem, titulo ?: montar(f.quem.nome), if (titulo != null) null else Retratos.de(f.quem), montar(f.texto),
+            escolhas.map { montar(it) },
+        )
+
+        private fun conversar(i: Interesse?, lista: List<Fala>) {
+            abrirConversa(i, lista.map { falaNoMapa(it) })
         }
 
         /** Uma placa, o memorial, um baú: o texto, sem retrato. */
@@ -1300,15 +1408,18 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
             abrirConversa(i, listOf(FalaNoMapa(null, titulo, null, montar(texto))))
         }
 
-        private fun abrirConversa(i: Interesse, lista: List<FalaNoMapa>) {
+        private fun abrirConversa(i: Interesse?, lista: List<FalaNoMapa>, aoTerminar: ((Int) -> Unit)? = null) {
             if (lista.isEmpty()) {
                 ex.terminarConversa(i)
+                aoTerminar?.invoke(-1)
                 return
             }
             falas = lista
             fala = 0
             pagina = 0
+            escolhida = 0
             com = i
+            this.aoTerminar = aoTerminar
             ex.pausado = true
             if (i is Interesse.DeMorador) i.morador.parado = true
         }
@@ -1321,19 +1432,124 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
             if (fala < falas.lastIndex) {
                 fala++
                 pagina = 0
+                escolhida = 0
                 return
             }
             terminarConversa()
         }
 
-        private fun terminarConversa() {
+        /** Fecha a conversa; [escolha] é a opção tocada na pergunta (-1: sem pergunta, ou voltou). */
+        private fun terminarConversa(escolha: Int = -1) {
             for (q in falas.mapNotNull { it.quem }.toSet()) conversasCom[q] = (conversasCom[q] ?: 0) + 1
             val i = com
+            val depois = aoTerminar
             falas = emptyList()
             fala = 0
             pagina = 0
+            escolhida = 0
             com = null
+            aoTerminar = null
             ex.terminarConversa(i)
+            depois?.invoke(escolha)
+        }
+
+        // ---- As missões ------------------------------------------------------------------------------
+
+        /** Quem pede conta a história; a última fala pergunta: Aceitar ou Agora não. */
+        private fun pedir(i: Interesse?, m: Missao, titulo: String? = null) {
+            val lista = m.pedido.mapIndexed { k, f -> falaNoMapa(f, if (k == m.pedido.lastIndex) ESCOLHAS_DO_PEDIDO else emptyList(), titulo) }
+            abrirConversa(i, lista) { escolha -> if (escolha == 0) aceitar(m) }
+        }
+
+        private fun aceitar(m: Missao) {
+            p.marcos += m.marcoAceita
+            p.seguida = m.id
+            salvar()
+            vibrar(40)
+            avisar("Missão aceita: ${m.nome}.")
+        }
+
+        /** Na volta, quem pediu conta o fim e dá o presente (que entra logo, para não se perder). */
+        private fun entregar(i: Interesse?, m: Missao) {
+            val ganhou = darPresente(m)
+            abrirConversa(i, m.fim.map { falaNoMapa(it) }) { avisar(ganhou) }
+        }
+
+        /** Marca a missão como entregue e dá o presente; devolve o aviso do que o herói ganhou. */
+        private fun darPresente(m: Missao): String {
+            p.marcos += m.marcoEntregue
+            if (p.seguida == m.id) p.seguida = null
+            val presente = m.presente
+            p.ouro += presente.ouro
+            val cabem = (Progressao.POCOES_MAXIMAS - p.pocoes).coerceAtLeast(0)
+            val pocoes = min(presente.pocoes, cabem)
+            p.pocoes += pocoes
+            salvar()
+            vibrar(40)
+            val partes = buildList {
+                if (presente.ouro > 0) add("${presente.ouro} de ouro")
+                if (pocoes > 0) add(if (pocoes == 1) "uma poção" else "$pocoes poções")
+            }
+            return "Missão concluída!" + if (partes.isEmpty()) "" else " Você ganhou ${partes.joinToString(" e ")}."
+        }
+
+        /** O aviso do quadro, lido de volta no mapa: Aceitar ou Agora não. */
+        fun lerAviso(m: Missao) {
+            pedir(ex.mapa.ponto("quadro")?.let { Interesse.DePonto(it) }, m, titulo = "Aviso")
+        }
+
+        /** Um aviso vencido e ainda não contado: o fim aparece logo depois da luta, com o presente. */
+        fun contarAvisos() {
+            val m = Missoes.da(p.regiao).firstOrNull { it.aviso && it.marco in p.marcos && it.marcoEntregue !in p.marcos } ?: return
+            val ganhou = darPresente(m)
+            abrirConversa(null, m.fim.map { falaNoMapa(it) }) { avisar(ganhou) }
+        }
+
+        /** Se o herói chegou perto do lugar de uma missão aceita: a fala da chegada abre ali mesmo. */
+        private fun conferirChegada() {
+            if (conversando) return
+            conferirMissoes()
+            if (aceitas.isEmpty()) return
+            val h = ex.heroi
+            val hc = h.x / TILE
+            val hl = h.y / TILE
+            for (m in aceitas) {
+                val raio = if (m.principal) Missoes.RAIO_DA_CHEGADA_NA_PRINCIPAL else Missoes.RAIO_DA_CHEGADA
+                val dc = hc - m.coluna
+                val dl = hl - m.linha
+                val d2 = dc * dc + dl * dl
+                if (m.id in desarmadas) {
+                    // Depois do "Agora não" (ou de uma fuga), a chegada volta a valer quando o herói se afasta.
+                    if (d2 > (raio + 2f) * (raio + 2f)) desarmadas -= m.id
+                    continue
+                }
+                if (d2 <= raio * raio) {
+                    chegarNaMissao(m)
+                    return
+                }
+            }
+        }
+
+        /** A chegada ao lugar: o herói para, a cena conta o que ele vê e pergunta: Lutar ou Agora não. */
+        private fun chegarNaMissao(m: Missao) {
+            val h = ex.heroi
+            h.parar()
+            p.posicionar(h.coluna, h.linha)
+            vibrar(40)
+            val lista = m.chegada.mapIndexed { k, f -> falaNoMapa(f, if (k == m.chegada.lastIndex) ESCOLHAS_DA_CHEGADA else emptyList()) }
+            abrirConversa(null, lista) { escolha -> if (escolha == 0) clarao { lutarNaMissao(m) } else desarmadas += m.id }
+        }
+
+        /** O clarão acabou: a luta da missão começa no lugar dela. */
+        private fun lutarNaMissao(m: Missao) {
+            aoFimDoClarao = null
+            ex.pausado = false
+            val h = ex.heroi
+            p.posicionar(h.coluna, h.linha)
+            val l = Luta(m.encontro, m, historia = false)
+            lutaDaMissao = l to m
+            salvar()
+            modo = l
         }
 
         private fun usar(i: Interesse.DePonto) {
@@ -1404,6 +1620,18 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
         }
 
         val falaAgora: String? get() = falas.getOrNull(fala)?.texto
+        val falanteAgora: String? get() = falas.getOrNull(fala)?.falante
+        val escolhasAgora: List<String> get() = falas.getOrNull(fala)?.escolhas ?: emptyList()
+
+        fun alvoAgora(): AlvoDaMissao? {
+            conferirMissoes()
+            return alvoDaMissao()
+        }
+
+        fun baloesAgora(): Map<Personagem, Char> {
+            conferirMissoes()
+            return baloes
+        }
     }
 
     // ---- A estalagem e o quadro de missões -------------------------------------------------------
@@ -1449,25 +1677,96 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
         }
     }
 
+    /** Uma linha da lista de missões: a missão, o item e o rótulo do botão do celular. */
+    private class LinhaDeMissao(val missao: Missao, val item: ItemDaLista, val botao: String)
+
+    /**
+     * As missões que ainda têm o que fazer, na ordem: a principal, as que esperam a volta, as em curso, os
+     * pedidos dos moradores e os avisos. No quadro ([noQuadro]), o aviso se lê (Ler); o resto se segue.
+     */
+    private fun linhasDeMissoes(p: Partida, noQuadro: Boolean): List<LinhaDeMissao> {
+        val todas = Missoes.da(p.regiao).map { it to Missoes.estado(it, p) }
+        fun premio(m: Missao): String {
+            val xp = if (p.noTeto) "sem XP (teto)" else "${m.experiencia(p.nivel)} XP"
+            return "Prêmio: $xp e ${m.ouro} de ouro."
+        }
+        fun no(e: EstadoDaMissao, filtro: (Missao) -> Boolean) = todas.filter { (m, em) -> em == e && filtro(m) }.map { it.first }
+        val linhas = mutableListOf<LinhaDeMissao>()
+        for (m in no(EstadoDaMissao.ACEITA) { it.principal }) {
+            val texto = "Recomendado: nível ${m.nivel}. ${premio(m)} ${m.descricao}"
+            linhas += LinhaDeMissao(m, ItemDaLista(m.nome, Interface.ALERTA, "PRINCIPAL", texto), "Seguir")
+        }
+        for (m in no(EstadoDaMissao.VENCIDA) { true }) {
+            val texto = "Volte e conte para ${m.quemPede?.nome}. Tem um presente esperando por você."
+            linhas += LinhaDeMissao(m, ItemDaLista(m.nome, Interface.ENTREGA, "VOLTE", texto), "Seguir")
+        }
+        for (m in no(EstadoDaMissao.ACEITA) { !it.principal }) {
+            linhas += LinhaDeMissao(m, ItemDaLista(m.nome, Interface.SETA_DIREITA, "EM CURSO", "Vá até ${m.lugar}. ${premio(m)}"), "Seguir")
+        }
+        for (m in no(EstadoDaMissao.DISPONIVEL) { !it.aviso }) {
+            val texto = "Fale com ${m.quemPede?.nome}. ${premio(m)} ${m.descricao}"
+            linhas += LinhaDeMissao(m, ItemDaLista(m.nome, Interface.PEDIDO, "NV ${m.nivel}", texto), "Seguir")
+        }
+        for (m in no(EstadoDaMissao.DISPONIVEL) { it.aviso }) {
+            val texto = "NV ${m.nivel}. ${premio(m)} ${m.descricao}"
+            linhas += LinhaDeMissao(m, ItemDaLista(m.nome, Interface.ALERTA, "AVISO", texto), if (noQuadro) "Ler" else "Seguir")
+        }
+        return linhas
+    }
+
+    /**
+     * O quadro de missões: o que o vale pede agora. O aviso se lê ali (e se aceita no mapa); a missão de um
+     * morador se segue (a seta leva até quem pede). Missão feita sai do quadro, e as próximas aparecem.
+     */
     private fun quadroDeMissoes(): Modo {
         val p = partida!!
-        val missoes = Missoes.da(p.regiao)
+        val linhas = linhasDeMissoes(p, noQuadro = true)
         return Menu("missoes", tocarEscolhe = false, aoVoltar = { irParaOMapa() }, montar = { s ->
             TelaLista(
                 "Quadro de missões",
-                missoes.map { m ->
-                    val feita = m.marco in p.marcos
-                    val fator = if (feita) Missoes.PARTE_DE_NOVO else 1f
-                    val xp = if (p.noTeto) "sem XP (teto)" else "${(m.experiencia(p.nivel) * fator).roundToInt()} XP"
-                    // O prêmio vem primeiro: no relógio, a descrição comprida pode não caber inteira.
-                    val premio = (if (feita) "De novo: " else "Prêmio: ") + "$xp e ${(m.ouro * fator).roundToInt()} de ouro."
-                    ItemDaLista(m.nome, Interface.ALERTA, "NV ${m.nivel}" + if (feita) " · FEITA" else "", "$premio ${m.descricao}")
-                } + ItemDaLista("Voltar", Interface.SETA_DIREITA, descricao = "Voltar para o mapa."),
-                s, botao = if (s < missoes.size) "Aceitar" else "Voltar", ouro = p.ouro,
+                linhas.map { it.item } + ItemDaLista("Voltar", Interface.SETA_DIREITA, descricao = "Novos pedidos aparecem quando você ajuda o vale e sobe de nível."),
+                s, texto = if (linhas.isEmpty()) "Nenhum pedido por agora. Volte mais tarde." else "",
+                botao = linhas.getOrNull(s)?.botao ?: "Voltar", ouro = p.ouro,
+            )
+        }) { i -> escolherMissao(linhas.getOrNull(i), noQuadro = true) }
+    }
+
+    /** No menu: as missões em andamento, para escolher qual a seta segue. */
+    private fun missoesDoMenu(): Modo {
+        val p = partida!!
+        val linhas = linhasDeMissoes(p, noQuadro = false)
+        val seguida = Missoes.seguida(p)
+        return Menu("missoes-menu", tocarEscolhe = false, aoVoltar = { modo = menu() }, montar = { s ->
+            TelaLista(
+                "Missões",
+                linhas.map { it.item } + ItemDaLista("Voltar", Interface.SETA_DIREITA, descricao = "Voltar para o menu."),
+                s, texto = seguida?.let { "A seta segue: ${it.nome}." } ?: "Nenhuma missão agora. Procure quem tem um pedido.",
+                botao = if (s < linhas.size) "Seguir" else "Voltar", ouro = p.ouro,
             )
         }) { i ->
-            if (i < missoes.size) modo = Luta(missoes[i].encontro, missoes[i], historia = false) else irParaOMapa()
+            val l = linhas.getOrNull(i)
+            if (l == null) modo = menu() else escolherMissao(l, noQuadro = false)
         }
+    }
+
+    /** Escolheu uma missão da lista: o aviso do quadro abre no mapa; as outras passam a ser seguidas. */
+    private fun escolherMissao(l: LinhaDeMissao?, noQuadro: Boolean) {
+        val p = partida!!
+        if (l == null) {
+            irParaOMapa()
+            return
+        }
+        val m = l.missao
+        if (noQuadro && m.aviso && Missoes.estado(m, p) == EstadoDaMissao.DISPONIVEL) {
+            val e = explorando()
+            modo = e
+            e.lerAviso(m)
+            return
+        }
+        p.seguida = m.id
+        salvar()
+        irParaOMapa()
+        avisar("Seguindo: ${m.nome}.")
     }
 
     // ---- O menu, a mochila e o status ------------------------------------------------------------
@@ -1479,6 +1778,7 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
                 "Menu",
                 listOf(
                     ItemDaLista("Continuar", Interface.SETA_DIREITA),
+                    ItemDaLista("Missões", Interface.PEDIDO, descricao = "Escolha a missão que a seta segue."),
                     ItemDaLista("Mochila", Interface.POCAO, descricao = "O equipamento e as peças guardadas."),
                     ItemDaLista("Status", Interface.CORACAO, descricao = "Nível, vida, classe e o grupo."),
                     ItemDaLista("Vibração", Interface.ALERTA, if (vibracao) "LIGADA" else "DESLIGADA"),
@@ -1489,9 +1789,10 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
         }) { i ->
             when (i) {
                 0 -> irParaOMapa()
-                1 -> modo = mochila()
-                2 -> modo = status()
-                3 -> {
+                1 -> modo = missoesDoMenu()
+                2 -> modo = mochila()
+                3 -> modo = status()
+                4 -> {
                     vibracao = !vibracao
                     p.vibracao = vibracao
                     salvar()
@@ -1824,6 +2125,20 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
     /** No mapa, falando com alguém ou lendo uma placa: o texto da fala de agora. */
     val falaNoMapa: String? get() = (modo as? Explorando)?.falaAgora
 
+    /** No mapa, falando: quem fala (o nome na etiqueta) e as escolhas da fala de agora. */
+    val falanteNoMapa: String? get() = (modo as? Explorando)?.falanteAgora
+    val escolhasNoMapa: List<String> get() = (modo as? Explorando)?.escolhasAgora ?: emptyList()
+
+    /** No mapa, se a fala de agora está na página das escolhas. */
+    val perguntaNoMapa: Boolean get() = (modo as? Explorando)?.naPergunta() == true
+
+    /** No mapa: anda até o tile ([c], [l]) (como tocar no chão). */
+    fun andarAte(c: Int, l: Int) = (modo as? Explorando)?.ex?.andarAte(c, l) ?: error("Fora do mapa: ${modo.nome}")
+
+    /** No mapa: para onde a seta da missão aponta, e quem tem um balão em cima (calculados agora). */
+    internal val alvoNoMapa: AlvoDaMissao? get() = (modo as? Explorando)?.alvoAgora()
+    internal val baloesNoMapa: Map<Personagem, Char> get() = (modo as? Explorando)?.baloesAgora() ?: emptyMap()
+
     /** O ponto da tela, em pixels reais, sobre o meio do tile ([c], [l]) do mapa; null fora do mapa. */
     fun pixelDoTile(c: Int, l: Int): Pair<Float, Float>? {
         val m = modo as? Explorando ?: return null
@@ -1855,6 +2170,10 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
 
         /** Quanto tempo o aviso fica na tela. */
         const val DURACAO_DO_AVISO = 2f
+
+        /** As escolhas na última fala de um pedido e na chegada ao lugar da missão. */
+        val ESCOLHAS_DO_PEDIDO = listOf("Aceitar", "Agora não")
+        val ESCOLHAS_DA_CHEGADA = listOf("Lutar", "Agora não")
 
         /** Segundos entre um salvamento e outro, enquanto o herói anda pelo mapa. */
         const val INTERVALO_DE_SALVAR = 8f

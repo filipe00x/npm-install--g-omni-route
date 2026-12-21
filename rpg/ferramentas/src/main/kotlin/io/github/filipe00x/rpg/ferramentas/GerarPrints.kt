@@ -36,8 +36,8 @@ import io.github.filipe00x.rpg.historia.Chefe
 import io.github.filipe00x.rpg.historia.Historia
 import io.github.filipe00x.rpg.historia.Personagem
 import io.github.filipe00x.rpg.itens.Loja
-import io.github.filipe00x.rpg.jogo.Companheiro
 import io.github.filipe00x.rpg.jogo.Jogo
+import io.github.filipe00x.rpg.jogo.Missoes
 import io.github.filipe00x.rpg.jogo.Partida
 import io.github.filipe00x.rpg.mundo.Regiao
 import io.github.filipe00x.rpg.mundo.ValeDoTrigo
@@ -170,16 +170,16 @@ private fun apresentacao(chefe: Chefe, tempo: Float = TelaDoChefe.duracao(chefe,
 // ---- O jogo de verdade, levado até uma tela pelos toques ------------------------------------------
 
 /**
- * A partida dos exemplos: o Caio, no vale, já Espadachim no nível 3, com a Akari e a primeira missão
- * feita. Em [passo], o ponto da história em que ela está; sem a [classe], ele ainda tem o forcado.
+ * A partida dos exemplos: o Caio, no vale, já Espadachim no nível 3, com a luta da primeira missão vencida
+ * (falta voltar ao Seu Inaba). Em [passo], o ponto da história em que ela está; sem a [classe], ele ainda
+ * tem o forcado.
  */
 private fun partidaDeExemplo(passo: String = "vale", classe: Boolean = true): Partida = Partida(APARENCIA).apply {
     if (classe) {
         escolherClasse(TipoDeArma.ESPADA)
         ganharExperiencia(320)
         ouro = 145
-        companheiros += Companheiro.AKARI
-        marcos += "missao.vale.javalis"
+        marcos += listOf("missao.vale.javalis.aceita", "missao.vale.javalis")
     }
     this.passo = passo
 }
@@ -212,6 +212,30 @@ private fun Jogo.irPara(id: String) {
         andar(0.5f)
         t += 0.5f
     }
+}
+
+/** Toca para passar a fala do mapa até a pergunta (Aceitar ou Lutar), esperando ela aparecer. */
+private fun Jogo.lerAtePergunta() {
+    var t = 0f
+    while (falaNoMapa == null && t < 8f) {
+        andar(0.2f)
+        t += 0.2f
+    }
+    var voltas = 0
+    while (falaNoMapa != null && !perguntaNoMapa && voltas++ < 40) {
+        tocarEm(Toque.Confirmar)
+        andar(0.15f)
+    }
+    check(perguntaNoMapa) { "A fala do mapa não chegou na pergunta: $falaNoMapa" }
+}
+
+/** Leva o herói ao lugar da missão [id] (já aceita) e espera a chegada até a pergunta "Lutar". */
+private fun Jogo.chegarNaMissao(id: String) {
+    val m = requireNotNull(Missoes.missao(id)) { "Sem a missão $id" }
+    val ex = requireNotNull(exploracaoAgora) { "Fora do mapa: $nomeDoModo" }
+    ex.bandos.clear()
+    ex.porHeroi(m.coluna.toInt(), m.linha.toInt())
+    lerAtePergunta()
 }
 
 /**
@@ -284,6 +308,26 @@ private val AMOSTRAS = listOf(
             irPara("estalagem")
         })
     },
+    Amostra("mapa-pedido", "O \"!\" do Yuto e o \"?\" de volta", comMundo = { ap -> noMapa(ap, "mapa-pedido", 12, 9) }),
+    Amostra("mapa-pergunta", "O pedido do Yuto", comMundo = { ap ->
+        noMapa(ap, "mapa-pergunta", 12, 8) {
+            falarCom(io.github.filipe00x.rpg.historia.Personagem.YUTO)
+            lerAtePergunta()
+        }
+    }),
+    Amostra("mapa-seta", "A seta da missão seguida", comMundo = { ap ->
+        jogo("mapa-seta", ap, { partidaDeExemplo().apply { posicionar(9, 9); seguida = "vale.javalis" } }) {
+            escolher("Continuar")
+            exploracaoAgora?.bandos?.clear()
+            andar(1.2f)
+        }
+    }),
+    Amostra("mapa-chegada", "Chegando ao lugar da missão", comMundo = { ap ->
+        jogo("mapa-chegada", ap, { partidaDeExemplo().apply { marcos += "missao.vale.corvos.aceita" } }) {
+            escolher("Continuar")
+            chegarNaMissao("vale.corvos")
+        }
+    }),
     Amostra("missoes", "Quadro de missões") { p, ap ->
         p.doJogo(jogo("missoes", ap, { partidaDeExemplo() }) {
             escolher("Continuar")
@@ -296,10 +340,12 @@ private val AMOSTRAS = listOf(
     Amostra("luta-fogo", "Trigo em chamas", luta = { luta(9.27f) }),
     Amostra("luta-ult", "Ult e vitória", luta = { luta(10.3f) }),
     Amostra("vitoria", "Fim da missão: o prêmio") { p, ap ->
-        p.doJogo(jogo("vitoria", ap, { partidaDeExemplo() }) {
+        p.doJogo(jogo("vitoria", ap, { partidaDeExemplo().apply { marcos += "missao.vale.espantalhos.aceita" } }) {
             escolher("Continuar")
-            irPara("quadro")
-            escolher("Espantalhos no trigal")
+            chegarNaMissao("vale.espantalhos")
+            tocarEm(Toque.Opcao(0))
+            andar(1f)
+            check(emLuta) { "A luta da missão não começou: $nomeDoModo" }
             autoLuta = piloto()
             var t = 0f
             while (emLuta && t < 240f) {
@@ -314,7 +360,7 @@ private val AMOSTRAS = listOf(
         fala("prologo.bencao", 2, Luz.FEIXE, ap, ultimaPagina = true).desenhar(p, ap)
     },
     Amostra("dialogo-piaro", "Piaro no morro") { p, ap -> fala("prologo.morro", 4, Luz.ENTARDECER, ap).desenhar(p, ap) },
-    Amostra("dialogo-ume", "A despedida da avó") { p, ap -> fala("prologo.partida", 8, Luz.DIA, ap).desenhar(p, ap) },
+    Amostra("dialogo-ume", "A despedida da avó") { p, ap -> fala("prologo.partida", 7, Luz.DIA, ap).desenhar(p, ap) },
     Amostra("dialogo-diabolus", "O Rei não consegue dizer") { p, ap -> fala("ato3.diabolus", 2, Luz.NOITE, ap, quadro = 1).desenhar(p, ap) },
     Amostra("dialogo-berta", "Dona Berta no acampamento") { p, ap -> fala("acampamento.berta", 3, Luz.NOITE, ap).desenhar(p, ap) },
     Amostra("loja", "Loja da cidade") { p, ap -> loja().desenhar(p, ap) },

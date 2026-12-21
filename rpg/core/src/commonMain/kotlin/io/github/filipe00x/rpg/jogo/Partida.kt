@@ -76,6 +76,9 @@ class Partida(var aparencia: Aparencia) {
 
     /** O que já aconteceu: missões feitas, chefes derrotados, cenas vistas. */
     val marcos = mutableSetOf<String>()
+
+    /** A missão que o jogador escolheu seguir com a seta (o id), ou null para a seta escolher sozinha. */
+    var seguida: String? = null
     val companheiros = mutableListOf<Companheiro>()
     var vibracao = true
 
@@ -289,6 +292,7 @@ class Partida(var aparencia: Aparencia) {
         if (coluna >= 0 && linha >= 0) linha("posicao", "$coluna,$linha")
         linha("passo", passo)
         if (marcos.isNotEmpty()) linha("marcos", marcos.sorted().joinToString(","))
+        seguida?.let { linha("seguida", it) }
         if (companheiros.isNotEmpty()) linha("companheiros", companheiros.joinToString(",") { it.name })
         linha("vibracao", if (vibracao) 1 else 0)
     }
@@ -364,8 +368,9 @@ class Partida(var aparencia: Aparencia) {
                 val l = partes.getOrNull(1)?.toIntOrNull()
                 if (c != null && l != null && c >= 0 && l >= 0) p.posicionar(c, l)
             }
-            p.passo = v["passo"]?.takeIf { Enredo.existe(it) } ?: Enredo.PRIMEIRO
             v["marcos"]?.split(',')?.filter { it.isNotBlank() }?.let { p.marcos += it }
+            p.passo = v["passo"]?.takeIf { Enredo.existe(it) }?.let { Enredo.ajustar(it, p.marcos) } ?: Enredo.PRIMEIRO
+            p.seguida = v["seguida"]?.takeIf { Missoes.missao(it) != null }
             v["companheiros"]?.split(',')?.forEach { n -> Companheiro.entries.firstOrNull { it.name == n }?.let { p.companheiros += it } }
             p.vibracao = int("vibracao", 1) != 0
             p.vida = int("vida", p.vidaMax)

@@ -82,6 +82,10 @@ class GolpeDoMonstro(
     /** O círculo segue o herói até [PARA_DE_SEGUIR] s antes do golpe. */
     val segue: Boolean = false,
 ) {
+    /** Quanto o golpe joga o herói: o leve, pelo menos 6 px; o pesado, 14 (ou o [empurra] dele, se for mais). */
+    val empurraOHeroi: Float
+        get() = max(empurra, if (leve) Batalha.EMPURRAO_LEVE else Batalha.EMPURRAO_PESADO)
+
     /** Segundos de preparo de verdade nesta luta. */
     fun preparo(ritmo: Ritmo, escalaDosAvisos: Float): Float =
         if (leve || execucao == Execucao.TIRO || execucao == Execucao.OUTRA) preparo else marca(ritmo, escalaDosAvisos, preparo)

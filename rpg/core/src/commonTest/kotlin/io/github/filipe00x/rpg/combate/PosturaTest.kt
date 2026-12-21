@@ -62,8 +62,21 @@ class PosturaTest {
         }
     }
 
-    /** Um golpe só, que não é o 3º do combo; depois o herói fica sem bater. */
-    private fun bater(b: Batalha) {
+    /** Espera o congelamento do golpe de antes passar (nele, ninguém se mexe nem bate). */
+    private fun esperarOCongelamento(b: Batalha) {
+        while (b.congelado > 0f) b.passo(Batalha.PASSO)
+    }
+
+    /**
+     * Um golpe só, que não é o 3º do combo; depois o herói fica sem bater. Com [alvo], o herói chega colado
+     * nele antes (o golpe empurra os monstros leves um pouco).
+     */
+    private fun bater(b: Batalha, alvo: Inimigo? = null) {
+        esperarOCongelamento(b)
+        if (alvo != null) {
+            b.heroi.x = alvo.x - 12f
+            b.heroi.y = alvo.y
+        }
         b.heroi.combo.levouDano()
         b.heroi.faltaAtaque = 0f
         b.passo(Batalha.PASSO)
@@ -157,25 +170,25 @@ class PosturaTest {
         b.heroi.faltaAtaque = 99f
         passarAte(b) { boneco.estado == Estado.PREPARANDO }
         // Com a postura acima da metade, o golpe não para o giro do cajado.
-        bater(b)
+        bater(b, boneco)
         assertEquals(50f, boneco.postura)
         assertEquals(Estado.PREPARANDO, boneco.estado)
         // Abaixo da metade, para.
         boneco.postura = 35f
-        bater(b)
+        bater(b, boneco)
         assertEquals(Estado.ANDANDO, boneco.estado)
         assertNull(boneco.golpe)
         // De novo: segunda interrupção.
         passarAte(b) { boneco.estado == Estado.PREPARANDO }
         assertFalse(boneco.firme)
         boneco.postura = 35f
-        bater(b)
+        bater(b, boneco)
         assertEquals(Estado.ANDANDO, boneco.estado)
         // Interrompido duas vezes, o próximo preparo é firme: o golpe não o para.
         passarAte(b) { boneco.estado == Estado.PREPARANDO }
         assertTrue(boneco.firme)
         boneco.postura = 35f
-        bater(b)
+        bater(b, boneco)
         assertEquals(Estado.PREPARANDO, boneco.estado)
         assertEquals(2, b.estatisticas.interrupcoes)
         // O giro sai; o preparo seguinte já não é firme.
@@ -194,14 +207,17 @@ class PosturaTest {
         fun combo(): Float {
             b.heroi.combo.levouDano()
             repeat(2) {
+                esperarOCongelamento(b)
                 b.heroi.faltaAtaque = 0f
                 b.passo(Batalha.PASSO)
             }
+            esperarOCongelamento(b)
             val x = javali.x
             val y = javali.y
             b.heroi.faltaAtaque = 0f
             b.passo(Batalha.PASSO)
             b.heroi.faltaAtaque = 99f
+            esperarOCongelamento(b)
             return distancia(x, y, javali.x, javali.y)
         }
         // Firme: o 3º golpe não o tira do lugar (a postura cai 10 + 10 + 20).

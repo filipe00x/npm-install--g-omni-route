@@ -312,6 +312,17 @@ class Lutador(
     var apanhou = 0f
         internal set
 
+    /** Segundos piscando de verde, depois de beber a poção. */
+    var curou = 0f
+        internal set
+
+    /** Segundos que faltam do empurrão de um golpe (sem controle), a direção e a rapidez dele. */
+    var empurrado = 0f
+        internal set
+    internal var empurraoX = 0f
+    internal var empurraoY = 0f
+    internal var rapidezDoEmpurrao = 0f
+
     var alvo: Inimigo? = null
         internal set
 
@@ -376,8 +387,10 @@ class Inimigo(
     var encharcado = 0f
         internal set
 
-    /** Segundos piscando de branco, depois de levar um golpe. */
+    /** Segundos piscando de branco, depois de levar um golpe (o crítico pisca de amarelo no fim). */
     var piscando = 0f
+        internal set
+    var piscadaCritica = false
         internal set
 
     /** A barra de postura cheia (veja [Postura]); a do chefe cresce a cada quebra. */
@@ -495,8 +508,8 @@ class Inimigo(
     /** Quanto do preparo já passou, de 0 a 1. */
     val cargaDoGolpe get() = if (estado == Estado.PREPARANDO && preparoTotal > 0f) (tempo / preparoTotal).coerceIn(0f, 1f) else 0f
 
-    /** O brilho de aviso do golpe leve: uma estrelinha branca nos últimos [BRILHO] s do preparo. */
-    val brilho get() = golpe?.leve == true && estado == Estado.PREPARANDO && faltaParaOGolpe <= BRILHO
+    /** O brilho de aviso: uma estrelinha branca nos últimos [BRILHO] s de todo preparo. */
+    val brilho get() = golpe != null && estado == Estado.PREPARANDO && faltaParaOGolpe <= BRILHO
 
     companion object {
         const val ALTURA_DO_VOO = 12f
@@ -566,7 +579,7 @@ class Tiro(
 }
 
 /** Como um número que sobe na tela é pintado. */
-enum class TipoDeNumero { DANO, CRITICO, NO_HEROI, FOGO, CURA, OURO, AVISO, QUEBROU }
+enum class TipoDeNumero { DANO, CRITICO, NO_HEROI, FOGO, CURA, OURO, AVISO, QUEBROU, PERFEITA }
 
 /** Efeitos que só aparecem no desenho: números, cortes, impactos, ondas e moedas. */
 sealed class Efeito(val x: Float, val y: Float, val duracao: Float) {
@@ -574,8 +587,35 @@ sealed class Efeito(val x: Float, val y: Float, val duracao: Float) {
         internal set
     val fracao get() = (idade / duracao).coerceIn(0f, 1f)
 
-    /** Um número (ou uma palavra curta) que sobe de onde aconteceu. */
-    class Numero(x: Float, y: Float, val texto: String, val tipo: TipoDeNumero) : Efeito(x, y, 0.9f)
+    /**
+     * Um número (ou uma palavra curta) que sobe [SOBE] pixels em [SUBIDA] s, rápido no começo e devagar no fim.
+     * Os golpes seguidos no mesmo monstro ([dono]) viram um número só, somado.
+     */
+    class Numero(
+        x: Float,
+        y: Float,
+        texto: String,
+        tipo: TipoDeNumero,
+        internal val dono: Any? = null,
+        internal var valor: Int = 0,
+    ) : Efeito(x, y, DURACAO) {
+        var texto = texto
+            internal set
+        var tipo = tipo
+            internal set
+
+        /** Quantos pixels ele já subiu. */
+        val subiu: Float get() {
+            val f = (idade / SUBIDA).coerceIn(0f, 1f)
+            return SOBE * (1f - (1f - f) * (1f - f))
+        }
+
+        companion object {
+            const val DURACAO = 0.75f
+            const val SUBIDA = 0.6f
+            const val SOBE = 10f
+        }
+    }
 
     /** O rastro da arma: um crescente na frente do herói. */
     class Corte(x: Float, y: Float, val esquerda: Boolean, val forte: Boolean) : Efeito(x, y, 0.22f)
@@ -597,6 +637,21 @@ sealed class Efeito(val x: Float, val y: Float, val duracao: Float) {
 
     /** Uma nuvem de fumaça preta: o diabrete sumindo ou aparecendo. */
     class Fumaca(x: Float, y: Float) : Efeito(x, y, 0.45f)
+
+    /**
+     * A morte de um monstro: ele pisca de branco 2 quadros e vira fumaça. O animal corrompido solta um fiapo
+     * roxo (a corrupção saindo); o demônio vira fumaça vermelho-escura e preta, com brasas.
+     */
+    class Morte(x: Float, y: Float, val especie: Especie, val altura: Float, val esquerda: Boolean) :
+        Efeito(x, y, duracaoDa(especie.papel)) {
+        companion object {
+            fun duracaoDa(p: Papel) = when (p) {
+                Papel.ELITE -> 0.6f
+                Papel.CHEFE -> 1.5f
+                else -> 0.35f
+            }
+        }
+    }
 }
 
 /**
@@ -631,8 +686,9 @@ class Batalha(
     val efeitos = mutableListOf<Efeito>()
     private val sorte = Random(semente)
 
+    /** Segundos de luta, sem os congelamentos (os testes podem pular o começo, em que ninguém ataca). */
     var tempo = 0f
-        private set
+        internal set
     var ouro = 0
         private set
     var fugiu = false
@@ -642,9 +698,72 @@ class Batalha(
     var lento = 0f
         private set
 
-    /** Segundos de tremor da tela (um monstro que bateu numa pedra, a ult). */
+    /** Segundos de tremor da tela que ainda faltam (veja [forcaDoTremor]). */
     var tremor = 0f
         private set
+    private var forcaInicialDoTremor = 0f
+    private var duracaoDoTremor = 0f
+
+    /** Quantos pixels do mundo a tela treme agora: a força cai em linha até zero. */
+    val forcaDoTremor: Float get() = if (duracaoDoTremor <= 0f) 0f else forcaInicialDoTremor * (tremor / duracaoDoTremor)
+
+    /** O chute da câmera no golpe pesado no herói: pixels do mundo na direção do golpe, voltando a zero. */
+    private var chute = 0f
+    private var chuteDx = 0f
+    private var chuteDy = 0f
+    val chuteX: Float get() = chuteDx * (chute / DURACAO_DO_CHUTE)
+    val chuteY: Float get() = chuteDy * (chute / DURACAO_DO_CHUTE)
+
+    /** Segundos de congelamento (o golpe que para a luta um instante): só os efeitos andam. */
+    var congelado = 0f
+        private set
+
+    /** O monstro que treme no congelamento. */
+    var quemTreme: Inimigo? = null
+        private set
+
+    /** Segundos da câmera lenta da vitória (tudo a [CAMERA_LENTA] da velocidade). */
+    var cameraLenta = 0f
+        private set
+
+    /** Segundos até a ult sair: a tela escurece, menos o herói. */
+    var ultCarregando = 0f
+        private set
+
+    /** Segundos de verdade desde o começo, com os congelamentos. */
+    var relogio = 0f
+        private set
+
+    /** A fila de toques de vibração (o jogo tira cada um na hora, com [tirarVibracao]). */
+    private val fila = FilaDeVibracao()
+    val vibracoes: List<Toque> get() = fila.pendentes
+
+    /** O próximo toque de vibração que chegou na hora, em milissegundos (0 se nenhum). */
+    fun tirarVibracao(): Int = fila.tirar(relogio)
+
+    /** Os botões apertados há pouco, que ainda valem por [BUFFER] s (na hora do congelamento, por exemplo). */
+    private var querEsquivar = 0f
+    private var querSimples = 0f
+    private var querForte = 0f
+    private var querUlt = 0f
+    private var querPeito = 0f
+    private var querPocao = 0f
+    private var esquivaDx = 0f
+    private var esquivaDy = 0f
+
+    /** Os congelamentos recentes, no [relogio] (para o limite de 25% do tempo parado). */
+    private val comecoDosCongelamentos = FloatArray(CONGELAMENTOS_GUARDADOS) { -99f }
+    private val fimDosCongelamentos = FloatArray(CONGELAMENTOS_GUARDADOS) { -99f }
+    private var ultimoCongelamento = 0
+
+    /** A vida baixa: quando cruzou os 25%, quantos avisos já vibraram e quando vibra o próximo. */
+    private var vidaBaixa = false
+    private var avisosDaVidaBaixa = 0
+    private var proximoAvisoDaVida = 0f
+
+    init {
+        fila.pedir(Vibracao.COMECO, 0f)
+    }
 
     /** O que aconteceu na luta até agora, para medir o equilíbrio. */
     val estatisticas = Estatisticas()
@@ -690,25 +809,49 @@ class Batalha(
         }
     }
 
-    private fun avancar(dt: Float, c: Comando) {
+    private fun avancar(dtReal: Float, c: Comando) {
         // Depois da vitória, o herói ainda anda e as moedas ainda voam; fugir ou cair encerra tudo.
         if (fugiu || !heroi.vivo) return
-        if (!vitoria) {
-            estatisticas.tempoReal += dt
-            estatisticas.tempoDeJogo += dt
+        if (!vitoria) estatisticas.tempoReal += dtReal
+        relogio += dtReal
+        tremor = max(0f, tremor - dtReal)
+        chute = max(0f, chute - dtReal)
+        guardarBotoes(c, dtReal)
+        // O congelamento e a ult carregando param a luta: só os efeitos andam.
+        if (congelado > 0f || ultCarregando > 0f) {
+            // A sobra do arredondamento não vira mais um passo parado.
+            congelado -= dtReal
+            if (congelado <= SOBRA) congelado = 0f
+            if (ultCarregando > 0f) {
+                ultCarregando -= dtReal
+                if (ultCarregando <= SOBRA) {
+                    ultCarregando = 0f
+                    soltarUlt()
+                }
+            }
+            envelhecerEfeitos(dtReal)
+            return
         }
+        quemTreme = null
+        // Na câmera lenta da vitória, tudo anda devagar.
+        val dt = if (cameraLenta > 0f) {
+            cameraLenta = max(0f, cameraLenta - dtReal)
+            dtReal * CAMERA_LENTA
+        } else {
+            dtReal
+        }
+        if (!vitoria) estatisticas.tempoDeJogo += dt
         tempo += dt
-        // Na câmera lenta, só o herói anda no tempo normal.
+        // Na câmera lenta da esquiva perfeita, só o herói anda no tempo normal.
         val dtMundo = if (lento > 0f) dt * LENTIDAO else dt
         lento = max(0f, lento - dt)
-        tremor = max(0f, tremor - dt)
         heroiPasso(dt, c)
         for (m in inimigos.toList()) inimigoPasso(m, dtMundo)
         separar()
         tirosPasso(dtMundo)
         campo.fogo.passo(dtMundo)
-        for (e in efeitos) e.idade += dt
-        efeitos.removeAll { it.idade >= it.duracao }
+        envelhecerEfeitos(dt)
+        avisarDaVidaBaixa()
         val longe = distancia(heroi.x, heroi.y, zonaX, zonaY)
         if (longe > zonaRaio) {
             if (podeFugir) {
@@ -718,6 +861,93 @@ class Batalha(
                 heroi.x = zonaX + (heroi.x - zonaX) * k
                 heroi.y = zonaY + (heroi.y - zonaY) * k
             }
+        }
+    }
+
+    private fun envelhecerEfeitos(dt: Float) {
+        for (e in efeitos) e.idade += dt
+        efeitos.removeAll { it.idade >= it.duracao }
+    }
+
+    /** Guarda os botões apertados agora: eles valem por [BUFFER] s, até dar para usar. */
+    private fun guardarBotoes(c: Comando, dt: Float) {
+        querEsquivar = max(0f, querEsquivar - dt)
+        querSimples = max(0f, querSimples - dt)
+        querForte = max(0f, querForte - dt)
+        querUlt = max(0f, querUlt - dt)
+        querPeito = max(0f, querPeito - dt)
+        querPocao = max(0f, querPocao - dt)
+        if (c.esquivar) {
+            querEsquivar = BUFFER
+            esquivaDx = c.dx
+            esquivaDy = c.dy
+        }
+        if (c.simples) querSimples = BUFFER
+        if (c.forte) querForte = BUFFER
+        if (c.ult) querUlt = BUFFER
+        if (c.peito) querPeito = BUFFER
+        if (c.pocao) querPocao = BUFFER
+        if (c.alvo != null && c.alvo.vivo) heroi.alvo = c.alvo
+    }
+
+    /**
+     * Para a luta por [quadros] quadros de 1/30 s; [quem] treme no lugar. Não soma (vale o maior) e a luta
+     * nunca fica parada mais que [PARADO_NA_JANELA] do tempo em [JANELA_DO_CONGELAMENTO] s.
+     */
+    internal fun congelar(quadros: Int, quem: Inimigo? = null) {
+        var s = quadros / 30f
+        if (s <= congelado) return
+        val desde = relogio + s - JANELA_DO_CONGELAMENTO
+        var usado = 0f
+        for (i in 0 until CONGELAMENTOS_GUARDADOS) {
+            val a = max(comecoDosCongelamentos[i], desde)
+            val b = min(fimDosCongelamentos[i], relogio)
+            if (b > a) usado += b - a
+        }
+        s = min(s, PARADO_NA_JANELA * JANELA_DO_CONGELAMENTO - usado)
+        if (s <= congelado) return
+        // O congelamento de agora, se havia, acaba aqui e começa o maior.
+        if (congelado > 0f) fimDosCongelamentos[ultimoCongelamento] = relogio
+        ultimoCongelamento = (ultimoCongelamento + 1) % CONGELAMENTOS_GUARDADOS
+        comecoDosCongelamentos[ultimoCongelamento] = relogio
+        fimDosCongelamentos[ultimoCongelamento] = relogio + s
+        congelado = s
+        quemTreme = quem
+    }
+
+    /** A tela treme com [forca] pixels por [duracao] s (fica o tremor mais forte). */
+    private fun tremer(forca: Float, duracao: Float) {
+        if (forca < forcaDoTremor) return
+        forcaInicialDoTremor = min(forca, TREMOR_MAXIMO)
+        duracaoDoTremor = duracao
+        tremor = duracao
+    }
+
+    /** O chute da câmera: 2 pixels na direção ([dx], [dy]) do golpe, voltando em [DURACAO_DO_CHUTE] s. */
+    private fun chutar(dx: Float, dy: Float) {
+        val n = sqrt(dx * dx + dy * dy)
+        if (n < 0.01f) return
+        chuteDx = dx / n * FORCA_DO_CHUTE
+        chuteDy = dy / n * FORCA_DO_CHUTE
+        chute = DURACAO_DO_CHUTE
+    }
+
+    /** Abaixo de 25% da vida, vibra o aviso; ele repete a cada 5 s, no máximo 2 vezes. */
+    private fun avisarDaVidaBaixa() {
+        val h = heroi
+        if (!h.vivo || vitoria || h.vida >= h.vidaMax * VIDA_BAIXA) {
+            vidaBaixa = false
+            return
+        }
+        if (!vidaBaixa) {
+            vidaBaixa = true
+            avisosDaVidaBaixa = 0
+            proximoAvisoDaVida = relogio
+        }
+        if (avisosDaVidaBaixa < 3 && relogio >= proximoAvisoDaVida) {
+            fila.pedir(Vibracao.VIDA_BAIXA, relogio)
+            avisosDaVidaBaixa++
+            proximoAvisoDaVida = relogio + 5f
         }
     }
 
@@ -746,35 +976,52 @@ class Batalha(
         }
         h.invulneravel = max(0f, h.invulneravel - dt)
         h.apanhou = max(0f, h.apanhou - dt)
+        h.curou = max(0f, h.curou - dt)
         h.esquiva.passo(dt)
         for (e in h.rastro) e.idade += dt
         h.rastro.removeAll { it.idade > DURACAO_DO_ECO }
-        if (c.alvo != null && c.alvo.vivo) h.alvo = c.alvo
 
         // A poção leva um instante para beber: ele anda devagar e não ataca. Esquivar cancela.
-        if (c.pocao && h.pocoes > 0 && h.vida < h.vidaMax && h.bebendo <= 0f && h.faltaPocao <= 0f && h.arrancada <= 0f) {
+        if (querPocao > 0f && h.pocoes > 0 && h.vida < h.vidaMax && h.bebendo <= 0f && h.faltaPocao <= 0f &&
+            h.arrancada <= 0f && h.empurrado <= 0f
+        ) {
+            querPocao = 0f
             h.bebendo = DURACAO_DA_POCAO
         }
 
-        // A esquiva: uma arrancada para onde ele anda (ou para a frente, se está parado).
-        if (c.esquivar && h.arrancada <= 0f && h.esquiva.usar()) {
+        // A esquiva: uma arrancada para onde ele anda (ou para a frente, se está parado). Empurrado, ele
+        // não tem controle: a esquiva fica guardada e sai logo depois.
+        if (querEsquivar > 0f && h.arrancada <= 0f && h.empurrado <= 0f && h.esquiva.usar()) {
+            querEsquivar = 0f
             h.bebendo = 0f
-            esquivar(c)
+            if (c.dx != 0f || c.dy != 0f) esquivar(c.dx, c.dy) else esquivar(esquivaDx, esquivaDy)
         }
         if (h.bebendo > 0f) {
             h.bebendo = max(0f, h.bebendo - dt)
             if (h.bebendo == 0f) beber()
         }
 
-        if (h.arrancada > 0f) {
+        if (h.empurrado > 0f) {
+            val passo = min(dt, h.empurrado)
+            h.empurrado -= passo
+            val d = campo.deslizar(h.x, h.y, h.empurraoX, h.empurraoY, h.rapidezDoEmpurrao * passo)
+            h.x = d.x
+            h.y = d.y
+            // O empurrão nunca tira o herói da zona: fugir é só quando o jogador quer.
+            val longe = distancia(h.x, h.y, zonaX, zonaY)
+            val limite = zonaRaio - 2f
+            if (longe > limite) {
+                h.x = zonaX + (h.x - zonaX) * limite / longe
+                h.y = zonaY + (h.y - zonaY) * limite / longe
+            }
+        } else if (h.arrancada > 0f) {
             val passo = min(dt, h.arrancada)
             h.arrancada -= passo
             val d = campo.deslizar(h.x, h.y, h.arrancadaX, h.arrancadaY, VELOCIDADE_DA_ARRANCADA * passo)
             h.x = d.x
             h.y = d.y
-            if (h.rastro.isEmpty() || distancia(h.rastro.last().x, h.rastro.last().y, h.x, h.y) >= 9f) {
-                h.rastro += Eco(h.x, h.y, h.esquerda)
-            }
+            // O rastro: uma cópia a cada passo; a tela mostra as de 2 e 4 quadros atrás.
+            h.rastro += Eco(h.x, h.y, h.esquerda)
             if (d.distancia < VELOCIDADE_DA_ARRANCADA * passo * 0.5f) h.arrancada = 0f
         } else {
             andar(dt, c)
@@ -804,11 +1051,11 @@ class Batalha(
             }
         }
 
-        if (h.bebendo > 0f) return
-        if (c.simples) simples()
-        if (c.forte) forte()
-        if (c.ult) ult()
-        if (c.peito) peito()
+        if (h.bebendo > 0f || h.empurrado > 0f) return
+        if (querSimples > 0f && simples()) querSimples = 0f
+        if (querForte > 0f && forte()) querForte = 0f
+        if (querUlt > 0f && ult()) querUlt = 0f
+        if (querPeito > 0f && peito()) querPeito = 0f
         atacar()
     }
 
@@ -826,13 +1073,14 @@ class Batalha(
         estatisticas.pocoes++
         val cura = min(h.vidaMax - h.vida, (h.vidaMax * h.curaDaPocao).roundToInt())
         h.vida += cura
+        h.curou = PISCADA_DA_CURA
         numero(h.x, h.y - 24f, "+$cura", TipoDeNumero.CURA)
     }
 
-    private fun esquivar(c: Comando) {
+    private fun esquivar(paraX: Float, paraY: Float) {
         val h = heroi
-        var dx = c.dx
-        var dy = c.dy
+        var dx = paraX
+        var dy = paraY
         if (dx == 0f && dy == 0f) dx = if (h.esquerda) -1f else 1f
         val n = sqrt(dx * dx + dy * dy)
         h.arrancadaX = dx / n
@@ -863,7 +1111,8 @@ class Batalha(
                 ganharEnergia(Esquiva.ENERGIA_PERFEITA)
                 h.critico = true
                 lento = DURACAO_DA_LENTIDAO
-                numero(h.x, h.y - 26f, "PERFEITA!", TipoDeNumero.AVISO)
+                numero(h.x, h.y - 26f, "PERFEITA!", TipoDeNumero.PERFEITA)
+                fila.pedir(Vibracao.PERFEITA, relogio)
             }
             desviou -> ganharEnergia(Energia.POR_DESVIO)
         }
@@ -1032,10 +1281,31 @@ class Batalha(
             ganharEnergia(Energia.POR_GOLPE)
         }
         val dano = danoNoMonstro(m, if (finalizador) bruto * FINALIZADOR else bruto)
+        // O golpe para a luta um instante (as armas rápidas, só no 3º do combo); o 3º e o crítico tremem a tela.
+        if (finalizador || critico) {
+            congelar(2, m)
+            tremer(1f, 0.08f)
+        } else if (h.ataque.cadencia >= CADENCIA_RAPIDA) {
+            congelar(1, m)
+        }
         ferir(m, dano, critico)
         if (!m.vivo) return
         danoDePostura(m, Postura.daArma(h.tipo) * if (finalizador || dobra) Postura.DOBRO else 1f)
-        if (finalizador && m.vivo) empurrar(m, h.x, h.y, Empurrao.DO_FINALIZADOR, dano)
+        if (!m.vivo) return
+        if (finalizador) empurrar(m, h.x, h.y, Empurrao.DO_FINALIZADOR, dano) else empurrinho(m, h.x, h.y)
+    }
+
+    /** O empurrãozinho de cada golpe: o lacaio vai 10 px, o comum 4; ele só desliza, sem bater em nada. */
+    private fun empurrinho(m: Inimigo, deX: Float, deY: Float) {
+        val ate = when (m.especie.papel) {
+            Papel.LACAIO -> EMPURRAO_NO_LACAIO
+            Papel.COMUM, Papel.ATIRADOR, Papel.CONJURADOR -> EMPURRAO_NO_COMUM
+            else -> 0f
+        }
+        if (ate <= 0f || m.quebrado) return
+        val d = campo.deslizar(m.x, m.y, m.x - deX, m.y - deY, ate, m.especie.voa && !m.especie.voaBaixo)
+        m.x = d.x
+        m.y = d.y
     }
 
     /** O dano de um golpe do herói depois da defesa do monstro e da diferença de nível. */
@@ -1059,12 +1329,12 @@ class Batalha(
         heroi.magia = min(heroi.magiaMax, heroi.magia + quanto)
     }
 
-    /** A simples: um golpe forte no alvo (1,8 vez o ataque normal). */
-    private fun simples() {
+    /** A simples: um golpe forte no alvo (1,8 vez o ataque normal). Devolve se saiu. */
+    private fun simples(): Boolean {
         val h = heroi
-        if (h.faltaSimples > 0f || h.magia < CUSTO_SIMPLES) return
-        val m = alvo ?: return
-        if (!aoAlcance(m, extra = 8f)) return
+        if (h.faltaSimples > 0f || h.magia < CUSTO_SIMPLES) return false
+        val m = alvo ?: return false
+        if (!aoAlcance(m, extra = 8f)) return false
         h.magia -= CUSTO_SIMPLES
         h.faltaSimples = h.recargaSimples
         h.golpe = DURACAO_DO_GOLPE * 1.5f
@@ -1072,15 +1342,17 @@ class Batalha(
         efeitos += Efeito.Corte(h.x + (if (h.esquerda) -10f else 10f), h.y - 9f, h.esquerda, forte = true)
         energiaDaHabilidade(1)
         val dano = danoNoMonstro(m, h.ataque.dano * 1.8f * (1f + h.combo.bonusDeDano) * h.forca)
+        congelar(2, m)
         ferir(m, dano, critico = false)
         danoDePostura(m, Postura.DA_HABILIDADE)
         if (m.vivo) empurrar(m, h.x, h.y, 14f, dano)
+        return true
     }
 
-    /** A forte: um golpe em volta do herói, que acerta e empurra todos os monstros perto. */
-    private fun forte() {
+    /** A forte: um golpe em volta do herói, que acerta e empurra todos os monstros perto. Devolve se saiu. */
+    private fun forte(): Boolean {
         val h = heroi
-        if (!h.temForte || h.faltaForte > 0f || h.magia < CUSTO_FORTE) return
+        if (!h.temForte || h.faltaForte > 0f || h.magia < CUSTO_FORTE) return false
         h.magia -= CUSTO_FORTE
         h.faltaForte = h.recargaForte
         h.golpe = DURACAO_DO_GOLPE * 2f
@@ -1094,42 +1366,69 @@ class Batalha(
             danoDePostura(m, Postura.DA_HABILIDADE)
             if (m.vivo) empurrar(m, h.x, h.y, 20f, dano)
         }
+        if (alvos > 0) congelar(2)
         energiaDaHabilidade(alvos)
+        return true
     }
 
-    /** A ult: com a energia cheia, uma explosão grande em volta do herói. */
-    private fun ult() {
+    /**
+     * A ult: com a energia cheia, a tela escurece [CARGA_DA_ULT] s (a luta para, menos o herói) e então sai
+     * uma explosão grande em volta dele (veja [soltarUlt]). Devolve se começou.
+     */
+    private fun ult(): Boolean {
         val h = heroi
-        if (!h.ultPronta) return
+        if (!h.ultPronta || ultCarregando > 0f) return false
         h.energia = 0
         estatisticas.ults++
+        h.golpe = CARGA_DA_ULT + DURACAO_DO_GOLPE
+        ultCarregando = CARGA_DA_ULT
+        fila.pedir(Vibracao.ULT, relogio)
+        return true
+    }
+
+    private fun soltarUlt() {
+        val h = heroi
         h.golpe = DURACAO_DO_GOLPE * 2.5f
         h.invulneravel = max(h.invulneravel, 0.6f)
         lento = max(lento, 0.4f)
-        tremor = 0.4f
+        tremer(3f, 0.4f)
         efeitos += Efeito.Onda(h.x, h.y, RAIO_DA_ULT, ult = true)
         val bruto = h.ataque.dano * 5f * h.forca
+        var acertou: Inimigo? = null
         for (m in inimigos.filter { it.vivo && distancia(h.x, h.y, it.x, it.y) <= RAIO_DA_ULT + it.raio }) {
+            acertou = m
             val dano = danoNoMonstro(m, bruto)
             ferir(m, dano, critico = true)
             danoDePostura(m, Postura.DA_ULT)
             if (m.vivo) empurrar(m, h.x, h.y, 30f, dano)
         }
+        if (acertou != null) congelar(4, acertou)
     }
 
-    /** A habilidade do peito: um escudo que segura o dano por um tempo. */
-    private fun peito() {
+    /** A habilidade do peito: um escudo que segura o dano por um tempo. Devolve se saiu. */
+    private fun peito(): Boolean {
         val h = heroi
-        if (h.recargaPeito <= 0f || h.faltaPeito > 0f) return
+        if (h.recargaPeito <= 0f || h.faltaPeito > 0f) return false
         h.faltaPeito = h.recargaPeito
         h.escudo = max(1, (h.vidaMax * ESCUDO).roundToInt())
         h.duracaoDoEscudo = DURACAO_DO_ESCUDO
         ganharEnergia(Energia.POR_HABILIDADE)
         numero(h.x, h.y - 28f, "ESCUDO", TipoDeNumero.AVISO)
+        return true
     }
 
-    /** O herói apanha. A esquiva e o escudo protegem; levar dano zera o combo e enche a energia. */
-    private fun ferirHeroi(dano: Int, deX: Float, deY: Float, deFogo: Boolean = false, magico: Boolean = false): Boolean {
+    /**
+     * O herói apanha. A esquiva e o escudo protegem; levar dano zera o combo e enche a energia. O golpe [leve]
+     * treme pouco a tela e não vibra; o pesado treme mais e dá um chute na câmera.
+     */
+    private fun ferirHeroi(
+        dano: Int,
+        deX: Float,
+        deY: Float,
+        deFogo: Boolean = false,
+        magico: Boolean = false,
+        leve: Boolean = false,
+    ): Boolean {
         val h = heroi
         // Ganha a luta, acabou o perigo: o fogo que sobrou no trigo só queima o chão.
         if (vitoria) return false
@@ -1149,8 +1448,22 @@ class Batalha(
         h.vida = max(0, h.vida - resto)
         estatisticas.danoRecebido += resto
         if (!deFogo) estatisticas.golpesLevados++
-        h.apanhou = 0.25f
-        if (!deFogo) h.combo.levouDano()
+        h.apanhou = PISCADA_DO_HEROI
+        if (!deFogo) {
+            h.combo.levouDano()
+            val parte = resto.toFloat() / h.vidaMax
+            if (parte >= GOLPE_QUE_PARA) congelar(3)
+            if (leve) {
+                tremer(1f, 0.1f)
+            } else {
+                tremer(2f, 0.2f)
+                chutar(h.x - deX, h.y - deY)
+                when {
+                    parte >= GOLPE_FORTE_NO_HEROI -> fila.pedir(Vibracao.GOLPE_FORTE, relogio)
+                    parte >= GOLPE_QUE_PARA -> fila.pedir(Vibracao.GOLPE_MEDIO, relogio)
+                }
+            }
+        }
         // A energia também enche apanhando: 1 a cada [Energia.VIDA_POR_PONTO]% da vida máxima perdida.
         energiaDaVida += resto * 100f / h.vidaMax / Energia.VIDA_POR_PONTO
         if (energiaDaVida >= 1f) {
@@ -1168,18 +1481,36 @@ class Batalha(
     private fun danoDoGolpe(m: Inimigo, porcento: Float) =
         max(1, (porcento * m.forca * Paridade.danoDoMonstro(m.nivel - heroi.nivel)).roundToInt())
 
-    /** Um monstro leva dano. Morto, ele solta moedas. */
+    /**
+     * Um monstro leva dano: pisca de branco 2 quadros (o crítico, mais 1 de amarelo). Os golpes seguidos no
+     * mesmo monstro viram um número só. Morto, ele vira fumaça e solta moedas; o último a cair para a luta um
+     * instante e deixa a câmera lenta.
+     */
     private fun ferir(m: Inimigo, dano: Int, critico: Boolean, deFogo: Boolean = false) {
         if (!m.vivo) return
         estatisticas.danoCausado += min(dano, m.vida)
+        if (!deFogo) estatisticas.maiorGolpe = max(estatisticas.maiorGolpe, dano)
         m.vida = max(0, m.vida - dano)
-        m.piscando = 0.15f
+        if (!deFogo) {
+            m.piscando = if (critico) PISCADA_DO_CRITICO else PISCADA_DO_GOLPE
+            m.piscadaCritica = critico
+        }
         val tipo = when {
             deFogo -> TipoDeNumero.FOGO
             critico -> TipoDeNumero.CRITICO
             else -> TipoDeNumero.DANO
         }
-        numero(m.x + (sorte.nextFloat() - 0.5f) * 6f, m.y - 22f - m.altura, if (critico) "$dano!" else "$dano", tipo)
+        val junto = if (deFogo) null else efeitos.lastOrNull {
+            it is Efeito.Numero && it.dono === m && it.idade < JUNTA_NUMEROS &&
+                (it.tipo == TipoDeNumero.DANO || it.tipo == TipoDeNumero.CRITICO)
+        } as Efeito.Numero?
+        if (junto != null) {
+            junto.valor += dano
+            if (critico) junto.tipo = TipoDeNumero.CRITICO
+            junto.texto = if (junto.tipo == TipoDeNumero.CRITICO) "${junto.valor}!" else "${junto.valor}"
+        } else {
+            numero(m.x + (sorte.nextFloat() - 0.5f) * 6f, m.y - 22f - m.altura, if (critico) "$dano!" else "$dano", tipo, m, dano)
+        }
         // O espantalho acorda com o primeiro golpe.
         if (m.estado == Estado.DORMINDO) mudar(m, Estado.ANDANDO)
         if (m.vida == 0) {
@@ -1190,7 +1521,16 @@ class Batalha(
                 ouro += valor
                 efeitos += Efeito.Moeda(m.x, m.y - m.altura, valor)
             }
+            efeitos += Efeito.Morte(m.x, m.y, m.especie, m.altura, m.esquerda)
             if (m.especie == Especie.CORVO) efeitos += Efeito.Penas(m.x, m.y - m.altura)
+            val papel = m.especie.papel
+            if (papel == Papel.ELITE) fila.pedir(Vibracao.ELITE_MORRE, relogio)
+            if (papel == Papel.CHEFE) fila.pedir(Vibracao.CHEFE_MORRE, relogio)
+            // A morte da elite, do chefe ou do último monstro: a luta para um instante e fica lenta.
+            if (vitoria || papel == Papel.ELITE || papel == Papel.CHEFE) {
+                congelar(4, m)
+                cameraLenta = CAMERA_LENTA_DA_VITORIA
+            }
         }
     }
 
@@ -1208,7 +1548,7 @@ class Batalha(
         if (r.bateuEm != null) {
             val impacto = max(1, (danoDoGolpe * Empurrao.IMPACTO).roundToInt())
             efeitos += Efeito.Impacto(m.x + (m.x - deX).coerceIn(-6f, 6f), m.y - 6f, fogo = false)
-            tremor = max(tremor, 0.15f)
+            tremer(2f, 0.25f)
             ferir(m, impacto, critico = false)
             if (m.vivo) baterNoObstaculo(m, r.tonto)
         }
@@ -1264,7 +1604,9 @@ class Batalha(
         m.quebrado = true
         m.quebrou = PISCADA_DA_QUEBRA
         m.interrupcoes = 0
-        tremor = max(tremor, TREMOR_DA_QUEBRA)
+        tremer(2f, TREMOR_DA_QUEBRA)
+        congelar(4, m)
+        fila.pedir(Vibracao.QUEBRA, relogio)
         atordoar(m, Postura.quebra(papel), "QUEBROU!", TipoDeNumero.QUEBROU)
     }
 
@@ -1389,6 +1731,8 @@ class Batalha(
     private fun tentar(m: Inimigo, g: GolpeDoMonstro, d: Float, alvoX: Float = heroi.x, alvoY: Float = heroi.y): Tentativa {
         val i = m.especie.golpes.indexOf(g)
         if (i < 0 || m.recargas[i] > 0f || m.nivel < g.nivelMinimo || d > g.alcance) return Tentativa.NAO
+        // No começo da luta, os monstros esperam um instante: é a hora da emboscada.
+        if (tempo < INICIO_DOS_ATAQUES) return Tentativa.NAO
         if (distancia(m.x, m.y, heroi.x, heroi.y) > ALCANCE_DA_TELA) return Tentativa.NAO
         if (!pegarFicha(m, g)) return Tentativa.SEM_FICHA
         comecar(m, g, alvoX, alvoY)
@@ -1514,8 +1858,8 @@ class Batalha(
                     m.altura = 0f
                 }
                 val a = m.area(g, 1f, 0f)
-                if (a.dentro(heroi.x, heroi.y) && ferirHeroi(danoDoGolpe(m, g.dano), m.x, m.y, magico = g.magico) && g.empurra > 0f) {
-                    empurrarHeroi(heroi.x - m.x, heroi.y - m.y, g.empurra)
+                if (a.dentro(heroi.x, heroi.y) && ferirHeroi(danoDoGolpe(m, g.dano), m.x, m.y, magico = g.magico, leve = g.leve)) {
+                    empurrarHeroi(heroi.x - m.x, heroi.y - m.y, g.empurraOHeroi)
                 }
                 if (!g.leve) efeitos += Efeito.Marca(a)
                 if (g.forma == FormaDoGolpe.RODA || g.forma == FormaDoGolpe.CIRCULO) {
@@ -1549,15 +1893,15 @@ class Batalha(
         }
         if (!m.acertou && distancia(m.x, m.y, h.x, h.y) < g.tamanho / 2f + 4f) {
             m.acertou = true
-            if (ferirHeroi(danoDoGolpe(m, g.dano), m.x, m.y, magico = g.magico) && g.empurra > 0f) {
-                empurrarHeroi(m.fimX - m.saidaX, m.fimY - m.saidaY, g.empurra)
+            if (ferirHeroi(danoDoGolpe(m, g.dano), m.x, m.y, magico = g.magico, leve = g.leve)) {
+                empurrarHeroi(m.fimX - m.saidaX, m.fimY - m.saidaY, g.empurraOHeroi)
             }
         }
         if (falta - passo > 0.5f) return
         if (m.bate) {
             // Bateu numa árvore, pedra, cerca ou casa: fica tonto. É a hora de bater nele.
             efeitos += Efeito.Impacto(m.x + (if (m.esquerda) -9f else 9f), m.y - 5f, fogo = false)
-            tremor = max(tremor, 0.25f)
+            tremer(2f, 0.25f)
             ferir(m, max(1, (m.vidaMax * DANO_DA_BATIDA).roundToInt()), critico = false)
             // É a janela principal: ele perde metade da postura e fica tonto, sempre (é culpa dele).
             if (m.vivo) danoDePostura(m, m.posturaMax / 2f)
@@ -1898,10 +2242,16 @@ class Batalha(
         if (!andarMonstro(m, cos(m.angulo), sin(m.angulo), velocidade, dt)) m.angulo += PI.toFloat()
     }
 
+    /** O golpe joga o herói [distancia] pixels na direção ([dx], [dy]), em [DURACAO_DO_EMPURRAO] s, sem controle. */
     private fun empurrarHeroi(dx: Float, dy: Float, distancia: Float) {
-        val d = campo.deslizar(heroi.x, heroi.y, dx, dy, distancia)
-        heroi.x = d.x
-        heroi.y = d.y
+        val n = sqrt(dx * dx + dy * dy)
+        if (n < 0.01f || distancia <= 0f) return
+        val h = heroi
+        h.empurraoX = dx / n
+        h.empurraoY = dy / n
+        h.rapidezDoEmpurrao = distancia / DURACAO_DO_EMPURRAO
+        h.empurrado = DURACAO_DO_EMPURRAO
+        h.arrancada = 0f
     }
 
     // ---- Os tiros ------------------------------------------------------------------------------
@@ -1952,8 +2302,17 @@ class Batalha(
         campo.fogo.acenderEm(t.x, t.y)
     }
 
-    private fun numero(x: Float, y: Float, texto: String, tipo: TipoDeNumero) {
-        efeitos += Efeito.Numero(x, y, texto, tipo)
+    /** Um número que sobe. Na tela cabem [MAXIMO_DE_NUMEROS]: o mais velho sai. */
+    private fun numero(x: Float, y: Float, texto: String, tipo: TipoDeNumero, dono: Any? = null, valor: Int = 0) {
+        var quantos = 0
+        var velho: Efeito? = null
+        for (e in efeitos) {
+            if (e !is Efeito.Numero) continue
+            quantos++
+            if (velho == null || e.idade > velho.idade) velho = e
+        }
+        if (quantos >= MAXIMO_DE_NUMEROS && velho != null) efeitos.remove(velho)
+        efeitos += Efeito.Numero(x, y, texto, tipo, dono, valor)
     }
 
     companion object {
@@ -2022,6 +2381,63 @@ class Batalha(
         /** Segundos da piscada laranja e do tremor da quebra de postura. */
         const val PISCADA_DA_QUEBRA = 0.1f
         const val TREMOR_DA_QUEBRA = 0.15f
+
+        /** As piscadas do golpe (2 quadros brancos), do crítico (mais 1 amarelo) e da cura (2 verdes). */
+        const val PISCADA_DO_GOLPE = 2f / 30f
+        const val PISCADA_DO_CRITICO = 3f / 30f
+        const val PISCADA_DA_CURA = 2f / 30f
+
+        /** O herói que apanha: 1 quadro branco e depois o vermelho, ao todo este tempo. */
+        const val PISCADA_DO_HEROI = 0.25f
+
+        /** Segundos que um botão apertado ainda vale, esperando a hora de sair. */
+        const val BUFFER = 0.15f
+
+        /** As armas mais rápidas que isto só param a luta no 3º golpe do combo. */
+        const val CADENCIA_RAPIDA = 0.4f
+
+        /** A luta nunca fica parada mais que esta parte do tempo, numa janela destes segundos. */
+        const val PARADO_NA_JANELA = 0.25f
+
+        /** Menos que isto de parada é sobra de arredondamento. */
+        private const val SOBRA = 1e-4f
+        const val JANELA_DO_CONGELAMENTO = 2f
+        private const val CONGELAMENTOS_GUARDADOS = 16
+
+        /** O tremor mais forte, em pixels do mundo, e o chute da câmera no golpe pesado. */
+        const val TREMOR_MAXIMO = 4f
+        const val FORCA_DO_CHUTE = 2f
+        const val DURACAO_DO_CHUTE = 0.1f
+
+        /** A câmera lenta da vitória: dura tanto e anda a esta parte da velocidade. */
+        const val CAMERA_LENTA_DA_VITORIA = 0.4f
+        const val CAMERA_LENTA = 0.3f
+
+        /** Segundos de tela escura antes da ult sair. */
+        const val CARGA_DA_ULT = 0.3f
+
+        /** Golpes de 8% da vida ou mais param a luta e vibram; de 15%, vibram mais. */
+        const val GOLPE_QUE_PARA = 0.08f
+        const val GOLPE_FORTE_NO_HEROI = 0.15f
+
+        /** O empurrão no herói: leve, pesado, e quanto tempo leva. */
+        const val EMPURRAO_LEVE = 6f
+        const val EMPURRAO_PESADO = 14f
+        const val DURACAO_DO_EMPURRAO = 0.12f
+
+        /** O empurrãozinho de cada golpe do herói no lacaio e no comum. */
+        const val EMPURRAO_NO_LACAIO = 10f
+        const val EMPURRAO_NO_COMUM = 4f
+
+        /** Os golpes no mesmo monstro a menos disto viram um número só; e cabem tantos números na tela. */
+        const val JUNTA_NUMEROS = 0.2f
+        const val MAXIMO_DE_NUMEROS = 6
+
+        /** Os monstros só atacam depois disto, no começo da luta. */
+        const val INICIO_DOS_ATAQUES = 0.6f
+
+        /** Abaixo desta parte da vida, a vida está baixa (a tela avisa e o relógio vibra). */
+        const val VIDA_BAIXA = 0.25f
 
         /** Ninguém ataca a mais que isto do herói: é o que a tela do relógio mostra. */
         const val ALCANCE_DA_TELA = 110f

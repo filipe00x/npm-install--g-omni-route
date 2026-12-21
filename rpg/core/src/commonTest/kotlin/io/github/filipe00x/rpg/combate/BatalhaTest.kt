@@ -88,6 +88,8 @@ class BatalhaTest {
             Triple(TipoDeObjeto.ARVORE, 5, 1),
         )
         val b = Batalha(mapa, heroi(meio(8), meio(1)), listOf(Inimigo(Especie.DIABRETE, meio(2), meio(1))))
+        // Sem a espera do começo: o diabrete atira de onde está, atrás da árvore.
+        b.tempo = Batalha.INICIO_DOS_ATAQUES
         passarAte(b) { b.tiros.isNotEmpty() }
         assertNull(b.tiros.single().aviso(), "atrás da árvore, a bola nem marca o chão")
         passarAte(b) { b.tiros.isEmpty() }
@@ -141,7 +143,10 @@ class BatalhaTest {
         val corvos = listOf(Inimigo(Especie.CORVO, meio(5), meio(1)), Inimigo(Especie.CORVO, meio(7), meio(3)))
         val b = Batalha(mapa(campoAberto), heroi, corvos)
         b.passo(Batalha.PASSO, Comando(ult = true))
-        assertTrue(b.vitoria)
+        // A ult carrega um instante, com o mundo parado, e depois sai.
+        assertTrue(b.ultCarregando > 0f)
+        assertFalse(b.vitoria)
+        passarAte(b, 1f) { b.vitoria }
         assertEquals(0, heroi.energia)
         assertEquals(2 * ((Especie.CORVO.nivel * 3 + 1) * Papel.LACAIO.peso).roundToInt(), b.ouro)
         assertEquals(2, b.efeitos.count { it is Efeito.Moeda })

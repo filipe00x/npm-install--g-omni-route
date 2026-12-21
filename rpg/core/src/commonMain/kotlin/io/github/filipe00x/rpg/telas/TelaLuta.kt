@@ -42,6 +42,7 @@ import kotlin.math.floor
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
+import kotlin.random.Random
 
 /** Uma habilidade num botão da luta: o nome e o ícone. */
 class HabilidadeNoBotao(val nome: String, val icone: Sprite)
@@ -74,6 +75,8 @@ class TelaLuta(
     /** O ponto do mapa que fica no meio da câmera no começo: o herói, normalmente. */
     focoX: Float = batalha.heroi.x,
     focoY: Float = batalha.heroi.y,
+    /** A tela treme nos golpes fortes (o jogador pode desligar nas opções). */
+    var tremorDaTela: Boolean = true,
 ) {
     /** O ponto do mapa no meio da câmera. Ela segue o herói com folga (veja [acompanhar]). */
     var focoX = focoX
@@ -88,7 +91,69 @@ class TelaLuta(
     fun acompanhar(segundos: Float) {
         focoX = seguir(focoX, h.x, segundos)
         focoY = seguir(focoY, h.y, segundos)
+        // O tremor: uma direção sorteada a cada quadro, com a sorte da tela (a da luta não muda).
+        val forca = if (tremorDaTela) batalha.forcaDoTremor else 0f
+        if (forca >= 0.5f) {
+            val a = sorteDaTela.nextFloat() * 2f * PI.toFloat()
+            tremorX = (cos(a) * forca).roundToInt()
+            tremorY = (sin(a) * forca).roundToInt()
+        } else {
+            tremorX = 0
+            tremorY = 0
+        }
+        vidaDoHeroi.passo(fracao(h.vida, h.vidaMax), segundos)
+        val alvo = batalha.alvo
+        if (alvo !== alvoDaBarra) {
+            alvoDaBarra = alvo
+            vidaDoAlvo.zerar()
+        }
+        if (alvo != null) vidaDoAlvo.passo(fracao(alvo.vida, alvo.vidaMax), segundos)
     }
+
+    private val sorteDaTela = Random(7)
+    private var tremorX = 0
+    private var tremorY = 0
+
+    /**
+     * A vida que uma barra mostra: quando cai, o pedaço perdido fica branco [ESPERA_DA_VIDA] s e escorre em
+     * [ESCORRE] s até a vida de verdade.
+     */
+    private class VidaQueEscorre {
+        var mostrada = -1f
+            private set
+        private var ultima = -1f
+        private var espera = 0f
+        private var rapidez = 0f
+
+        fun zerar() {
+            mostrada = -1f
+            ultima = -1f
+        }
+
+        fun passo(atual: Float, dt: Float) {
+            if (mostrada < 0f || atual >= mostrada) {
+                mostrada = atual
+                ultima = atual
+                return
+            }
+            // Outro golpe: o branco espera de novo.
+            if (atual < ultima) {
+                espera = ESPERA_DA_VIDA
+                rapidez = 0f
+            }
+            ultima = atual
+            if (espera > 0f) {
+                espera -= dt
+                return
+            }
+            if (rapidez == 0f) rapidez = (mostrada - atual) / ESCORRE
+            mostrada = maxOf(atual, mostrada - rapidez * dt)
+        }
+    }
+
+    private val vidaDoHeroi = VidaQueEscorre()
+    private val vidaDoAlvo = VidaQueEscorre()
+    private var alvoDaBarra: Inimigo? = null
 
     private fun seguir(foco: Float, alvo: Float, segundos: Float): Float {
         val d = alvo - foco
@@ -143,12 +208,10 @@ class TelaLuta(
         val maxY = (mapaA - altura + sobraBaixo).coerceAtLeast(minY)
         var esquerda = (focoX.roundToInt() - largura / 2).coerceIn(minX, maxX)
         var topo = (focoY.roundToInt() - telaY).coerceIn(minY, maxY)
-        // O tremor mexe a câmera 1 ou 2 pixels.
-        val forca = ceil(batalha.tremor * 8f).toInt().coerceAtMost(2)
-        if (forca > 0) {
-            val sinal = if ((t * 45f).toInt() % 2 == 0) 1 else -1
-            esquerda = (esquerda + sinal * forca).coerceIn(minX, maxX)
-            topo = (topo - sinal * (forca / 2)).coerceIn(minY, maxY)
+        // O tremor e o chute da câmera (nada disso, se o jogador desligou o tremor).
+        if (tremorDaTela) {
+            esquerda = (esquerda + tremorX - batalha.chuteX.roundToInt()).coerceIn(minX, maxX)
+            topo = (topo + tremorY - batalha.chuteY.roundToInt()).coerceIn(minY, maxY)
         }
         return Vista(x, y, largura, altura, Camera(esquerda, topo))
     }
@@ -196,6 +259,13 @@ class TelaLuta(
             val forca = (batalha.lento / Batalha.DURACAO_DA_LENTIDAO).coerceIn(0f, 1f) * 0.3f
             p.recortado(v.x, v.y, v.largura, v.altura) {
                 p.filtrar(v.x, v.y, v.largura, v.altura) { cor, _, _ -> Cor.misturar(cor, LENTO, forca) }
+            }
+        }
+        // A ult carregando: o mundo escurece em xadrez, menos o herói, e a arma pisca.
+        if (batalha.ultCarregando > 0f) {
+            p.recortado(v.x, v.y, v.largura, v.altura) {
+                p.filtrar(v.x, v.y, v.largura, v.altura) { cor, xx, yy -> if ((xx + yy) % 2 == 0) Paleta.PRETO else cor }
+                p.deslocado(v.x - v.camera.esquerda, v.y - v.camera.topo) { heroi(p) }
             }
         }
     }
@@ -292,10 +362,13 @@ class TelaLuta(
 
     /** A zona da luta: um anel tracejado no chão. Perto da borda, ele fica vermelho (sair é fugir). */
     private fun zona(p: Pincel) {
-        val r = batalha.zonaRaio
-        val cx = batalha.zonaX
-        val cy = batalha.zonaY
-        val perto = sqrt((h.x - cx) * (h.x - cx) + (h.y - cy) * (h.y - cy)) / r
+        // No começo, o anel se abre do herói para fora.
+        val abre = (t / ABERTURA_DA_ZONA).coerceIn(0f, 1f)
+        val r = batalha.zonaRaio * abre
+        val cx = h.x + (batalha.zonaX - h.x) * abre
+        val cy = h.y + (batalha.zonaY - h.y) * abre
+        if (r < 2f) return
+        val perto = sqrt((h.x - cx) * (h.x - cx) + (h.y - cy) * (h.y - cy)) / batalha.zonaRaio
         val cor = if (perto > 0.8f) Cor.comAlfa(Paleta.VIDA_INIMIGO, 200) else Cor.comAlfa(Paleta.TEXTO, 120)
         val passos = (2f * PI.toFloat() * r).toInt()
         for (i in 0 until passos) {
@@ -477,7 +550,9 @@ class TelaLuta(
                 // Quem voa tem a sombra menor, que encolhe com a altura.
                 else -> (if (m.altura > 8f) 4 else 5) to 1
             }
-            p.elipseCheia(m.x.roundToInt(), m.y.roundToInt(), rx, ry, sombra)
+            // Ao apanhar, a sombra fica 2 pixels mais larga por 1 quadro.
+            val largura = if (noPrimeiroQuadroDoGolpe(m)) rx + 1 else rx
+            p.elipseCheia(m.x.roundToInt(), m.y.roundToInt(), largura, ry, sombra)
         }
         for (tiro in batalha.tiros) {
             if (tiro.tipo == TipoDeTiro.BOLA_DE_FOGO) p.elipseCheia(tiro.x.roundToInt(), tiro.y.roundToInt(), 3, 1, sombra)
@@ -488,7 +563,13 @@ class TelaLuta(
     private fun atores(p: Pincel): List<Ator> = buildList {
         val fogo = batalha.campo.fogo
         for ((c, l) in fogo.focos) add(Ator((l + 1) * TILE - 1) { chamas(p, c, l, fogo.aceso(c, l)) })
-        for (e in h.rastro) add(Ator(e.y.roundToInt() - 1) { eco(p, e.x, e.y, e.esquerda, e.idade) })
+        // O rastro da esquiva: duas cópias do herói, de 2 e 4 quadros atrás.
+        for (quadros in 2..4 step 2) {
+            val idade = quadros * QUADRO
+            val e = h.rastro.minByOrNull { abs(it.idade - idade) } ?: continue
+            if (abs(e.idade - idade) > QUADRO) continue
+            add(Ator(e.y.roundToInt() - 1) { eco(p, e.x, e.y, e.esquerda, quadros) })
+        }
         add(Ator(h.y.roundToInt()) { heroi(p) })
         for (m in batalha.inimigos) if (m.vivo) add(Ator(m.y.roundToInt()) { monstro(p, m) })
     }
@@ -543,20 +624,36 @@ class TelaLuta(
         p.ponto(x + 2, y + 1, Cor.comAlfa(FOGO[0], 160))
     }
 
-    /** Um eco da arrancada: a silhueta azulada do herói, sumindo. */
-    private fun eco(p: Pincel, x: Float, y: Float, esquerda: Boolean, idade: Float) {
-        val forca = 1f - idade / Batalha.DURACAO_DO_ECO
-        if (forca <= 0f) return
-        guarda.desenhar(p, x.roundToInt(), y.roundToInt(), esquerda, tinta = Cor.comAlfa(ECO, (170 * forca).toInt()))
+    /** Uma cópia da arrancada: a silhueta azulada do herói em xadrez de pixels (meio transparente, barato). */
+    private fun eco(p: Pincel, x: Float, y: Float, esquerda: Boolean, quadros: Int) {
+        val f = guarda
+        val s = f.sprite
+        val x0 = f.esquerdaEm(x.roundToInt(), esquerda)
+        val y0 = y.roundToInt() - f.pesY
+        val espelhar = esquerda != f.olhaParaEsquerda
+        val cor = Cor.comAlfa(ECO, if (quadros <= 2) 220 else 150)
+        for (sy in 0 until s.altura) for (sx in 0 until s.largura) {
+            if ((x0 + sx + y0 + sy + quadros / 2) % 2 != 0) continue
+            val c = s[if (espelhar) s.largura - 1 - sx else sx, sy]
+            if (c ushr 24 != 0) p.ponto(x0 + sx, y0 + sy, cor)
+        }
     }
 
     private fun heroi(p: Pincel) {
         val x = h.x.roundToInt()
-        val y = h.y.roundToInt()
+        var y = h.y.roundToInt()
+        // Com menos de 10% da vida, ele ofega: sobe e desce 1 pixel.
+        if (h.vivo && h.vida < h.vidaMax * OFEGA && sin(batalha.relogio * 9f) > 0f) y -= 1
         val figura = if (h.golpe > 0f) golpe else guarda
         val esconderijo = escondido()
-        // Apanhando, pisca de vermelho; escondido, fica apagado, só com o contorno claro.
-        val tinta = if (h.apanhou > 0f && (t * 30f).toInt() % 2 == 0) Cor.comAlfa(APANHOU, 200) else null
+        // Apanhando, 1 quadro branco e depois pisca de vermelho; bebendo a poção, 2 quadros verdes. Escondido,
+        // fica apagado, só com o contorno claro.
+        val tinta = when {
+            h.apanhou > Batalha.PISCADA_DO_HEROI - QUADRO -> Paleta.BRANCO
+            h.apanhou > 0f && (t * 30f).toInt() % 2 == 0 -> Cor.comAlfa(APANHOU, 200)
+            h.curou > 0f -> Paleta.VIDA
+            else -> null
+        }
         if (esconderijo != null) {
             furtivo(p, figura, x, y, h.esquerda)
         } else {
@@ -569,6 +666,8 @@ class TelaLuta(
         }
         if (h.escudo > 0) anel(p, x, y - 10, 11, 13, Cor.comAlfa(ESCUDO, 150 + (40 * sin(t * 8f)).toInt()))
         if (h.queimando > 0f) labaredas(p, x, y - 6, 2)
+        // A ult carregando: a arma pisca.
+        if (batalha.ultCarregando > 0f && (batalha.relogio * 20f).toInt() % 2 == 0) brilho(p, x + if (h.esquerda) -8 else 8, y - 12)
     }
 
     /** Onde o herói está escondido: no trigo ([Solo.TRIGO]), num arbusto ([Solo.GRAMA]) ou em lugar nenhum (null). */
@@ -670,10 +769,18 @@ class TelaLuta(
         }
         // Quem perde o golpe que preparava encolhe um instante.
         if (m.encolhido > 0f) y += 1
+        // Esmagar e esticar: ao apanhar, desce 1 pixel no 1º quadro; no começo do preparo, sobe 1; no pouso
+        // do salto, desce 1 por 2 quadros.
+        if (noPrimeiroQuadroDoGolpe(m)) y += 1
+        if (m.estado == Estado.PREPARANDO && m.tempo < QUADRO) y -= 1
+        if (m.estado == Estado.DESCANSANDO && g?.execucao == Execucao.SALTO && m.tempo < 2 * QUADRO) y += 1
+        // No congelamento, quem apanhou treme 1 pixel para os lados.
+        if (batalha.congelado > 0f && m === batalha.quemTreme) x += if ((batalha.relogio * 30f).toInt() % 2 == 0) 1 else -1
         if (m.especie == Especie.JAVALI && m.estado == Estado.ATACANDO) poeira(p, m, x, y)
-        // A quebra de postura pisca de laranja; o golpe, de branco.
+        // A quebra de postura pisca de laranja; o golpe, de branco; o crítico, de branco e depois amarelo.
         val tinta = when {
             m.quebrou > 0f -> FOGO[1]
+            m.piscando > 0f && m.piscadaCritica && m.piscando <= QUADRO -> Paleta.DESTAQUE
             m.piscando > 0f -> Paleta.BRANCO
             else -> null
         }
@@ -695,6 +802,23 @@ class TelaLuta(
         }
         if (m.queimando > 0f) labaredas(p, x, y - f.pesY / 2, 3)
         if (m.encharcado > 0f) gotas(p, x, y - f.pesY - 2)
+        // No começo da luta, um "!" em cima de cada monstro acordado.
+        if (t < EXCLAMACAO && m.estado != Estado.DORMINDO) exclamacao(p, x, y - f.pesY - 5)
+    }
+
+    /** Se o monstro está no 1º quadro da piscada do golpe (é quando ele esmaga). */
+    private fun noPrimeiroQuadroDoGolpe(m: Inimigo): Boolean {
+        if (m.piscando <= 0f) return false
+        val total = if (m.piscadaCritica) Batalha.PISCADA_DO_CRITICO else Batalha.PISCADA_DO_GOLPE
+        return m.piscando > total - QUADRO
+    }
+
+    /** Um "!" amarelo de contorno preto: 1 pixel de largura, 3 de corpo e o ponto embaixo. */
+    private fun exclamacao(p: Pincel, x: Int, y: Int) {
+        p.retangulo(x - 1, y - 5, 3, 7, Paleta.PRETO)
+        p.linhaV(x, y - 4, 3, Paleta.DESTAQUE)
+        p.ponto(x, y, Paleta.DESTAQUE)
+        p.ponto(x, y - 1, Paleta.PRETO)
     }
 
     /** A estrelinha branca de 3×3 pixels: o golpe leve vai sair. */
@@ -724,9 +848,12 @@ class TelaLuta(
         p.ponto(x + 4, y - 2, ROXO_VIVO)
     }
 
-    private fun figuraDo(m: Inimigo): Figura = when (m.especie) {
+    private fun figuraDo(m: Inimigo): Figura =
+        if (m.especie == Especie.ESPANTALHO && m.estado == Estado.DORMINDO) ESPANTALHO_DORMINDO else figuraDa(m.especie)
+
+    private fun figuraDa(e: Especie): Figura = when (e) {
         Especie.JAVALI -> Personagens.JAVALI
-        Especie.ESPANTALHO -> if (m.estado == Estado.DORMINDO) ESPANTALHO_DORMINDO else Personagens.ESPANTALHO
+        Especie.ESPANTALHO -> Personagens.ESPANTALHO
         Especie.CORVO -> Personagens.CORVO
         Especie.DIABRETE -> Personagens.DIABRETE_NA_LUTA
         Especie.BONECO -> Personagens.BONECO
@@ -762,10 +889,54 @@ class TelaLuta(
                 is Efeito.Moeda -> moeda(p, e)
                 is Efeito.Marca -> marcaDoGolpe(p, e)
                 is Efeito.Fumaca -> fumaca(p, e)
+                is Efeito.Morte -> morte(p, e)
                 is Efeito.Numero -> Unit
             }
         }
         for (m in batalha.inimigos) if (m.vivo && m.estado == Estado.TONTO) estrelas(p, m)
+    }
+
+    /**
+     * A morte: 2 quadros brancos e 6 bolinhas de fumaça que sobem 6 pixels e somem. O animal corrompido solta
+     * um fiapo roxo, a corrupção saindo; o demônio vira fumaça vermelho-escura e preta, com 4 brasas. Sem luz.
+     */
+    private fun morte(p: Pincel, e: Efeito.Morte) {
+        val x = e.x.roundToInt()
+        val y = (e.y - e.altura).roundToInt()
+        val figura = figuraDa(e.especie)
+        if (e.idade < 2 * QUADRO) {
+            figura.desenhar(p, x, y, e.esquerda, Paleta.BRANCO)
+            return
+        }
+        val f = ((e.idade - 2 * QUADRO) / (e.duracao - 2 * QUADRO)).coerceIn(0f, 1f)
+        val alfa = (210 * (1f - f)).toInt()
+        val demonio = e.especie == Especie.DIABRETE
+        val meio = y - figura.pesY / 2
+        for (i in 0 until 6) {
+            val px = x - 5 + i * 2 + ruido(i, e.x.toInt(), 3) % 3 - 1
+            val py = meio + 2 - (i % 3) * 2 - (f * 6f).roundToInt()
+            val r = if (i % 2 == 0) 2 else 1
+            val cor = when {
+                demonio -> if (i % 2 == 0) FUMACA_VERMELHA else FUMACA_ESCURA
+                else -> if (i % 2 == 0) FUMACA else FUMACA_CLARA
+            }
+            p.circuloCheio(px, py, r, Cor.comAlfa(cor, alfa))
+        }
+        if (e.especie == Especie.JAVALI || e.especie == Especie.CORVO) {
+            // O fiapo roxo: 3×6 pixels que sobem 10 e balançam.
+            val fy = meio - 6 - (f * 10f).roundToInt()
+            for (j in 0 until 6) {
+                val fx = x - 1 + (sin(f * 9f + j) * 1.2f).roundToInt()
+                p.linhaH(fx, fy + j, if (j in 1..4) 3 else 2, Cor.comAlfa(if (j < 2) ROXO_VIVO else ROXO, alfa))
+            }
+        }
+        if (demonio) {
+            for (i in 0 until 4) {
+                val bx = x - 4 + i * 3
+                val by = meio - 2 - (f * (8f + i * 2f)).roundToInt()
+                p.ponto(bx, by, Cor.comAlfa(if (i % 2 == 0) BRASA else BRASA_CLARA, alfa))
+            }
+        }
     }
 
     private fun tiro(p: Pincel, tiro: Tiro) {
@@ -989,7 +1160,7 @@ class TelaLuta(
                 val alturaDaCaixa = fonte.alturaMaiuscula + 3
                 val x = ap.xNaTela(v.xNoMundo(e.x))
                 val esquerda = x - largura / 2
-                var topo = ap.yNaTela(v.yNoMundo(e.y)) - (e.fracao * 12f).roundToInt() - 1
+                var topo = ap.yNaTela(v.yNoMundo(e.y)) - e.subiu.roundToInt() - 1
                 for (tentativa in 0 until 8) {
                     val bate = ocupados.firstOrNull { o ->
                         esquerda < o[0] + o[2] && o[0] < esquerda + largura && topo < o[1] + o[3] && o[1] < topo + alturaDaCaixa
@@ -1094,7 +1265,7 @@ class TelaLuta(
     }
 
     private fun fonteDo(e: Efeito.Numero) =
-        if (e.tipo == TipoDeNumero.AVISO || e.tipo == TipoDeNumero.QUEBROU) Fontes.mini else Fontes.normal
+        if (e.tipo == TipoDeNumero.AVISO || e.tipo == TipoDeNumero.QUEBROU || e.tipo == TipoDeNumero.PERFEITA) Fontes.mini else Fontes.normal
 
     /** Um número (ou palavra) com a linha de baixo das maiúsculas em [y]. */
     private fun numero(p: Pincel, e: Efeito.Numero, x: Int, y: Int) {
@@ -1108,12 +1279,15 @@ class TelaLuta(
             TipoDeNumero.OURO -> Paleta.OURO2
             TipoDeNumero.AVISO -> Paleta.OURO3
             TipoDeNumero.QUEBROU -> FOGO[1]
+            TipoDeNumero.PERFEITA -> CIANO
         }
         // No fim, o número some.
         val alfa = if (e.fracao < 0.7f) 255 else (255 * (1f - (e.fracao - 0.7f) / 0.3f)).toInt()
         val tx = x - fonte.largura(e.texto) / 2
         val ty = y - fonte.topoMaiuscula
-        for (dy in -1..1) for (dx in -1..1) {
+        // O crítico tem 1 pixel a mais de contorno no 1º quadro.
+        val contorno = if (e.tipo == TipoDeNumero.CRITICO && e.idade < QUADRO) 2 else 1
+        for (dy in -contorno..contorno) for (dx in -contorno..contorno) {
             if (dx != 0 || dy != 0) p.texto(e.texto, tx + dx, ty + dy, Cor.comAlfa(Paleta.PRETO, alfa), fonte)
         }
         p.texto(e.texto, tx, ty, Cor.comAlfa(cor, alfa), fonte)
@@ -1136,11 +1310,25 @@ class TelaLuta(
         val cy = ap.centroY
         sobreOMundo(p, ap, v, 0, 0, ap.largura, ap.altura)
 
-        // Vida (esquerda) e magia (direita) na borda da tela, enchendo de baixo para cima.
+        // Vida (esquerda) e magia (direita) na borda da tela, enchendo de baixo para cima. A vida perdida fica
+        // branca e escorre; com pouca vida, o arco fica vermelho e pisca, e a borda da tela também.
         val rExt = r - 3
         val rInt = r - 5
-        Componentes.arco(p, cx, cy, rInt, rExt, 160f, 250f, fracao(h.vida, h.vidaMax), Paleta.VIDA, Paleta.VIDA_ESCURA)
+        val vida = fracao(h.vida, h.vidaMax)
+        val (cheia, escura) = coresDaVida()
+        Componentes.arco(p, cx, cy, rInt, rExt, 160f, 250f, vida, cheia, escura)
+        escorreNoArco(p, cx, cy, rInt, rExt, 160f, 250f, vida, vidaDoHeroi.mostrada)
         Componentes.arco(p, cx, cy, rInt, rExt, 20f, -70f, fracao(h.magia, h.magiaMax), Paleta.MAGIA, Paleta.MAGIA_ESCURA)
+        if (bordaDaVidaBaixa()) {
+            val cor = Cor.comAlfa(VERMELHO, 210)
+            for (dy in -r..r) {
+                val fora = sqrt((r * r - dy * dy).toFloat()).toInt()
+                val dentro = (r - BORDA_DA_VIDA_BAIXA).let { ri -> if (abs(dy) >= ri) 0 else sqrt((ri * ri - dy * dy).toFloat()).toInt() }
+                if (fora <= dentro) continue
+                p.linhaH(cx - fora, cy + dy, fora - dentro, cor)
+                p.linhaH(cx + dentro, cy + dy, fora - dentro, cor)
+            }
+        }
 
         // O alvo no alto, em letra pequena para tapar pouco do terreno: o nome, o nível e a vida.
         val (nome, alvo) = nomeDoAlvo()
@@ -1156,6 +1344,7 @@ class TelaLuta(
             p.texto(texto, xNome, yTitulo + 3, Paleta.TEXTO, m)
             p.texto(nivel, xNome + m.largura(texto) + 4, yTitulo + 3, Paleta.DESTAQUE, m)
             Interface.barra(p, cx - larguraTitulo / 2 + 4, yTitulo + 9, larguraTitulo - 8, alvo.vida, alvo.vidaMax, Paleta.VIDA_INIMIGO, Paleta.VIDA_INIMIGO_ESCURA)
+            escorreNaBarra(p, cx - larguraTitulo / 2 + 4, yTitulo + 9, larguraTitulo - 8, alvo.vida, alvo.vidaMax, vidaDoAlvo.mostrada)
         }
 
         // O combo, à direita, por dentro do arco da magia, longe das palavras que sobem do herói.
@@ -1256,6 +1445,49 @@ class TelaLuta(
         }
     }
 
+    /** As cores da vida do herói: verdes, ou vermelhas piscando 2 vezes por segundo com menos de 25%. */
+    private fun coresDaVida(): Pair<Int, Int> {
+        if (!vidaBaixa()) return Paleta.VIDA to Paleta.VIDA_ESCURA
+        val aceso = (batalha.relogio * 4f).toInt() % 2 == 0
+        return if (aceso) VERMELHO_VIVO to VERMELHO else VERMELHO to VERMELHO_ESCURO
+    }
+
+    private fun vidaBaixa() = h.vivo && !batalha.acabou && h.vida < h.vidaMax * Batalha.VIDA_BAIXA
+
+    /** A borda vermelha da vida baixa, acesa meio segundo a cada segundo. */
+    private fun bordaDaVidaBaixa() = vidaBaixa() && (batalha.relogio * 2f).toInt() % 2 == 0
+
+    /** O pedaço de vida perdido há pouco, em branco, numa barra de [Interface.barra]. */
+    private fun escorreNaBarra(p: Pincel, x: Int, y: Int, largura: Int, valor: Int, maximo: Int, mostrada: Float) {
+        if (maximo <= 0 || mostrada < 0f) return
+        val cheio = largura - 2
+        val atual = cheio * valor.coerceIn(0, maximo) / maximo
+        val ate = (cheio * mostrada).roundToInt().coerceAtMost(cheio)
+        if (ate > atual) p.retangulo(x + 1 + atual, y + 1, ate - atual, 3, Paleta.BRANCO)
+    }
+
+    /** O pedaço de vida perdido há pouco, em branco, no arco de [Componentes.arco] (de [de] até [ate]). */
+    private fun escorreNoArco(
+        p: Pincel, cx: Int, cy: Int, raioInterno: Int, raioExterno: Int, inicio: Float, fim: Float, de: Float, ate: Float,
+    ) {
+        if (ate <= de) return
+        val vao = abs(fim - inicio)
+        val sentido = if (fim >= inicio) 1f else -1f
+        for (y in cy - raioExterno - 1..cy + raioExterno) {
+            for (x in cx - raioExterno - 1..cx + raioExterno) {
+                val dx = x + 0.5f - cx
+                val dy = y + 0.5f - cy
+                val r = sqrt(dx * dx + dy * dy)
+                if (r < raioInterno || r >= raioExterno + 1) continue
+                var rel = ((atan2(dy, dx) * 57.29578f - inicio) * sentido) % 360f
+                if (rel < 0f) rel += 360f
+                if (rel > vao) continue
+                val t = rel / vao
+                if (t > de && t <= ate) p.ponto(x, y, Paleta.BRANCO)
+            }
+        }
+    }
+
     private fun larguraDaVitoria() = maxOf(Fontes.normal.largura("VITÓRIA!"), Fontes.normal.largura("+${batalha.ouro} ouro")) + 16
 
     private fun vitoria(p: Pincel, cx: Int, y: Int) {
@@ -1287,6 +1519,7 @@ class TelaLuta(
             p.texto(nome, 10, topo + 7, Paleta.TEXTO)
             p.texto("Nv ${alvo.nivel}", 10 + fonte.largura(nome) + 4, topo + 7, Paleta.DESTAQUE)
             Interface.barra(p, 10, topo + 19, larguraAlvo - 10, alvo.vida, alvo.vidaMax, Paleta.VIDA_INIMIGO, Paleta.VIDA_INIMIGO_ESCURA)
+            escorreNaBarra(p, 10, topo + 19, larguraAlvo - 10, alvo.vida, alvo.vidaMax, vidaDoAlvo.mostrada)
         }
         val vivos = batalha.inimigos.count { it.vivo }
         if (vivos > 0) {
@@ -1307,7 +1540,19 @@ class TelaLuta(
         p.texto("Nv ${h.nivel}", 12 + fonte.largura(h.nome) + 5, y + 3, Paleta.DESTAQUE)
         p.texto(classe, w - 12 - fonte.largura(classe), y + 3, Paleta.TEXTO_APAGADO)
         val yBarras = y + 17
-        val usado = Componentes.medidor(p, 12, yBarras, "HP", 56, h.vida, h.vidaMax, Paleta.VIDA, Paleta.VIDA_ESCURA)
+        val (cheia, escura) = coresDaVida()
+        val usado = Componentes.medidor(p, 12, yBarras, "HP", 56, h.vida, h.vidaMax, cheia, escura)
+        escorreNaBarra(p, 12 + m.largura("HP") + 2, yBarras, 56, h.vida, h.vidaMax, vidaDoHeroi.mostrada)
+        // Com pouca vida, a borda do mundo pisca de vermelho.
+        if (bordaDaVidaBaixa()) {
+            val cor = Cor.comAlfa(VERMELHO, 210)
+            val b = BORDA_DA_VIDA_BAIXA
+            val alto = yPainel - topo
+            p.retangulo(0, topo, w, b, cor)
+            p.retangulo(0, yPainel - b, w, b, cor)
+            p.retangulo(0, topo + b, b, alto - 2 * b, cor)
+            p.retangulo(w - b, topo + b, b, alto - 2 * b, cor)
+        }
         Componentes.medidor(p, 12 + usado + 10, yBarras, "MP", 44, h.magia, h.magiaMax, Paleta.MAGIA, Paleta.MAGIA_ESCURA)
 
         // Os controles no pé da tela, onde os polegares ficam. À direita, a esquiva grande e, em volta
@@ -1393,10 +1638,30 @@ class TelaLuta(
         /** Quanto do caminho até o herói a câmera anda por segundo, quando ele passa da folga. */
         const val RAPIDEZ_DA_CAMERA = 5f
 
+        /** Um quadro da animação (as piscadas e os esmagamentos contam em quadros de 1/30 s). */
+        private const val QUADRO = 1f / 30f
+
+        /** A vida perdida fica branca este tempo na barra e depois escorre em [ESCORRE] s. */
+        private const val ESPERA_DA_VIDA = 0.2f
+        private const val ESCORRE = 0.4f
+
+        /** No começo da luta: o anel da zona se abre em [ABERTURA_DA_ZONA] s e o "!" fica [EXCLAMACAO] s. */
+        private const val ABERTURA_DA_ZONA = 0.4f
+        private const val EXCLAMACAO = 0.5f
+
+        /** Abaixo desta parte da vida, o herói ofega. */
+        private const val OFEGA = 0.1f
+
+        /** A largura, em pixels da interface, da borda vermelha da vida baixa. */
+        private const val BORDA_DA_VIDA_BAIXA = 2
+
         private val VERMELHO = Cor.rgb(0xE8283A)
         private val VERMELHO_VIVO = Cor.rgb(0xFF5A4A)
+        private val VERMELHO_ESCURO = Cor.rgb(0x7A1420)
         private val ROXO = Cor.rgb(0xA070E0)
         private val ROXO_VIVO = Cor.rgb(0xD0A8FF)
+        private val CIANO = Cor.rgb(0x6EF0F8)
+        private val FUMACA_CLARA = Cor.rgb(0x8A8490)
         private val BRILHO_DA_MARCA = Cor.rgb(0xFFF4E0)
 
         /** A barra de postura: amarela, com o fundo escuro; o escudinho cinza da imunidade a controle. */

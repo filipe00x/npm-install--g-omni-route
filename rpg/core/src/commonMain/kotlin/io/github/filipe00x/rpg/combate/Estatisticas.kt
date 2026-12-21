@@ -9,8 +9,10 @@ class Estatisticas {
     var danoRecebido = 0
         internal set
 
-    /** Vida que os monstros perderam. */
+    /** Vida que os monstros perderam, e o maior golpe do herói (o fogo não conta). */
     var danoCausado = 0
+        internal set
+    var maiorGolpe = 0
         internal set
     var pocoes = 0
         internal set

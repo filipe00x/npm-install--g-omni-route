@@ -745,7 +745,6 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
         private var dedoNoChao = -1
         private val apertados = mutableSetOf<BotaoDaLuta>()
         private var alvoTocado: Inimigo? = null
-        private var vidaAntes = heroi.vida
 
         /** Segundos desde que a luta acabou (as moedas ainda voam antes da janela da vitória). */
         private var fim = 0f
@@ -843,9 +842,12 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
                 apertados.clear()
                 alvoTocado = null
                 passo(segundos, c)
-                val perdeu = vidaAntes - heroi.vida
-                if (perdeu > 0 && perdeu >= max(2, heroi.vidaMax * 12 / 100)) vibrar(70)
-                vidaAntes = heroi.vida
+            }
+            // A luta pede os toques numa fila que já espaça um do outro: aqui eles só saem na hora.
+            while (true) {
+                val ms = batalha.tirarVibracao()
+                if (ms == 0) break
+                vibrar(ms)
             }
             if (batalha.acabou || desistiu) {
                 fim += segundos
@@ -964,6 +966,8 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
         if (p.teto > tetoAntes) partes += "O teto de nível subiu para ${p.teto}."
         if (p.noTeto) partes += avisoDoTeto(p)
         if (proficiencias.isNotEmpty()) partes += "${tipo.classe}: proficiência ${proficiencias.last()}."
+        val e = l.batalha.estatisticas
+        partes += "Perfeitas: ${e.perfeitas} · Maior golpe: ${e.maiorGolpe} · ${e.tempoReal.roundToInt()} s."
         if (p.tem(Companheiro.AKARI) && niveis.isEmpty() && p.vida < p.vidaMax) {
             val cura = min(p.vidaMax - p.vida, (p.vidaMax * 0.25f).roundToInt())
             p.vida += cura

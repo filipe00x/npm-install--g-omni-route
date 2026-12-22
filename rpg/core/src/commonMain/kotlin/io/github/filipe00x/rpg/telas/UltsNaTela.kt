@@ -1008,17 +1008,21 @@ internal class UltsNaTela(private val batalha: Batalha, private val alturaDo: (I
             Visual.FENDA_ACESA -> fenda(p, z.x, z.y, z.angulo, z.comprimento, cs, k, semente)
             Visual.RODA_DA_LUA -> Cinema.anel(p, z.x.roundToInt(), z.y.roundToInt(), z.raio, z.raio * ACH, 1f, Cor.comAlfa(cs[4], (150 * k).toInt()))
             Visual.ABISMO -> {
+                // O buraco: escuro em volta e preto no meio, com os braços roxos girando para dentro.
                 val r = z.raio * (0.4f + 0.6f * Cinema.suave(entra))
-                preencher(p, z.x, z.y, r, 0f, Cinema.VOLTA, Cor.comAlfa(Paleta.PRETO, 150), 1)
+                elipse(p, z.x.roundToInt(), z.y.roundToInt(), r, Cor.comAlfa(Cor.misturar(cs[0], Paleta.PRETO, 0.5f), (130 * sai).toInt()))
+                elipse(p, z.x.roundToInt(), z.y.roundToInt(), r * 0.55f, Cor.comAlfa(Paleta.PRETO, (190 * sai).toInt()))
                 for (braco in 0 until 4) {
-                    for (s in 0 until 18) {
-                        val f = s / 18f
+                    for (s in 0 until 24) {
+                        val f = s / 24f
                         val a = braco * Cinema.VOLTA / 4 + f * 5f + z.idade * 9f
                         val d = r * (1f - f)
-                        p.pt(z.x + cos(a) * d, z.y + sin(a) * d * ACH, Cor.comAlfa(cs[3], (220 * (1f - f * 0.6f)).toInt()))
+                        val cor = Cor.comAlfa(if (s % 5 == 0) cs[4] else cs[3], (235 * (1f - f * 0.5f) * sai).toInt())
+                        p.pt(z.x + cos(a) * d, z.y + sin(a) * d * ACH, cor)
+                        p.pt(z.x + cos(a) * d, z.y + sin(a) * d * ACH + 1f, Cor.comAlfa(cs[2], (160 * sai).toInt()))
                     }
                 }
-                Cinema.anel(p, z.x.roundToInt(), z.y.roundToInt(), r, r * ACH, 1.5f, cs[4])
+                anelForte(p, z.x, z.y, r, cs, sai)
             }
             else -> Unit
         }
@@ -1086,10 +1090,10 @@ internal class UltsNaTela(private val batalha: Batalha, private val alturaDo: (I
                 // O eclipse em cima do abismo: o disco preto com a coroa roxa, e o que ele puxa.
                 val f = Cinema.suave(Cinema.fase(z.idade, 0f, 0.3f))
                 val ex = z.x
-                val ey = z.y - 22f
-                Cinema.brilho(p, ex, ey, 7f + 7f * f, cs[3], 0.7f)
-                p.circuloCheio(ex.roundToInt(), ey.roundToInt(), (2f + 4f * f).roundToInt(), Paleta.PRETO)
-                Cinema.anel(p, ex.roundToInt(), ey.roundToInt(), 3f + 4f * f, 3f + 4f * f, 1f, cs[4])
+                val ey = z.y - 26f
+                Cinema.brilho(p, ex, ey, 10f + 10f * f, cs[3], 0.75f)
+                p.circuloCheio(ex.roundToInt(), ey.roundToInt(), (3f + 5f * f).roundToInt(), Paleta.PRETO)
+                Cinema.anel(p, ex.roundToInt(), ey.roundToInt(), 4f + 5f * f, 4f + 5f * f, 1.2f, cs[4])
                 for (i in 0 until 14) {
                     val vida = 0.4f
                     val k = ((z.idade + vida * Cinema.sorte(i, 13)) / vida) % 1f

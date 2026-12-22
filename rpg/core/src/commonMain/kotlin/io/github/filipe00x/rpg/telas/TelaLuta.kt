@@ -1822,8 +1822,9 @@ class TelaLuta(
             dx *= alavanca / d
             dy *= alavanca / d
         }
-        val kx = ux + dx.roundToInt()
-        val ky = uy + dy.roundToInt()
+        // O botão fica perto da beira: a ponta da alavanca não sai da tela.
+        val kx = (ux + dx.roundToInt()).coerceIn(7, ap.largura - 8)
+        val ky = (uy + dy.roundToInt()).coerceIn(7, ap.altura - 8)
         p.linha(ux, uy + 1, kx, ky + 1, Cor.comAlfa(Paleta.PRETO, 160))
         p.linha(ux, uy, kx, ky, cores[4])
         p.circuloCheio(kx, ky + 1, 7, Cor.comAlfa(Paleta.PRETO, 160))
@@ -1865,8 +1866,11 @@ class TelaLuta(
         /** O raio do direcional do celular. */
         const val RAIO_DO_DIRECIONAL = 32
 
-        /** A alavanca da mira da ult vai até tantos pixels do botão (com o dedo ali, a mira chega no alcance todo). */
-        fun alavancaDaMira(ap: Aparelho) = if (ap.redondo) 30f else 40f
+        /**
+         * A alavanca da mira da ult vai até tantos pixels do botão (com o dedo ali, a mira chega no alcance todo): o
+         * bastante para caber entre o botão e a beira da tela.
+         */
+        fun alavancaDaMira(ap: Aparelho) = if (ap.redondo) 24f else 30f
 
         /** O meio do botão da ult de [raio]: o dedo que volta para ele, depois de mirar, cancela. */
         fun meioDoBotao(raio: Int) = raio * 0.45f

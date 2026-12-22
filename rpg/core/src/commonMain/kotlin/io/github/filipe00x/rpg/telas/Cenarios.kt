@@ -1,10 +1,11 @@
 package io.github.filipe00x.rpg.telas
 
-import io.github.filipe00x.rpg.arte.Objetos
+import io.github.filipe00x.rpg.arte.Bioma
+import io.github.filipe00x.rpg.arte.Natureza
 import io.github.filipe00x.rpg.arte.Paleta
 import io.github.filipe00x.rpg.arte.Personagens
 import io.github.filipe00x.rpg.arte.TILE
-import io.github.filipe00x.rpg.arte.Terreno
+import io.github.filipe00x.rpg.arte.Textura
 import io.github.filipe00x.rpg.arte.esfera
 import io.github.filipe00x.rpg.arte.limiarBayer
 import io.github.filipe00x.rpg.arte.ruido
@@ -121,10 +122,13 @@ object VistaDoMapa {
         val l0 = topo.floorDiv(TILE) - 2
         val l1 = (topo + altura).floorDiv(TILE) + 1
         fun fora(c: Int, l: Int) = c < 0 || l < 0 || c >= colunas || l >= linhas
+        val bioma = mapa.terreno.bioma
         if (mapa.interior) {
+            // Num lugar fechado, a rocha maciça; no Altar dos Céus, o céu.
+            val cor = if (bioma.textura == Textura.NUVEM) bioma.abismo[1] else bioma.topoDaParede
             p.recortado(x, y, largura, altura) {
                 p.deslocado(x - esq, y - topo) {
-                    for (l in l0..l1) for (c in c0..c1) if (fora(c, l)) p.retangulo(c * TILE, l * TILE, TILE, TILE, Terreno.PAREDE_TOPO)
+                    for (l in l0..l1) for (c in c0..c1) if (fora(c, l)) p.retangulo(c * TILE, l * TILE, TILE, TILE, cor)
                 }
             }
             return
@@ -132,14 +136,14 @@ object VistaDoMapa {
         p.recortado(x, y, largura, altura) {
             p.deslocado(x - esq, y - topo) {
                 // O chão da mata, de um ladrilho pronto (desenhar ponto a ponto custaria caro no relógio).
-                val chao = CHAO_DA_MATA
+                val chao = chaoDaMata(bioma)
                 for (l in l0..l1) for (c in c0..c1) {
                     if (!fora(c, l)) continue
                     p.recortado(c * TILE, l * TILE, TILE, TILE) {
                         p.imagem(chao, (c * TILE).floorDiv(chao.largura) * chao.largura, (l * TILE).floorDiv(chao.altura) * chao.altura)
                     }
                 }
-                val arvore = Objetos.ARVORE
+                val arvore = Natureza.arvoreDe(bioma.beira.arvoredo)
                 for (l in l0..l1) for (c in c0..c1) {
                     if (!fora(c, l) || (c + l).mod(2) != 0) continue
                     val dx = ruido(c, l, 5).mod(5) - 2
@@ -149,14 +153,15 @@ object VistaDoMapa {
         }
     }
 
-    private val MATA_FUNDO = Cor.rgb(0x16301E)
+    /** O chão de folhas da mata de cada bioma, 64×64, que se repete. */
+    private val chaosDaMata = mutableMapOf<Bioma, Imagem>()
 
-    /** O chão de folhas da mata, 64×64, que se repete. */
-    private val CHAO_DA_MATA: Imagem by lazy {
+    private fun chaoDaMata(b: Bioma): Imagem = chaosDaMata.getOrPut(b) {
+        val tons = b.beira.chao
         val img = Imagem(64, 64)
         for (yy in 0 until 64) for (xx in 0 until 64) {
             val q = ruido(xx, yy, 31).mod(100)
-            img[xx, yy] = if (q < 55) MATA_FUNDO else if (q < 90) Paleta.FOLHA1 else Paleta.FOLHA2
+            img[xx, yy] = if (q < 55) tons[0] else if (q < 90) tons[1] else tons[2]
         }
         img
     }

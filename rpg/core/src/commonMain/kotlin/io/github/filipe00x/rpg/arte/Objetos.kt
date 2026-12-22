@@ -12,8 +12,8 @@ object Objetos {
     private val ROCHA = listOf(Paleta.PEDRA0, Paleta.PEDRA1, Paleta.PEDRA2, Paleta.PEDRA3)
 
     /** Sombra suave no chão, só onde ainda não há desenho. */
-    internal fun sombra(img: Imagem, cx: Int, cy: Int, rx: Int, ry: Int) {
-        val cor = Cor.comAlfa(Paleta.GRAMA0, 120)
+    internal fun sombra(img: Imagem, cx: Int, cy: Int, rx: Int, ry: Int, tom: Int = Paleta.GRAMA0) {
+        val cor = Cor.comAlfa(tom, 120)
         for (y in cy - ry..cy + ry) {
             for (x in cx - rx..cx + rx) {
                 val nx = (x - cx).toFloat() / rx

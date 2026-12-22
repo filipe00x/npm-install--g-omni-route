@@ -40,6 +40,10 @@ enum class TipoDeObjeto(
     /** A ponte deixa atravessar a água funda. */
     PONTE("Ponte", bloqueiaPasso = false, bloqueiaTiro = false),
 
+    /** A lava e o vazio são do chão, e não objetos: seguram quem anda, e os tiros passam por cima. */
+    LAVA("Lava", bloqueiaPasso = true, bloqueiaTiro = false),
+    VAZIO("Vazio", bloqueiaPasso = true, bloqueiaTiro = false),
+
     /** Só enfeite: não muda nada na luta. */
     ENFEITE("Enfeite", bloqueiaPasso = false, bloqueiaTiro = false),
 }
@@ -123,8 +127,15 @@ class Ponto(
     val destino: String? = null,
     val destinoColuna: Int = 0,
     val destinoLinha: Int = 0,
+    /** O marco que abre a passagem (o chefe da área vencido, por exemplo); null: sempre aberta. */
+    val exige: String? = null,
+    /** O que o herói lê quando a passagem ainda está fechada. */
+    val fechado: String = "",
 ) {
     fun contem(c: Int, l: Int) = c in coluna until coluna + largura && l in linha until linha + altura
+
+    /** Se a passagem está aberta para quem tem estes [marcos]. */
+    fun aberta(marcos: Set<String>): Boolean = exige == null || exige in marcos
 }
 
 /**
@@ -162,15 +173,64 @@ class Morador(
     val velocidade: Float = 1.5f,
 )
 
+/** O tempo que faz no mapa: o que cai, voa ou passa por cima dele o dia inteiro. */
+enum class Clima {
+    LIMPO,
+
+    /** Folhas caindo devagar e vaga-lumes dourados: o Bosque dos Sussurros. */
+    VAGALUMES,
+
+    /** Sombras de nuvens passando pelo chão e folhas de outono: a Estrada Real. */
+    NUVENS,
+
+    /** Faixas de névoa baixa: os Lagos. */
+    NEVOA,
+
+    /** Flocos raros e vento de montanha: os Montes de Ferro. */
+    VENTO,
+
+    /** Gaivotas passando e o ar salgado: a Costa. */
+    GAIVOTAS,
+
+    /** Areia soprada rente ao chão: o Deserto. */
+    AREIA,
+
+    /** Neve caindo: a Tundra. */
+    NEVE,
+
+    /** Letras de luz e pétalas subindo: as Ruínas de Aeloria. */
+    RUNAS,
+
+    /** Cinza caindo e brasas subindo: as Terras de Cinza. */
+    CINZAS,
+
+    /** Almas azuis subindo devagar: o Reino dos Mortos. */
+    ALMAS,
+
+    /** Penas de luz caindo: o Altar dos Céus. */
+    PENAS,
+
+    /** Pó parado no ar: as cavernas, as minas e as tumbas. */
+    POEIRA,
+}
+
+/** A luz de uma tocha, um lampião ou um cristal: o meio dela, em pixels do mapa, a cor e o raio. */
+class Lume(val x: Int, val y: Int, val cor: Int, val raio: Int = 22)
+
 /**
- * O que se mexe sozinho no mapa, só para dar vida: a fumaça das chaminés, as pás dos moinhos, as galinhas
- * e as brasas. As posições da fumaça e dos moinhos são em pixels do mapa; as áreas, em tiles.
+ * O que se mexe sozinho no mapa, só para dar vida: a fumaça das chaminés, as pás dos moinhos, as galinhas,
+ * as brasas, as luzes que tremem e o [clima]. As posições da fumaça e dos moinhos são em pixels do mapa; as
+ * áreas, em tiles.
  */
 class Ambientacao(
     val fumacas: List<Pair<Int, Int>> = emptyList(),
     val moinhos: List<Pair<Int, Int>> = emptyList(),
     val galinhas: List<Zona> = emptyList(),
     val brasas: List<Zona> = emptyList(),
+    val lumes: List<Lume> = emptyList(),
+    val clima: Clima = Clima.LIMPO,
+    /** O quanto o lugar é escuro (0 a 255): as minas e os castelos. As [lumes] abrem clareiras nele. */
+    val penumbra: Int = 0,
 )
 
 class MapaRegiao(
@@ -193,8 +253,8 @@ class MapaRegiao(
     /** O nome curto, para a partida salva saber em que mapa o herói está ("vale", "toca"). */
     val id: String = nome.lowercase(),
 ) {
-    /** O chão é desenhado uma vez só e guardado. */
-    val chao: Imagem by lazy { terreno.desenhar() }
+    /** O chão desenhado. Ele pesa uns 3 MB, então só os últimos mapas usados ficam guardados (veja [Chaos]). */
+    val chao: Imagem get() = Chaos.de(this)
 
     /** O nome da área do tile ([c], [l]): a primeira zona que o contém, ou o nome da região. */
     fun zonaEm(c: Int, l: Int): String = zonas.firstOrNull { it.contem(c, l) }?.nome ?: nome
@@ -207,5 +267,25 @@ class MapaRegiao(
     /** A faixa de nível dos monstros de cada área (só as que têm monstros). */
     val niveisDasZonas: Map<String, IntRange> by lazy {
         zonas.mapNotNull { z -> z.niveis?.let { z.nome to it } }.toMap()
+    }
+}
+
+/**
+ * O chão desenhado dos últimos mapas usados. O jogo tem dezenas de mapas, e o relógio tem pouca memória: ficam
+ * guardados o mapa de agora e o de antes (entrar e sair de uma caverna não redesenha nada); os outros se
+ * desenham de novo quando o herói volta.
+ */
+private object Chaos {
+    private const val GUARDADOS = 2
+    private val ultimos = ArrayDeque<Pair<MapaRegiao, Imagem>>()
+
+    fun de(m: MapaRegiao): Imagem {
+        ultimos.firstOrNull()?.let { (mapa, img) -> if (mapa === m) return img }
+        val achado = ultimos.firstOrNull { it.first === m }
+        if (achado != null) ultimos.remove(achado)
+        val par = achado ?: (m to m.terreno.desenhar())
+        ultimos.addFirst(par)
+        while (ultimos.size > GUARDADOS) ultimos.removeLast()
+        return par.second
     }
 }

@@ -28,7 +28,7 @@ object Construcoes {
     val BRASA = listOf(Cor.rgb(0x8E1E10), Cor.rgb(0xD8461A), Cor.rgb(0xFF8A2A), Cor.rgb(0xFFD25A))
 
     /** Telhado de telhas em fileiras, num trapézio (como o das casas). */
-    private fun telhado(p: Pincel, topo: Int, base: Int, xTopo0: Float, xTopo1: Float, xBase0: Float, xBase1: Float, cores: List<Int>) {
+    internal fun telhado(p: Pincel, topo: Int, base: Int, xTopo0: Float, xTopo1: Float, xBase0: Float, xBase1: Float, cores: List<Int>) {
         p.poligono(listOf(xTopo0 to topo.toFloat(), xTopo1 to topo.toFloat(), xBase1 to base.toFloat(), xBase0 to base.toFloat())) { x, y ->
             val fileira = (y - topo) / 4
             val dentro = (y - topo) % 4
@@ -47,7 +47,7 @@ object Construcoes {
     }
 
     /** Janela de vidro com moldura; com [acesa], a luz de dentro é quente. */
-    private fun janela(p: Pincel, x: Int, y: Int, w: Int, h: Int, acesa: Boolean = false) {
+    internal fun janela(p: Pincel, x: Int, y: Int, w: Int, h: Int, acesa: Boolean = false) {
         p.retangulo(x - 1, y - 1, w + 2, h + 2, Paleta.MADEIRA1)
         if (acesa) {
             p.retangulo(x, y, w, h, Paleta.OURO1)
@@ -63,7 +63,7 @@ object Construcoes {
     }
 
     /** Base de pedra de uma construção, com um degrau na porta. */
-    private fun alicerce(p: Pincel, x: Int, y: Int, w: Int, portaX: Int, portaW: Int) {
+    internal fun alicerce(p: Pincel, x: Int, y: Int, w: Int, portaX: Int, portaW: Int) {
         p.retangulo(x, y, w, 3, Paleta.PEDRA1)
         for (xx in x until x + w step 5) p.retangulo(xx, y, 4, 1, Paleta.PEDRA2)
         p.retangulo(portaX - 2, y, portaW + 4, 3, Paleta.PEDRA3)
@@ -884,6 +884,39 @@ object Construcoes {
                 x += 16
             }
             p.retangulo(largura - 5, y - 1, 3, 4, Paleta.MADEIRA2)
+        }
+        contornar(img, Paleta.MADEIRA0)
+        return Sprite.de(img)
+    }
+
+    /** Ponte de tábuas de [tiles] tiles, de norte a sul, que passa 4 pixels de cada lado para cobrir a margem. */
+    fun ponteEmPe(tiles: Int): Sprite {
+        val altura = tiles * TILE + 8
+        val img = Imagem(20, altura)
+        val p = Pincel(img)
+        p.retangulo(18, 4, 2, altura - 8, Cor.comAlfa(Paleta.AGUA0, 150))
+        for (y in 1 until altura - 1 step 4) {
+            val tom = when (ruido(y, 3, 17) % 3) {
+                0 -> Paleta.MADEIRA2
+                1 -> Paleta.MADEIRA3
+                else -> Cor.misturar(Paleta.MADEIRA2, Paleta.MADEIRA3, 0.5f)
+            }
+            p.retangulo(3, y, 13, 3, tom)
+            p.linhaH(3, y, 13, Cor.misturar(tom, Paleta.BRANCO, 0.18f))
+            p.linhaH(3, y + 3, 13, Paleta.MADEIRA1)
+            p.ponto(5, y + 1, Paleta.MADEIRA0)
+            p.ponto(13, y + 1, Paleta.MADEIRA0)
+        }
+        for (x in listOf(1, 16)) {
+            p.retangulo(x, 0, 2, altura, Paleta.MADEIRA1)
+            p.linhaV(x, 0, altura, Paleta.MADEIRA3)
+            var y = 1
+            while (y < altura - 3) {
+                p.retangulo(x - 1, y, 4, 3, Paleta.MADEIRA2)
+                p.linhaH(x - 1, y, 4, Paleta.MADEIRA3)
+                y += 16
+            }
+            p.retangulo(x - 1, altura - 4, 4, 3, Paleta.MADEIRA2)
         }
         contornar(img, Paleta.MADEIRA0)
         return Sprite.de(img)

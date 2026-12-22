@@ -156,8 +156,15 @@ class Campo private constructor(
             val t = mapa.terreno
             val solos = Array(t.colunas * t.linhas) { t[it % t.colunas, it / t.colunas] }
             val objetos = arrayOfNulls<TipoDeObjeto>(t.colunas * t.linhas)
-            // A parede da caverna segura passo e tiro, como a pedra.
-            for (i in solos.indices) if (solos[i] == Solo.PAREDE) objetos[i] = TipoDeObjeto.PEDRA
+            // A parede da caverna segura passo e tiro, como a pedra; a lava e o vazio seguram só os passos.
+            for (i in solos.indices) {
+                when (solos[i]) {
+                    Solo.PAREDE -> objetos[i] = TipoDeObjeto.PEDRA
+                    Solo.LAVA -> objetos[i] = TipoDeObjeto.LAVA
+                    Solo.ABISMO -> objetos[i] = TipoDeObjeto.VAZIO
+                    else -> Unit
+                }
+            }
             for (o in mapa.objetos) {
                 if (o.tipo == TipoDeObjeto.ENFEITE) continue
                 val primeira = if (o.tipo == TipoDeObjeto.ARVORE) o.linha + o.alturaTiles - 1 else o.linha

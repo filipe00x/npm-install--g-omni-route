@@ -3,12 +3,14 @@ package io.github.filipe00x.rpg.ferramentas
 import io.github.filipe00x.rpg.arte.Aparencia
 import io.github.filipe00x.rpg.arte.Arma
 import io.github.filipe00x.rpg.arte.Conjunto
+import io.github.filipe00x.rpg.arte.Construcoes
 import io.github.filipe00x.rpg.arte.CorDoCabelo
 import io.github.filipe00x.rpg.arte.Empunhada
 import io.github.filipe00x.rpg.arte.Equipamento
 import io.github.filipe00x.rpg.arte.Genero
 import io.github.filipe00x.rpg.arte.Heroi
 import io.github.filipe00x.rpg.arte.LinhaDeArmadura
+import io.github.filipe00x.rpg.arte.Natureza
 import io.github.filipe00x.rpg.arte.Paleta
 import io.github.filipe00x.rpg.arte.Passos
 import io.github.filipe00x.rpg.arte.Penteado
@@ -418,6 +420,12 @@ fun main(args: Array<String>) {
         salvar(mapaInteiro(TocaDasBrasas.mapa), File(destino, "mapa-toca-das-brasas.png"))
         return
     }
+    // Só a folha com os objetos do mapa, um embaixo do outro com o nome: `run --args="objetos pasta"`.
+    if (args.firstOrNull() == "objetos") {
+        val destino = File(args.getOrNull(1) ?: "docs/prova-visual").apply { mkdirs() }
+        for ((nome, quem) in listOf("natureza" to Natureza, "construcoes" to Construcoes)) salvar(folhaDeObjetos(quem), File(destino, "objetos-$nome.png"))
+        return
+    }
     // Só algumas amostras, pelo nome, para conferir uma tela: `run --args="so pasta mapa mapa-fala"`.
     if (args.firstOrNull() == "so") {
         val destino = File(args.getOrNull(1) ?: "docs/prova-visual").apply { mkdirs() }
@@ -634,6 +642,35 @@ private fun mapaInteiro(mapa: MapaRegiao = ValeDoTrigo.mapa): BufferedImage {
     val saida = BufferedImage(img.largura, img.altura, BufferedImage.TYPE_INT_ARGB)
     saida.setRGB(0, 0, img.largura, img.altura, img.pixels, 0, img.largura)
     return saida
+}
+
+/** Todos os sprites sem parâmetros de um catálogo (como [Construcoes]), ampliados e com o nome embaixo. */
+private fun folhaDeObjetos(catalogo: Any): BufferedImage {
+    val sprites = catalogo.javaClass.methods
+        .filter { it.returnType == Sprite::class.java && it.parameterCount == 0 && it.name.startsWith("get") }
+        .map { it.name.removePrefix("get").removeSuffix("_") to it.invoke(catalogo) as Sprite }
+        .sortedWith(compareBy({ it.second.altura / 8 }, { it.first }))
+    val escala = 3
+    val colunas = 9
+    val larguraQuadro = 72 * escala
+    val fileiras = sprites.chunked(colunas)
+    val alturas = fileiras.map { f -> f.maxOf { it.second.altura } * escala + 44 }
+    val (folha, g) = novaFolha(colunas * larguraQuadro + 20, alturas.sum() + 20)
+    var y = 10
+    for ((i, f) in fileiras.withIndex()) {
+        for ((j, par) in f.withIndex()) {
+            val (nome, s) = par
+            val x = 10 + j * larguraQuadro
+            g.color = Color(0x4A, 0x6A, 0x52)
+            g.fillRect(x, y, larguraQuadro - 8, alturas[i] - 8)
+            val quadro = BufferedImage(s.largura, s.altura, BufferedImage.TYPE_INT_ARGB)
+            for (yy in 0 until s.altura) for (xx in 0 until s.largura) quadro.setRGB(xx, yy, s[xx, yy])
+            g.drawImage(quadro, x + (larguraQuadro - 8 - s.largura * escala) / 2, y + alturas[i] - 36 - s.altura * escala, s.largura * escala, s.altura * escala, null)
+            g.drawImage(rotulo(nome.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() }, Paleta.TEXTO, 1), x + 6, y + alturas[i] - 26, null)
+        }
+        y += alturas[i]
+    }
+    return folha
 }
 
 private fun salvar(img: BufferedImage, arquivo: File) {

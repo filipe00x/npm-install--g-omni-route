@@ -54,6 +54,7 @@ import io.github.filipe00x.rpg.telas.Andar
 import io.github.filipe00x.rpg.telas.Aparelho
 import io.github.filipe00x.rpg.telas.BotaoDaLuta
 import io.github.filipe00x.rpg.telas.CampoDaCriacao
+import io.github.filipe00x.rpg.telas.Despertar
 import io.github.filipe00x.rpg.telas.EspacoDaMontagem
 import io.github.filipe00x.rpg.telas.Ficha
 import io.github.filipe00x.rpg.telas.HabilidadeNoBotao
@@ -64,6 +65,7 @@ import io.github.filipe00x.rpg.telas.SecaoDaLoja
 import io.github.filipe00x.rpg.telas.TelaCriacao
 import io.github.filipe00x.rpg.telas.TelaDialogo
 import io.github.filipe00x.rpg.telas.TelaDoChefe
+import io.github.filipe00x.rpg.telas.TelaDoDespertar
 import io.github.filipe00x.rpg.telas.TelaExploracao
 import io.github.filipe00x.rpg.telas.TelaHabilidades
 import io.github.filipe00x.rpg.telas.TelaLista
@@ -334,7 +336,7 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
         modo = when (passo) {
             is Passo.Conversa -> Conversa(passo)
             is Passo.Luta -> passo.chefe?.let { Apresentacao(passo, it) } ?: Luta(passo.encontro, missao = null, historia = true)
-            is Passo.Classe -> escolhaDaClasse()
+            is Passo.Classe -> EscolhaDaClasse(p)
             is Passo.Livre -> explorando()
         }
     }
@@ -708,25 +710,55 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
 
     // ---- A escolha da classe --------------------------------------------------------------------
 
-    private fun escolhaDaClasse(): Modo {
-        val p = partida!!
-        val tipos = TipoDeArma.entries
-        val figuras = mutableMapOf<Int, Sprite>()
-        fun armaDo(t: TipoDeArma) = Arma.entries.first { it.temTier && it.tipo == t }
-        return Menu("classe", tocarEscolhe = false, aoVoltar = { modo = pausa(modo) }, montar = { s ->
-            val t = tipos[s]
-            TelaLista(
-                "O baú do Piaro",
-                tipos.map { ItemDaLista(it.classe, IconesDasHabilidades.daArma(it), armaDo(it).nome.uppercase(), Classes.resumo(it)) },
-                s,
-                figura = figuras.getOrPut(s) { Heroi.grande(p.aparencia, ItemDeArma(armaDo(t), Tier.T1).empunharEm(p.equipamento)) },
-                botao = "Escolher",
-            )
-        }) { i ->
-            p.escolherClasse(tipos[i])
-            salvar()
-            vibrar(60)
-            avancarHistoria()
+    /**
+     * O baú do Piaro: a cena do [Despertar], do baú fechado à arma na mão. O anel gira com a coroa, com o dedo
+     * arrastando para os lados, com as setas ou com um toque numa arma. A classe só vale quando a cena acaba.
+     */
+    private inner class EscolhaDaClasse(val p: Partida) : Modo("classe") {
+        val cena = Despertar(p.aparencia, p.equipamento)
+        private val tela = TelaDoDespertar(ap, cena)
+        private var xDoDedo = 0
+
+        /** As classes, enquanto ainda dá para escolher. */
+        val opcoes: List<String> get() = if (cena.momento == Despertar.Momento.DESPERTAR) emptyList() else cena.lendas.map { it.tipo.classe }
+
+        override fun desenhar(p: Pincel) = tela.desenhar(p)
+
+        override fun atualizar(segundos: Float) {
+            cena.atualizar(segundos)
+            for (ms in cena.tirarPulsos()) vibrar(ms)
+        }
+
+        override fun girar(passos: Int) = cena.girar(passos)
+
+        override fun apertar(dedo: Int, x: Int, y: Int, xMundo: Float, yMundo: Float, chave: Any?) {
+            xDoDedo = x
+        }
+
+        override fun arrastar(dedo: Int, x: Int, y: Int, xMundo: Float, yMundo: Float) {
+            val passos = (x - xDoDedo) / PASSO_DO_DEDO
+            if (passos == 0) return
+            xDoDedo += passos * PASSO_DO_DEDO
+            cena.girar(passos)
+        }
+
+        override fun tocar(chave: Any?) {
+            when {
+                cena.pronto -> {
+                    p.escolherClasse(cena.lenda.tipo)
+                    salvar()
+                    avancarHistoria()
+                }
+                cena.momento != Despertar.Momento.ESCOLHA -> if (cena.podePular) cena.pular()
+                chave is Toque.Girar -> cena.girar(chave.passos)
+                chave is Toque.Opcao -> cena.irPara(chave.indice)
+                chave == Toque.Confirmar -> cena.escolher()
+            }
+        }
+
+        override fun voltar(): Boolean {
+            modo = pausa(this)
+            return true
         }
     }
 
@@ -2437,11 +2469,16 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
     var autoLuta: ((Batalha) -> Comando)? = null
 
     /** Os textos das opções da lista de agora (vazio fora das listas). */
-    val opcoes: List<String> get() = (modo as? Menu)?.tela()?.itens?.map { it.texto } ?: emptyList()
+    val opcoes: List<String> get() = when (val m = modo) {
+        is Menu -> m.tela().itens.map { it.texto }
+        is EscolhaDaClasse -> m.opcoes
+        else -> emptyList()
+    }
 
     /** A opção marcada na lista de agora; -1 nas outras telas. */
     val marcada: Int get() = when (val m = modo) {
         is Menu -> m.sel
+        is EscolhaDaClasse -> m.cena.sel
         else -> -1
     }
 
@@ -2496,6 +2533,9 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
     companion object {
         /** O nome do jogo, por enquanto a sugestão do plano. */
         const val TITULO_DO_JOGO = "Crônica dos Selos"
+
+        /** Na escolha da classe, o anel anda uma arma a cada tantos pixels de dedo arrastado. */
+        const val PASSO_DO_DEDO = 26
 
         /** Pixels lógicos que o dedo anda antes de o toque virar arrasto. */
         const val ARRASTO = 6
@@ -2600,6 +2640,6 @@ object Classes {
         TipoDeArma.ADAGAS -> "Rápido, venenoso e letal no primeiro golpe."
         TipoDeArma.CAJADO -> "Fogo, gelo e raio, com dano em área."
         TipoDeArma.CETRO -> "Cura, protege e pune os demônios com a Luz."
-        TipoDeArma.GRIMORIO -> "Maldições, dreno de vida e dano ao longo do tempo."
+        TipoDeArma.GRIMORIO -> "Maldições, dreno de vida e dano contínuo."
     }
 }

@@ -1004,12 +1004,19 @@ class Batalha(
         envelhecerEfeitos(dt)
         avisarDaVidaBaixa()
         // A borda da zona segura o herói: fugir é só pela pausa.
-        val longe = distanciaNaZona(heroi.x, heroi.y)
-        if (longe > zonaRaio) {
-            val k = (zonaRaio - 0.5f) / longe
-            heroi.x = zonaX + (heroi.x - zonaX) * k
-            heroi.y = zonaY + (heroi.y - zonaY) * k
-        }
+        segurarNaZona(zonaRaio, zonaRaio - 0.5f)
+    }
+
+    /**
+     * Se o herói passou de [ate] do centro da zona, volta para [limite], e nunca para cima do que bloqueia: uma
+     * esquiva na borda podia deixá-lo dentro de uma casa ou da água, sem como sair andando.
+     */
+    private fun segurarNaZona(ate: Float, limite: Float) {
+        val h = heroi
+        if (distanciaNaZona(h.x, h.y) <= ate && campo.podePisar(h.x, h.y)) return
+        val (x, y) = pontoNaZona(h.x, h.y, limite) { px, py -> campo.podePisar(px, py) } ?: return
+        h.x = x
+        h.y = y
     }
 
     /**
@@ -1265,12 +1272,7 @@ class Batalha(
             h.x = d.x
             h.y = d.y
             // O empurrão nunca tira o herói da zona: fugir é só pela pausa.
-            val longe = distanciaNaZona(h.x, h.y)
-            val limite = zonaRaio - 2f
-            if (longe > limite) {
-                h.x = zonaX + (h.x - zonaX) * limite / longe
-                h.y = zonaY + (h.y - zonaY) * limite / longe
-            }
+            segurarNaZona(zonaRaio - 2f, zonaRaio - 2f)
         } else if (h.arrancada > 0f) {
             val passo = min(dt, h.arrancada)
             h.arrancada -= passo

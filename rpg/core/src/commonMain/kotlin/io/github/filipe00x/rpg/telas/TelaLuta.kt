@@ -715,7 +715,7 @@ class TelaLuta(
         if (h.vivo && h.vida < h.vidaMax * OFEGA && sin(batalha.relogio * 9f) > 0f) y -= 1
         // O golpe normal, quadro a quadro (as habilidades usam a pose de golpe de sempre).
         val g = batalha.golpeDoHeroi
-        val quadro = if (h.golpe <= 0f && g != null) golpesNaTela.quadroDoHeroi(g) else null
+        val quadro = if (h.golpe <= 0f && g != null && batalha.golpeQuadro >= 0) golpesNaTela.quadroDoHeroi(g) else null
         val figura = when {
             h.golpe > 0f -> golpe
             quadro != null -> quadro.figura

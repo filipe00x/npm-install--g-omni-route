@@ -333,6 +333,7 @@ internal class GolpesDoHeroi(private val b: Batalha) {
         }
         decidir(g)
         ultimoGolpe = b.tempo
+        b.registrar("contato ${a.forma}" + if (g.terceiro) " ${a.terceiro}" else "")
         when (a.forma) {
             FormaDoAtaque.ARCO, FormaDoAtaque.LINHA, FormaDoAtaque.CIRCULO -> deperto(g)
             FormaDoAtaque.SOPRO -> sopro(g)
@@ -491,7 +492,7 @@ internal class GolpesDoHeroi(private val b: Batalha) {
         g.pegou = max(g.pegou, alvos.size)
         for (m in alvos) {
             acertar(m, g, g.bruto * mult, h.x, h.y)
-            b.efeitos += Faisca(m.x, m.y - 8f - m.altura, a.cor1, cruz = a.forma == FormaDoAtaque.LINHA || g.critico, grande = g.critico)
+            b.efeitos += Faisca(m.x, m.y - 8f - m.altura, a.cor1, cruz = a.forma == FormaDoAtaque.LINHA || g.critico, grande = g.critico || g.terceiro)
             when (a.familia) {
                 FamiliaDeArma.FORCADO -> b.efeitos += Particulas(m.x, m.y - 8f, TipoDeParticula.PALHA, 0, g.angulo)
                 FamiliaDeArma.MACHADO -> b.efeitos += Particulas(m.x, m.y - 8f, TipoDeParticula.LASCAS, 0, g.angulo)
@@ -717,7 +718,7 @@ internal class GolpesDoHeroi(private val b: Batalha) {
             else -> 0f
         }
         acertar(m, g, t.dano.toFloat(), t.x - t.vx * 4f, t.y - t.vy * 4f, empurraForcado = empurra, porTiro = true)
-        b.efeitos += Faisca(m.x, m.y - 8f - m.altura, g.ataque.cor1, cruz = t.tipo == TipoDeTiro.VIROTE, grande = g.critico)
+        b.efeitos += Faisca(m.x, m.y - 8f - m.altura, g.ataque.cor1, cruz = t.tipo == TipoDeTiro.VIROTE, grande = g.critico || g.terceiro)
         if (t.tipo == TipoDeTiro.FLECHA || t.tipo == TipoDeTiro.VIROTE) {
             b.efeitos += Cravada(m, t.vx, t.vy, g.ataque.cor1)
         }

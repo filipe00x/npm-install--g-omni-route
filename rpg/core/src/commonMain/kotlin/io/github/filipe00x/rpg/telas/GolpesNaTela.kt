@@ -95,24 +95,24 @@ internal class GolpesNaTela(private val batalha: Batalha, private val corpo: () 
             }
             FamiliaDeArma.MACHADO -> when {
                 t && a.terceiro == Terceiro.RODOPIO -> when {
-                    q < 3 -> quadro(Pose(-30, sobe = 3))
+                    q < 3 -> quadro(Pose(-90, avanco = -2, sobe = 1), corpo = -1)
                     q <= 8 -> quadro(Pose(90, avanco = 1), vira = (q - 3) / 2 % 2 == 1)
                     q <= 11 -> quadro(Pose(130, avanco = 1))
                     else -> null
                 }
                 else -> when {
-                    q < c - 1 -> quadro(Pose(-30, sobe = 3))
-                    q == c - 1 -> quadro(Pose(60, sobe = 1))
+                    q < c - 1 -> quadro(Pose(5, avanco = -2, sobe = 6))
+                    q == c - 1 -> quadro(Pose(70, sobe = 3))
                     q == c -> quadro(Pose(140, avanco = 2))
-                    q <= c + 4 -> quadro(Pose(150, avanco = 1))
-                    q <= c + 6 -> quadro(Pose(90))
+                    q <= c + 4 -> quadro(Pose(160, avanco = 1))
+                    q <= c + 6 -> quadro(Pose(100))
                     q <= c + 8 -> quadro(Pose(45))
                     else -> null
                 }
             }
             FamiliaDeArma.MARTELO -> if (t && a.terceiro == Terceiro.TREMOR) {
                 when {
-                    q < c -> quadro(Pose(-20, sobe = 3, outraAvanco = 1), corpo = min(4, q + 1))
+                    q < c -> quadro(Pose(0, avanco = -1, sobe = 6, outraAvanco = 1), corpo = min(4, q + 1))
                     q == c -> quadro(Pose(170, avanco = 3, outraAvanco = 1))
                     q <= c + 6 -> quadro(Pose(165, avanco = 2, outraAvanco = 1))
                     q <= c + 9 -> quadro(Pose(90, outraAvanco = 1))
@@ -120,8 +120,8 @@ internal class GolpesNaTela(private val batalha: Batalha, private val corpo: () 
                 }
             } else {
                 when {
-                    q < c - 1 -> quadro(Pose(-20, sobe = 3, outraAvanco = 1))
-                    q == c - 1 -> quadro(Pose(60, sobe = 2, outraAvanco = 1))
+                    q < c - 1 -> quadro(Pose(5, avanco = -1, sobe = 6, outraAvanco = 1))
+                    q == c - 1 -> quadro(Pose(70, sobe = 3, outraAvanco = 1))
                     q == c -> quadro(Pose(160, avanco = 3, outraAvanco = 1))
                     q <= c + 6 -> quadro(Pose(160, avanco = 2, outraAvanco = 1))
                     q <= c + 9 -> quadro(Pose(90, outraAvanco = 1))
@@ -186,11 +186,11 @@ internal class GolpesNaTela(private val batalha: Batalha, private val corpo: () 
 
     /** As armas de corte: a lâmina vai para trás, varre a frente e passa (o 3º, mais forte). */
     private fun varrer(q: Int, c: Int, t: Boolean): QuadroDoHeroi? = when {
-        q < c - 1 -> quadro(Pose(if (t) -90 else -70, avanco = -1, sobe = 1))
-        q == c - 1 -> quadro(Pose(100, avanco = 2))
-        q == c -> quadro(Pose(120, avanco = 2))
-        q <= c + 3 -> quadro(Pose(135, avanco = 1))
-        q <= c + 5 -> quadro(Pose(60))
+        q < c - 1 -> quadro(Pose(if (t) 15 else 25, avanco = -1, sobe = if (t) 6 else 5))
+        q == c - 1 -> quadro(Pose(95, avanco = 2, sobe = 2))
+        q == c -> quadro(Pose(125, avanco = 2))
+        q <= c + 3 -> quadro(Pose(150, avanco = 1))
+        q <= c + 5 -> quadro(Pose(70))
         else -> null
     }
 
@@ -246,6 +246,11 @@ internal class GolpesNaTela(private val batalha: Batalha, private val corpo: () 
                         val treme = if (q == c) -s else s
                         p.linha(cx, topo, cx + treme, my, CORDA)
                         p.linha(cx + treme, my, cx, baixo, CORDA)
+                        // A corda estala: um clarão na frente do arco (no 3º, maior).
+                        if (q == c) {
+                            EfeitosDeGolpe.clarao(p, mx + s * 3, my, if (g.terceiro) 5 else 3, a.cor1, 0.2f)
+                            EfeitosDeGolpe.estouro(p, mx + s * 3, my, if (g.terceiro) 9f else 6f, a.cor1, 0.3f, 6, q)
+                        }
                     }
                 }
             }
@@ -346,7 +351,7 @@ internal class GolpesNaTela(private val batalha: Batalha, private val corpo: () 
         val s = if (esquerda) -1 else 1
         val cx = x
         val cy = y - 9 - corpo
-        val grosso = if (t) 1 else 0
+        val grosso = if (t) 2 else 0
         // A espessura e a força do rastro: cheio no quadro antes do contato e no contato, depois afina.
         fun espessura(base: Int): Int = when (q - c) {
             -1, 0 -> base + grosso
@@ -365,7 +370,7 @@ internal class GolpesNaTela(private val batalha: Batalha, private val corpo: () 
                 if (t && (a.terceiro == Terceiro.GIRO || a.terceiro == Terceiro.CEIFA)) {
                     arcoDoCorte(p, g, cx, cy, s, ::espessura, ::alfa)
                 } else {
-                    val e = espessura(2)
+                    val e = espessura(3)
                     if (e > 0) {
                         val alcance = if (t && a.terceiro == Terceiro.ESTOCADA_LONGA) a.alcanceDoTerceiro else a.alcance
                         val pontas = if (t && a.terceiro == Terceiro.TRES_PONTAS) listOf(-0.17f, 0f, 0.17f) else listOf(0f)
@@ -438,18 +443,24 @@ internal class GolpesNaTela(private val batalha: Batalha, private val corpo: () 
                 // Um quarto da volta por quadro (Q3 a Q6), e a volta inteira no contato.
                 val quartos = (q - 1).coerceIn(0, 4)
                 if (q in 2..c) {
-                    EfeitosDeGolpe.rastroEmArco(p, cx, cy, 22f, g.angulo, g.angulo + dir * quartos * PI.toFloat() / 2f, 3 + if (q == c) 1 else 0, a.cor1, a.cor2)
+                    EfeitosDeGolpe.rastroEmArco(
+                        p, cx, cy, 22f, g.angulo, g.angulo + dir * quartos * PI.toFloat() / 2f, if (q == c) 6 else 5,
+                        a.cor1, a.cor2, miolo = 50,
+                    )
                 } else if (q in c + 1..c + 2) {
-                    EfeitosDeGolpe.rastroEmArco(p, cx, cy, 22f, g.angulo, g.angulo + dir * 2f * PI.toFloat(), 3 - (q - c), a.cor1, a.cor2, alfa = 160)
+                    EfeitosDeGolpe.rastroEmArco(p, cx, cy, 22f, g.angulo, g.angulo + dir * 2f * PI.toFloat(), 5 - 2 * (q - c), a.cor1, a.cor2, alfa = 160)
                 }
             }
             t && a.terceiro == Terceiro.RODOPIO -> if (q in 3..10) {
                 // Duas voltas em 6 quadros: um meio arco que gira 120° por quadro.
                 val ini = g.angulo + dir * (q - 3) * 2.09f
-                EfeitosDeGolpe.rastroEmArco(p, cx, cy, 24f, ini, ini + dir * PI.toFloat(), if (q <= 8) 4 else 2, a.cor1, a.cor2, alfa = if (q <= 8) 255 else 150)
+                EfeitosDeGolpe.rastroEmArco(
+                    p, cx, cy, 24f, ini, ini + dir * PI.toFloat(), if (q <= 8) 6 else 3, a.cor1, a.cor2,
+                    alfa = if (q <= 8) 255 else 150, miolo = if (q <= 8) 50 else 0,
+                )
             }
             else -> {
-                val e = espessura(3)
+                val e = espessura(4)
                 if (e <= 0) return
                 val raio = if (t && a.terceiro == Terceiro.CEIFA) 30f else a.alcance
                 val abertura = (if (t && a.terceiro == Terceiro.CEIFA) 180f else a.angulo) * PI.toFloat() / 180f
@@ -457,7 +468,7 @@ internal class GolpesNaTela(private val batalha: Batalha, private val corpo: () 
                 // Para quem olha para a direita, o corte desce no sentido do relógio; para a esquerda, ao contrário.
                 val de = g.angulo - dir * meia
                 val ate = g.angulo + dir * meia
-                EfeitosDeGolpe.rastroEmArco(p, cx, cy, raio, de, ate, e, a.cor1, a.cor2, alfa())
+                EfeitosDeGolpe.rastroEmArco(p, cx, cy, raio, de, ate, e, a.cor1, a.cor2, alfa(), miolo = if (q - c in -1..0) 60 else 0)
             }
         }
     }
@@ -478,33 +489,52 @@ internal class GolpesNaTela(private val batalha: Batalha, private val corpo: () 
         val iy = y.roundToInt()
         when (t.tipo) {
             TipoDeTiro.FLECHA -> {
-                val comp = if (grande) 7f else 5f
-                if (grande) EfeitosDeGolpe.rastroEmLinha(p, x - dx * 13f, y - dy * 13f, x - dx * comp, y - dy * comp, 1, cor2, cor2, 150)
+                // A flecha: haste de 6 px (a carregada, 8, com a ponta acesa), penas claras e um rastro fino.
+                val comp = if (grande) 8f else 6f
+                val rastro = if (grande) 16f else 9f
+                EfeitosDeGolpe.rastroEmLinha(p, x - dx * (comp + rastro), y - dy * (comp + rastro), x - dx * comp, y - dy * comp, if (grande) 2 else 1, cor2, cor2, if (grande) 200 else 120)
                 p.linha((x - dx * comp).roundToInt(), (y - dy * comp).roundToInt(), ix, iy, Paleta.MADEIRA2)
-                p.ponto((x - dx * comp).roundToInt(), (y - dy * comp).roundToInt(), Paleta.BRANCO)
+                val penaX = (x - dx * comp).roundToInt()
+                val penaY = (y - dy * comp).roundToInt()
+                p.ponto(penaX - (dy * 1.2f).roundToInt(), penaY + (dx * 1.2f).roundToInt(), Paleta.BRANCO)
+                p.ponto(penaX + (dy * 1.2f).roundToInt(), penaY - (dx * 1.2f).roundToInt(), Paleta.BRANCO)
+                if (grande) p.circuloCheio(ix, iy, 2, Cor.comAlfa(cor1, 120))
                 p.ponto(ix, iy, cor1)
-                p.ponto((x + dx).roundToInt(), (y + dy).roundToInt(), Cor.comAlfa(cor1, 160))
+                p.ponto((x + dx).roundToInt(), (y + dy).roundToInt(), if (grande) Paleta.BRANCO else Cor.comAlfa(cor1, 200))
             }
             TipoDeTiro.VIROTE -> {
-                val comp = if (grande) 6f else 4f
-                if (grande) EfeitosDeGolpe.rastroEmLinha(p, x - dx * 16f, y - dy * 16f, x - dx * comp, y - dy * comp, 1, cor2, cor1, 170)
+                // O virote: curto e grosso (o pesado, mais comprido, com brilho), com rastro.
+                val comp = if (grande) 7f else 5f
+                EfeitosDeGolpe.rastroEmLinha(p, x - dx * (comp + 14f), y - dy * (comp + 14f), x - dx * comp, y - dy * comp, if (grande) 3 else 2, cor2, cor1, if (grande) 210 else 140)
                 for (k in 0..1) {
                     val ox = (-dy * k).roundToInt()
                     val oy = (dx * k).roundToInt()
                     p.linha((x - dx * comp).roundToInt() + ox, (y - dy * comp).roundToInt() + oy, ix + ox, iy + oy, Paleta.MADEIRA1)
                 }
+                if (grande) p.circuloCheio(ix, iy, 2, Cor.comAlfa(cor1, 140))
                 p.ponto(ix, iy, Paleta.PEDRA3)
-                p.ponto((x + dx).roundToInt(), (y + dy).roundToInt(), cor1)
+                p.ponto((x + dx).roundToInt(), (y + dy).roundToInt(), Paleta.BRANCO)
             }
             TipoDeTiro.ORBE -> {
+                // O orbe: miolo branco, corpo na cor, um halo e 4 pontos de rastro; o grande tem faíscas em volta.
                 val cor = corDoElemento(g)
-                val r = if (grande) 2 else 1
-                for (k in 1..3) {
-                    p.ponto((x - dx * 3f * k).roundToInt(), (y - dy * 3f * k).roundToInt(), Cor.comAlfa(cor2, 200 - k * 50))
+                val r = if (grande) 3 else 2
+                for (k in 1..4) {
+                    val px = (x - dx * 3.5f * k).roundToInt()
+                    val py = (y - dy * 3.5f * k + sin(t.andou / 5f + k) * 1.5f).roundToInt()
+                    p.circuloCheio(px, py, if (k == 1 && grande) 1 else 0, Cor.comAlfa(if (k % 2 == 0) cor2 else cor, 220 - k * 45))
                 }
-                p.circuloCheio(ix, iy, r + 2, Cor.comAlfa(cor, 70))
+                p.circuloCheio(ix, iy, r + 2, Cor.comAlfa(cor, 60))
+                p.circuloCheio(ix, iy, r + 1, Cor.comAlfa(cor, 110))
                 p.circuloCheio(ix, iy, r, cor)
-                p.ponto(ix, iy, Paleta.BRANCO)
+                p.circuloCheio(ix, iy, r - 1, Cor.misturar(cor, Paleta.BRANCO, 0.6f))
+                p.ponto(ix - 1, iy - 1, Paleta.BRANCO)
+                if (grande) {
+                    for (k in 0 until 3) {
+                        val a = batalha.relogio * 12f + k * 2.094f
+                        EfeitosDeGolpe.faisca(p, (x + cos(a) * 6f).roundToInt(), (y + sin(a) * 4f).roundToInt(), cor, mais = k % 2 == 0, tamanho = 1)
+                    }
+                }
             }
             TipoDeTiro.MAO, TipoDeTiro.CORVINHO -> {
                 // O S: a mão (ou o corvinho) vai de um lado para o outro do caminho.
@@ -540,16 +570,25 @@ internal class GolpesNaTela(private val batalha: Batalha, private val corpo: () 
         }
     }
 
-    /** A mão de sombra: 4 × 4, roxo-escuro, com 2 dedos para a frente. */
+    /** A mão de sombra: a palma de 5 × 5, roxo-escuro com borda clara, 3 dedos para a frente e fiapos atrás. */
     private fun mao(p: Pincel, x: Int, y: Int, dx: Float, dy: Float, cor: Int) {
-        p.retangulo(x - 2, y - 2, 4, 4, Paleta.ROXO0)
-        p.retangulo(x - 1, y - 1, 2, 2, Paleta.ROXO1)
-        for (k in 0..1) {
-            val ox = (-dy * (k * 2 - 1) * 1.2f + dx * 3f).roundToInt()
-            val oy = (dx * (k * 2 - 1) * 1.2f + dy * 3f).roundToInt()
-            p.ponto(x + ox, y + oy, Paleta.ROXO1)
+        for (k in 1..4) {
+            val fx = (x - dx * 3f * k + sin(batalha.relogio * 20f + k) * 1.2f).roundToInt()
+            val fy = (y - dy * 3f * k + cos(batalha.relogio * 20f + k) * 1.2f).roundToInt()
+            p.ponto(fx, fy, Cor.comAlfa(if (k % 2 == 0) Paleta.ROXO1 else Paleta.ROXO0, 220 - k * 45))
+        }
+        p.circuloCheio(x, y, 4, Cor.comAlfa(cor, 60))
+        p.retangulo(x - 2, y - 2, 5, 5, Paleta.ROXO0)
+        p.retangulo(x - 1, y - 1, 3, 3, Paleta.ROXO1)
+        for (k in -1..1) {
+            for (d in 3..4) {
+                val ox = (-dy * k * 1.6f + dx * d).roundToInt()
+                val oy = (dx * k * 1.6f + dy * d).roundToInt()
+                p.ponto(x + ox, y + oy, if (d == 4) Paleta.ROXO2 else Paleta.ROXO0)
+            }
         }
         p.ponto(x, y, cor)
+        p.ponto(x - 1, y - 1, Paleta.ROXO3)
     }
 
     /** O corvinho do grimório do corvo: o corpo preto e as asas batendo. */
@@ -569,8 +608,10 @@ internal class GolpesNaTela(private val batalha: Batalha, private val corpo: () 
         val y = e.y.roundToInt()
         when (e) {
             is Faisca -> {
+                // O estouro em volta, a faísca no meio e, no grande (o 3º, o crítico), o clarão.
+                if (e.grande && e.idade < 2f / 30f) EfeitosDeGolpe.clarao(p, x, y, 6, e.cor, e.fracao)
+                EfeitosDeGolpe.estouro(p, x, y, if (e.grande) 13f else 9f, e.cor, e.fracao, if (e.grande) 10 else 6, x * 3 + y)
                 EfeitosDeGolpe.faisca(p, x, y, e.cor, e.cruz, if (e.grande) 3 else 2)
-                if (e.grande && e.idade < 2f / 30f) EfeitosDeGolpe.clarao(p, x, y, 4, e.cor, e.fracao)
             }
             is Particulas -> particulas(p, e, x, y)
             is AnelDoGolpe -> if (e.selo) selo(p, e, x, y) else EfeitosDeGolpe.ondaDeChoque(p, x, y, e.raio, e.cor, e.fracao)

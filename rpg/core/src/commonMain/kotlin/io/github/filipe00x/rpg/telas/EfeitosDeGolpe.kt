@@ -6,8 +6,12 @@ import io.github.filipe00x.rpg.gfx.Cor
 import io.github.filipe00x.rpg.gfx.Pincel
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.ceil
 import kotlin.math.cos
+import kotlin.math.floor
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
@@ -132,6 +136,29 @@ object EfeitosDeGolpe {
         }
     }
 
+    /**
+     * O estouro de um acerto: [linhas] riscos que saem do ponto ([x], [y]) para todos os lados, como numa
+     * explosão de quadrinho, e vão até [raio] pixels com a [fracao], encurtando e sumindo. O pé de cada risco é
+     * branco e a ponta vai na [cor]. Lê bem até por cima de um monstro piscando de branco.
+     */
+    fun estouro(p: Pincel, x: Int, y: Int, raio: Float, cor: Int, fracao: Float, linhas: Int = 8, semente: Int = 0) {
+        val f = fracao.coerceIn(0f, 1f)
+        val alfa = (255 * (1f - f * f)).toInt()
+        val giro = ruido(semente, 3, 9) % 100 / 100f * DUAS_PI / linhas
+        for (i in 0 until linhas) {
+            val a = giro + i * DUAS_PI / linhas
+            val longa = i % 2 == 0
+            val fim = raio * (if (longa) 1f else 0.7f) * (0.55f + 0.45f * f)
+            val comeco = fim * (0.35f + 0.55f * f)
+            val ax = (x + cos(a) * comeco).roundToInt()
+            val ay = (y + sin(a) * comeco).roundToInt()
+            val bx = (x + cos(a) * fim).roundToInt()
+            val by = (y + sin(a) * fim).roundToInt()
+            p.linha(ax, ay, bx, by, Cor.comAlfa(cor, alfa))
+            p.ponto(ax, ay, Cor.comAlfa(Paleta.BRANCO, alfa))
+        }
+    }
+
     /** A poeira: um anel de bolinhas na [cor] do chão, que abre até [raio] e assenta. */
     fun poeira(p: Pincel, cx: Int, cy: Int, raio: Float, cor: Int, fracao: Float, semente: Int = 0) {
         val f = fracao.coerceIn(0f, 1f)
@@ -159,10 +186,12 @@ object EfeitosDeGolpe {
     }
 
     /**
-     * O rastro de uma arma em arco: a faixa entre os raios [raio] − [espessura] e [raio], do ângulo [de] ao [ate]
-     * (radianos, no sentido do relógio na tela), em volta de ([cx], [cy]). A borda de fora vai na [cor1], o
-     * resto na [cor2]; a ponta (o fim, no [ate]) é mais clara, e o começo some aos poucos: é o "smear" de um
-     * quadro. [achatado] deita o arco no chão.
+     * O rastro de uma arma em arco, o "smear" de um quadro: uma meia-lua do ângulo [de] ao [ate] (radianos, no
+     * sentido do relógio na tela), em volta de ([cx], [cy]), com a borda de fora no [raio]. Ela engrossa do
+     * começo (fino e apagado) até perto da ponta, com [espessura] pixels, e afina na ponta, que é branca. A
+     * borda de fora vai na [cor1], o miolo na [cor2]. Com [miolo] (um alfa), um leque fraco preenche por dentro,
+     * até perto do centro: o movimento da arma inteira. [achatado] deita o arco no chão. Cada pixel é pintado
+     * uma vez só, então a meia-lua não tem manchas.
      */
     fun rastroEmArco(
         p: Pincel,
@@ -176,32 +205,50 @@ object EfeitosDeGolpe {
         cor2: Int,
         alfa: Int = 255,
         achatado: Boolean = true,
+        miolo: Int = 0,
     ) {
         if (espessura <= 0 || raio < 1f) return
-        val varre = ate - de
-        val passos = max(8, (abs(varre) * raio * 1.6f).toInt())
         val ky = if (achatado) ACHATAMENTO else 1f
-        for (i in 0..passos) {
-            val f = i.toFloat() / passos
-            val a = de + varre * f
-            // O começo do arco é mais fino e mais apagado; a ponta, cheia.
-            val grossura = max(1, (espessura * (0.35f + 0.65f * f)).roundToInt())
-            val a1 = (alfa * (0.25f + 0.75f * f)).toInt()
-            for (k in 0 until grossura) {
-                val r = raio - k
-                val c = when {
-                    k == 0 -> cor1
-                    f > 0.9f -> Paleta.BRANCO
-                    else -> cor2
+        val varre = ate - de
+        val total = abs(varre)
+        if (total < 0.01f) return
+        val sentido = if (varre > 0f) 1f else -1f
+        val minimo = if (miolo > 0) raio * 0.45f else raio - espessura
+        val r0 = raio + 1f
+        for (y in floor(cy - r0 * ky).toInt()..ceil(cy + r0 * ky).toInt()) {
+            for (x in floor(cx - r0).toInt()..ceil(cx + r0).toInt()) {
+                val dx = (x - cx).toFloat()
+                val dy = (y - cy) / ky
+                val d = sqrt(dx * dx + dy * dy)
+                if (d > raio + 0.5f || d < minimo - 0.5f) continue
+                var rel = (atan2(dy, dx) - de) * sentido
+                rel = ((rel % DUAS_PI) + DUAS_PI) % DUAS_PI
+                if (rel > total) continue
+                val f = rel / total
+                val grossura = espessura * perfil(f)
+                val fundo = raio - d
+                val a = (alfa * (0.2f + 0.8f * f)).toInt()
+                if (fundo <= grossura + 0.5f) {
+                    val c = when {
+                        f > 0.86f -> Paleta.BRANCO
+                        fundo < 1.2f -> cor1
+                        else -> cor2
+                    }
+                    p.ponto(x, y, Cor.comAlfa(c, a))
+                } else if (miolo > 0) {
+                    p.ponto(x, y, Cor.comAlfa(cor2, (miolo * f * f).toInt()))
                 }
-                p.ponto((cx + cos(a) * r).roundToInt(), (cy + sin(a) * r * ky).roundToInt(), Cor.comAlfa(c, a1))
             }
         }
     }
 
+    /** A grossura do rastro ao longo dele: fino no começo, cheio perto da ponta, que é arredondada. */
+    private fun perfil(f: Float): Float = if (f < 0.8f) 0.25f + 0.75f * (f / 0.8f) else 1f - (f - 0.8f) / 0.2f * 0.45f
+
     /**
-     * O rastro de uma estocada: uma faixa de ([x0], [y0]) até ([x1], [y1]) de [espessura] pixels, na [cor1] por
-     * fora e na [cor2] no meio, mais clara na ponta, com [riscos] riscos de velocidade de 1 px atrás.
+     * O rastro de uma estocada, em forma de lança: uma faixa de ([x0], [y0]) até ([x1], [y1]) que engrossa até
+     * [espessura] pixels e termina em ponta, na [cor1] nas bordas, na [cor2] no meio e branca na ponta, com
+     * [riscos] riscos de velocidade de 1 px dos lados. Cada pixel é pintado uma vez só.
      */
     fun rastroEmLinha(
         p: Pincel,
@@ -218,23 +265,28 @@ object EfeitosDeGolpe {
         val vx = x1 - x0
         val vy = y1 - y0
         val comp = sqrt(vx * vx + vy * vy)
-        if (comp < 1f) return
+        if (comp < 1f || espessura <= 0) return
         val ux = vx / comp
         val uy = vy / comp
-        val passos = (comp * 1.5f).toInt().coerceAtLeast(2)
-        for (i in 0..passos) {
-            val f = i.toFloat() / passos
-            val bx = x0 + vx * f
-            val by = y0 + vy * f
-            val a1 = (alfa * (0.3f + 0.7f * f)).toInt()
-            for (k in 0 until espessura) {
-                val lado = k - (espessura - 1) / 2f
+        val meia = espessura / 2f
+        val folga = meia + 1f
+        for (y in floor(min(y0, y1) - folga).toInt()..ceil(max(y0, y1) + folga).toInt()) {
+            for (x in floor(min(x0, x1) - folga).toInt()..ceil(max(x0, x1) + folga).toInt()) {
+                val px = x - x0
+                val py = y - y0
+                val t = px * ux + py * uy
+                if (t < 0f || t > comp) continue
+                val f = t / comp
+                val lado = abs(px * -uy + py * ux)
+                // A largura: cresce até 85% do caminho e fecha em ponta.
+                val largura = max(0.5f, meia * if (f < 0.85f) 0.3f + 0.7f * f / 0.85f else (1f - f) / 0.15f)
+                if (lado > largura) continue
                 val c = when {
-                    f > 0.92f -> Paleta.BRANCO
-                    abs(lado) >= (espessura - 1) / 2f && espessura > 1 -> cor1
+                    f > 0.8f -> Paleta.BRANCO
+                    lado > largura - 1f && espessura > 1 -> cor1
                     else -> cor2
                 }
-                p.ponto((bx - uy * lado).roundToInt(), (by + ux * lado).roundToInt(), Cor.comAlfa(c, a1))
+                p.ponto(x, y, Cor.comAlfa(c, (alfa * (0.3f + 0.7f * f)).toInt()))
             }
         }
         // Os riscos de velocidade: linhas finas atrás da ponta, dos lados.

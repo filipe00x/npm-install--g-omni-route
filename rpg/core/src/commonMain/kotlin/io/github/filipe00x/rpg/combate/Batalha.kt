@@ -903,6 +903,9 @@ class Batalha(
     /** O golpe normal que o herói está dando agora, para a tela desenhar (null entre um e outro). */
     val golpeDoHeroi: GolpeDoHeroi? get() = golpes.atual
 
+    /** O quadro (de 1/30 s) do golpe normal de agora, desde o começo do preparo; −1 entre um golpe e outro. */
+    val golpeQuadro: Int get() = golpes.atual?.quadro ?: -1
+
     /** As fendas e o chão em brasa que os golpes do herói deixaram. */
     val chaoDoHeroi: List<ChaoDoHeroi> get() = golpes.chao
 
@@ -1616,7 +1619,8 @@ class Batalha(
         lento = max(lento, 0.4f)
         tremer(3f, 0.4f)
         efeitos += Efeito.Onda(h.x, h.y, RAIO_DA_ULT, ult = true)
-        val bruto = h.ataque.dano * 5f * h.forca
+        // 5,3 golpes da espada (57 de dano): o mesmo de antes, quando o golpe dela dava 60.
+        val bruto = h.ataque.dano * 5.3f * h.forca
         var acertou: Inimigo? = null
         for (m in inimigos.filter { it.vivo && distancia(h.x, h.y, it.x, it.y) <= RAIO_DA_ULT + it.raio }) {
             acertou = m

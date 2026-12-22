@@ -366,6 +366,9 @@ data class AtaqueDaArma(
 
         private val TABELA: Map<Arma, AtaqueDaArma> by lazy { Arma.entries.associateWith { criar(it) } }
 
+        /** O golpe da família [f] sem nada da arma: a forma, o ritmo e o 3º golpe de todas as armas dela. */
+        internal fun daFamilia(f: FamiliaDeArma): AtaqueDaArma = base(f)
+
         /** O golpe de cada família, antes do que a arma muda (veja a tabela A.1 do adendo). */
         private fun base(f: FamiliaDeArma): AtaqueDaArma = when (f) {
             FamiliaDeArma.FORCADO -> AtaqueDaArma(
@@ -373,7 +376,7 @@ data class AtaqueDaArma(
                 terceiro = Terceiro.REVIRADA, empurraNoTerceiro = 16f,
             )
             FamiliaDeArma.ESPADA -> AtaqueDaArma(
-                f, FormaDoAtaque.ARCO, alcance = 20f, angulo = 120f, dano = 60, cadencia = 0.45f, passo = 4f,
+                f, FormaDoAtaque.ARCO, alcance = 20f, angulo = 120f, dano = 57, cadencia = 0.45f, passo = 4f,
                 terceiro = Terceiro.GIRO, empurraNoTerceiro = 16f,
             )
             FamiliaDeArma.LANCA -> AtaqueDaArma(
@@ -389,7 +392,7 @@ data class AtaqueDaArma(
                 terceiro = Terceiro.TREMOR, bloqueio = 0.3f,
             )
             FamiliaDeArma.ADAGAS -> AtaqueDaArma(
-                f, FormaDoAtaque.ARCO, alcance = 14f, angulo = 90f, dano = 32, cadencia = 0.3f, passo = 6f,
+                f, FormaDoAtaque.ARCO, alcance = 14f, angulo = 90f, dano = 24, cadencia = 0.3f, passo = 6f,
                 terceiro = Terceiro.ATRAVESSAR,
             )
             FamiliaDeArma.ARCO -> AtaqueDaArma(
@@ -430,7 +433,7 @@ data class AtaqueDaArma(
                 Arma.FLAMBERGA_SOLAR -> b.copy(propriedades = p(Propriedade.LUZ, Propriedade.QUEIMAR), cor1 = c.LARANJA, cor2 = c.AMARELO)
                 Arma.PRESA_DE_DRAGAO -> b.copy(propriedades = p(Propriedade.SANGRAR), cor1 = c.VERMELHO, cor2 = c.DOURADO)
                 Arma.RAPIEIRA_DO_CORSARIO -> b.copy(
-                    forma = FormaDoAtaque.LINHA, alcance = 26f, largura = 6f, angulo = 0f, cadencia = 0.35f, dano = 50,
+                    forma = FormaDoAtaque.LINHA, alcance = 26f, largura = 6f, angulo = 0f, cadencia = 0.35f, dano = 47,
                     terceiro = Terceiro.ESTOCADA_DUPLA, empurraNoTerceiro = 0f, propriedades = p(Propriedade.ENCHARCAR),
                     cor1 = c.CIANO, cor2 = c.BRANCO,
                 )

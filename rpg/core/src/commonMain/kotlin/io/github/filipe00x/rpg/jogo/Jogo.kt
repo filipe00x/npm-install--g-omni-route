@@ -718,7 +718,9 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
 
         val batalha = Batalha(
             encontro.mapa, heroi, encontro.inimigos(),
-            zonaX = encontro.zonaColuna * TILE, zonaY = encontro.zonaLinha * TILE,
+            // A luta começa onde o herói está (sem ele, no lugar do encontro); a zona fica dentro do mapa.
+            zonaX = inicio?.first ?: (encontro.zonaColuna * TILE),
+            zonaY = inicio?.second ?: (encontro.zonaLinha * TILE),
             semente = encontro.semente + (tempo * 10f).toInt(),
             bonusDeOuro = if (p.tem(Companheiro.MOLL)) 1.25f else 1f,
             podeFugir = encontro.podeFugir && !historia,

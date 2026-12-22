@@ -132,8 +132,9 @@ class PosturaTest {
 
     @Test
     fun aPosturaVoltaSozinhaDepoisDeTresSegundos() {
-        val boneco = Inimigo(Especie.BONECO, meio(10), meio(2))
-        val b = Batalha(mapa(campoAberto), heroi(meio(1), meio(2)), listOf(boneco))
+        // Longe do alcance do giro, e os dois dentro da zona.
+        val boneco = Inimigo(Especie.BONECO, meio(7), meio(2))
+        val b = Batalha(mapa(campoAberto), heroi(meio(4), meio(2)), listOf(boneco))
         boneco.postura = 30f
         b.passo(2.9f)
         assertEquals(30f, boneco.postura)

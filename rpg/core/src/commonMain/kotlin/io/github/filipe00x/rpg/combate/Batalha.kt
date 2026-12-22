@@ -1,5 +1,6 @@
 package io.github.filipe00x.rpg.combate
 
+import io.github.filipe00x.rpg.arte.TILE
 import io.github.filipe00x.rpg.arte.TipoDeArma
 import io.github.filipe00x.rpg.mundo.MapaRegiao
 import kotlin.math.PI
@@ -477,6 +478,16 @@ class Inimigo(
     var altura = if (especie.voa) ALTURA_DO_VOO else 0f
         internal set
 
+    /** Segundos que faltam para ele acabar de entrar na zona, no começo da luta (veja [Batalha.ENTRADA]). */
+    var entrando = 0f
+        internal set
+
+    /** De onde ele entra e até onde anda. */
+    internal var entradaDeX = 0f
+    internal var entradaDeY = 0f
+    internal var entradaX = 0f
+    internal var entradaY = 0f
+
     val vivo get() = estado != Estado.MORTO
     val raio get() = RAIO.getValue(especie)
 
@@ -638,6 +649,9 @@ sealed class Efeito(val x: Float, val y: Float, val duracao: Float) {
     /** Uma nuvem de fumaça preta: o diabrete sumindo ou aparecendo. */
     class Fumaca(x: Float, y: Float) : Efeito(x, y, 0.45f)
 
+    /** Um "puf" de 2 pixels: o tiro que passou da borda da zona e sumiu. */
+    class Puf(x: Float, y: Float) : Efeito(x, y, 0.2f)
+
     /**
      * A morte de um monstro: ele pisca de branco 2 quadros e vira fumaça. O animal corrompido solta um fiapo
      * roxo (a corrupção saindo); o demônio vira fumaça vermelho-escura e preta, com brasas.
@@ -659,21 +673,27 @@ sealed class Efeito(val x: Float, val y: Float, val duracao: Float) {
  * nele conta (veja [Campo]). O herói anda com o direcional (ou tocando no chão) e ataca sozinho o monstro
  * mais perto, ou o que o jogador tocar; os botões usam as habilidades, a esquiva e a poção.
  *
- * A luta fica dentro de uma zona redonda em volta de onde começou: sair dela é fugir. Tudo é
- * determinístico: o mesmo começo, com os mesmos comandos, dá sempre a mesma luta.
+ * A luta fica dentro de uma zona no chão, uma elipse achatada como as marcas ([Aviso.ACHATAMENTO]), que cabe
+ * inteira na tela: ninguém sai dela, nem o herói (fugir é pela pausa), e os empurrões, as corridas, os
+ * saltos e os tiros param na borda. Tudo é determinístico: o mesmo começo, com os mesmos comandos, dá
+ * sempre a mesma luta.
  */
 class Batalha(
     val mapa: MapaRegiao,
     val heroi: Lutador,
     monstros: List<Inimigo>,
-    /** O centro da zona da luta, em pixels do mapa. */
-    val zonaX: Float = heroi.x,
-    val zonaY: Float = heroi.y,
+    /**
+     * Onde a luta quer o centro da zona, em pixels do mapa: onde o herói está, normalmente. O centro de verdade
+     * ([zonaX], [zonaY]) fica dentro do mapa e longe do que bloqueia (veja [centroDaZona]).
+     */
+    zonaX: Float = heroi.x,
+    zonaY: Float = heroi.y,
+    /** A metade da largura da zona; a altura é [Aviso.ACHATAMENTO] dela. */
     val zonaRaio: Float = ZONA,
     semente: Int = 1,
     /** Quanto o ouro dos monstros é multiplicado (a Moll acha mais ouro). */
     val bonusDeOuro: Float = 1f,
-    /** Nas lutas da história e dos chefes não dá para fugir: a borda da zona segura o herói. */
+    /** Se a pausa oferece "Fugir" (nas lutas da história e dos chefes, não). Andando, ninguém foge. */
     val podeFugir: Boolean = true,
     /** As fichas de ataque e o tempo das marcas da região (veja [Ritmo]). */
     val ritmo: Ritmo = Ritmo.LIVRE,
@@ -681,6 +701,11 @@ class Batalha(
     val escalaDosAvisos: Float = 1f,
 ) {
     val campo = Campo.de(mapa)
+    private val centro = centroDaZona(campo, zonaX, zonaY, zonaRaio)
+
+    /** O centro da zona da luta, em pixels do mapa (veja [centroDaZona]). */
+    val zonaX: Float = centro.first
+    val zonaY: Float = centro.second
     val inimigos = monstros.toMutableList()
     val tiros = mutableListOf<Tiro>()
     val efeitos = mutableListOf<Efeito>()
@@ -764,6 +789,17 @@ class Batalha(
     init {
         fila.pedir(Vibracao.COMECO, 0f)
     }
+
+    /**
+     * O pulinho do herói para dentro da zona, no começo, se ele ficou perto da borda (ou fora dela): os
+     * segundos que faltam e de onde ele saiu. Enquanto pula, ele não faz nada.
+     */
+    var pulinho = 0f
+        private set
+    var pulinhoDeX = 0f
+        private set
+    var pulinhoDeY = 0f
+        private set
 
     /** O que aconteceu na luta até agora, para medir o equilíbrio. */
     val estatisticas = Estatisticas()
@@ -852,16 +888,115 @@ class Batalha(
         campo.fogo.passo(dtMundo)
         envelhecerEfeitos(dt)
         avisarDaVidaBaixa()
-        val longe = distancia(heroi.x, heroi.y, zonaX, zonaY)
+        // A borda da zona segura o herói: fugir é só pela pausa.
+        val longe = distanciaNaZona(heroi.x, heroi.y)
         if (longe > zonaRaio) {
-            if (podeFugir) {
-                fugiu = true
-            } else {
-                val k = (zonaRaio - 0.5f) / longe
-                heroi.x = zonaX + (heroi.x - zonaX) * k
-                heroi.y = zonaY + (heroi.y - zonaY) * k
+            val k = (zonaRaio - 0.5f) / longe
+            heroi.x = zonaX + (heroi.x - zonaX) * k
+            heroi.y = zonaY + (heroi.y - zonaY) * k
+        }
+    }
+
+    /**
+     * A distância de ([x], [y]) ao centro da zona, medida como se ela fosse redonda: a vertical conta
+     * dividida pelo [Aviso.ACHATAMENTO]. Até [zonaRaio], o ponto está dentro.
+     */
+    fun distanciaNaZona(x: Float, y: Float): Float {
+        val dx = x - zonaX
+        val dy = (y - zonaY) / Aviso.ACHATAMENTO
+        return sqrt(dx * dx + dy * dy)
+    }
+
+    /**
+     * Encurta o caminho de ([x0], [y0]) até ([x1], [y1]) para ele acabar dentro da zona, a [limite] do
+     * centro. Devolve a parte do caminho que fica (1 é o caminho inteiro).
+     */
+    private fun ateABorda(x0: Float, y0: Float, x1: Float, y1: Float, limite: Float): Float {
+        if (distanciaNaZona(x1, y1) <= limite) return 1f
+        if (distanciaNaZona(x0, y0) > limite) return 0f
+        var dentro = 0f
+        var fora = 1f
+        repeat(12) {
+            val k = (dentro + fora) / 2f
+            if (distanciaNaZona(x0 + (x1 - x0) * k, y0 + (y1 - y0) * k) <= limite) dentro = k else fora = k
+        }
+        return dentro
+    }
+
+    /**
+     * O começo da luta: o herói perto da borda (a menos de [PERTO_DA_BORDA]) ou fora dela dá um pulinho para
+     * dentro, e os monstros de fora entram pela borda mais perto, andando [ENTRADA] s (até lá, não atacam).
+     * Quem dorme vai direto para dentro.
+     */
+    private fun prepararOComeco() {
+        val h = heroi
+        if (distanciaNaZona(h.x, h.y) > zonaRaio - PERTO_DA_BORDA) {
+            pontoNaZona(h.x, h.y, zonaRaio - PERTO_DA_BORDA - 4f) { x, y -> campo.podePisar(x, y) }?.let { (x, y) ->
+                pulinhoDeX = h.x
+                pulinhoDeY = h.y
+                pulinho = PULINHO
+                h.x = x
+                h.y = y
+                vistoX = x
+                vistoY = y
             }
         }
+        val limite = zonaRaio - BORDA_DOS_MONSTROS
+        for (m in inimigos) {
+            val longe = distanciaNaZona(m.x, m.y)
+            if (longe <= limite) continue
+            val (x, y) = pontoNaZona(m.x, m.y, limite - 4f) { px, py -> pisavel(m, px, py) } ?: continue
+            if (m.estado == Estado.DORMINDO) {
+                m.x = x
+                m.y = y
+                continue
+            }
+            // Ele aparece logo fora da borda, na linha que vem do centro, e anda até o ponto de dentro.
+            if (longe > zonaRaio + FORA_DA_ENTRADA) {
+                val k = (zonaRaio + FORA_DA_ENTRADA) / longe
+                m.x = zonaX + (m.x - zonaX) * k
+                m.y = zonaY + (m.y - zonaY) * k
+            }
+            m.entradaDeX = m.x
+            m.entradaDeY = m.y
+            m.entradaX = x
+            m.entradaY = y
+            m.entrando = ENTRADA
+            if (abs(x - m.x) > 0.5f) m.esquerda = x < m.x
+        }
+    }
+
+    /** O monstro entrando na zona: anda em linha até o ponto de dentro, sem fazer mais nada. */
+    private fun entrar(m: Inimigo, dt: Float) {
+        m.entrando = max(0f, m.entrando - dt)
+        val f = 1f - m.entrando / ENTRADA
+        m.x = m.entradaDeX + (m.entradaX - m.entradaDeX) * f
+        m.y = m.entradaDeY + (m.entradaY - m.entradaDeY) * f
+    }
+
+    /**
+     * O ponto da zona, a até [limite] do centro, mais perto de ([x], [y]) em que [pode]: primeiro na linha
+     * até o centro, depois em volta dela. Null se não achar nenhum.
+     */
+    private fun pontoNaZona(x: Float, y: Float, limite: Float, pode: (Float, Float) -> Boolean): Pair<Float, Float>? {
+        val longe = distanciaNaZona(x, y)
+        val k = if (longe > limite) limite / longe else 1f
+        val bx = zonaX + (x - zonaX) * k
+        val by = zonaY + (y - zonaY) * k
+        for (passo in 0..12) {
+            // Na linha até o centro, um pouco mais para dentro a cada passo; e, em volta, de 8 em 8 pixels.
+            val f = 1f - passo * 0.07f
+            val px = zonaX + (bx - zonaX) * f
+            val py = zonaY + (by - zonaY) * f
+            if (pode(px, py)) return px to py
+            for (i in 0 until 8) {
+                val a = i * PI.toFloat() / 4f
+                val qx = px + cos(a) * 8f
+                val qy = py + sin(a) * 8f
+                if (distanciaNaZona(qx, qy) <= limite && pode(qx, qy)) return qx to qy
+            }
+        }
+        return null
     }
 
     private fun envelhecerEfeitos(dt: Float) {
@@ -980,6 +1115,11 @@ class Batalha(
         h.esquiva.passo(dt)
         for (e in h.rastro) e.idade += dt
         h.rastro.removeAll { it.idade > DURACAO_DO_ECO }
+        // No pulinho do começo, ele não faz nada (os botões ficam guardados).
+        if (pulinho > 0f) {
+            pulinho = max(0f, pulinho - dt)
+            return
+        }
 
         // A poção leva um instante para beber: ele anda devagar e não ataca. Esquivar cancela.
         if (querPocao > 0f && h.pocoes > 0 && h.vida < h.vidaMax && h.bebendo <= 0f && h.faltaPocao <= 0f &&
@@ -1007,8 +1147,8 @@ class Batalha(
             val d = campo.deslizar(h.x, h.y, h.empurraoX, h.empurraoY, h.rapidezDoEmpurrao * passo)
             h.x = d.x
             h.y = d.y
-            // O empurrão nunca tira o herói da zona: fugir é só quando o jogador quer.
-            val longe = distancia(h.x, h.y, zonaX, zonaY)
+            // O empurrão nunca tira o herói da zona: fugir é só pela pausa.
+            val longe = distanciaNaZona(h.x, h.y)
             val limite = zonaRaio - 2f
             if (longe > limite) {
                 h.x = zonaX + (h.x - zonaX) * limite / longe
@@ -1138,11 +1278,11 @@ class Batalha(
         val v = VELOCIDADE_DO_HEROI * h.velocidade * bebendo * campo.velocidade(h.x, h.y) * dt
         val ux = dx / n
         val uy = dy / n
+        // Na borda da zona, ele desliza por ela: fugir é só pela pausa.
         if (!sozinho) {
-            mover(ux * v, uy * v)
+            moverNaZona(ux * v, uy * v)
             return
         }
-        // Indo sozinho até o alvo, ele nunca sai da zona: fugir é só quando o jogador quer.
         if (moverNaZona(ux * v, uy * v) >= v * 0.5f) return
         // Indo sozinho até o alvo, contorna o que estiver no caminho (uma cerca, uma pedra).
         for (a in DESVIOS) for (k in 0..1) {
@@ -1188,10 +1328,10 @@ class Batalha(
         val x0 = h.x
         val y0 = h.y
         mover(mx, my)
-        val longe = distancia(h.x, h.y, zonaX, zonaY)
+        val longe = distanciaNaZona(h.x, h.y)
         val limite = zonaRaio - 2f
         // Só corrige quem vai para fora: de volta para dentro, sempre pode.
-        if (longe > limite && longe > distancia(x0, y0, zonaX, zonaY)) {
+        if (longe > limite && longe > distanciaNaZona(x0, y0)) {
             val k = limite / longe
             val x = zonaX + (h.x - zonaX) * k
             val y = zonaY + (h.y - zonaY) * k
@@ -1304,8 +1444,9 @@ class Batalha(
         }
         if (ate <= 0f || m.quebrado) return
         val d = campo.deslizar(m.x, m.y, m.x - deX, m.y - deY, ate, m.especie.voa && !m.especie.voaBaixo)
-        m.x = d.x
-        m.y = d.y
+        val k = ateABorda(m.x, m.y, d.x, d.y, zonaRaio - BORDA_DOS_MONSTROS)
+        m.x += (d.x - m.x) * k
+        m.y += (d.y - m.y) * k
     }
 
     /** O dano de um golpe do herói depois da defesa do monstro e da diferença de nível. */
@@ -1543,9 +1684,11 @@ class Batalha(
         val ate = Postura.empurrao(m.especie.papel, distancia, m.quebrado)
         if (ate <= 0f) return
         val r = Empurrao.aplicar(campo, m.x, m.y, m.x - deX, m.y - deY, ate, m.especie)
-        m.x = r.x
-        m.y = r.y
-        if (r.bateuEm != null) {
+        // O empurrão para na borda da zona; se parou antes do obstáculo, não bate nele.
+        val k = ateABorda(m.x, m.y, r.x, r.y, zonaRaio - BORDA_DOS_MONSTROS)
+        m.x += (r.x - m.x) * k
+        m.y += (r.y - m.y) * k
+        if (r.bateuEm != null && k >= 1f) {
             val impacto = max(1, (danoDoGolpe * Empurrao.IMPACTO).roundToInt())
             efeitos += Efeito.Impacto(m.x + (m.x - deX).coerceIn(-6f, 6f), m.y - 6f, fogo = false)
             tremer(2f, 0.25f)
@@ -1642,6 +1785,7 @@ class Batalha(
         m.piscando = max(0f, m.piscando - dt)
         m.encharcado = max(0f, m.encharcado - dt)
         if (!m.vivo) return
+        if (m.entrando > 0f) return entrar(m, dt)
         for (i in m.recargas.indices) m.recargas[i] = max(0f, m.recargas[i] - dt)
         m.quebrou = max(0f, m.quebrou - dt)
         m.semTonto = max(0f, m.semTonto - dt)
@@ -1724,16 +1868,12 @@ class Batalha(
         NAO,
     }
 
-    /**
-     * Tenta começar o golpe [g] mirando em ([alvoX], [alvoY]), que fica a [d] pixels. Ninguém ataca a mais de
-     * [ALCANCE_DA_TELA] pixels do herói: quem está fora da tela do relógio só chega perto.
-     */
+    /** Tenta começar o golpe [g] mirando em ([alvoX], [alvoY]), que fica a [d] pixels. */
     private fun tentar(m: Inimigo, g: GolpeDoMonstro, d: Float, alvoX: Float = heroi.x, alvoY: Float = heroi.y): Tentativa {
         val i = m.especie.golpes.indexOf(g)
         if (i < 0 || m.recargas[i] > 0f || m.nivel < g.nivelMinimo || d > g.alcance) return Tentativa.NAO
         // No começo da luta, os monstros esperam um instante: é a hora da emboscada.
         if (tempo < INICIO_DOS_ATAQUES) return Tentativa.NAO
-        if (distancia(m.x, m.y, heroi.x, heroi.y) > ALCANCE_DA_TELA) return Tentativa.NAO
         if (!pegarFicha(m, g)) return Tentativa.SEM_FICHA
         comecar(m, g, alvoX, alvoY)
         return Tentativa.FOI
@@ -1801,12 +1941,10 @@ class Batalha(
                     m.bate = c.bateuEm != null
                 }
                 // A corrida para na borda da zona.
-                val limite = zonaRaio - BORDA_DOS_MONSTROS
-                var k = 1f
-                while (k > 0f && distancia(m.x + (m.fimX - m.x) * k, m.y + (m.fimY - m.y) * k, zonaX, zonaY) > limite) k -= 0.05f
+                val k = ateABorda(m.x, m.y, m.fimX, m.fimY, zonaRaio - BORDA_DOS_MONSTROS)
                 if (k < 1f) {
-                    m.fimX = m.x + (m.fimX - m.x) * max(0f, k)
-                    m.fimY = m.y + (m.fimY - m.y) * max(0f, k)
+                    m.fimX = m.x + (m.fimX - m.x) * k
+                    m.fimY = m.y + (m.fimY - m.y) * k
                     m.bate = false
                 }
             }
@@ -1819,7 +1957,8 @@ class Batalha(
                     x = m.x + (x - m.x) / n * g.alcance
                     y = m.y + (y - m.y) / n * g.alcance
                 }
-                var k = 1f
+                // E nunca fora da zona.
+                var k = ateABorda(m.x, m.y, x, y, zonaRaio - BORDA_DOS_MONSTROS)
                 while (k > 0f && !pisavel(m, m.x + (x - m.x) * k, m.y + (y - m.y) * k)) k -= 0.1f
                 m.miraX = m.x + (x - m.x) * max(0f, k)
                 m.miraY = m.y + (y - m.y) * max(0f, k)
@@ -1951,9 +2090,9 @@ class Batalha(
         val mx = ux * v
         if (abs(mx) > 0.01f) m.esquerda = mx < 0f
         // Os monstros não saem da zona da luta: na borda, voltam para dentro.
-        val longe = distancia(m.x, m.y, zonaX, zonaY)
+        val longe = distanciaNaZona(m.x, m.y)
         val limite = zonaRaio - BORDA_DOS_MONSTROS
-        if (longe > limite && longe > distancia(x0, y0, zonaX, zonaY)) {
+        if (longe > limite && longe > distanciaNaZona(x0, y0)) {
             val k = limite / longe
             val x = zonaX + (m.x - zonaX) * k
             val y = zonaY + (m.y - zonaY) * k
@@ -2036,16 +2175,16 @@ class Batalha(
         val limite = zonaRaio - BORDA_DOS_MONSTROS
         for (m in inimigos) {
             if (!separavel(m)) continue
-            val longe = distancia(m.x, m.y, zonaX, zonaY)
+            val longe = distanciaNaZona(m.x, m.y)
             if (longe <= limite + 1f) continue
             val k = min(1f, (longe - limite) / longe)
             passoDoMonstro(m, (zonaX - m.x) * k, (zonaY - m.y) * k)
         }
     }
 
-    /** Quem dorme e quem está correndo ou saltando num golpe não é afastado. */
+    /** Quem dorme, quem está entrando na zona e quem está correndo ou saltando num golpe não é afastado. */
     private fun separavel(m: Inimigo): Boolean {
-        if (!m.vivo || m.estado == Estado.DORMINDO) return false
+        if (!m.vivo || m.estado == Estado.DORMINDO || m.entrando > 0f) return false
         val e = m.golpe?.execucao ?: return true
         return !(m.estado == Estado.ATACANDO && e == Execucao.CORRIDA) && !(m.estado == Estado.PREPARANDO && e == Execucao.SALTO)
     }
@@ -2205,8 +2344,12 @@ class Batalha(
         val velocidade = min(g.velocidade, n / voo)
         for (k in 0 until g.tiros) {
             val giro = if (g.tiros == 1) 0f else (k - (g.tiros - 1) / 2f) * g.abertura / (g.tiros - 1) * Inimigo.GRAU
-            val px = dx * cos(giro) - dy * sin(giro)
-            val py = dx * sin(giro) + dy * cos(giro)
+            var px = dx * cos(giro) - dy * sin(giro)
+            var py = dx * sin(giro) + dy * cos(giro)
+            // As do lado caem na borda, se iam passar dela: a marca fica com o centro dentro da zona.
+            val ate = ateABorda(m.x, m.y, m.x + px, m.y + py, zonaRaio)
+            px *= ate
+            py *= ate
             val t = Tiro(
                 TipoDeTiro.BOLA_DE_FOGO, m.x, m.y, m.x + px, m.y + py, danoDoGolpe(m, g.dano),
                 magico = g.magico, velocidade = velocidade, raio = g.tamanho,
@@ -2227,7 +2370,7 @@ class Batalha(
             val x0 = m.x
             val y0 = m.y
             passoDoMonstro(m, dx / n * g.tamanho / passos, dy / n * g.tamanho / passos)
-            if (distancia(m.x, m.y, zonaX, zonaY) > zonaRaio - BORDA_DOS_MONSTROS) {
+            if (distanciaNaZona(m.x, m.y) > zonaRaio - BORDA_DOS_MONSTROS) {
                 m.x = x0
                 m.y = y0
                 break
@@ -2277,6 +2420,12 @@ class Batalha(
             t.x = nx
             t.y = ny
             t.andou += passo
+            // Um pouco depois da borda da zona, o tiro some num puf.
+            if (distanciaNaZona(t.x, t.y) > zonaRaio + ALEM_DA_BORDA) {
+                tiros.remove(t)
+                efeitos += Efeito.Puf(t.x, t.y - if (t.tipo == TipoDeTiro.BOLA_DE_FOGO) 6f else 8f)
+                continue
+            }
             if (t.tipo == TipoDeTiro.BOLA_DE_FOGO) {
                 // Acerta o herói no caminho ou explode onde ia cair.
                 val noHeroi = distancia(t.x, t.y, heroi.x, heroi.y) < 7f && heroi.invulneravel <= 0f
@@ -2315,12 +2464,97 @@ class Batalha(
         efeitos += Efeito.Numero(x, y, texto, tipo, dono, valor)
     }
 
+    // Depois de todas as propriedades: o herói e os monstros entram na zona.
+    init {
+        prepararOComeco()
+    }
+
     companion object {
         /** Passo da simulação, em segundos. */
         const val PASSO = 1f / 60f
 
-        /** Raio da zona da luta, em pixels: sair dela é fugir. */
-        const val ZONA = 140f
+        /**
+         * Raio da zona da luta, em pixels: a metade da largura da elipse de 144 × 101, a mesma no relógio e no
+         * celular. Com a cabeça de quem luta, ela cabe na tela do relógio menor, longe dos botões.
+         */
+        const val ZONA = 72f
+
+        /** Mais perto que isto da borda, no começo, o herói dá um pulinho para dentro, em [PULINHO] s. */
+        const val PERTO_DA_BORDA = 12f
+        const val PULINHO = 0.25f
+
+        /** Os monstros de fora entram andando [ENTRADA] s, desde [FORA_DA_ENTRADA] pixels fora da borda. */
+        const val ENTRADA = 0.5f
+        const val FORA_DA_ENTRADA = 10f
+
+        /** Os tiros somem um pouco depois da borda da zona, num "puf". */
+        const val ALEM_DA_BORDA = 4f
+
+        /** A parte da zona que pode estar bloqueada (casas, troncos, água funda) sem ela mudar de lugar. */
+        const val BLOQUEIO_MAXIMO = 0.25f
+
+        /** A folga entre a zona e a borda do mapa, em pixels. */
+        const val FOLGA_DO_MAPA = 8f
+
+        /** As distâncias, em pixels, em que a zona bloqueada procura um lugar mais livre, em 8 direções. */
+        private val PASSOS_DA_ZONA = floatArrayOf(16f, 32f, 48f)
+
+        /**
+         * O centro da zona de [raio] para a luta que começa em ([x], [y]): dentro do mapa, a [FOLGA_DO_MAPA] da
+         * borda (na altura, com o [Aviso.ACHATAMENTO]); e, se mais de [BLOQUEIO_MAXIMO] dela estiver bloqueada,
+         * o lugar mais livre a 16, 32 ou 48 pixels dali, em 8 direções.
+         */
+        fun centroDaZona(campo: Campo, x: Float, y: Float, raio: Float): Pair<Float, Float> {
+            val inicio = dentroDoMapa(campo, x, y, raio)
+            var melhor = inicio
+            var menor = bloqueio(campo, inicio.first, inicio.second, raio)
+            if (menor <= BLOQUEIO_MAXIMO) return inicio
+            for (d in PASSOS_DA_ZONA) {
+                for (i in 0 until 8) {
+                    val a = i * PI.toFloat() / 4f
+                    val c = dentroDoMapa(campo, inicio.first + cos(a) * d, inicio.second + sin(a) * d, raio)
+                    val b = bloqueio(campo, c.first, c.second, raio)
+                    if (b < menor) {
+                        menor = b
+                        melhor = c
+                    }
+                }
+            }
+            return melhor
+        }
+
+        private fun dentroDoMapa(campo: Campo, x: Float, y: Float, raio: Float): Pair<Float, Float> {
+            val largura = campo.colunas * TILE.toFloat()
+            val altura = campo.linhas * TILE.toFloat()
+            val rx = raio + FOLGA_DO_MAPA
+            val ry = raio * Aviso.ACHATAMENTO + FOLGA_DO_MAPA
+            val cx = if (largura < 2f * rx) largura / 2f else x.coerceIn(rx, largura - rx)
+            val cy = if (altura < 2f * ry) altura / 2f else y.coerceIn(ry, altura - ry)
+            return cx to cy
+        }
+
+        /**
+         * A parte da zona de [raio] com o centro em ([cx], [cy]) em que não dá para pisar (casas, troncos, água
+         * funda, fora do mapa), contada de 4 em 4 pixels.
+         */
+        fun bloqueio(campo: Campo, cx: Float, cy: Float, raio: Float): Float {
+            val ry = raio * Aviso.ACHATAMENTO
+            var total = 0
+            var bloqueados = 0
+            var y = cy - ry + 2f
+            while (y < cy + ry) {
+                var x = cx - raio + 2f
+                while (x < cx + raio) {
+                    if (naElipse(x, y, cx, cy, raio, ry)) {
+                        total++
+                        if (!campo.podePisar(x, y)) bloqueados++
+                    }
+                    x += 4f
+                }
+                y += 4f
+            }
+            return if (total == 0) 0f else bloqueados.toFloat() / total
+        }
 
         /** Os monstros andam até tantos pixels da borda da zona. */
         const val BORDA_DOS_MONSTROS = 10f
@@ -2334,7 +2568,7 @@ class Batalha(
         const val VELOCIDADE_DO_HEROI = 62f
         const val VELOCIDADE_DA_ARRANCADA = 260f
         const val VELOCIDADE_DA_INVESTIDA = 175f
-        const val ALCANCE_DA_INVESTIDA = 110f
+        const val ALCANCE_DA_INVESTIDA = 100f
         const val VELOCIDADE_DA_BOLA = 95f
         const val VELOCIDADE_DA_FLECHA = 220f
         const val RAIO_DA_EXPLOSAO = 11f
@@ -2438,9 +2672,6 @@ class Batalha(
 
         /** Abaixo desta parte da vida, a vida está baixa (a tela avisa e o relógio vibra). */
         const val VIDA_BAIXA = 0.25f
-
-        /** Ninguém ataca a mais que isto do herói: é o que a tela do relógio mostra. */
-        const val ALCANCE_DA_TELA = 110f
 
         /** Com duas fichas pesadas, a segunda só sai tantos segundos depois da primeira. */
         const val ESPACO_DAS_PESADAS = 0.6f

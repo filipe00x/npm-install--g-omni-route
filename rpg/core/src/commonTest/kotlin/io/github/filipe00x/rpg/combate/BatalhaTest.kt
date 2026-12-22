@@ -153,14 +153,18 @@ class BatalhaTest {
     }
 
     @Test
-    fun quemSaiDaZonaFoge() {
+    fun aBordaDaZonaSeguraOHeroi() {
         val b = Batalha(mapa(campoAberto), heroi(meio(2), meio(2)), listOf(Inimigo(Especie.CORVO, meio(10), meio(2))), zonaRaio = 40f)
-        while (!b.acabou) {
-            assertTrue(b.tempo < 3f, "andando para a direita, ele devia ter saído da zona")
+        // Andando para a direita, ele para na borda e fica nela: fugir é só pela pausa.
+        var maisLonge = 0f
+        while (b.tempo < 3f && !b.acabou) {
             b.passo(Batalha.PASSO, Comando(1f, 0f))
+            val longe = b.distanciaNaZona(b.heroi.x, b.heroi.y)
+            assertTrue(longe <= b.zonaRaio, "o herói saiu da zona: $longe")
+            maisLonge = maxOf(maisLonge, longe)
         }
-        assertTrue(b.fugiu)
-        assertFalse(b.vitoria)
+        assertFalse(b.fugiu)
+        assertTrue(maisLonge > b.zonaRaio - 3f, "chegou à borda: $maisLonge")
     }
 
     /**

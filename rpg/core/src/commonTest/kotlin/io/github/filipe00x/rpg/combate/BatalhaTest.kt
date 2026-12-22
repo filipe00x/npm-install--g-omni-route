@@ -1,5 +1,6 @@
 package io.github.filipe00x.rpg.combate
 
+import io.github.filipe00x.rpg.arte.Arma
 import io.github.filipe00x.rpg.arte.LinhaDeArmadura
 import io.github.filipe00x.rpg.arte.TILE
 import io.github.filipe00x.rpg.arte.Terreno
@@ -138,7 +139,8 @@ class BatalhaTest {
 
     @Test
     fun aUltComAEnergiaCheiaVenceELargaAsMoedas() {
-        val heroi = heroi(meio(6), meio(2))
+        // A coluna solar da flamberga: um círculo de 44 px em volta do herói.
+        val heroi = Lutador("Teste", 5, TipoDeArma.ESPADA, vidaMax = 400, magiaMax = 15, x = meio(6), y = meio(2), arma = Arma.FLAMBERGA_SOLAR)
         heroi.energia = Energia.MAXIMA
         val corvos = listOf(Inimigo(Especie.CORVO, meio(5), meio(1)), Inimigo(Especie.CORVO, meio(7), meio(3)))
         val b = Batalha(mapa(campoAberto), heroi, corvos)

@@ -178,8 +178,16 @@ class Comando(
     val ult: Boolean = false,
     val peito: Boolean = false,
     val pocao: Boolean = false,
-    /** Tocou num monstro: ele vira o alvo. */
+    /** Tocou num monstro: ele vira o alvo (na carga da ult, o alvo dela). */
     val alvo: Inimigo? = null,
+    /** A mira da ult, na carga: o ângulo no chão, em radianos (no celular, o arrasto a partir do botão). */
+    val mira: Float? = null,
+    /** Nas ults de ponto, a distância da mira, de 0 a 1 do alcance. */
+    val alcanceDaMira: Float? = null,
+    /** Passos da coroa na carga da ult: vira a mira de 15 em 15° ou troca o alvo dela. */
+    val giro: Int = 0,
+    /** O dedo voltou ao botão da ult: a carga acaba sem soltar, e a energia volta. */
+    val cancelarUlt: Boolean = false,
 ) {
     companion object {
         val NADA = Comando()
@@ -413,6 +421,25 @@ class Inimigo(
         internal set
     var revirado = 0f
         internal set
+
+    /**
+     * O que as ults deixam nele (veja [UltsDoHeroi]): fraco (a página proibida: causa [UltsDoHeroi.FRAQUEZA] a
+     * menos), olhado (o olhar maldito: não salta nem foge), confuso (os corvos: erra 30% dos golpes) e a ferida
+     * da ult, que tira [feridaPorSegundo] por segundo enquanto dura e pode passar a um vizinho ([contagio]).
+     */
+    var fraco = 0f
+        internal set
+    var olhado = 0f
+        internal set
+    var confuso = 0f
+        internal set
+    var ferida = 0f
+        internal set
+    var tipoDaFerida = TipoDeNumero.SANGRAMENTO
+        internal set
+    internal var feridaPorSegundo = 0f
+    internal var contagio = 0f
+    internal var tiqueDaFerida = 0f
 
     /** Um instante de brilho azul quando o frio pega. */
     var esfriou = 0f
@@ -844,9 +871,8 @@ class Batalha(
     var cameraLenta = 0f
         private set
 
-    /** Segundos até a ult sair: a tela escurece, menos o herói. */
-    var ultCarregando = 0f
-        private set
+    /** Segundos até a ult sair: a tela escurece, menos o herói, e a forma dela aparece no chão. */
+    val ultCarregando: Float get() = ults.falta
 
     /** Segundos de verdade desde o começo, com os congelamentos. */
     var relogio = 0f
@@ -899,6 +925,9 @@ class Batalha(
 
     /** O golpe normal do herói, quadro a quadro (veja [GolpesDoHeroi]). */
     internal val golpes = GolpesDoHeroi(this)
+
+    /** A ult da arma do herói: a carga com a mira, o disparo e o que ela deixa (veja [UltsDoHeroi]). */
+    internal val ults = UltsDoHeroi(this)
 
     /** O golpe normal que o herói está dando agora, para a tela desenhar (null entre um e outro). */
     val golpeDoHeroi: GolpeDoHeroi? get() = golpes.atual
@@ -969,17 +998,11 @@ class Batalha(
         chute = max(0f, chute - dtReal)
         guardarBotoes(c, dtReal)
         // O congelamento e a ult carregando param a luta: só os efeitos andam.
-        if (congelado > 0f || ultCarregando > 0f) {
+        if (congelado > 0f || ults.carregando) {
             // A sobra do arredondamento não vira mais um passo parado.
             congelado -= dtReal
             if (congelado <= SOBRA) congelado = 0f
-            if (ultCarregando > 0f) {
-                ultCarregando -= dtReal
-                if (ultCarregando <= SOBRA) {
-                    ultCarregando = 0f
-                    soltarUlt()
-                }
-            }
+            if (ults.carregando) cargaDaUlt(c, dtReal)
             envelhecerEfeitos(dtReal)
             return
         }
@@ -997,6 +1020,8 @@ class Batalha(
         val dtMundo = if (lento > 0f) dt * LENTIDAO else dt
         lento = max(0f, lento - dt)
         heroiPasso(dt, c)
+        // O que a ult deixou (as ondas, as quedas, as zonas, os reforços) anda no tempo do herói.
+        ults.passo(dt)
         for (m in inimigos.toList()) inimigoPasso(m, dtMundo)
         separar()
         tirosPasso(dtMundo)
@@ -1018,6 +1043,10 @@ class Batalha(
         h.x = x
         h.y = y
     }
+
+    /** O ponto mais perto de ([x], [y]) em que o herói pode ficar: dentro da zona e fora do que bloqueia. */
+    internal fun lugarSeguro(x: Float, y: Float): Pair<Float, Float>? =
+        pontoNaZona(x, y, zonaRaio - 2f) { px, py -> campo.podePisar(px, py) }
 
     /**
      * A distância de ([x], [y]) ao centro da zona, medida como se ela fosse redonda: a vertical conta
@@ -1212,7 +1241,8 @@ class Batalha(
 
     private fun heroiPasso(dt: Float, c: Comando) {
         val h = heroi
-        h.faltaAtaque = max(0f, h.faltaAtaque - dt)
+        // A fúria imortal e o frenesi batem 2 vezes mais rápido: a recarga e o golpe andam em dobro.
+        h.faltaAtaque = max(0f, h.faltaAtaque - dt * ults.rapidez)
         h.faltaSimples = max(0f, h.faltaSimples - dt)
         h.faltaForte = max(0f, h.faltaForte - dt)
         h.faltaPeito = max(0f, h.faltaPeito - dt)
@@ -1254,7 +1284,7 @@ class Batalha(
 
         // A esquiva: uma arrancada para onde ele anda (ou para a frente, se está parado). Empurrado, ele
         // não tem controle: a esquiva fica guardada e sai logo depois.
-        if (querEsquivar > 0f && h.arrancada <= 0f && h.empurrado <= 0f && h.esquiva.usar()) {
+        if (querEsquivar > 0f && h.arrancada <= 0f && h.empurrado <= 0f && !ults.ocupado && h.esquiva.usar()) {
             querEsquivar = 0f
             h.bebendo = 0f
             golpes.cancelar()
@@ -1282,8 +1312,10 @@ class Batalha(
             // O rastro: uma cópia a cada passo; a tela mostra as de 2 e 4 quadros atrás.
             h.rastro += Eco(h.x, h.y, h.esquerda)
             if (d.distancia < VELOCIDADE_DA_ARRANCADA * passo * 0.5f) h.arrancada = 0f
-        } else {
+        } else if (!ults.ocupado) {
             andar(dt, c)
+        } else {
+            h.andando = false
         }
 
         // Escondido no trigo ou num arbusto? Logo depois de atacar, não.
@@ -1311,12 +1343,14 @@ class Batalha(
         }
 
         if (h.bebendo > 0f || h.empurrado > 0f) return
-        if (querSimples > 0f && simples()) querSimples = 0f
-        if (querForte > 0f && forte()) querForte = 0f
-        if (querUlt > 0f && ult()) querUlt = 0f
+        val livre = !ults.ocupado
+        if (livre && querSimples > 0f && simples()) querSimples = 0f
+        if (livre && querForte > 0f && forte()) querForte = 0f
+        if (livre && querUlt > 0f && ult()) querUlt = 0f
         if (querPeito > 0f && peito()) querPeito = 0f
-        golpes.passo(dt)
-        atacar()
+        golpes.passo(dt * ults.rapidez)
+        // Saltando, correndo ou num canal da ult, ele não dá golpes normais.
+        if (livre && !ults.canalizando) atacar()
     }
 
     private var fogoNoHeroi = 0f
@@ -1396,7 +1430,7 @@ class Batalha(
         if (abs(dx) > 0.01f) h.esquerda = dx < 0f
         val bebendo = if (h.bebendo > 0f) 0.5f else 1f
         val asas = if (h.ataque.tem(Especial.ASAS) && golpes.atacando()) 1.1f else 1f
-        val v = VELOCIDADE_DO_HEROI * h.velocidade * h.ataque.velocidadeDoHeroi * asas * bebendo * campo.velocidade(h.x, h.y) * dt
+        val v = VELOCIDADE_DO_HEROI * h.velocidade * h.ataque.velocidadeDoHeroi * asas * bebendo * campo.velocidade(h.x, h.y) * ults.passoDoHeroi * dt
         val ux = dx / n
         val uy = dy / n
         // Na borda da zona, ele desliza por ela: fugir é só pela pausa.
@@ -1599,39 +1633,60 @@ class Batalha(
     }
 
     /**
-     * A ult: com a energia cheia, a tela escurece [CARGA_DA_ULT] s (a luta para, menos o herói) e então sai
-     * uma explosão grande em volta dele (veja [soltarUlt]). Devolve se começou.
+     * A ult: com a energia cheia, a luta para e a tela escurece [CARGA_DA_ULT] s (o arco élfico, 1 s), menos o
+     * herói, que carrega; a forma da ult aparece no chão, na mira. Mirando, a carga espera até [CARGA_MAXIMA]. Depois
+     * ela sai com a forma e o que a arma faz (veja [UltsDoHeroi]). Devolve se começou.
      */
     private fun ult(): Boolean {
         val h = heroi
-        if (!h.ultPronta || ultCarregando > 0f) return false
+        if (!h.ultPronta || ults.carregando) return false
+        // As de alvo precisam de um monstro ao alcance: sem ele, a energia fica guardada.
+        if (!ults.podeComecar()) {
+            if (querUlt >= BUFFER - SOBRA) numero(h.x, h.y - 26f, "LONGE", TipoDeNumero.AVISO)
+            return false
+        }
         h.energia = 0
         estatisticas.ults++
         golpes.cancelar()
-        h.golpe = CARGA_DA_ULT + DURACAO_DO_GOLPE
-        ultCarregando = CARGA_DA_ULT
+        val carga = if (ults.arma == Arma.ARCO_ELFICO) CARGA_DO_ARCO_ELFICO else CARGA_DA_ULT
+        h.golpe = carga + DURACAO_DO_GOLPE
+        ults.comecar(carga)
         fila.pedir(Vibracao.ULT, relogio)
         return true
+    }
+
+    /** A carga da ult, com a luta parada: a mira, a coroa, o toque num monstro, o cancelar e o soltar já. */
+    private fun cargaDaUlt(c: Comando, dt: Float) {
+        if (c.cancelarUlt) {
+            cancelarUlt()
+            return
+        }
+        when {
+            c.giro != 0 -> ults.girar(c.giro)
+            c.mira != null || c.alvo != null -> ults.mirar(c.mira, c.alcanceDaMira, c.alvo)
+        }
+        // Tocar a ult de novo solta na hora.
+        if (c.ult) {
+            querUlt = 0f
+            ults.soltarAgora()
+        }
+        if (ults.passoDaCarga(dt)) soltarUlt()
     }
 
     private fun soltarUlt() {
         val h = heroi
         h.golpe = DURACAO_DO_GOLPE * 2.5f
-        h.invulneravel = max(h.invulneravel, 0.6f)
         lento = max(lento, 0.4f)
-        tremer(3f, 0.4f)
-        efeitos += Efeito.Onda(h.x, h.y, RAIO_DA_ULT, ult = true)
-        // 5,3 golpes da espada (57 de dano): o mesmo de antes, quando o golpe dela dava 60.
-        val bruto = h.ataque.dano * 5.3f * h.forca
-        var acertou: Inimigo? = null
-        for (m in inimigos.filter { it.vivo && distancia(h.x, h.y, it.x, it.y) <= RAIO_DA_ULT + it.raio }) {
-            acertou = m
-            val dano = danoNoMonstro(m, bruto)
-            ferir(m, dano, critico = true)
-            danoDePostura(m, Postura.DA_ULT)
-            if (m.vivo) empurrar(m, h.x, h.y, 30f, dano)
-        }
-        if (acertou != null) congelar(4, acertou)
+        ults.soltar()
+    }
+
+    /** A carga foi cancelada: nada sai e a energia volta inteira. */
+    private fun cancelarUlt() {
+        ults.cancelar()
+        heroi.energia = Energia.MAXIMA
+        heroi.golpe = 0f
+        estatisticas.ults--
+        querUlt = 0f
     }
 
     /** A habilidade do peito: um escudo que segura o dano por um tempo. Devolve se saiu. */
@@ -1659,11 +1714,17 @@ class Batalha(
         leve: Boolean = false,
         /** O monstro que bateu (o escudo de escamas devolve uma parte a ele). */
         quem: Inimigo? = null,
+        /** Veio de um tiro (a riposta só revida golpes de perto). */
+        tiro: Boolean = false,
     ): Boolean {
         val h = heroi
         // Ganha a luta, acabou o perigo: o fogo que sobrou no trigo só queima o chão.
         if (vitoria) return false
         if (!deFogo && h.invulneravel > 0f) return false
+        // Os reforços da ult seguram, revidam ou diminuem o golpe.
+        @Suppress("NAME_SHADOWING")
+        val dano = ults.aoApanhar(dano, deX, deY, quem, tiro, deFogo)
+        if (dano <= 0) return false
         // O escudo do martelo segura parte do golpe de frente, enquanto o herói ataca.
         val passa = if (deFogo) dano else golpes.bloquear(dano, deX, deY, quem)
         // A defesa segura os golpes físicos; a resistência, os mágicos e os de fogo.
@@ -1678,7 +1739,10 @@ class Batalha(
                 return true
             }
         }
-        h.vida = max(0, h.vida - resto)
+        // A fúria imortal não deixa cair abaixo de 1; o milagre levanta o herói uma vez.
+        h.vida = max(min(h.vida, ults.vidaMinima), h.vida - resto)
+        if (h.vida == 0) ults.levantar()
+        ults.depoisDeApanhar(resto, quem)
         estatisticas.danoRecebido += resto
         if (!deFogo) estatisticas.golpesLevados++
         h.apanhou = PISCADA_DO_HEROI
@@ -1712,8 +1776,10 @@ class Batalha(
     // ---- Os monstros ---------------------------------------------------------------------------
 
     /** O dano de um golpe do monstro: a % da vida de referência do nível dele, e a diferença de nível. */
-    private fun danoDoGolpe(m: Inimigo, porcento: Float) =
-        max(1, (porcento * m.forca * Paridade.danoDoMonstro(Paridade.diferenca(m.nivel, heroi.nivel))).roundToInt())
+    private fun danoDoGolpe(m: Inimigo, porcento: Float) = max(
+        1,
+        (porcento * m.forca * Paridade.danoDoMonstro(Paridade.diferenca(m.nivel, heroi.nivel)) * (if (m.fraco > 0f) 1f - UltsDoHeroi.FRAQUEZA else 1f)).roundToInt(),
+    )
 
     /**
      * Um monstro leva dano: pisca de branco 2 quadros (o crítico, mais 1 de amarelo). Os golpes seguidos no
@@ -1883,6 +1949,7 @@ class Batalha(
         if (!m.vivo) return
         if (m.entrando > 0f) return entrar(m, dt)
         if (!golpes.estados(m, dt)) return
+        if (!ults.estados(m, dt)) return
         for (i in m.recargas.indices) m.recargas[i] = max(0f, m.recargas[i] - dt)
         m.quebrou = max(0f, m.quebrou - dt)
         m.semTonto = max(0f, m.semTonto - dt)
@@ -1969,6 +2036,8 @@ class Batalha(
     private fun tentar(m: Inimigo, g: GolpeDoMonstro, d: Float, alvoX: Float = heroi.x, alvoY: Float = heroi.y): Tentativa {
         val i = m.especie.golpes.indexOf(g)
         if (i < 0 || m.recargas[i] > 0f || m.nivel < g.nivelMinimo || d > g.alcance) return Tentativa.NAO
+        // Sob o olhar maldito, ele não salta nem foge.
+        if (m.olhado > 0f && (g.execucao == Execucao.SALTO || g == GolpesDosMonstros.PULO_PARA_TRAS)) return Tentativa.NAO
         // No começo da luta, os monstros esperam um instante: é a hora da emboscada.
         if (tempo < INICIO_DOS_ATAQUES) return Tentativa.NAO
         if (!pegarFicha(m, g)) return Tentativa.SEM_FICHA
@@ -2117,7 +2186,8 @@ class Batalha(
 
     /** Cego (a areia, a lanterna), o monstro erra metade dos golpes. Devolve se errou. */
     private fun errouCego(m: Inimigo): Boolean {
-        if (m.cego <= 0f || sorte.nextFloat() >= 0.5f) return false
+        val chance = max(if (m.cego > 0f) 0.5f else 0f, if (m.confuso > 0f) UltsDoHeroi.CONFUSAO else 0f)
+        if (chance <= 0f || sorte.nextFloat() >= chance) return false
         numero(heroi.x, heroi.y - 26f, "ERROU", TipoDeNumero.AVISO)
         return true
     }
@@ -2541,7 +2611,7 @@ class Batalha(
             }
             // Acerta o herói no caminho ou explode onde ia cair. O pavês lunar pode devolver.
             val noHeroi = distancia(t.x, t.y, heroi.x, heroi.y) < 7f && heroi.invulneravel <= 0f
-            if (noHeroi && golpes.devolver(t)) {
+            if (noHeroi && (golpes.devolver(t) || ults.devolver(t))) {
                 tiros.remove(t)
                 continue
             }
@@ -2567,7 +2637,7 @@ class Batalha(
         val area = Aviso.Circulo(t.x, t.y, t.raio, 1f)
         efeitos += Efeito.Marca(area)
         if (area.dentro(heroi.x, heroi.y)) {
-            if (ferirHeroi(t.dano, t.x, t.y, magico = t.magico, quem = t.dono) && heroi.escudo == 0) heroi.queimando = Incendio.QUEIMADURA
+            if (ferirHeroi(t.dano, t.x, t.y, magico = t.magico, quem = t.dono, tiro = true) && heroi.escudo == 0) heroi.queimando = Incendio.QUEIMADURA
         }
         campo.fogo.acenderEm(t.x, t.y)
     }
@@ -2694,7 +2764,6 @@ class Batalha(
         const val VELOCIDADE_DA_FLECHA = 220f
         const val RAIO_DA_EXPLOSAO = 11f
         const val RAIO_DA_FORTE = 30f
-        const val RAIO_DA_ULT = 58f
         const val DURACAO_DO_GOLPE = 0.16f
         const val DURACAO_DO_ECO = 0.3f
         const val DURACAO_DA_LENTIDAO = 0.5f
@@ -2755,7 +2824,7 @@ class Batalha(
         const val PARADO_NA_JANELA = 0.25f
 
         /** Menos que isto de parada é sobra de arredondamento. */
-        private const val SOBRA = 1e-4f
+        internal const val SOBRA = 1e-4f
         const val JANELA_DO_CONGELAMENTO = 2f
         private const val CONGELAMENTOS_GUARDADOS = 16
 
@@ -2768,8 +2837,13 @@ class Batalha(
         const val CAMERA_LENTA_DA_VITORIA = 0.4f
         const val CAMERA_LENTA = 0.3f
 
-        /** Segundos de tela escura antes da ult sair. */
-        const val CARGA_DA_ULT = 0.3f
+        /** Segundos de tela escura antes da ult sair (a do arco élfico mira por 1 s). */
+        const val CARGA_DA_ULT = 0.5f
+        const val CARGA_DO_ARCO_ELFICO = 1f
+
+        /** Mirando, a carga da ult pode durar até tanto, e cada mexida na mira deixa pelo menos [JANELA_DA_MIRA]. */
+        const val CARGA_MAXIMA = 1.5f
+        const val JANELA_DA_MIRA = 0.4f
 
         /** Golpes de 8% da vida ou mais param a luta e vibram; de 15%, vibram mais. */
         const val GOLPE_QUE_PARA = 0.08f

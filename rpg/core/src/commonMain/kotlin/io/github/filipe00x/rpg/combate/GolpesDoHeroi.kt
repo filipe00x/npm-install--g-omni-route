@@ -353,10 +353,11 @@ internal class GolpesDoHeroi(private val b: Batalha) {
         val chance = h.chanceDeCritico + if (a.tem(Propriedade.DRAGAO)) CRITICO_DO_DRAGAO else 0f
         val sorteado = chance > 0f && b.sorte.nextFloat() < chance
         val emboscada = h.escondido
-        g.critico = h.critico || sorteado || (emboscada && m.estado != Estado.DORMINDO)
+        // A mira do dragão (a ult do arco de osso) deixa todo golpe crítico e 30% mais forte.
+        g.critico = h.critico || sorteado || (emboscada && m.estado != Estado.DORMINDO) || b.ults.tiroCritico
         g.dobra = h.critico
         h.critico = false
-        var bruto = golpeBase()
+        var bruto = golpeBase() * b.ults.maisDanoNoTiro
         if (g.critico) bruto *= b.multiplicadorDoCritico()
         if (emboscada) {
             bruto *= 1f + Emboscada.BONUS
@@ -833,6 +834,7 @@ internal class GolpesDoHeroi(private val b: Batalha) {
             }
         }
         b.ferir(m, dano, g.critico)
+        b.ults.aoAcertar(m, g.critico, g)
         if (a.tem(Propriedade.DRENAR)) {
             curarVida(max(1, (dano * DRENO).roundToInt()))
             b.efeitos += Particulas(m.x, m.y - 8f, TipoDeParticula.DRENO, CorDoRastro.VERDE)
@@ -943,7 +945,7 @@ internal class GolpesDoHeroi(private val b: Batalha) {
         b.campo.fogo.acenderEm(m.x, m.y)
     }
 
-    private fun esfriar(m: Inimigo, segundos: Float) {
+    internal fun esfriar(m: Inimigo, segundos: Float) {
         m.lento = max(m.lento, segundos)
         m.esfriou = 1f / 30f
         b.efeitos += Particulas(m.x, m.y - 12f - m.altura, TipoDeParticula.FLOCO, CorDoRastro.AZUL_GELO)
@@ -970,7 +972,7 @@ internal class GolpesDoHeroi(private val b: Batalha) {
         m.marca = max(m.marca, mais)
     }
 
-    private fun congelar(m: Inimigo, segundos: Float) {
+    internal fun congelar(m: Inimigo, segundos: Float) {
         val s = controle(m, segundos)
         m.congelado = max(m.congelado, s)
         b.atordoar(m, s, "GELO!")
@@ -979,11 +981,11 @@ internal class GolpesDoHeroi(private val b: Batalha) {
     private fun atordoarControle(m: Inimigo, segundos: Float) = b.atordoar(m, controle(m, segundos))
 
     /** O controle vale a metade na elite e no chefe. */
-    private fun controle(m: Inimigo, segundos: Float): Float =
+    internal fun controle(m: Inimigo, segundos: Float): Float =
         if (m.especie.papel == Papel.ELITE || m.especie.papel == Papel.CHEFE) segundos / 2f else segundos
 
     /** Puxa [m] [distancia] px na direção de ([x], [y]), sem passar dele nem sair da zona. */
-    private fun puxar(m: Inimigo, x: Float, y: Float, distancia: Float) {
+    internal fun puxar(m: Inimigo, x: Float, y: Float, distancia: Float) {
         if (m.especie.papel == Papel.CHEFE) return
         val dx = x - m.x
         val dy = y - m.y

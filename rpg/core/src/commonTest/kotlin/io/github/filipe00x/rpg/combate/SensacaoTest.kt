@@ -1,6 +1,7 @@
 package io.github.filipe00x.rpg.combate
 
 import io.github.filipe00x.rpg.arte.Aparencia
+import io.github.filipe00x.rpg.arte.Arma
 import io.github.filipe00x.rpg.arte.Equipamento
 import io.github.filipe00x.rpg.arte.Interface
 import io.github.filipe00x.rpg.arte.LinhaDeArmadura
@@ -45,8 +46,8 @@ class SensacaoTest {
     private fun meio(t: Int) = t * TILE + TILE / 2f
 
     /** Um herói que não morre (os golpes dos monstros não o pegam), sem crítico. */
-    private fun heroi(x: Float, y: Float, tipo: TipoDeArma = TipoDeArma.ESPADA, critico: Float = 0f) =
-        Lutador("Teste", 5, tipo, vidaMax = 4000, magiaMax = 15, x = x, y = y, chanceDeCritico = critico)
+    private fun heroi(x: Float, y: Float, tipo: TipoDeArma = TipoDeArma.ESPADA, critico: Float = 0f, arma: Arma? = null) =
+        Lutador("Teste", 5, tipo, vidaMax = 4000, magiaMax = 15, x = x, y = y, chanceDeCritico = critico, arma = arma)
             .also { it.invulneravel = 999f }
 
     private fun esperarOCongelamento(b: Batalha) {
@@ -201,14 +202,19 @@ class SensacaoTest {
 
     @Test
     fun nuncaHaMaisQueSeisNumerosNaTela() {
-        val heroi = heroi(meio(6), meio(3))
+        // A coluna solar da flamberga pega os 8 corvos em volta.
+        val heroi = heroi(meio(6), meio(3), arma = Arma.FLAMBERGA_SOLAR)
         heroi.energia = Energia.MAXIMA
         val corvos = (0 until 8).map { Inimigo(Especie.CORVO, meio(4 + it % 4), meio(2 + it / 4 * 2)) }
         val b = Batalha(mapa(campoAberto), heroi, corvos)
         b.passo(Batalha.PASSO, Comando(ult = true))
-        esperarOCongelamento(b)
+        // A coluna abre do herói para fora: os corvos caem um atrás do outro.
+        repeat(30) {
+            esperarOCongelamento(b)
+            b.passo(Batalha.PASSO)
+            assertTrue(b.efeitos.count { it is Efeito.Numero } <= Batalha.MAXIMO_DE_NUMEROS)
+        }
         assertTrue(corvos.count { !it.vivo } >= 7)
-        assertTrue(b.efeitos.count { it is Efeito.Numero } <= Batalha.MAXIMO_DE_NUMEROS)
     }
 
     @Test

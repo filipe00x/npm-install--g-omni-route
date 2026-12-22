@@ -15,9 +15,19 @@ import io.github.filipe00x.rpg.arte.TomDePele
 import io.github.filipe00x.rpg.gfx.Cor
 import io.github.filipe00x.rpg.gfx.Imagem
 import io.github.filipe00x.rpg.gfx.Pincel
+import io.github.filipe00x.rpg.historia.Personagem
+import io.github.filipe00x.rpg.jogo.Bando
+import io.github.filipe00x.rpg.jogo.BandoNoMapa
+import io.github.filipe00x.rpg.jogo.Bandos
+import io.github.filipe00x.rpg.jogo.Enredo
 import io.github.filipe00x.rpg.jogo.Jogo
+import io.github.filipe00x.rpg.jogo.Missoes
 import io.github.filipe00x.rpg.jogo.Partida
+import io.github.filipe00x.rpg.jogo.Passo
 import io.github.filipe00x.rpg.jogo.Quadro
+import io.github.filipe00x.rpg.mundo.BosqueDosSussurros
+import io.github.filipe00x.rpg.mundo.TocaDasBrasas
+import io.github.filipe00x.rpg.mundo.ValeDoTrigo
 import io.github.filipe00x.rpg.telas.Aparelho
 import io.github.filipe00x.rpg.telas.CenaDeMenu
 import io.github.filipe00x.rpg.telas.ItemDaLista
@@ -26,6 +36,7 @@ import io.github.filipe00x.rpg.telas.Resultado
 import io.github.filipe00x.rpg.telas.TelaDaDerrota
 import io.github.filipe00x.rpg.telas.TelaDaVitoria
 import io.github.filipe00x.rpg.telas.TelaLista
+import io.github.filipe00x.rpg.telas.Toque
 import java.awt.image.BufferedImage
 import java.io.File
 
@@ -35,10 +46,46 @@ internal interface Filme {
     fun quadro(real: Boolean = false): Imagem
 }
 
-/** O jogo de verdade rodando. */
-internal class FilmeDoJogo(private val j: Jogo) : Filme {
-    override fun andar(segundos: Float) = j.atualizar(segundos)
+/** O jogo de verdade rodando; o [roteiro] diz o que o jogador faz, e em que segundo. */
+internal class FilmeDoJogo(private val j: Jogo, private vararg val roteiro: Pair<Float, Jogo.() -> Unit>) : Filme {
+    private var t = 0f
+    private var feitos = 0
+
+    override fun andar(segundos: Float) {
+        // O jogo de verdade desenha a cada passo: a passagem de tela usa o último quadro.
+        j.quadro()
+        t += segundos
+        while (feitos < roteiro.size && roteiro[feitos].first <= t) j.apply(roteiro[feitos++].second)
+        j.atualizar(segundos)
+    }
+
     override fun quadro(real: Boolean) = junto(j.quadro(), j.ap, real)
+}
+
+/** O jogo já no mapa, com o herói em ([coluna], [linha]) do mapa [id], sem bandos por perto. */
+private fun noMapa(ap: Aparelho, p: Partida, id: String, coluna: Int, linha: Int, espera: Float = 4f): Jogo {
+    val j = Jogo(ap, p.apply { levarPara(id, coluna, linha) }.salvar())
+    var t = 0f
+    while (j.nomeDoModo != "mapa" && t < 6f) {
+        j.atualizar(PASSO)
+        j.quadro()
+        t += PASSO
+        if (j.nomeDoModo == "titulo" && !j.tocarEm(Toque.Confirmar)) j.tocarEm(Toque.Opcao(0))
+    }
+    check(j.nomeDoModo == "mapa") { "O jogo não chegou no mapa: ${j.nomeDoModo}" }
+    j.exploracaoAgora?.bandos?.clear()
+    t = 0f
+    while (t < espera) {
+        j.atualizar(PASSO)
+        t += PASSO
+    }
+    return j
+}
+
+/** Um bando do mapa ao lado do herói, já de olho nele. */
+private fun Jogo.porBando(id: String, bandos: List<Bando>, dc: Int, dl: Int) {
+    val ex = exploracaoAgora ?: return
+    ex.bandos += BandoNoMapa(bandos.first { it.id == id }, 5, ex.heroi.coluna + dc, ex.heroi.linha + dl, 1)
 }
 
 /** Só a cena de um menu, com as opções dela, sem jogar até chegar nela. */
@@ -86,6 +133,54 @@ internal val CENAS_ANIMADAS = listOf(
             texto = "Levanta. Isso ainda é treino.",
         )
         FilmeDaCena(ap, lista, TelaDaDerrota(ap, Heroi.grande(p.aparencia, p.equipamento)))
+    },
+    CenaAnimada("chegada", 8f, listOf(0.1f, 0.3f, 0.45f, 0.6f, 0.75f, 0.9f, 1.1f, 1.3f, 1.6f, 1.9f, 2.4f, 3.2f, 5.0f, 6.2f)) { ap, partida ->
+        // Do título ao Bosque, na primeira vez que o herói pisa nele.
+        val j = Jogo(ap, partida().apply { passo = "fim"; nivel = 32; BosqueDosSussurros.DO_VALE.let { (c, l) -> levarPara(BosqueDosSussurros.ID, c, l) } }.salvar())
+        repeat(100) { j.atualizar(PASSO) }
+        FilmeDoJogo(j, 0.05f to { if (!tocarEm(Toque.Confirmar)) tocarEm(Toque.Opcao(0)) })
+    },
+    CenaAnimada("emboscada", 5f, listOf(0.3f, 0.9f, 1.1f, 1.3f, 1.5f, 1.6f, 1.66f, 1.72f, 1.8f, 1.9f, 2.0f, 2.1f, 2.3f, 2.5f, 2.7f, 2.8f, 2.9f, 3.1f)) { ap, partida ->
+        val j = noMapa(ap, partida(), ValeDoTrigo.ID, 20, 22)
+        FilmeDoJogo(j, 0.1f to { porBando("javalis", Bandos.DO_VALE, -3, 0) })
+    },
+    CenaAnimada("missao", 6f, listOf(0.1f, 0.2f, 0.3f, 0.36f, 0.42f, 0.5f, 0.7f, 1.2f, 2.3f, 2.5f, 3.2f, 3.36f, 3.5f, 3.7f, 4.4f, 5.4f)) { ap, partida ->
+        // O pedido do Yuto, aceito, e depois a entrega ao Seu Inaba.
+        val j = noMapa(ap, partida(), ValeDoTrigo.ID, 12, 8)
+        j.falarCom(Personagem.YUTO)
+        j.lerTudo()
+        FilmeDoJogo(
+            j,
+            0.05f to { tocarEm(Toque.Opcao(0)) },
+            2.7f to { falarCom(Personagem.INABA); lerTudo() },
+        )
+    },
+    CenaAnimada("toca", 4f, listOf(0.1f, 0.3f, 0.4f, 0.5f, 0.6f, 0.7f, 0.8f, 0.9f, 1.0f, 1.1f, 1.3f, 1.6f, 2.2f, 3.4f)) { ap, partida ->
+        val p = partida()
+        val saida = ValeDoTrigo.mapa.pontos.first { it.destino == TocaDasBrasas.ID }
+        val j = noMapa(ap, p, ValeDoTrigo.ID, saida.pisoColuna, saida.pisoLinha + 1)
+        FilmeDoJogo(j, 0.05f to { irAoPonto(saida.id) })
+    },
+    CenaAnimada("chefe", 6f, listOf(0.1f, 0.3f, 0.5f, 0.54f, 0.6f, 0.7f, 0.8f, 0.9f, 1.0f, 1.15f, 1.3f, 1.38f, 1.44f, 1.5f, 1.6f, 1.8f, 2.3f, 2.9f, 3.1f, 3.6f)) { ap, partida ->
+        // O Fagulho, na câmara dele: "Lutar", o clarão, os cacos e o nome.
+        val j = noMapa(ap, partida().apply { nivel = 28 }, TocaDasBrasas.ID, 15, 14, espera = 0f)
+        val m = Missoes.missao("vale.toca")!!
+        j.exploracaoAgora!!.porHeroi(m.coluna.toInt(), m.linha.toInt())
+        j.lerTudo()
+        FilmeDoJogo(j, 0.05f to { tocarEm(Toque.Opcao(0)) })
+    },
+    CenaAnimada("ataque", 3f, listOf(0.05f, 0.15f, 0.25f, 0.35f, 0.45f, 0.55f, 0.65f, 0.75f, 0.85f, 0.95f, 1.05f, 1.5f)) { ap, partida ->
+        // O morro ao entardecer pega fogo: o ataque a Vila Aurora.
+        val i = Enredo.PASSOS.indexOfFirst { it.id == "ataque" }
+        val j = Jogo(ap, partida().apply { this.passo = Enredo.PASSOS[i - 1].id }.salvar())
+        repeat(100) { j.atualizar(PASSO) }
+        if (!j.tocarEm(Toque.Confirmar)) j.tocarEm(Toque.Opcao(0))
+        var voltas = 0
+        while (voltas++ < 120 && !j.naUltimaFala) {
+            repeat(4) { j.atualizar(PASSO) }
+            j.tocarEm(Toque.Confirmar)
+        }
+        FilmeDoJogo(j, 0.05f to { tocarEm(Toque.Confirmar) })
     },
     CenaAnimada("queda", 6f, listOf(0.6f, 1.0f, 1.3f, 1.6f, 2.0f, 2.5f, 3.5f, 5.0f)) { ap, _ ->
         val lista = TelaLista("Você caiu", listOf(ItemDaLista("Continuar")), texto = "Você acordou na estalagem.")
@@ -149,12 +244,36 @@ internal fun gerarCenas(destino: File, partida: () -> Partida, pedidos: List<Str
             gravarFilme(filme, if (filme[0].largura > 220) 1 else 2, ap.redondo, 15, File(destino, "cena-$nome.gif"))
         }
         if ("tempo" in pedidos) {
-            f = cena.preparar(ap, partida)
-            repeat(120) { f.andar(PASSO); f.quadro() }
-            val antes = System.nanoTime()
-            repeat(120) { f.andar(PASSO); f.quadro() }
-            println("  $nome: %.1f ms por quadro".format((System.nanoTime() - antes) / 1_000_000f / 120))
+            // A cena inteira, depois de aquecer: o tempo médio de um quadro, o dos piores e em que segundo eles estão.
+            val total = (cena.segundos * 30).toInt()
+            var tempos = emptyList<Float>()
+            repeat(4) {
+                f = cena.preparar(ap, partida)
+                tempos = List(total) {
+                    val antes = System.nanoTime()
+                    f.andar(PASSO)
+                    f.quadro()
+                    (System.nanoTime() - antes) / 1_000_000f
+                }
+            }
+            val piores = tempos.withIndex().sortedByDescending { it.value }.take(total / 20)
+            println("  %s: %.1f ms por quadro; os piores, %.1f ms, em %s".format(nome, tempos.average(), piores.map { it.value }.average(),
+                piores.map { it.index / 30f }.sorted().take(8).joinToString(" ") { "%.2f".format(it) }))
         }
+    }
+}
+
+/** Passa as falas do mapa até a pergunta, ou até o fim delas. */
+private fun Jogo.lerTudo() {
+    var t = 0f
+    while (falaNoMapa == null && t < 8f) {
+        atualizar(PASSO)
+        t += PASSO
+    }
+    var voltas = 0
+    while (falaNoMapa != null && !perguntaNoMapa && voltas++ < 60) {
+        tocarEm(Toque.Confirmar)
+        repeat(4) { atualizar(PASSO) }
     }
 }
 

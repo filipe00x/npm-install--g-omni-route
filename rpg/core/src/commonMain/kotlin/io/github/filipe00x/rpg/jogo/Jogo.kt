@@ -27,6 +27,7 @@ import io.github.filipe00x.rpg.combate.Montagem
 import io.github.filipe00x.rpg.combate.Paridade
 import io.github.filipe00x.rpg.combate.Ritmo
 import io.github.filipe00x.rpg.gfx.Alvo
+import io.github.filipe00x.rpg.gfx.Cor
 import io.github.filipe00x.rpg.gfx.Fontes
 import io.github.filipe00x.rpg.gfx.Imagem
 import io.github.filipe00x.rpg.gfx.Pincel
@@ -55,7 +56,11 @@ import io.github.filipe00x.rpg.telas.Andar
 import io.github.filipe00x.rpg.telas.Aparelho
 import io.github.filipe00x.rpg.telas.BotaoDaLuta
 import io.github.filipe00x.rpg.telas.CampoDaCriacao
+import io.github.filipe00x.rpg.telas.Carimbo
 import io.github.filipe00x.rpg.telas.CenaDeMenu
+import io.github.filipe00x.rpg.telas.Chegada
+import io.github.filipe00x.rpg.telas.Cinema
+import io.github.filipe00x.rpg.telas.CoresDoLugar
 import io.github.filipe00x.rpg.telas.Despertar
 import io.github.filipe00x.rpg.telas.EspacoDaMontagem
 import io.github.filipe00x.rpg.telas.Ficha
@@ -64,6 +69,8 @@ import io.github.filipe00x.rpg.telas.HeroiNoMapa
 import io.github.filipe00x.rpg.telas.IconesDasHabilidades
 import io.github.filipe00x.rpg.telas.ItemDaLista
 import io.github.filipe00x.rpg.telas.Lendas
+import io.github.filipe00x.rpg.telas.NivelNaTela
+import io.github.filipe00x.rpg.telas.Passagem
 import io.github.filipe00x.rpg.telas.Resultado
 import io.github.filipe00x.rpg.telas.SecaoDaLoja
 import io.github.filipe00x.rpg.telas.TelaCriacao
@@ -78,6 +85,7 @@ import io.github.filipe00x.rpg.telas.TelaHabilidades
 import io.github.filipe00x.rpg.telas.TelaLista
 import io.github.filipe00x.rpg.telas.TelaLoja
 import io.github.filipe00x.rpg.telas.TelaLuta
+import io.github.filipe00x.rpg.telas.TipoDePassagem
 import io.github.filipe00x.rpg.telas.Toque
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -130,6 +138,19 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
 
     private var aviso: String? = null
     private var avisoFalta = 0f
+    private var avisoTotal = 0f
+
+    /** Segundos até o [aviso] aparecer: na entrada de uma caverna, ele espera a tela abrir. */
+    private var avisoEspera = 0f
+
+    /** O carimbo da missão que o [aviso] anuncia, no lugar da caixa de texto. */
+    private var carimbo: Carimbo? = null
+
+    /** A tela de antes, indo embora por cima da de agora. */
+    private var passagem: Passagem? = null
+
+    /** O último mapa que mostrou o nome grande dele: voltar de uma luta não anuncia o lugar de novo. */
+    private var ultimoAnuncio: String? = null
 
     private var modo: Modo = titulo()
 
@@ -160,6 +181,8 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
     /** Um dedo encostou em ([xPx], [yPx]), em pixels reais da tela. */
     fun apertar(dedo: Int, xPx: Float, yPx: Float) {
         if (alvosDe !== modo) quadro()
+        // Quem toca não espera a passagem de tela.
+        passagem?.soltar()
         val x = xNaTela(xPx)
         val y = yNaTela(yPx)
         val chave = Alvo.em(alvos, x, y)?.chave
@@ -198,6 +221,7 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
 
     /** A coroa (ou a bezel) girou [passos]: positivo no sentido do relógio. */
     fun girar(passos: Int) {
+        passagem?.soltar()
         if (passos != 0) modo.girar(passos)
     }
 
@@ -213,12 +237,51 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
     fun atualizar(segundos: Float) {
         val dt = segundos.coerceIn(0f, 0.25f)
         tempo += dt
-        if (aviso != null) {
+        if (avisoEspera > 0f) {
+            avisoEspera -= dt
+        } else if (aviso != null) {
             avisoFalta -= dt
-            if (avisoFalta <= 0f) aviso = null
+            if (avisoFalta <= 0f) {
+                aviso = null
+                carimbo = null
+            }
         }
-        modo.atualizar(dt)
+        passagem?.let {
+            it.andar(dt)
+            if (it.acabou) passagem = null
+        }
+        // Coberta pela tela de antes, a nova espera.
+        if (passagem?.segurando != true) modo.atualizar(dt)
     }
+
+    /**
+     * Troca a tela pela [nova] com uma passagem do [tipo]: o último quadro da de antes vai embora por cima dela. O
+     * [titulo] e o [detalhe] são o nome da luta que começa.
+     */
+    private fun passar(tipo: TipoDePassagem, nova: Modo, titulo: String = "", detalhe: String = "", cores: IntArray? = null) {
+        passagem = Passagem(tipo, foto(), cores ?: partida?.let { CoresDoLugar.de(it.regiao) } ?: CoresDoLugar.de(Regiao.VALE_DO_TRIGO), titulo, detalhe)
+        modo = nova
+    }
+
+    /** O último quadro desenhado, com a interface por cima do mundo, nos pixels da interface. */
+    private fun foto(): Imagem {
+        val img = Imagem(ap.largura, ap.altura)
+        for (y in 0 until img.altura) for (x in 0 until img.largura) {
+            val u = tela[x, y]
+            if (!fotoTemMundo || Cor.alfa(u) == 255) {
+                img[x, y] = u or (0xFF shl 24)
+                continue
+            }
+            val mx = min((ap.sobraX + x * ap.escala + ap.escala / 2) / ap.escalaDoMundo, mundo.largura - 1)
+            val my = min((ap.sobraY + y * ap.escala + ap.escala / 2) / ap.escalaDoMundo, mundo.altura - 1)
+            val c = mundo[mx, my] or (0xFF shl 24)
+            img[x, y] = if (Cor.alfa(u) == 0) c else Cor.sobre(c, u)
+        }
+        return img
+    }
+
+    /** Se o último quadro desenhado tinha a camada do mundo. */
+    private var fotoTemMundo = false
 
     /** Desenha a tela de agora. As imagens são reaproveitadas de um quadro para o outro. */
     fun quadro(): Quadro {
@@ -237,6 +300,11 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
         p.alvos = lista
         m.desenhar(p)
         desenharAviso(p)
+        passagem?.let {
+            p.alvos = null
+            it.desenhar(p)
+        }
+        fotoTemMundo = m.temMundo
         alvos = lista
         alvosDe = m
         return Quadro(imagemDoMundo, tela)
@@ -257,21 +325,44 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
 
     // ---- O aviso no pé da tela ------------------------------------------------------------------
 
-    private fun avisar(texto: String) {
+    /** Mostra o [texto] por um tempo (o bastante para ler), depois de [espera] segundos; o [comCarimbo] toma o lugar dele. */
+    private fun avisar(texto: String, comCarimbo: Carimbo? = null, espera: Float = 0f) {
         aviso = texto
-        avisoFalta = DURACAO_DO_AVISO
+        carimbo = comCarimbo
+        avisoEspera = espera
+        avisoTotal = if (comCarimbo != null) Carimbo.DURACAO else max(DURACAO_DO_AVISO, 0.8f + texto.length * 0.055f)
+        avisoFalta = avisoTotal
     }
+
+    /** Se há um aviso na tela agora, por cima da etiqueta do que está perto. */
+    private val avisando: Boolean get() = aviso != null && avisoEspera <= 0f
 
     private fun desenharAviso(p: Pincel) {
         val t = aviso ?: return
+        if (!avisando) return
+        val desde = avisoTotal - avisoFalta
+        carimbo?.let {
+            it.desenhar(p, ap, desde)
+            return
+        }
         val f = Fontes.normal
-        val y = if (ap.redondo) ap.altura * 64 / 100 else ap.altura - ap.margemBase - 72
-        val maxima = if (ap.redondo) 2 * ap.meiaLarguraNaFaixa(y, y + 24) - 10 else ap.largura - 16
-        val linhas = f.quebrar(t, maxima - 12).take(2)
+        // Duas linhas numa caixa larga; se não couber, três numa mais alta.
+        var y = if (ap.redondo) ap.altura * 64 / 100 else ap.altura - ap.margemBase - 84
+        var maxima = if (ap.redondo) 2 * ap.meiaLarguraNaFaixa(y, y + 24) - 10 else ap.largura - 16
+        var linhas = f.quebrar(t, maxima - 12)
+        if (linhas.size > 2) {
+            y -= if (ap.redondo) ap.altura * 5 / 100 else 10
+            if (ap.redondo) maxima = 2 * ap.meiaLarguraNaFaixa(y, y + 34) - 10
+            linhas = f.quebrar(t, maxima - 12).take(3)
+        }
         val largura = min(maxima, linhas.maxOf { f.largura(it) } + 14)
         val altura = linhas.size * 10 + 6
-        val x = ap.centroX - largura / 2
-        Interface.janela(p, x, y, largura, altura, destaque = true)
+        // A caixa se abre do meio, passa um pouco do tamanho e assenta.
+        val abre = min(Cinema.mola(Cinema.fase(desde, 0f, 0.22f)), Cinema.fase(avisoFalta, 0f, 0.12f))
+        val agora = (largura * abre).toInt()
+        if (agora < 8) return
+        Interface.janela(p, ap.centroX - agora / 2, y, agora, altura, destaque = true)
+        if (abre < 0.98f) return
         for ((i, l) in linhas.withIndex()) p.textoCentro(l, ap.centroX, y + 3 + i * 10, Paleta.TEXTO)
     }
 
@@ -340,12 +431,44 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
             avancarHistoria()
             return
         }
-        modo = when (passo) {
-            is Passo.Conversa -> Conversa(passo)
-            is Passo.Luta -> passo.chefe?.let { Apresentacao(passo, it) } ?: Luta(passo.encontro, missao = null, historia = true)
-            is Passo.Classe -> EscolhaDaClasse(p)
-            is Passo.Livre -> explorando()
+        // Do título e da criação, o eclipse abre o jogo; no meio da história, cada tela tem a sua passagem.
+        val doTitulo = modo.nome == "titulo" || modo.nome == "criacao"
+        if (doTitulo) ultimoAnuncio = null
+        when (passo) {
+            is Passo.Conversa -> passar(
+                when {
+                    doTitulo -> TipoDePassagem.ECLIPSE
+                    passo.id in CENAS_EM_CHAMAS -> TipoDePassagem.BRASA
+                    else -> TipoDePassagem.POEIRA
+                },
+                Conversa(passo),
+            )
+            is Passo.Luta -> {
+                val chefe = passo.chefe
+                if (chefe != null) passar(TipoDePassagem.ESTILHACO, Apresentacao(passo, chefe), cores = CORES_DO_CHEFE)
+                else passarParaALuta(Luta(passo.encontro, missao = null, historia = true))
+            }
+            is Passo.Classe -> passar(TipoDePassagem.POEIRA, EscolhaDaClasse(p))
+            is Passo.Livre -> passar(if (doTitulo) TipoDePassagem.ECLIPSE else TipoDePassagem.POEIRA, explorando())
         }
+    }
+
+    /** O golpe que corta a tela e mostra o nome da luta, com quantos monstros esperam e o nível deles. */
+    private fun passarParaALuta(l: Luta, nome: String = l.encontro.nome) {
+        val monstros = l.batalha.inimigos
+        val nivel = monstros.maxOfOrNull { it.nivel } ?: 1
+        val quantos = if (monstros.size == 1) "" else " · ${monstros.size} monstros"
+        val perigo = NivelNaTela.de(nivel, l.heroi.nivel).let { it.caveira || it.nivel == Paleta.VIDA_INIMIGO }
+        passar(TipoDePassagem.CORTE, l, nome, "Nível $nivel$quantos", if (perigo) CORES_DO_CHEFE else null)
+    }
+
+    /** O chefe da região: a tela se parte, e o nome dele bate no meio dela antes de a luta começar. */
+    private fun passarParaOChefe(l: Luta) {
+        val r = l.encontro.regiao
+        val (nome, titulo) = r.nomeDoChefe
+        val nivel = l.batalha.inimigos.maxOfOrNull { it.nivel } ?: r.teto
+        vibrar(120)
+        passar(TipoDePassagem.ESTILHACO, l, nome, if (titulo.isEmpty()) "Chefe da região · nível $nivel" else "$titulo · nível $nivel", CORES_DO_CHEFE)
     }
 
     private fun avancarHistoria() {
@@ -648,6 +771,9 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
             pagina = pagina, haMaisFalas = true, escolhida = escolhida, luz = passo.luz, quadro = (tempo * 6f).toInt(),
         )
 
+        /** Se um toque agora acaba a conversa. */
+        fun naUltimaFala(): Boolean = retorno < 0 && indice >= ate && pagina >= tela().paginas(ap).lastIndex
+
         /** A fala de agora e a cena dela. */
         val falaAtual: Fala get() = cena.falas[indice]
         val cenaAtual: String get() = cena.id
@@ -743,7 +869,7 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
 
         override fun tocar(chave: Any?) {
             if (tela().prontaParaLutar) {
-                modo = Luta(passo.encontro, missao = null, historia = true)
+                passar(TipoDePassagem.CORTE, Luta(passo.encontro, missao = null, historia = true), cores = CORES_DO_CHEFE)
             } else {
                 t = max(t, TelaDoChefe.duracao(chefe, partida!!.aparencia))
             }
@@ -1293,6 +1419,11 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
         // Quem já anda com o herói não fica mais passeando pela vila; e há quem chegue e quem parta.
         val grupo = p.companheiros.map { it.personagem }
         for (m in ex.moradores) m.oculto = m.morador.quem in grupo || !m.morador.presente(p.marcos)
+        // O lugar novo se anuncia; na primeira vez numa região, com a frase que abre o capítulo.
+        val primeiraVez = !ex.mapa.interior && p.regiao.marcoDaChegada !in p.marcos
+        val anuncio = if (!entrando && ex.mapa.id == ultimoAnuncio) null
+        else Chegada(ex.mapa.nome, ex.mapa.niveis, if (primeiraVez) p.regiao.frase else "", CoresDoLugar.de(p.regiao))
+        ultimoAnuncio = ex.mapa.id
         // A cidade em que ele já esteve entra na lista de viagens.
         if (!ex.mapa.interior) p.marcos += p.regiao.marcoDaChegada
         // Quem volta a um lugar já limpo encontra bandos novos.
@@ -1320,7 +1451,7 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
         // Nenhum bando emenda uma luta na outra: os de perto ficam um pouco distraídos.
         for (b in ex.bandos) if (abs(b.coluna - ex.heroi.coluna) + abs(b.linha - ex.heroi.linha) < DISTRAIDOS) b.distrair(3f)
         // Um aviso do quadro vencido agora conta o fim logo que o mapa volta.
-        return Explorando(ex, entrando).also { it.contarAvisos() }
+        return Explorando(ex, entrando, anuncio).also { it.contarAvisos() }
     }
 
     /** Volta para o mapa; se a vitória acabou de terminar o jogo livre (o chefe da área), a história continua. */
@@ -1330,7 +1461,7 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
             avancarHistoria()
             return
         }
-        modo = explorando()
+        passar(TipoDePassagem.POEIRA, explorando())
     }
 
     /** Os baús que a partida já abriu (o marco de cada um é o id do ponto). */
@@ -1386,10 +1517,13 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
      * espera o herói no lugar dela, e chegar perto abre a fala da chegada, com Lutar e Agora não. Vencida,
      * quem pediu mostra o "?" e, na volta, conta o fim e dá um presente. A seta aponta para a missão seguida.
      */
-    private inner class Explorando(val ex: Exploracao, entrando: Boolean = false) : Modo("mapa") {
+    private inner class Explorando(val ex: Exploracao, entrando: Boolean, private val anuncio: Chegada?) : Modo("mapa") {
         override val temMundo = true
         private val p = partida!!
-        val tela = TelaExploracao(ex, andarDoHeroi(), ::andarDo)
+        val tela = TelaExploracao(ex, andarDoHeroi(), ::andarDo).also { it.coresDoLugar = CoresDoLugar.de(p.regiao) }
+
+        /** Segundos desde que o nome do lugar começou a aparecer. */
+        private var tempoDoAnuncio = 0f
 
         // A conversa de agora: as falas, a de agora e a página dela, com quem ou com o quê, a escolha
         // marcada na pergunta e o que fazer quando ela acabar (com a escolha, ou -1 sem escolha).
@@ -1501,6 +1635,8 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
             tela.conversando = conversando
             tela.baloes = baloes
             tela.alvo = alvoDaMissao()
+            tela.chegada = anuncio?.takeIf { tempoDoAnuncio < it.duracao && !conversando }?.let { it to tempoDoAnuncio }
+            tela.etiquetaEscondida = avisando
         }
 
         /** O quanto a tela está escura (0 a 1): escurece na passagem e clareia na chegada. */
@@ -1577,6 +1713,8 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
         }
 
         override fun atualizar(segundos: Float) {
+            // O anúncio espera a tela clarear.
+            if (tempoDaEntrada >= DURACAO_DA_PASSAGEM * 0.6f) tempoDoAnuncio += segundos
             val depois = aoFimDoClarao
             if (depois != null) {
                 tempoDoClarao += segundos
@@ -1656,7 +1794,7 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
             p.levarPara(id, c, l)
             salvar()
             modo = explorando(entrando = true)
-            Mapas.aoEntrar(id, p.marcos)?.let { avisar(it) }
+            Mapas.aoEntrar(id, p.marcos)?.let { avisar(it, espera = DURACAO_DA_PASSAGEM) }
         }
 
         /** No mapa de agora, a passagem no caminho do mapa [id]. */
@@ -1665,7 +1803,7 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
             return ex.mapa.pontos.firstOrNull { it.destino == proximo }
         }
 
-        /** O clarão: a tela pisca branca duas vezes e escurece; [depois] começa a luta. */
+        /** O clarão: a tela pisca branca duas vezes, as linhas de ação correm para o herói, e [depois] começa a luta. */
         private fun clarao(depois: () -> Unit) {
             aoFimDoClarao = depois
             tempoDoClarao = 0f
@@ -1689,7 +1827,7 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
             val l = Luta(e, missao = null, historia = false, inicio = h.x to h.y)
             lutaDoBando = l to b
             salvar()
-            modo = l
+            passarParaALuta(l)
         }
 
         private fun chegar(i: Interesse) {
@@ -1783,17 +1921,17 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
             p.seguida = m.id
             salvar()
             vibrar(40)
-            avisar("Missão aceita: ${m.nome}.")
+            avisar("Missão aceita: ${m.nome}.", Carimbo(cumprida = false, m.nome))
         }
 
         /** Na volta, quem pediu conta o fim e dá o presente (que entra logo, para não se perder). */
         private fun entregar(i: Interesse?, m: Missao) {
-            val ganhou = darPresente(m)
-            abrirConversa(i, m.fim.map { falaNoMapa(it) }) { avisar(ganhou) }
+            val (ganhou, carimbo) = darPresente(m)
+            abrirConversa(i, m.fim.map { falaNoMapa(it) }) { avisar(ganhou, carimbo) }
         }
 
-        /** Marca a missão como entregue e dá o presente; devolve o aviso do que o herói ganhou. */
-        private fun darPresente(m: Missao): String {
+        /** Marca a missão como entregue e dá o presente; devolve o aviso do que o herói ganhou, com o carimbo dele. */
+        private fun darPresente(m: Missao): Pair<String, Carimbo> {
             p.marcos += m.marcoEntregue
             if (p.seguida == m.id) p.seguida = null
             val presente = m.presente
@@ -1807,7 +1945,8 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
                 if (presente.ouro > 0) add("${presente.ouro} de ouro")
                 if (pocoes > 0) add(if (pocoes == 1) "uma poção" else "$pocoes poções")
             }
-            return "Missão concluída!" + if (partes.isEmpty()) "" else " Você ganhou ${partes.joinToString(" e ")}."
+            val texto = "Missão concluída!" + if (partes.isEmpty()) "" else " Você ganhou ${partes.joinToString(" e ")}."
+            return texto to Carimbo(cumprida = true, m.nome, presente.ouro, pocoes)
         }
 
         /** O aviso do quadro, lido de volta no mapa: Aceitar ou Agora não. */
@@ -1818,8 +1957,8 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
         /** Um aviso vencido e ainda não contado: o fim aparece logo depois da luta, com o presente. */
         fun contarAvisos() {
             val m = Missoes.da(p.regiao).firstOrNull { it.aviso && it.marco in p.marcos && it.marcoEntregue !in p.marcos } ?: return
-            val ganhou = darPresente(m)
-            abrirConversa(null, m.fim.map { falaNoMapa(it) }) { avisar(ganhou) }
+            val (ganhou, carimbo) = darPresente(m)
+            abrirConversa(null, m.fim.map { falaNoMapa(it) }) { avisar(ganhou, carimbo) }
         }
 
         /** Se o herói chegou perto do lugar de uma missão aceita: a fala da chegada abre ali mesmo. */
@@ -1912,7 +2051,7 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
             val l = Luta(m.encontro, m, historia = false)
             lutaDaMissao = l to m
             salvar()
-            modo = l
+            if (m.principal) passarParaOChefe(l) else passarParaALuta(l, m.nome)
         }
 
         private fun usar(i: Interesse.DePonto) {
@@ -2578,6 +2717,9 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
     internal val falaAgora: Fala? get() = (modo as? Conversa)?.falaAtual
     internal val esperandoEscolha: Boolean get() = (modo as? Conversa)?.naPergunta() == true
 
+    /** Na conversa: se um toque agora acaba a cena (para os filmes da passagem de tela). */
+    val naUltimaFala: Boolean get() = (modo as? Conversa)?.naUltimaFala() == true
+
     companion object {
         /** O nome do jogo, por enquanto a sugestão do plano. */
         const val TITULO_DO_JOGO = "Crônica dos Selos"
@@ -2618,7 +2760,13 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
         )
 
         /** Segundos da tela escurecendo numa passagem (a boca da Toca), e o mesmo clareando do outro lado. */
-        const val DURACAO_DA_PASSAGEM = 0.35f
+        const val DURACAO_DA_PASSAGEM = 0.45f
+
+        /** Os passos da história em que a tela de antes queima: o ataque a Vila Aurora. */
+        val CENAS_EM_CHAMAS = setOf("ataque")
+
+        /** O vermelho dos chefes e das lutas perigosas demais. */
+        val CORES_DO_CHEFE = intArrayOf(0x14040A, 0x5A0C1C, 0xB01C2C, 0xF85048, 0xFFE0D0).map { Cor.rgb(it) }.toIntArray()
 
         /** Segundos de moedas voando, depois da vitória, antes da janela; e o mesmo na derrota. */
         const val ESPERA_DA_VITORIA = 1.6f

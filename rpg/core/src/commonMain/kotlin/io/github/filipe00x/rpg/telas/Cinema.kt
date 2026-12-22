@@ -113,6 +113,66 @@ object Cinema {
     }
 
     /**
+     * A tela preta com um furo redondo de [raio] em volta de ([cx], [cy]): a passagem por uma boca de caverna, o eclipse
+     * que se abre. A beira do furo é a coroa, nas [cores] do claro para o escuro, com [zoom] vezes a grossura.
+     */
+    fun iris(p: Pincel, cx: Int, cy: Int, raio: Float, largura: Int, altura: Int, cores: IntArray, zoom: Int = 1) {
+        val r = raio.coerceAtLeast(0f)
+        val aro = 5f * zoom
+        for (y in 0 until altura) {
+            val dy = (y - cy).toFloat()
+            if (abs(dy) >= r + aro) {
+                p.linhaH(0, y, largura, Paleta.PRETO)
+                continue
+            }
+            val dentro = if (abs(dy) < r) sqrt(r * r - dy * dy) else 0f
+            val fora = sqrt((r + aro) * (r + aro) - dy * dy)
+            val e = (cx - fora).toInt()
+            val d = (cx + fora).toInt() + 1
+            if (e > 0) p.linhaH(0, y, e, Paleta.PRETO)
+            if (d < largura) p.linhaH(d, y, largura - d, Paleta.PRETO)
+            if (r <= 0f) {
+                p.linhaH(maxOf(0, e), y, d - maxOf(0, e), Paleta.PRETO)
+                continue
+            }
+            fun beira(x: Int) {
+                val dx = (x - cx).toFloat()
+                val k = 1f - (sqrt(dx * dx + dy * dy) - r) / aro
+                if (k > 1f) return
+                p.ponto(x, y, if (k * k * 1.1f < limiar(x, y)) Paleta.PRETO else if (k > 0.8f) cores[4] else if (k > 0.5f) cores[3] else cores[2])
+            }
+            for (x in maxOf(0, e)..minOf(largura - 1, (cx - dentro).toInt() + 1)) beira(x)
+            for (x in maxOf((cx - dentro).toInt() + 2, (cx + dentro).toInt() - 1)..minOf(largura - 1, d)) beira(x)
+        }
+    }
+
+    /**
+     * As linhas de ação: riscos em ponta que correm das beiras para ([cx], [cy]). O [quadro] troca o desenho delas; [k]
+     * diz o quanto elas já fecharam em volta do meio.
+     */
+    fun linhasDeAcao(p: Pincel, cx: Int, cy: Int, largura: Int, altura: Int, quadro: Int, k: Float, cor: Int) {
+        if (k <= 0f) return
+        val longe = sqrt((largura * largura + altura * altura).toFloat()) * 0.62f
+        val n = 40
+        for (i in 0 until n) {
+            val a = (i + 0.9f * sorte(i, quadro)) * VOLTA / n
+            val perto = longe * (0.95f - 0.62f * k + 0.24f * sorte(i, quadro + 31))
+            val largo = 0.02f + 0.045f * sorte(i, quadro + 57)
+            val ex = cos(a)
+            val ey = sin(a)
+            var r = perto
+            while (r < longe) {
+                val meia = (r - perto) * largo
+                val x = cx + ex * r
+                val y = cy + ey * r
+                if (abs(ey) > 0.7f) p.linhaH((x - meia).roundToInt(), y.roundToInt(), (2 * meia).toInt() + 1, cor)
+                else p.linhaV(x.roundToInt(), (y - meia).roundToInt(), (2 * meia).toInt() + 1, cor)
+                r += 1f
+            }
+        }
+    }
+
+    /**
      * O círculo de magia: dois anéis, os traços entre eles, uma estrela de [pontas] e as runas acesas nas pontas,
      * girando. [achatado] deita o círculo no chão; [k] diz quanto dele já se desenhou.
      */

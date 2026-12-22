@@ -22,10 +22,12 @@ import io.github.filipe00x.rpg.jogo.Exploracao
 import io.github.filipe00x.rpg.jogo.Interesse
 import io.github.filipe00x.rpg.jogo.MoradorNoMapa
 import io.github.filipe00x.rpg.mundo.Lume
+import io.github.filipe00x.rpg.mundo.Regiao
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.floor
+import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
@@ -100,6 +102,15 @@ class TelaExploracao(
 
     /** O quanto a tela está escura (0 a 1): a passagem por uma boca de caverna escurece e clareia. */
     var escuro = 0f
+
+    /** Um aviso está por cima da etiqueta do que está perto: ela não aparece, mas o toque nela continua valendo. */
+    var etiquetaEscondida = false
+
+    /** O anúncio do lugar em que o herói acabou de chegar, com os segundos desde a chegada. */
+    var chegada: Pair<Chegada, Float>? = null
+
+    /** As cores do lugar, do escuro ao claro: a beira do eclipse da passagem. */
+    var coresDoLugar: IntArray = CoresDoLugar.de(Regiao.VALE_DO_TRIGO)
 
     /** Falando com alguém: a caixa da fala cobre a interface (no celular, a câmera sobe). */
     var conversando = false
@@ -185,8 +196,16 @@ class TelaExploracao(
         Ambiente.clima(p, amb.clima, t, v.largura, v.altura, v.camera)
         if (amb.penumbra > 0) Ambiente.penumbra(p, amb.penumbra, corDaPenumbra(), luzes(), t, v.largura, v.altura, v.camera)
         if (emboscada >= 0f) clarao(p, v)
-        if (escuro > 0f) p.retangulo(0, 0, v.largura, v.altura, Cor.comAlfa(Paleta.PRETO, (255 * escuro).roundToInt().coerceIn(0, 255)))
+        // Na passagem, a tela se fecha em volta do herói como um eclipse, e se abre do outro lado.
+        if (escuro > 0f) {
+            val (hx, hy) = meioDoHeroi(v)
+            val longe = hypot(maxOf(hx, v.largura - hx).toFloat(), maxOf(hy, v.altura - hy).toFloat())
+            Cinema.iris(p, hx, hy, (1f - Cinema.macio(escuro.coerceIn(0f, 1f))) * longe - 5f, v.largura, v.altura, coresDoLugar, zoom = 2)
+        }
     }
+
+    /** O meio do corpo do herói, na camada do mundo. */
+    private fun meioDoHeroi(v: Vista): Pair<Int, Int> = v.xNoMundo(ex.heroi.x) to v.yNoMundo(ex.heroi.y) - CENTRO_DO_CORPO
 
     /** A cor do escuro: a da rocha, num lugar fechado; a da mata, lá fora; ou a que o mapa pedir (a névoa). */
     private fun corDaPenumbra(): Int {
@@ -453,16 +472,14 @@ class TelaExploracao(
         }
     }
 
-    /** O clarão da emboscada: a tela pisca branca duas vezes e escurece, e a luta começa. */
+    /** O clarão da emboscada: a tela pisca branca duas vezes, as linhas de ação correm para o herói, e o golpe corta a tela. */
     private fun clarao(p: Pincel, v: Vista) {
         val e = emboscada
-        when {
-            e < 0.32f -> if ((e / 0.08f).toInt() % 2 == 0) p.retangulo(0, 0, v.largura, v.altura, Cor.comAlfa(Paleta.BRANCO, 170))
-            else -> {
-                val f = ((e - 0.32f) / (DURACAO_DA_EMBOSCADA - 0.32f)).coerceIn(0f, 1f)
-                p.retangulo(0, 0, v.largura, v.altura, Cor.comAlfa(Paleta.PRETO, (230 * f).toInt()))
-            }
-        }
+        val (hx, hy) = meioDoHeroi(v)
+        val k = Cinema.suave(Cinema.fase(e, 0.06f, DURACAO_DA_EMBOSCADA))
+        Cinema.linhasDeAcao(p, hx, hy, v.largura, v.altura, (e * 20f).toInt(), k, Cor.comAlfa(Paleta.PRETO, 225))
+        Cinema.linhasDeAcao(p, hx, hy, v.largura, v.altura, (e * 20f).toInt() + 90, k * 0.8f, Cor.comAlfa(Paleta.BRANCO, 235))
+        if (e < 0.24f && (e / 0.06f).toInt() % 2 == 0) p.retangulo(0, 0, v.largura, v.altura, Cor.comAlfa(Paleta.BRANCO, 170))
     }
 
     // ---- A interface ----------------------------------------------------------------------------
@@ -475,6 +492,7 @@ class TelaExploracao(
         sobreOMundo(p, ap, v)
         if (conversando || emboscada >= 0f) return
         if (ap.redondo) relogio(p, ap) else celular(p, ap)
+        chegada?.let { (c, desde) -> c.desenhar(p, ap, desde) }
     }
 
     /** O "!" dos bandos que viram o herói, o nível dos que estão perto e a seta sobre o que está em foco. */
@@ -675,7 +693,9 @@ class TelaExploracao(
 
     private fun relogio(p: Pincel, ap: Aparelho) {
         val fonte = Fontes.normal
-        if (mostraONome) {
+        if (chegada != null) {
+            // O nome grande do lugar toma o alto da tela.
+        } else if (mostraONome) {
             val nome = ex.zona
             val sub = subtituloDaZona()
             val largura = maxOf(fonte.largura(nome), Fontes.mini.largura(sub)) + 14
@@ -701,8 +721,9 @@ class TelaExploracao(
         val base = cy - raio - 4
         val y = base - altura
         val x = ap.centroX - largura / 2
-        Interface.janela(p, x, y, largura, altura, destaque = true)
         p.alvo(x, y, largura, altura, Toque.Confirmar)
+        if (etiquetaEscondida) return
+        Interface.janela(p, x, y, largura, altura, destaque = true)
         p.textoCentro(foco.acao, ap.centroX, y + 2, Paleta.DESTAQUE)
         p.textoCentro(foco.nome, ap.centroX, y + 12, Paleta.TEXTO_APAGADO)
         if (ex.interesses().size > 1) Componentes.setasDeGirar(p, x - 3, x + largura + 2, y + altura / 2)
@@ -730,7 +751,9 @@ class TelaExploracao(
         var y = ap.margemTopo + 3
         ficha?.let { fichaNoCelular(p, 6, y, w - 12, it) }
         y += ALTURA_DA_FICHA + 4
-        if (mostraONome) {
+        if (chegada != null) {
+            // O nome grande do lugar toma o alto da tela.
+        } else if (mostraONome) {
             val fonte = Fontes.normal
             val nome = ex.zona
             val sub = subtituloDaZona()
@@ -754,8 +777,8 @@ class TelaExploracao(
         p.alvo(6 + larguraAtalho + 4, yBotoes, larguraAtalho, ALTURA_DO_BOTAO, Toque.Menu)
         val foco = ex.emFoco() ?: return
         val yAcao = yBotoes - ALTURA_DO_BOTAO - 4
-        Interface.botao(p, 6, yAcao, w - 12, ALTURA_DO_BOTAO, "${foco.acao}: ${foco.nome}", Interface.SETA_DIREITA, selecionado = true)
         p.alvo(6, yAcao, w - 12, ALTURA_DO_BOTAO, Toque.Confirmar)
+        if (!etiquetaEscondida) Interface.botao(p, 6, yAcao, w - 12, ALTURA_DO_BOTAO, "${foco.acao}: ${foco.nome}", Interface.SETA_DIREITA, selecionado = true)
     }
 
     /** No celular, a missão seguida embaixo da ficha: o nome e o que fazer agora. */
@@ -795,7 +818,7 @@ class TelaExploracao(
 
     companion object {
         /** Segundos do clarão da emboscada, antes da luta. */
-        const val DURACAO_DA_EMBOSCADA = 0.7f
+        const val DURACAO_DA_EMBOSCADA = 0.45f
 
         /** Segundos que o nome da área fica no alto. */
         const val DURACAO_DO_NOME = 2.6f
@@ -810,7 +833,7 @@ class TelaExploracao(
         private const val ALTURA_DO_BOTAO = 24
 
         /** A altura da caixa da missão seguida, embaixo da ficha do celular. */
-        private const val ALTURA_DO_RASTRO = 22
+        private const val ALTURA_DO_RASTRO = 24
 
         /** No relógio, o alvo dentro deste raio do meio da tela está à vista; fora, aparece a seta. */
         private const val RAIO_DO_ALVO_NO_RELOGIO = 60f

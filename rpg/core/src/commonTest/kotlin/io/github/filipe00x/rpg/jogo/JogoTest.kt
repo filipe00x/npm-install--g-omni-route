@@ -747,6 +747,24 @@ class JogoTest {
 
     // ---- O mapa livre ---------------------------------------------------------------------------
 
+    /** Enquanto a tela de antes ainda cobre a nova, o toque já vale na nova: quem tem pressa não espera a passagem. */
+    @Test
+    fun oToqueNaPassagemDeTelaJaValeNaNova() {
+        val j = Jogo(Aparelho.relogio(480), Partida(Aparencia("Rui")).apply { passo = "vale"; posicionar(9, 9) }.salvar())
+        j.esperarAsOpcoes()
+        assertTrue(j.tocarEm(Toque.Confirmar))
+        assertEquals("mapa", j.nomeDoModo)
+        val h = j.exploracaoAgora!!.heroi
+        val antes = h.x to h.y
+        // Parada: a tela do título ainda cobre o mapa.
+        j.atualizar(1f / 30f)
+        assertEquals(antes, h.x to h.y)
+        // Um toque no chão, dois passos abaixo do meio da tela.
+        j.tocar(240f, 300f)
+        j.andar(0.8f)
+        assertTrue(antes != (h.x to h.y), "o toque se perdeu na passagem de tela")
+    }
+
     /** Um toque no chão leva o herói até lá; arrastar o dedo faz ele ir atrás. */
     @Test
     fun oHeroiAndaAteOndeODedoTocaNaTela() {

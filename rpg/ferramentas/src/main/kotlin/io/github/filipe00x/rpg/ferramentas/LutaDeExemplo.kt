@@ -1,7 +1,7 @@
 package io.github.filipe00x.rpg.ferramentas
 
-import io.github.filipe00x.rpg.arte.Arma
 import io.github.filipe00x.rpg.arte.Aparencia
+import io.github.filipe00x.rpg.arte.Arma
 import io.github.filipe00x.rpg.arte.Conjunto
 import io.github.filipe00x.rpg.arte.Empunhada
 import io.github.filipe00x.rpg.arte.Equipamento
@@ -69,7 +69,7 @@ internal object LutaDeExemplo {
 
     fun batalha(): Batalha {
         val heroi = Lutador(
-            "Caio", 3, TipoDeArma.ESPADA, vidaMax = 40, magiaMax = 15, x = 200f, y = 252f,
+            "Caio", 5, TipoDeArma.ESPADA, vidaMax = 400, magiaMax = 15, x = 200f, y = 252f,
             recargaSimples = 6f, recargaForte = 10f, recargaPeito = 12f,
         )
         heroi.energia = ENERGIA_INICIAL

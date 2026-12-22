@@ -24,6 +24,7 @@ import io.github.filipe00x.rpg.combate.Inimigo
 import io.github.filipe00x.rpg.combate.Lutador
 import io.github.filipe00x.rpg.combate.LutasDeChefe
 import io.github.filipe00x.rpg.combate.Montagem
+import io.github.filipe00x.rpg.combate.Paridade
 import io.github.filipe00x.rpg.combate.Ritmo
 import io.github.filipe00x.rpg.gfx.Alvo
 import io.github.filipe00x.rpg.gfx.Fontes
@@ -911,6 +912,8 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
                 vibrar(ms)
             }
             if (batalha.acabou || desistiu) {
+                // Na vitória, a janela já mostra o "+1 NV" (sem festa: no fim do jogo sobe ~2 níveis por luta).
+                if (fim == 0f && batalha.vitoria) partida?.let { tela.niveisGanhos = niveisDaVitoria(this, it) }
                 fim += segundos
                 val espera = when {
                     desistiu || batalha.fugiu -> 0f
@@ -998,53 +1001,80 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
         }
     }
 
+    /**
+     * A experiência que a vitória na luta [l] dá: cada monstro pelo peso dele (os chamados na luta não valem nada),
+     * a missão (menos, se já foi feita) e a cena da história.
+     */
+    private fun experienciaDaVitoria(l: Luta, p: Partida): Int {
+        var xp = l.batalha.inimigos.filter { it.peso > 0f }.sumOf { Progressao.experienciaDoMonstro(p.nivel, it.nivel, it.peso) }
+        val m = l.missao
+        if (m != null) {
+            val fator = if (m.marco in p.marcos) Missoes.PARTE_DE_NOVO else 1f
+            xp += (m.experiencia(p.nivel) * fator).roundToInt()
+        }
+        if (l.historia) {
+            xp += (Enredo.passo(p.passo) as? Passo.Luta)?.experiencia ?: 0
+            // Um chefe da história paga como uma missão principal.
+            if (chefeDaHistoria(p) != null) xp += Progressao.experienciaDaMissao(p.nivel, l.encontro.nivel ?: p.nivel, principal = true)
+        }
+        return xp
+    }
+
+    /** O chefe do passo da história em que a partida está, se for uma luta com um deles. */
+    private fun chefeDaHistoria(p: Partida): Chefe? = (Enredo.passo(p.passo) as? Passo.Luta)?.chefe
+
+    /** Quantos níveis a vitória na luta [l] vai dar, sem mexer na partida (a principal levanta o teto antes). */
+    private fun niveisDaVitoria(l: Luta, p: Partida): Int {
+        val m = l.missao
+        val teto = if (m != null && m.principal) Progressao.teto(p.marcos + m.marco + m.encontro.regiao.marcoDoChefe) else p.teto
+        var nivel = p.nivel
+        var resto = p.experiencia.toLong() + experienciaDaVitoria(l, p)
+        while (nivel < teto && resto >= Progressao.experienciaPara(nivel)) {
+            resto -= Progressao.experienciaPara(nivel)
+            nivel++
+        }
+        return nivel - p.nivel
+    }
+
     private fun vitoria(l: Luta) {
         val p = partida!!
         p.vida = max(1, l.heroi.vida)
-        val nivelAntes = p.nivel
-        // Cada monstro vale pelo peso dele; os chamados na luta não valem nada.
-        var xp = l.batalha.inimigos.filter { it.peso > 0f }.sumOf { Progressao.experienciaDoMonstro(nivelAntes, it.nivel, it.peso) }
+        var xp = experienciaDaVitoria(l, p)
         var ouro = l.batalha.ouro
         val m = l.missao
         val tetoAntes = p.teto
         if (m != null) {
             val fator = if (m.marco in p.marcos) Missoes.PARTE_DE_NOVO else 1f
-            xp += (m.experiencia(nivelAntes) * fator).roundToInt()
             ouro += (m.ouro * fator).roundToInt()
             p.marcos += m.marco
             // A missão principal é a do chefe da área: vencê-la levanta o teto antes da experiência entrar.
             if (m.principal) p.marcos += m.encontro.regiao.marcoDoChefe
         }
-        if (l.historia) {
-            val passo = Enredo.passo(p.passo) as? Passo.Luta
-            xp += passo?.experiencia ?: 0
-            // Um chefe da história paga como uma missão principal.
-            passo?.chefe?.let {
-                val nivel = l.encontro.nivel ?: nivelAntes
-                xp += Progressao.experienciaDaMissao(nivelAntes, nivel, principal = true)
-                ouro += Progressao.ouroDaMissao(nivel, principal = true)
-            }
-        }
+        // Um chefe da história paga como uma missão principal.
+        if (l.historia && chefeDaHistoria(p) != null) ouro += Progressao.ouroDaMissao(l.encontro.nivel ?: p.nivel, principal = true)
         p.ouro += ouro
         val tipo = p.tipo
         val pontos = l.batalha.inimigos.sumOf { Progressao.usoPorMonstro(p.nivel, it.nivel) }
         val noTetoAntes = p.noTeto
         val niveis = p.ganharExperiencia(xp)
         val proficiencias = p.usarArma(tipo, pontos)
-        val partes = mutableListOf(if (noTetoAntes) "+$ouro de ouro." else "+$xp XP e +$ouro de ouro.")
-        if (niveis.isNotEmpty()) partes += "Nível ${niveis.last()}!"
+        val partes = mutableListOf(
+            if (noTetoAntes) "+${Paridade.milhar(ouro)} de ouro." else "+${Paridade.milhar(xp)} XP e +${Paridade.milhar(ouro)} de ouro.",
+        )
+        if (niveis.isNotEmpty()) partes += "+${niveis.size} NV: nível ${niveis.last()}."
         if (p.teto > tetoAntes) partes += "O teto de nível subiu para ${p.teto}."
         if (p.noTeto) partes += avisoDoTeto(p)
         if (proficiencias.isNotEmpty()) partes += "${tipo.classe}: proficiência ${proficiencias.last()}."
         val e = l.batalha.estatisticas
-        partes += "Perfeitas: ${e.perfeitas} · Maior golpe: ${e.maiorGolpe} · ${e.tempoReal.roundToInt()} s."
+        partes += "Perfeitas: ${e.perfeitas} · Maior golpe: ${Paridade.milhar(e.maiorGolpe)} · ${e.tempoReal.roundToInt()} s."
         if (p.tem(Companheiro.AKARI) && niveis.isEmpty() && p.vida < p.vidaMax) {
             val cura = min(p.vidaMax - p.vida, (p.vidaMax * 0.25f).roundToInt())
             p.vida += cura
             partes += "A Akari cura $cura de vida."
         }
         salvar()
-        if (niveis.isNotEmpty()) vibrar(150) else vibrar(40)
+        // Subir de nível é leve: um toque curto no fim da luta, como em toda vitória.
+        vibrar(40)
         val seguir = { if (l.historia) avancarHistoria() else irParaOMapa() }
         modo = Menu("vitoria", aoVoltar = seguir, montar = { s ->
             TelaLista(

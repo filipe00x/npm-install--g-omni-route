@@ -37,7 +37,7 @@ class BatalhaTest {
     /** O centro do tile, em pixels. */
     private fun meio(t: Int) = t * TILE + TILE / 2f
 
-    private fun heroi(x: Float, y: Float) = Lutador("Teste", 3, TipoDeArma.ESPADA, vidaMax = 40, magiaMax = 15, x = x, y = y)
+    private fun heroi(x: Float, y: Float) = Lutador("Teste", 5, TipoDeArma.ESPADA, vidaMax = 400, magiaMax = 15, x = x, y = y)
 
     /** Avança a luta em passos curtos até a [condicao] valer (falha se passar de [limite] segundos). */
     private fun passarAte(b: Batalha, limite: Float = 5f, condicao: () -> Boolean) {

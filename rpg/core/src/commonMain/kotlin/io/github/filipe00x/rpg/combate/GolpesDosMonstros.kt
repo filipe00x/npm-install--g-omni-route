@@ -159,7 +159,7 @@ object GolpesDosMonstros {
     val BICADA = GolpeDoMonstro(
         "Bicada", Execucao.AREA, FormaDoGolpe.RODA, FichaDeAtaque.LEVE,
         preparo = 0.35f, ativo = 0.1f, descanso = 0.4f, dano = 3f, recarga = 2.5f,
-        alcance = 14f, tamanho = 15f, leve = true, nivelMinimo = 3,
+        alcance = 14f, tamanho = 15f, leve = true, nivelMinimo = 5,
     )
 
     // ---- Javali Corrompido (bruto) -----------------------------------------------------------------
@@ -215,7 +215,7 @@ object GolpesDosMonstros {
         "Rajada tripla", Execucao.TIRO, FormaDoGolpe.CIRCULO, FichaDeAtaque.TIRO,
         preparo = 0.9f, ativo = 0.1f, descanso = 0.6f, dano = 6f, recarga = 8f,
         alcance = 110f, tamanho = 11f, abertura = 30f, magico = true, velocidade = 95f, tiros = 3,
-        nivelMinimo = 5, primeira = 3f,
+        nivelMinimo = 11, primeira = 3f,
     )
 
     /** Com o herói perto demais, some numa nuvem de fumaça preta e reaparece mais longe. */

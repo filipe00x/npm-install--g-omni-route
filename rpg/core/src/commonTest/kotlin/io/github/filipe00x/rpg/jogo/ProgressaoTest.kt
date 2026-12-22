@@ -31,32 +31,58 @@ class ProgressaoTest {
     }
 
     @Test
-    fun aExperienciaFicaMaisDificil() {
-        // Do 1 ao 10, mais de 7 mil pontos: o dobro de 50 vezes o que a curva antiga pedia (360).
-        assertEquals(7024, (1 until 10).sumOf { Progressao.experienciaPara(it) })
+    fun oPoderVaiDe1A100() {
+        assertEquals(1f, Progressao.poder(1), 0.001f)
+        assertEquals(9.65f, Progressao.poder(30), 0.01f)
+        assertEquals(50.1f, Progressao.poder(355), 0.05f)
+        assertEquals(100f, Progressao.poder(1000), 0.001f)
+        for (n in 1 until Progressao.NIVEL_MAXIMO) assertTrue(Progressao.poder(n + 1) > Progressao.poder(n), "nível $n")
+    }
+
+    @Test
+    fun aExperienciaSegueATabela() {
+        // A tabela C.3 do adendo: o que cada nível pede, um monstro de peso 1 e as missões no nível do herói.
+        val tabela = listOf(
+            listOf(1, 46, 3, 41), listOf(10, 160, 22, 298), listOf(30, 539, 101, 1391), listOf(100, 2429, 620, 8555),
+            listOf(355, 12441, 4014, 55389), listOf(635, 26449, 9067, 125130), listOf(999, 47638, 16710, 230591),
+        )
+        for ((n, e, monstro, missao) in tabela) {
+            assertEquals(e, Progressao.experienciaPara(n), "E($n)")
+            assertEquals(monstro.toFloat(), Progressao.experienciaDoMonstro(n, n).toFloat(), 1f, "monstro no $n")
+            assertEquals(missao.toFloat(), Progressao.experienciaDaMissao(n, n).toFloat(), missao * 0.002f + 1f, "missão no $n")
+            val principal = Progressao.experienciaDaMissao(n, n, principal = true)
+            assertTrue(abs(2 * Progressao.experienciaDaMissao(n, n) - principal) <= 1, "A principal paga o dobro")
+        }
+        assertEquals(19396, Progressao.experienciaPara(500))
         for (n in 1 until Progressao.NIVEL_MAXIMO) {
             assertTrue(Progressao.experienciaPara(n + 1) > Progressao.experienciaPara(n), "O nível ${n + 1} pede mais que o $n")
         }
-        // Uma missão no nível do herói paga mais da metade de um nível; um monstro, uns 3%.
-        val n = 5
-        val nivel = Progressao.experienciaPara(n)
-        assertTrue(Progressao.experienciaDaMissao(n, n) in (nivel / 2)..(nivel * 2 / 3))
-        assertTrue(Progressao.experienciaDoMonstro(n, n) in 1..(nivel / 20))
-        val principal = Progressao.experienciaDaMissao(n, n, principal = true)
-        assertTrue(abs(2 * Progressao.experienciaDaMissao(n, n) - principal) <= 1, "A principal paga o dobro")
+        // Do 1 ao 1000 são 20,7 milhões: cabe num Int.
+        val total = (1 until Progressao.NIVEL_MAXIMO).sumOf { Progressao.experienciaPara(it).toLong() }
+        assertTrue(total in 20_000_000L..21_000_000L, "total: $total")
+        // O prólogo (60, 80 e 110) leva o herói ao nível 5: o 5 pede 242.
+        assertEquals(242, (1 until 5).sumOf { Progressao.experienciaPara(it) })
+        // Lutas por nível: uma no Vale, menos de meia no fim.
+        assertTrue(Progressao.lutasPorNivel(15) in 0.9f..1.4f)
+        assertTrue(Progressao.lutasPorNivel(999) in 0.4f..0.45f)
     }
 
     @Test
     fun monstrosFracosDemaisQuaseNaoPagam() {
-        assertEquals(1.25f, Progressao.fatorDeNivel(5, 20))
-        assertEquals(1.05f, Progressao.fatorDeNivel(5, 6), 0.001f)
-        assertEquals(1f, Progressao.fatorDeNivel(5, 5))
-        assertEquals(1f, Progressao.fatorDeNivel(7, 5))
-        assertEquals(0.75f, Progressao.fatorDeNivel(8, 5))
-        assertEquals(0.5f, Progressao.fatorDeNivel(9, 5))
-        assertEquals(0.3f, Progressao.fatorDeNivel(10, 5))
+        // Contam os pontos de poder: no nível 30, 15 níveis acima são 3 pontos (+15%).
+        assertEquals(1.15f, Progressao.fatorDeNivel(30, 45), 0.01f)
+        assertEquals(1.25f, Progressao.fatorDeNivel(30, 200))
+        assertEquals(1f, Progressao.fatorDeNivel(30, 30))
+        // Até 2 pontos abaixo (no 30, uns 8 níveis), o normal; depois 75%, 50%, 30% e 10%.
+        assertEquals(1f, Progressao.fatorDeNivel(30, 22))
+        assertEquals(0.75f, Progressao.fatorDeNivel(30, 18))
+        assertEquals(0.5f, Progressao.fatorDeNivel(30, 16))
+        assertEquals(0.3f, Progressao.fatorDeNivel(30, 13))
         assertEquals(0.1f, Progressao.fatorDeNivel(30, 5))
-        assertTrue(Progressao.experienciaDaMissao(10, 2) < Progressao.experienciaDaMissao(2, 2) / 5)
+        assertTrue(Progressao.experienciaDaMissao(30, 5) < Progressao.experienciaDaMissao(5, 5) / 5)
+        // O ouro segue o poder: a missão do nível 3 paga 30; um comum do 30 deixa 30 moedas.
+        assertEquals(30, Progressao.ouroDaMissao(3))
+        assertEquals(30, Progressao.ouroDoMonstro(30, 1f))
     }
 
     @Test

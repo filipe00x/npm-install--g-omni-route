@@ -69,7 +69,7 @@ class TelasTest {
      */
     @Test
     fun lutaEmTodosOsAparelhos() {
-        val heroi = Lutador("Teste", 3, TipoDeArma.ESPADA, vidaMax = 40, magiaMax = 15, x = 200f, y = 252f, recargaPeito = 12f)
+        val heroi = Lutador("Teste", 5, TipoDeArma.ESPADA, vidaMax = 400, magiaMax = 15, x = 200f, y = 252f, recargaPeito = 12f)
         val monstros = listOf(
             Inimigo(Especie.JAVALI, 200f, 200f),
             Inimigo(Especie.DIABRETE, 264f, 312f),

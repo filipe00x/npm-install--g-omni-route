@@ -659,6 +659,8 @@ class JogoTest {
         assertEquals(1, antiga(1).nivel)
         assertEquals(15, antiga(6).nivel)
         assertEquals(0, antiga(6).experiencia)
+        // Na escala antiga a vida era 10 vezes menor: a partida abre de vida cheia.
+        assertEquals(antiga(6).vidaMax, antiga(6).vida)
         // Quem parou no teto antigo do vale (10) fica no teto novo (30); com o chefe vencido, passa dele.
         assertEquals(30, antiga(10).nivel)
         assertEquals(32, antiga(10, listOf(Regiao.VALE_DO_TRIGO.marcoDoChefe)).nivel)
@@ -700,8 +702,8 @@ class JogoTest {
     fun aExperienciaSobeOsNiveisEAProficiencia() {
         val p = Partida(Aparencia("Ana"))
         assertEquals(1, p.nivel)
-        assertEquals(100, Progressao.experienciaPara(1))
-        assertEquals(listOf(2), p.ganharExperiencia(100))
+        assertEquals(46, Progressao.experienciaPara(1))
+        assertEquals(listOf(2), p.ganharExperiencia(46))
         assertEquals(0, p.experiencia)
         assertEquals(listOf(3, 4), p.ganharExperiencia(Progressao.experienciaPara(2) + Progressao.experienciaPara(3)))
         assertEquals(p.vidaMax, p.vida)

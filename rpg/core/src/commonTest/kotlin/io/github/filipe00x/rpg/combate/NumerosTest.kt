@@ -14,15 +14,64 @@ class NumerosTest {
 
     @Test
     fun asMedidasDeParBatemComATabela() {
-        assertEquals(8.0f, Paridade.golpe(1), 0.05f)
-        assertEquals(10.5f, Paridade.golpe(10), 0.05f)
-        assertEquals(13.7f, Paridade.golpe(18), 0.05f)
-        assertEquals(100f, Paridade.vidaDeReferencia(1))
-        assertEquals(190f, Paridade.vidaDeReferencia(10))
-        assertEquals(1.6f, Paridade.danoDoMonstro(6), 0.001f)
-        assertEquals(0.4f, Paridade.danoDoMonstro(-9), 0.001f)
-        assertEquals(1.36f, Paridade.danoDoHeroi(-6), 0.001f)
-        assertEquals(0.64f, Paridade.danoDoHeroi(9), 0.001f)
+        // A tabela C.4 do adendo: o golpe G e a vida de referência VR, já ×10, nos níveis de 1 a 1000.
+        val tabela = listOf(
+            1 to (80 to 1000), 10 to (90 to 1364), 30 to (104 to 1865), 75 to (137 to 2768), 135 to (174 to 3712),
+            270 to (243 to 5377), 355 to (294 to 6334), 535 to (386 to 8060), 745 to (553 to 10078), 1000 to (643 to 11860),
+        )
+        for ((nivel, gv) in tabela) {
+            assertEquals(gv.first, Paridade.golpe(nivel).roundToInt(), "G no nível $nivel")
+            assertEquals(gv.second, Paridade.vidaDeReferencia(nivel).roundToInt(), "VR no nível $nivel")
+        }
+        assertEquals(1.6f, Paridade.danoDoMonstro(6f), 0.001f)
+        assertEquals(0.4f, Paridade.danoDoMonstro(-9f), 0.001f)
+        assertEquals(1.36f, Paridade.danoDoHeroi(-6f), 0.001f)
+        assertEquals(0.64f, Paridade.danoDoHeroi(9f), 0.001f)
+        // A diferença conta em poder: no nível 30, 5 níveis acima são 1 ponto; 15, 3 pontos.
+        assertEquals(1f, Paridade.diferenca(35, 30), 0.1f)
+        assertEquals(3f, Paridade.diferenca(45, 30), 0.1f)
+        assertEquals(-3f, Paridade.diferenca(30, 45), 0.1f)
+    }
+
+    @Test
+    fun osNumerosVemComPontoDeMilhar() {
+        assertEquals("7", Paridade.milhar(7))
+        assertEquals("999", Paridade.milhar(999))
+        assertEquals("1.000", Paridade.milhar(1000))
+        assertEquals("12.700", Paridade.milhar(12700))
+        assertEquals("88.000", Paridade.milhar(88000))
+        assertEquals("1.234.567", Paridade.milhar(1234567))
+        assertEquals("-1.500", Paridade.milhar(-1500))
+    }
+
+    /**
+     * O tempo para matar (TTK) do plano 3.6 fica igual nos níveis 30, 355 e 1000, a ±5% da média, e o tempo para
+     * morrer (TTD) também: os números crescem, mas a luta dura o mesmo.
+     */
+    @Test
+    fun oTempoParaMatarEParaMorrerEOMesmoEm30_355E1000() {
+        val niveis = listOf(30, 355, 1000)
+        // TTK: a espada de par, só o golpe automático, contra cada papel do mesmo nível.
+        for (papel in Papel.entries) {
+            val ttk = niveis.map { n ->
+                val h = heroiDePar(n, TipoDeArma.ESPADA, LinhaDeArmadura.COURO)
+                val vida = (papel.vidaEmG * Paridade.golpe(n)).roundToInt()
+                val porGolpe = h.ataque.dano * h.forca * (1f - papel.defesa)
+                vida / porGolpe * h.ataque.cadencia
+            }
+            for (t in ttk) assertEquals(ttk.average().toFloat(), t, ttk.average().toFloat() * 0.05f, "TTK do $papel: $ttk")
+        }
+        // TTD: parado, sem esquivar, contra um bando de par que tira 5% da VR por segundo. Ele varia um pouco com o
+        // tier (na tabela do plano, o tecido vai de 16 a 20 s), então a conta aceita 6%.
+        for (linha in LinhaDeArmadura.entries) {
+            val ttd = niveis.map { n ->
+                val eq = atributosDePar(n, TipoDeArma.ESPADA, linha)
+                val vida = Progressao.vidaMaxima(n, eq)
+                val porSegundo = 0.05f * Paridade.vidaDeReferencia(n) * (1f - Progressao.defesa(eq, n))
+                vida / porSegundo
+            }
+            for (t in ttd) assertEquals(ttd.average().toFloat(), t, ttd.average().toFloat() * 0.06f, "TTD de $linha: $ttd")
+        }
     }
 
     @Test
@@ -34,7 +83,7 @@ class NumerosTest {
             Papel.ELITE to 26f..34f,
             Papel.CHEFE to 85f..105f,
         )
-        for (nivel in 1..100) {
+        for (nivel in 1..Progressao.NIVEL_MAXIMO) {
             val g = Paridade.golpe(nivel)
             for ((papel, faixa) in faixas) {
                 val vida = (papel.vidaEmG * g).roundToInt()

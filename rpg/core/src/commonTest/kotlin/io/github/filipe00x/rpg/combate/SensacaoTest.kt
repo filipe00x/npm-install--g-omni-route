@@ -46,7 +46,7 @@ class SensacaoTest {
 
     /** Um herói que não morre (os golpes dos monstros não o pegam), sem crítico. */
     private fun heroi(x: Float, y: Float, tipo: TipoDeArma = TipoDeArma.ESPADA, critico: Float = 0f) =
-        Lutador("Teste", 3, tipo, vidaMax = 400, magiaMax = 15, x = x, y = y, chanceDeCritico = critico)
+        Lutador("Teste", 5, tipo, vidaMax = 4000, magiaMax = 15, x = x, y = y, chanceDeCritico = critico)
             .also { it.invulneravel = 999f }
 
     private fun esperarOCongelamento(b: Batalha) {
@@ -168,7 +168,7 @@ class SensacaoTest {
         }
         // A investida do javali joga o herói longe, e ele fica sem controle no empurrão.
         val javali = Inimigo(Especie.JAVALI, meio(3), meio(3))
-        val heroi = Lutador("Teste", 3, TipoDeArma.ESPADA, vidaMax = 4000, magiaMax = 15, x = meio(7), y = meio(3))
+        val heroi = Lutador("Teste", 5, TipoDeArma.ESPADA, vidaMax = 40000, magiaMax = 15, x = meio(7), y = meio(3))
         val b = Batalha(mapa(campoAberto), heroi, listOf(javali))
         heroi.faltaAtaque = 99f
         val limite = 8f
@@ -234,7 +234,7 @@ class SensacaoTest {
 
     @Test
     fun aVidaBaixaVibraAoCruzarEDepoisAteTresVezes() {
-        val heroi = Lutador("Teste", 3, TipoDeArma.ESPADA, vidaMax = 100, magiaMax = 15, x = meio(2), y = meio(3))
+        val heroi = Lutador("Teste", 5, TipoDeArma.ESPADA, vidaMax = 1000, magiaMax = 15, x = meio(2), y = meio(3))
         val b = Batalha(mapa(campoAberto), heroi, listOf(Inimigo(Especie.BONECO, meio(12), meio(3))))
         val toques = mutableListOf<Pair<Float, Int>>()
         fun passar(segundos: Float) {
@@ -321,7 +321,7 @@ class SensacaoTest {
     /** A tela desenha cada efeito novo, no relógio e no celular, com e sem o tremor. */
     @Test
     fun aTelaDesenhaASensacao() {
-        val heroi = Lutador("Teste", 3, TipoDeArma.ESPADA, vidaMax = 100, magiaMax = 15, x = meio(6), y = meio(3))
+        val heroi = Lutador("Teste", 5, TipoDeArma.ESPADA, vidaMax = 1000, magiaMax = 15, x = meio(6), y = meio(3))
         heroi.energia = Energia.MAXIMA
         val monstros = listOf(
             Inimigo(Especie.JAVALI, meio(4), meio(3)),

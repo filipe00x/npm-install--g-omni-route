@@ -2,6 +2,7 @@ package io.github.filipe00x.rpg.combate
 
 import io.github.filipe00x.rpg.arte.TILE
 import io.github.filipe00x.rpg.arte.TipoDeArma
+import io.github.filipe00x.rpg.jogo.Progressao
 import io.github.filipe00x.rpg.mundo.MapaRegiao
 import kotlin.math.PI
 import kotlin.math.abs
@@ -184,20 +185,23 @@ class Comando(
     }
 }
 
-/** O ataque normal de cada tipo de arma: até onde alcança, o dano e quantos segundos entre um golpe e outro. */
+/**
+ * O ataque normal de cada tipo de arma: até onde alcança, o dano (×10, como a vida: veja [Paridade]) e quantos
+ * segundos entre um golpe e outro.
+ */
 class AtaqueDaArma(val alcance: Float, val dano: Int, val cadencia: Float, val aDistancia: Boolean) {
     companion object {
         fun de(tipo: TipoDeArma): AtaqueDaArma = when (tipo) {
-            TipoDeArma.ESPADA -> AtaqueDaArma(18f, 6, 0.5f, aDistancia = false)
-            TipoDeArma.LANCA -> AtaqueDaArma(24f, 6, 0.6f, aDistancia = false)
-            TipoDeArma.MACHADO -> AtaqueDaArma(18f, 8, 0.7f, aDistancia = false)
-            TipoDeArma.MARTELO -> AtaqueDaArma(16f, 8, 0.75f, aDistancia = false)
-            TipoDeArma.ADAGAS -> AtaqueDaArma(14f, 4, 0.32f, aDistancia = false)
-            TipoDeArma.ARCO -> AtaqueDaArma(90f, 5, 0.6f, aDistancia = true)
-            TipoDeArma.BESTA -> AtaqueDaArma(80f, 7, 0.8f, aDistancia = true)
-            TipoDeArma.CAJADO -> AtaqueDaArma(80f, 6, 0.7f, aDistancia = true)
-            TipoDeArma.CETRO -> AtaqueDaArma(70f, 5, 0.6f, aDistancia = true)
-            TipoDeArma.GRIMORIO -> AtaqueDaArma(75f, 6, 0.65f, aDistancia = true)
+            TipoDeArma.ESPADA -> AtaqueDaArma(18f, 60, 0.5f, aDistancia = false)
+            TipoDeArma.LANCA -> AtaqueDaArma(24f, 60, 0.6f, aDistancia = false)
+            TipoDeArma.MACHADO -> AtaqueDaArma(18f, 80, 0.7f, aDistancia = false)
+            TipoDeArma.MARTELO -> AtaqueDaArma(16f, 80, 0.75f, aDistancia = false)
+            TipoDeArma.ADAGAS -> AtaqueDaArma(14f, 40, 0.32f, aDistancia = false)
+            TipoDeArma.ARCO -> AtaqueDaArma(90f, 50, 0.6f, aDistancia = true)
+            TipoDeArma.BESTA -> AtaqueDaArma(80f, 70, 0.8f, aDistancia = true)
+            TipoDeArma.CAJADO -> AtaqueDaArma(80f, 60, 0.7f, aDistancia = true)
+            TipoDeArma.CETRO -> AtaqueDaArma(70f, 50, 0.6f, aDistancia = true)
+            TipoDeArma.GRIMORIO -> AtaqueDaArma(75f, 60, 0.65f, aDistancia = true)
         }
     }
 }
@@ -1214,7 +1218,7 @@ class Batalha(
         val cura = min(h.vidaMax - h.vida, (h.vidaMax * h.curaDaPocao).roundToInt())
         h.vida += cura
         h.curou = PISCADA_DA_CURA
-        numero(h.x, h.y - 24f, "+$cura", TipoDeNumero.CURA)
+        numero(h.x, h.y - 24f, "+${Paridade.milhar(cura)}", TipoDeNumero.CURA)
     }
 
     private fun esquivar(paraX: Float, paraY: Float) {
@@ -1454,7 +1458,7 @@ class Batalha(
         // No descanso depois de um golpe, o monstro leva mais: é a hora de punir. Quebrado, mais ainda.
         val descanso = if (m.estado == Estado.DESCANSANDO) DESCANSO else 1f
         val quebrado = if (m.quebrado) 1f + Postura.QUEBRADO else 1f
-        return max(1, (bruto * descanso * quebrado * (1f - m.defesa) * Paridade.danoDoHeroi(m.nivel - heroi.nivel)).roundToInt())
+        return max(1, (bruto * descanso * quebrado * (1f - m.defesa) * Paridade.danoDoHeroi(Paridade.diferenca(m.nivel, heroi.nivel))).roundToInt())
     }
 
     private fun ganharEnergia(quanto: Int) {
@@ -1612,7 +1616,7 @@ class Batalha(
             energiaDaVida -= e
             ganharEnergia(e)
         }
-        numero(h.x + (h.x - deX).coerceIn(-4f, 4f), h.y - 24f, "-$resto", if (deFogo) TipoDeNumero.FOGO else TipoDeNumero.NO_HEROI)
+        numero(h.x + (h.x - deX).coerceIn(-4f, 4f), h.y - 24f, "-${Paridade.milhar(resto)}", if (deFogo) TipoDeNumero.FOGO else TipoDeNumero.NO_HEROI)
         return true
     }
 
@@ -1620,7 +1624,7 @@ class Batalha(
 
     /** O dano de um golpe do monstro: a % da vida de referência do nível dele, e a diferença de nível. */
     private fun danoDoGolpe(m: Inimigo, porcento: Float) =
-        max(1, (porcento * m.forca * Paridade.danoDoMonstro(m.nivel - heroi.nivel)).roundToInt())
+        max(1, (porcento * m.forca * Paridade.danoDoMonstro(Paridade.diferenca(m.nivel, heroi.nivel))).roundToInt())
 
     /**
      * Um monstro leva dano: pisca de branco 2 quadros (o crítico, mais 1 de amarelo). Os golpes seguidos no
@@ -1648,16 +1652,16 @@ class Batalha(
         if (junto != null) {
             junto.valor += dano
             if (critico) junto.tipo = TipoDeNumero.CRITICO
-            junto.texto = if (junto.tipo == TipoDeNumero.CRITICO) "${junto.valor}!" else "${junto.valor}"
+            junto.texto = Paridade.milhar(junto.valor) + if (junto.tipo == TipoDeNumero.CRITICO) "!" else ""
         } else {
-            numero(m.x + (sorte.nextFloat() - 0.5f) * 6f, m.y - 22f - m.altura, if (critico) "$dano!" else "$dano", tipo, m, dano)
+            numero(m.x + (sorte.nextFloat() - 0.5f) * 6f, m.y - 22f - m.altura, Paridade.milhar(dano) + if (critico) "!" else "", tipo, m, dano)
         }
         // O espantalho acorda com o primeiro golpe.
         if (m.estado == Estado.DORMINDO) mudar(m, Estado.ANDANDO)
         if (m.vida == 0) {
             mudar(m, Estado.MORTO)
             if (heroi.alvo === m) heroi.alvo = null
-            val valor = ((m.nivel * 3 + 1) * bonusDeOuro * m.peso).roundToInt()
+            val valor = Progressao.ouroDoMonstro(m.nivel, m.peso, bonusDeOuro)
             if (valor > 0) {
                 ouro += valor
                 efeitos += Efeito.Moeda(m.x, m.y - m.altura, valor)

@@ -23,10 +23,12 @@ import io.github.filipe00x.rpg.combate.Estado
 import io.github.filipe00x.rpg.combate.Execucao
 import io.github.filipe00x.rpg.combate.Incendio
 import io.github.filipe00x.rpg.combate.Inimigo
+import io.github.filipe00x.rpg.combate.Paridade
 import io.github.filipe00x.rpg.combate.TipoDeNumero
 import io.github.filipe00x.rpg.combate.TipoDeTiro
 import io.github.filipe00x.rpg.combate.Tiro
 import io.github.filipe00x.rpg.gfx.Cor
+import io.github.filipe00x.rpg.gfx.Fonte
 import io.github.filipe00x.rpg.gfx.Fontes
 import io.github.filipe00x.rpg.gfx.Imagem
 import io.github.filipe00x.rpg.gfx.Pincel
@@ -114,6 +116,9 @@ class TelaLuta(
      */
     val focoX = focoX
     val focoY = focoY
+
+    /** Quantos níveis a vitória dá: o jogo conta ao fim da luta, e a janela da vitória mostra "+1 NV". */
+    var niveisGanhos = 0
 
     /** Anda a tela [segundos]: o tremor, a direção em que o herói anda e as barras de vida que escorrem. */
     fun acompanhar(segundos: Float) {
@@ -1415,12 +1420,13 @@ class TelaLuta(
         val (nome, alvo) = nomeDoAlvo()
         if (alvo != null) {
             val m = Fontes.mini
-            val nivel = "NV${alvo.nivel}"
-            val c = caixaDoAlvo(ap, nome.uppercase(), nivel)
+            val n = NivelNaTela.de(alvo.nivel, h.nivel)
+            val larguraDoNivel = n.largura(m, "NV")
+            val c = caixaDoAlvo(ap, nome.uppercase(), larguraDoNivel)
             Interface.janela(p, c.x, c.y, c.largura, ALTURA_DA_CAIXA_DO_ALVO)
-            val xNome = cx - (m.largura(c.nome) + 4 + m.largura(nivel)) / 2
+            val xNome = cx - (m.largura(c.nome) + 4 + larguraDoNivel) / 2
             p.texto(c.nome, xNome, c.y + 3, Paleta.TEXTO, m)
-            p.texto(nivel, xNome + m.largura(c.nome) + 4, c.y + 3, Paleta.DESTAQUE, m)
+            n.desenhar(p, xNome + m.largura(c.nome) + 4, c.y + 3, m, "NV", m.topoMaiuscula)
             Interface.barra(p, c.x + 4, c.y + 9, c.largura - 8, alvo.vida, alvo.vidaMax, Paleta.VIDA_INIMIGO, Paleta.VIDA_INIMIGO_ESCURA)
             escorreNaBarra(p, c.x + 4, c.y + 9, c.largura - 8, alvo.vida, alvo.vidaMax, vidaDoAlvo.mostrada)
         }
@@ -1566,15 +1572,25 @@ class TelaLuta(
         }
     }
 
-    private fun larguraDaVitoria() = maxOf(Fontes.normal.largura("VITÓRIA!"), Fontes.normal.largura("+${batalha.ouro} ouro")) + 16
+    private fun textoDoOuro() = "+${Paridade.milhar(batalha.ouro)} ouro"
 
+    private fun textoDoNivel() = if (niveisGanhos > 0) " +$niveisGanhos NV" else ""
+
+    private fun larguraDaVitoria() =
+        maxOf(Fontes.normal.largura("VITÓRIA!"), Fontes.normal.largura(textoDoOuro() + textoDoNivel())) + 16
+
+    /** A janela da vitória: o ouro e, se a luta sobe o herói de nível, um "+1 NV" dourado ao lado, sem festa. */
     private fun vitoria(p: Pincel, cx: Int, y: Int) {
         val titulo = "VITÓRIA!"
-        val ouro = "+${batalha.ouro} ouro"
+        val ouro = textoDoOuro()
+        val nivel = textoDoNivel()
         val largura = larguraDaVitoria()
         Interface.janela(p, cx - largura / 2, y, largura, 26, destaque = true)
         p.textoCentro(titulo, cx, y + 2, Paleta.DESTAQUE)
-        p.textoCentro(ouro, cx, y + 13, Paleta.TEXTO)
+        val f = Fontes.normal
+        val x = cx - f.largura(ouro + nivel) / 2
+        p.texto(ouro, x, y + 13, Paleta.TEXTO)
+        if (nivel.isNotEmpty()) p.texto(nivel, x + f.largura(ouro) + f.espacamento, y + 13, Paleta.OURO2)
     }
 
     // ---- Celular ----------------------------------------------------------------------------------
@@ -1592,10 +1608,11 @@ class TelaLuta(
         val fonte = Fontes.normal
         val m = Fontes.mini
         if (alvo != null) {
-            val larguraAlvo = maxOf(92, fonte.largura(nome) + fonte.largura("Nv ${alvo.nivel}") + 16)
+            val n = NivelNaTela.de(alvo.nivel, h.nivel)
+            val larguraAlvo = maxOf(92, fonte.largura(nome) + n.largura(fonte, "Nv ") + 16)
             Interface.janela(p, 5, topo + 5, larguraAlvo, 23)
             p.texto(nome, 10, topo + 7, Paleta.TEXTO)
-            p.texto("Nv ${alvo.nivel}", 10 + fonte.largura(nome) + 4, topo + 7, Paleta.DESTAQUE)
+            n.desenhar(p, 10 + fonte.largura(nome) + 4, topo + 7, fonte, "Nv ", fonte.topoMaiuscula)
             Interface.barra(p, 10, topo + 19, larguraAlvo - 10, alvo.vida, alvo.vidaMax, Paleta.VIDA_INIMIGO, Paleta.VIDA_INIMIGO_ESCURA)
             escorreNaBarra(p, 10, topo + 19, larguraAlvo - 10, alvo.vida, alvo.vidaMax, vidaDoAlvo.mostrada)
         }
@@ -1619,8 +1636,16 @@ class TelaLuta(
         p.texto(classe, w - 12 - fonte.largura(classe), y + 3, Paleta.TEXTO_APAGADO)
         val yBarras = y + 17
         val (cheia, escura) = coresDaVida()
-        val usado = Componentes.medidor(p, 12, yBarras, "HP", 56, h.vida, h.vidaMax, cheia, escura)
-        escorreNaBarra(p, 12 + m.largura("HP") + 2, yBarras, 56, h.vida, h.vidaMax, vidaDoHeroi.mostrada)
+        // Os números vêm com ponto de milhar; com números longos (no fim do jogo), as barras encolhem.
+        val textoDaVida = "${Paridade.milhar(h.vida)}/${Paridade.milhar(h.vidaMax)}"
+        val textoDaMagia = "${h.magia}/${h.magiaMax}"
+        val fixo = m.largura("HP") + m.largura("MP") + m.largura(textoDaVida) + m.largura(textoDaMagia) + 18
+        val sobra = (w - 24 - fixo).coerceAtLeast(40)
+        val barraDaVida = minOf(56, sobra * 56 / 100)
+        val barraDaMagia = minOf(44, sobra - barraDaVida)
+        var usado = Componentes.medidor(p, 12, yBarras, "HP", barraDaVida, h.vida, h.vidaMax, cheia, escura, mostrarNumero = false)
+        usado += 2 + p.texto(textoDaVida, 12 + usado + 2, yBarras, Paleta.TEXTO, m)
+        escorreNaBarra(p, 12 + m.largura("HP") + 2, yBarras, barraDaVida, h.vida, h.vidaMax, vidaDoHeroi.mostrada)
         // Com pouca vida, a borda do mundo pisca de vermelho.
         if (bordaDaVidaBaixa()) {
             val cor = Cor.comAlfa(VERMELHO, 210)
@@ -1631,7 +1656,7 @@ class TelaLuta(
             p.retangulo(0, topo + b, b, alto - 2 * b, cor)
             p.retangulo(w - b, topo + b, b, alto - 2 * b, cor)
         }
-        Componentes.medidor(p, 12 + usado + 10, yBarras, "MP", 44, h.magia, h.magiaMax, Paleta.MAGIA, Paleta.MAGIA_ESCURA)
+        Componentes.medidor(p, 12 + usado + 10, yBarras, "MP", barraDaMagia, h.magia, h.magiaMax, Paleta.MAGIA, Paleta.MAGIA_ESCURA)
 
         // Os controles no pé da tela, onde os polegares ficam. À direita, a esquiva grande e, em volta
         // dela, a simples, a forte e a ult, maior, no alto do arco. A do peito fica embaixo e a poção,
@@ -1752,13 +1777,17 @@ class TelaLuta(
          * (o contorno de baixo fica acima do anel). Se o [nome] inteiro não couber, fica a primeira palavra; se nem
          * ela couber, ela é cortada.
          */
-        internal fun caixaDoAlvo(ap: Aparelho, nome: String, nivel: String): CaixaDoAlvo {
+        internal fun caixaDoAlvo(ap: Aparelho, nome: String, nivel: String): CaixaDoAlvo =
+            caixaDoAlvo(ap, nome, Fontes.mini.largura(nivel))
+
+        /** A [caixaDoAlvo] com o nível de [larguraDoNivel] pixels (a caveira não é texto). */
+        internal fun caixaDoAlvo(ap: Aparelho, nome: String, larguraDoNivel: Int): CaixaDoAlvo {
             val m = Fontes.mini
             val (_, cy) = centroDaZona(ap)
             val topoDaZona = ((cy - Batalha.ZONA * Aviso.ACHATAMENTO) * ap.escalaDoMundo - ap.sobraY) / ap.escala
             var texto = nome
             while (true) {
-                val largura = m.largura(texto) + 4 + m.largura(nivel) + 12
+                val largura = m.largura(texto) + 4 + larguraDoNivel + 12
                 val y = ap.altura - ap.ultimaLinhaComMeiaLargura(largura / 2 + 3)
                 if (y + ALTURA_DA_CAIXA_DO_ALVO + 1 <= topoDaZona || texto.length <= 1) {
                     return CaixaDoAlvo(ap.centroX - largura / 2, y, largura, texto)
@@ -1838,5 +1867,49 @@ class TelaLuta(
             )
             Figura(f.sprite.recolorir(apagar), f.pesX, f.pesY, f.olhaParaEsquerda)
         }
+    }
+}
+
+/**
+ * O nível do monstro na tela, na cor da diferença de poder para o herói (dL, veja [Paridade.diferenca]): cinza bem
+ * abaixo dele, verde abaixo, branco perto, amarelo acima e vermelho bem acima. Com 6 pontos ou mais acima, uma
+ * caveira de 5 × 5 toma o lugar do número. Assim o jogador não precisa saber quantos níveis são "3 abaixo".
+ */
+internal class NivelNaTela(val nivel: Int, val cor: Int, val caveira: Boolean) {
+    /** A largura do [prefixo] e do número (ou da caveira) na [fonte]. */
+    fun largura(fonte: Fonte, prefixo: String): Int =
+        fonte.largura(prefixo) + fonte.espacamento + if (caveira) CAVEIRA.size else fonte.largura("$nivel")
+
+    /** Desenha o [prefixo] e o número (ou a caveira, no meio da altura das maiúsculas) a partir de ([x], [y]). */
+    fun desenhar(p: Pincel, x: Int, y: Int, fonte: Fonte, prefixo: String, topo: Int) {
+        p.texto(prefixo, x, y, cor, fonte)
+        val xn = x + fonte.largura(prefixo) + fonte.espacamento
+        if (!caveira) {
+            p.texto("$nivel", xn, y, cor, fonte)
+            return
+        }
+        val yc = y + topo + (fonte.alturaMaiuscula - CAVEIRA.size) / 2
+        for ((l, linha) in CAVEIRA.withIndex()) for ((c, ch) in linha.withIndex()) if (ch == '#') p.ponto(xn + c, yc + l, cor)
+    }
+
+    companion object {
+        fun de(nivelDoMonstro: Int, nivelDoHeroi: Int): NivelNaTela {
+            val dL = Paridade.diferenca(nivelDoMonstro, nivelDoHeroi)
+            return NivelNaTela(nivelDoMonstro, corDoNivel(dL), dL >= CAVEIRA_A_PARTIR)
+        }
+
+        /** A cor do nível pela diferença de poder [dL]. */
+        fun corDoNivel(dL: Float): Int = when {
+            dL <= -6f -> Paleta.PEDRA2
+            dL <= -2f -> Paleta.GRAMA4
+            dL < 2f -> Paleta.BRANCO
+            dL < 4f -> Paleta.DESTAQUE
+            else -> Cor.rgb(0xFF5A4A)
+        }
+
+        /** Com tantos pontos de poder acima do herói, ou mais, o número vira caveira. */
+        const val CAVEIRA_A_PARTIR = 6f
+
+        private val CAVEIRA = listOf(".###.", "#####", "#.#.#", ".###.", ".#.#.")
     }
 }

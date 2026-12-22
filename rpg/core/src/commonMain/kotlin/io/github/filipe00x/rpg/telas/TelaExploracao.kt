@@ -494,13 +494,11 @@ class TelaExploracao(
             if (b.disfarcado) continue
             val longe = abs(b.coluna - h.coluna) + abs(b.linha - h.linha)
             if (longe > DISTANCIA_DO_NIVEL) continue
-            val texto = "NV ${b.nivel}"
-            val cor = when {
-                b.nivel >= nivel + 2 -> PERIGO
-                b.nivel >= nivel -> Paleta.DESTAQUE
-                else -> Paleta.TEXTO
-            }
-            p.textoCentro(texto, x, topo - 7, cor, Fontes.mini, sombra = Paleta.PRETO)
+            // As cores da luta: cinza não ensina mais nada, vermelho e caveira derrubam quem se distrai.
+            val n = NivelNaTela.de(b.nivel, nivel)
+            val x0 = x - n.largura(Fontes.mini, "NV") / 2
+            NivelNaTela(n.nivel, Paleta.PRETO, n.caveira).desenhar(p, x0 + 1, topo - 6, Fontes.mini, "NV", 0)
+            n.desenhar(p, x0, topo - 7, Fontes.mini, "NV", 0)
         }
         if (conversando || emboscada >= 0f) return
         val foco = ex.emFoco()
@@ -839,7 +837,6 @@ class TelaExploracao(
         private val FUMACA = Cor.rgb(0xB8B4BC)
         private val BRASA = Cor.rgb(0xE8601C)
         private val BRASA_CLARA = Cor.rgb(0xFFC048)
-        private val PERIGO = Cor.rgb(0xFF6050)
         private val BORBOLETAS = listOf(Cor.rgb(0xF8F8F8), Cor.rgb(0xF8D848), Cor.rgb(0x88C8F8), Cor.rgb(0xF89090))
 
         /** O espantalho fingindo ser um espantalho qualquer: com os olhos apagados. */

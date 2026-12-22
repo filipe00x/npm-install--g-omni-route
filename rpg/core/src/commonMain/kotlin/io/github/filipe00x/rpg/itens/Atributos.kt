@@ -70,7 +70,7 @@ object Forca {
     val FATORES = floatArrayOf(1.0f, 1.3f, 1.6f, 2.0f, 2.4f, 2.9f, 3.5f, 4.2f)
 
     /** O nível mínimo para usar cada tier: o começo da faixa da primeira cidade que o vende. */
-    val NIVEL_MINIMO = intArrayOf(1, 10, 18, 26, 42, 50, 66, 74)
+    val NIVEL_MINIMO = intArrayOf(1, 30, 75, 135, 270, 355, 535, 635)
 
     /** O preço de uma arma em cada tier, em ouro. As peças de armadura custam uma parte disso. */
     val PRECO_DA_ARMA = intArrayOf(60, 150, 320, 600, 1000, 1600, 2500, 4000)
@@ -111,17 +111,17 @@ object Forca {
         return when (linha) {
             // Placas: muita vida e defesa, um pouco de resistência, e pesam (menos velocidade).
             LinhaDeArmadura.PLACAS -> when (espaco) {
-                Espaco.PEITO -> Atributos.de(Atributo.VIDA to 40, Atributo.DEFESA to 16, Atributo.RESISTENCIA to 4, Atributo.VELOCIDADE to -2)
-                Espaco.CABECA -> Atributos.de(Atributo.VIDA to 25, Atributo.DEFESA to 10, Atributo.RESISTENCIA to 3, Atributo.VELOCIDADE to -1)
-                Espaco.PES -> Atributos.de(Atributo.VIDA to 20, Atributo.DEFESA to 8, Atributo.RESISTENCIA to 2, Atributo.VELOCIDADE to -2)
-                else -> Atributos.de(Atributo.VIDA to 15, Atributo.DEFESA to 6, Atributo.RESISTENCIA to 3)
+                Espaco.PEITO -> Atributos.de(Atributo.VIDA to 400, Atributo.DEFESA to 16, Atributo.RESISTENCIA to 4, Atributo.VELOCIDADE to -2)
+                Espaco.CABECA -> Atributos.de(Atributo.VIDA to 250, Atributo.DEFESA to 10, Atributo.RESISTENCIA to 3, Atributo.VELOCIDADE to -1)
+                Espaco.PES -> Atributos.de(Atributo.VIDA to 200, Atributo.DEFESA to 8, Atributo.RESISTENCIA to 2, Atributo.VELOCIDADE to -2)
+                else -> Atributos.de(Atributo.VIDA to 150, Atributo.DEFESA to 6, Atributo.RESISTENCIA to 3)
             }
             // Couro: vida e defesa médias, com crítico, esquiva e um pouco de velocidade.
             LinhaDeArmadura.COURO -> when (espaco) {
-                Espaco.PEITO -> Atributos.de(Atributo.VIDA to 24, Atributo.DEFESA to 9, Atributo.CRITICO to 3, Atributo.ESQUIVA to 2)
-                Espaco.CABECA -> Atributos.de(Atributo.VIDA to 15, Atributo.DEFESA to 6, Atributo.CRITICO to 2)
-                Espaco.PES -> Atributos.de(Atributo.VIDA to 12, Atributo.DEFESA to 5, Atributo.ESQUIVA to 2, Atributo.VELOCIDADE to 2)
-                else -> Atributos.de(Atributo.VIDA to 9, Atributo.DEFESA to 4, Atributo.CRITICO to 1, Atributo.ESQUIVA to 1)
+                Espaco.PEITO -> Atributos.de(Atributo.VIDA to 240, Atributo.DEFESA to 9, Atributo.CRITICO to 3, Atributo.ESQUIVA to 2)
+                Espaco.CABECA -> Atributos.de(Atributo.VIDA to 150, Atributo.DEFESA to 6, Atributo.CRITICO to 2)
+                Espaco.PES -> Atributos.de(Atributo.VIDA to 120, Atributo.DEFESA to 5, Atributo.ESQUIVA to 2, Atributo.VELOCIDADE to 2)
+                else -> Atributos.de(Atributo.VIDA to 90, Atributo.DEFESA to 4, Atributo.CRITICO to 1, Atributo.ESQUIVA to 1)
             }
             // Tecido: magia, poder mágico e resistência, com pouca defesa.
             LinhaDeArmadura.TECIDO -> when (espaco) {
@@ -137,7 +137,7 @@ object Forca {
     fun baseDaArma(tipo: TipoDeArma): Atributos = when (tipo) {
         TipoDeArma.ESPADA -> Atributos.de(Atributo.ATAQUE to 20, Atributo.CRITICO to 2)
         TipoDeArma.LANCA -> Atributos.de(Atributo.ATAQUE to 22, Atributo.DEFESA to 4)
-        TipoDeArma.MACHADO -> Atributos.de(Atributo.ATAQUE to 25, Atributo.VIDA to 10)
+        TipoDeArma.MACHADO -> Atributos.de(Atributo.ATAQUE to 25, Atributo.VIDA to 100)
         TipoDeArma.MARTELO -> Atributos.de(Atributo.ATAQUE to 16, Atributo.DEFESA to 14)
         TipoDeArma.ARCO -> Atributos.de(Atributo.ATAQUE to 20, Atributo.CRITICO to 3)
         TipoDeArma.BESTA -> Atributos.de(Atributo.ATAQUE to 23, Atributo.CRITICO to 2)

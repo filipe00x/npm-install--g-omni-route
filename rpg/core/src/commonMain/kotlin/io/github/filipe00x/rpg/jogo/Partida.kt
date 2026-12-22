@@ -24,6 +24,8 @@ import io.github.filipe00x.rpg.itens.ItemDeArmadura
 import io.github.filipe00x.rpg.itens.atributos
 import io.github.filipe00x.rpg.mundo.Mapas
 import io.github.filipe00x.rpg.mundo.Regiao
+import kotlin.math.pow
+import kotlin.math.roundToInt
 
 /**
  * Os Quatro Fiéis no grupo. Cada um dá um bônus passivo ao herói, como no plano: a Akari cura depois
@@ -279,6 +281,7 @@ class Partida(var aparencia: Aparencia) {
         linha("cabelo", a.cabelo.name)
         linha("penteado", a.penteado.name)
         linha("roupa", a.roupa.name)
+        linha("escala", ESCALA_DOS_NIVEIS)
         linha("nivel", nivel)
         linha("experiencia", experiencia)
         linha("ouro", ouro)
@@ -314,6 +317,13 @@ class Partida(var aparencia: Aparencia) {
     companion object {
         /** A primeira linha do texto salvo, com a versão do formato. */
         const val CABECALHO = "rpg-partida 1"
+
+        /** Até onde vão os níveis nesta versão. As partidas de antes, sem esta linha, iam até o 100. */
+        private const val ESCALA_DOS_NIVEIS = 1000
+
+        /** O nível de uma partida antiga (de 1 a 100) na escala de 1 a 1000: 1.000 × (nível/100)^1,5. */
+        internal fun nivelNaEscalaNova(antigo: Int): Int =
+            (ESCALA_DOS_NIVEIS * (antigo / 100.0).pow(1.5)).roundToInt().coerceAtLeast(1)
 
         private fun vestido(v: Vestido) = "${v.conjunto.name}:${v.tier.name}"
 
@@ -388,6 +398,11 @@ class Partida(var aparencia: Aparencia) {
             p.seguida = v["seguida"]?.takeIf { Missoes.missao(it) != null }
             v["companheiros"]?.split(',')?.forEach { n -> Companheiro.entries.firstOrNull { it.name == n }?.let { p.companheiros += it } }
             p.vibracao = int("vibracao", 1) != 0
+            if (int("escala", 100) < ESCALA_DOS_NIVEIS) {
+                // Uma partida da escala antiga: o nível se converte, e a barra começa do zero.
+                p.nivel = nivelNaEscalaNova(p.nivel).coerceAtMost(p.teto)
+                p.experiencia = 0
+            }
             p.vida = int("vida", p.vidaMax)
             p.magia = int("magia", p.magiaMax)
             p.limitar()

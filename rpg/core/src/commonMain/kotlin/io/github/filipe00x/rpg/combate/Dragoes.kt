@@ -102,7 +102,7 @@ object ProvasDosDragoes {
     // ---- Voltheron, o Dragão da Tempestade: a coragem ----------------------------------------
 
     private fun voltheron() = ProvaDoDragao(
-        Dragao.VOLTHERON, nivel = 42, sala = "Pico da Tempestade",
+        Dragao.VOLTHERON, nivel = 268, sala = "Pico da Tempestade",
         terreno = "O topo da montanha: um platô de pedra sem árvores, debaixo da tempestade. Três pedras de ferro saem do chão e chamam os raios: um raio marcado perto de uma pedra cai nela, e não no herói. A borda é um penhasco, e o vento empurra para lá.",
         regra = "Não fuja. Voltheron respeita quem não foge: longe dele por mais de 5 s, ele ruge \"COVARDE!\", e o próximo raio cai em cima do herói, mesmo perto de uma pedra de ferro. Sair da zona acaba a prova. Na primeira vez que a vida do herói acaba, ele grita \"LEVANTA!\", e o herói levanta com 25% da vida.",
         padrao = "Luta de perto, com as garras e a cauda, e deixa a tempestade cuidar de quem fica longe: os raios caem sempre longe dele. Nunca solta o sopro. Quando enche o peito, é só para assustar, e quem foge do sopro corre para a cauda.",
@@ -129,7 +129,7 @@ object ProvasDosDragoes {
     // ---- Nerissa, a Dragoa das Marés: a compaixão ---------------------------------------------
 
     private fun nerissa() = ProvaDoDragao(
-        Dragao.NERISSA, nivel = 50, sala = "Gruta das Marés",
+        Dragao.NERISSA, nivel = 354, sala = "Gruta das Marés",
         terreno = "Uma gruta do mar, com poças, pedras altas e a água funda no fundo, onde ela descansa. A maré sobe a luta inteira: a água deixa lento, e só as pedras altas ficam secas até o fim.",
         regra = "Salve os pescadores. Três pescadores estão presos nas redes, no fundo da gruta, e a maré sobe até um de cada vez, quando a vida dela chega a 85%, 65% e 45%. O herói tem 15 s para soltar o pescador: é só ficar 1 s do lado dele. Enquanto o herói solta um pescador, ela não ataca. Se a água cobre um pescador, ela mesma para a luta, salva o pescador e se cura 15%.",
         padrao = "Luta como a maré: vem, bate três vezes e volta para a água funda, onde descansa 3 s. Nunca ataca quem está salvando alguém.",
@@ -156,7 +156,7 @@ object ProvasDosDragoes {
     // ---- Hjalmira, a Dragoa do Gelo: a verdade ------------------------------------------------
 
     private fun hjalmira() = ProvaDoDragao(
-        Dragao.HJALMIRA, nivel = 66, sala = "Palácio de Gelo",
+        Dragao.HJALMIRA, nivel = 533, sala = "Palácio de Gelo",
         terreno = "Um salão de gelo com 6 espelhos altos, que seguram os tiros como pilares. O chão é liso: o herói escorrega um pouco quando para.",
         regra = "Ache a verdadeira. Em cada espelho mora um reflexo de Hjalmira, e ela ataca pelos reflexos: as marcas saem dos espelhos, nunca dela. Só a verdadeira tem sombra no chão. Bater num reflexo deixa o herói tonto por 0,5 s e racha o espelho.",
         padrao = "Fica longe, parada, e ataca pelos espelhos: cada golpe sai de um reflexo diferente. A cada 12 s, troca de lugar com um reflexo, e é preciso achar a sombra de novo.",
@@ -183,7 +183,7 @@ object ProvasDosDragoes {
     // ---- Ignavar, o Dragão do Fogo: a resistência ---------------------------------------------
 
     private fun ignavar() = ProvaDoDragao(
-        Dragao.IGNAVAR, nivel = 82, sala = "Coração do Vulcão",
+        Dragao.IGNAVAR, nivel = 743, sala = "Coração do Vulcão",
         terreno = "Uma caverna no meio do vulcão, com rios de lava e pilares de basalto. A lava queima. Os pilares seguram os tiros, e cada golpe grande dele racha um deles.",
         regra = "Aguente. No coração do vulcão, as poções fervem: o herói não usa poção nesta prova. E a lava que os golpes dele deixam no chão não esfria: quanto mais a luta demora, menos chão sobra. Quando a vida dele chega a um terço, ele quase solta o fogo inteiro, uma vez, e para.",
         padrao = "Não voa: anda devagar, arrastando as asas queimadas, e cada passo treme a caverna. Não descansa nem recua: emenda um golpe no outro, e cada golpe grande deixa mais lava no chão.",

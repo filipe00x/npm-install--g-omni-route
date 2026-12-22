@@ -20,7 +20,7 @@ class Etapa(val nome: String, val teto: Int, val chefe: String, val marco: Strin
  * [io.github.filipe00x.rpg.combate.NivelDoMonstro]. São valores de rascunho, para ajustar jogando.
  */
 object Progressao {
-    const val NIVEL_MAXIMO = 100
+    const val NIVEL_MAXIMO = 1000
     const val PROFICIENCIA_MAXIMA = 10
 
     /** A primeira classe, escolhida no treino do Piaro, já começa com esta proficiência. */
@@ -31,9 +31,9 @@ object Progressao {
     const val PRECO_DA_POCAO = 20
 
     /** Os níveis das áreas do fim, depois das 10 regiões. */
-    val NIVEIS_DO_ECLIPSE = 82..88
-    val NIVEIS_DO_REINO_DOS_MORTOS = 88..94
-    val NIVEIS_DO_ALTAR = 94..100
+    val NIVEIS_DO_ECLIPSE = 745..825
+    val NIVEIS_DO_REINO_DOS_MORTOS = 825..910
+    val NIVEIS_DO_ALTAR = 910..1000
 
     /**
      * As etapas da jornada, na ordem: as 10 regiões, o Castelo do Eclipse e o Reino dos Mortos. O

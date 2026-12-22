@@ -12,7 +12,7 @@ import kotlin.test.assertTrue
 
 class ProgressaoTest {
     @Test
-    fun asRegioesSeEmendamEOTetoSobeAteONivel100() {
+    fun asRegioesSeEmendamEOTetoSobeAteONivel1000() {
         assertEquals(1, Regiao.entries.first().niveis.first)
         for ((a, b) in Regiao.entries.zipWithNext()) {
             assertEquals(a.teto, b.niveis.first, "${b.nome} começa no teto de ${a.nome}")
@@ -64,9 +64,9 @@ class ProgressaoTest {
         assertEquals("Vale do Trigo", p.etapa?.nome)
 
         // Experiência de sobra: o herói sobe até o teto do Vale e a barra para cheia, um ponto antes do fim.
-        val niveis = p.ganharExperiencia(50_000)
-        assertEquals((2..10).toList(), niveis)
-        assertEquals(10, p.nivel)
+        val niveis = p.ganharExperiencia(2_000_000)
+        assertEquals((2..30).toList(), niveis)
+        assertEquals(30, p.nivel)
         assertTrue(p.noTeto)
         assertEquals(p.experienciaProxima - 1, p.experiencia)
         assertEquals(emptyList(), p.ganharExperiencia(5_000), "No teto, a experiência não sobe o nível")
@@ -76,9 +76,9 @@ class ProgressaoTest {
         p.marcos += Regiao.VALE_DO_TRIGO.marcoDoChefe
         assertEquals(Regiao.BOSQUE_DOS_SUSSURROS.teto, p.teto)
         assertFalse(p.noTeto)
-        assertEquals(listOf(11), p.ganharExperiencia(1))
+        assertEquals(listOf(31), p.ganharExperiencia(1))
 
-        // Com todos os chefes, não há mais teto: o herói vai até o nível 100 e a barra zera.
+        // Com todos os chefes, não há mais teto: o herói vai até o nível 1000 e a barra zera.
         p.marcos += Progressao.ETAPAS.map { it.marco }
         assertNull(p.etapa)
         assertEquals(Progressao.NIVEL_MAXIMO, p.teto)

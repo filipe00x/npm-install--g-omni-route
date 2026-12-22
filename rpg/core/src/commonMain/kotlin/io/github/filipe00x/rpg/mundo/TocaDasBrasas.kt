@@ -111,8 +111,8 @@ object TocaDasBrasas {
                 Ponto(BAU.first, "Baú", TipoDePonto.BAU, BAU.second.first, BAU.second.second, BAU.third.first, BAU.third.second),
             ),
             zonas = listOf(
-                Zona("Ninho do Fagulho", 3, 2, 26, 13, niveis = 10..10),
-                Zona("Túnel da Toca", 12, 15, 18, 13, niveis = 9..10),
+                Zona("Ninho do Fagulho", 3, 2, 26, 13, niveis = 30..30),
+                Zona("Túnel da Toca", 12, 15, 18, 13, niveis = 27..30),
             ),
             ambientacao = Ambientacao(brasas = listOf(Zona("Ninho", 8, 3, 16, 10), Zona("Túnel", 19, 18, 6, 4))),
             inicio = ENTRADA,

@@ -7,16 +7,16 @@ package io.github.filipe00x.rpg.mundo
  * nomes das cidades, menos a Vila Aurora, são sugestões.
  */
 enum class Regiao(val numero: Int, val nome: String, val niveis: IntRange, val cidade: String, val chefe: String) {
-    VALE_DO_TRIGO(1, "Vale do Trigo", 1..10, "Vila Aurora", "Fagulho, o Diabrete-Mor"),
-    BOSQUE_DOS_SUSSURROS(2, "Bosque dos Sussurros", 10..18, "Aldeia do Musgo", "a Tecelã de Sombras"),
-    ESTRADA_REAL(3, "Estrada Real", 18..26, "Valcoroa", "o Barão de Ferrugem"),
-    LAGOS_DE_NEVOA(4, "Lagos de Névoa", 26..34, "Brumal", "a Bruxa do Brejo"),
-    MONTES_DE_FERRO(5, "Montes de Ferro", 34..42, "Forja Funda", "Rachapedra, o ogro demoníaco"),
-    COSTA_DAS_GAIVOTAS(6, "Costa das Gaivotas", 42..50, "Porto Gaivota", "o Capitão Lodo"),
-    DESERTO_DE_AMBAR(7, "Deserto de Âmbar", 50..58, "Oásis Dourado", "o Rei Escaravelho"),
-    TUNDRA_DE_CRISTAL(8, "Tundra de Cristal", 58..66, "Vila Geada", "o Uivo Branco"),
-    RUINAS_DE_AELORIA(9, "Ruínas de Aeloria", 66..74, "Refúgio de Aeloria", "o Bibliotecário Oco"),
-    TERRAS_DE_CINZA(10, "Terras de Cinza", 74..82, "Forte da Cinza", "a Fornalha Viva"),
+    VALE_DO_TRIGO(1, "Vale do Trigo", 1..30, "Vila Aurora", "Fagulho, o Diabrete-Mor"),
+    BOSQUE_DOS_SUSSURROS(2, "Bosque dos Sussurros", 30..75, "Aldeia do Musgo", "a Tecelã de Sombras"),
+    ESTRADA_REAL(3, "Estrada Real", 75..135, "Valcoroa", "o Barão de Ferrugem"),
+    LAGOS_DE_NEVOA(4, "Lagos de Névoa", 135..200, "Brumal", "a Bruxa do Brejo"),
+    MONTES_DE_FERRO(5, "Montes de Ferro", 200..270, "Forja Funda", "Rachapedra, o ogro demoníaco"),
+    COSTA_DAS_GAIVOTAS(6, "Costa das Gaivotas", 270..355, "Porto Gaivota", "o Capitão Lodo"),
+    DESERTO_DE_AMBAR(7, "Deserto de Âmbar", 355..440, "Oásis Dourado", "o Rei Escaravelho"),
+    TUNDRA_DE_CRISTAL(8, "Tundra de Cristal", 440..535, "Vila Geada", "o Uivo Branco"),
+    RUINAS_DE_AELORIA(9, "Ruínas de Aeloria", 535..635, "Refúgio de Aeloria", "o Bibliotecário Oco"),
+    TERRAS_DE_CINZA(10, "Terras de Cinza", 635..745, "Forte da Cinza", "a Fornalha Viva"),
     ;
 
     /** O nível mais alto da região: o herói para nele até vencer o [chefe]. */

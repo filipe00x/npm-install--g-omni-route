@@ -613,9 +613,9 @@ class JogoTest {
     @Test
     fun oAvisoDoQuadroSeLeNaPracaESeFechaNaVolta() {
         val ap = aparelhos.first()
-        val j = noVale(ap, nivel = 4)
+        val j = noVale(ap, nivel = 8)
         val p = assertNotNull(j.partida)
-        val moinho = Missoes.DO_VALE.first { it.aviso && it.nivelMinimo <= 4 }
+        val moinho = Missoes.DO_VALE.first { it.aviso && it.nivelMinimo <= 8 }
         j.irAo("quadro")
         assertEquals("missoes", j.nomeDoModo)
         j.escolher(moinho.nome)
@@ -639,6 +639,27 @@ class JogoTest {
         assertTrue(moinho.marcoEntregue in p.marcos)
         assertEquals(EstadoDaMissao.ENTREGUE, Missoes.estado(moinho, p))
         assertTrue(j.avisoAgora.orEmpty().startsWith("Missão concluída!"), "Sem o aviso do presente: ${j.avisoAgora}")
+    }
+
+    @Test
+    fun aPartidaDaEscalaAntigaConverteONivel() {
+        // As partidas de antes iam até o nível 100 e não tinham a linha da escala.
+        fun antiga(nivel: Int, marcos: List<String> = emptyList()): Partida {
+            val p = Partida(Aparencia("Ana"))
+            p.nivel = nivel
+            p.experiencia = 40
+            p.marcos += marcos
+            return assertNotNull(Partida.carregar(p.salvar().lines().filterNot { it.startsWith("escala=") }.joinToString("\n")))
+        }
+        assertEquals(1, antiga(1).nivel)
+        assertEquals(15, antiga(6).nivel)
+        assertEquals(0, antiga(6).experiencia)
+        // Quem parou no teto antigo do vale (10) fica no teto novo (30); com o chefe vencido, passa dele.
+        assertEquals(30, antiga(10).nivel)
+        assertEquals(32, antiga(10, listOf(Regiao.VALE_DO_TRIGO.marcoDoChefe)).nivel)
+        // Uma partida nova não converte nada.
+        val nova = Partida(Aparencia("Ana")).also { it.nivel = 20 }
+        assertEquals(20, assertNotNull(Partida.carregar(nova.salvar())).nivel)
     }
 
     @Test

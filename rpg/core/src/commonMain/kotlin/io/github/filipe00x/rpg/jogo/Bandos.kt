@@ -58,19 +58,19 @@ object Bandos {
             "javalis", "Dupla de javalis",
             listOf(m(Especie.JAVALI, 0f, 0f), m(Especie.JAVALI, 1.6f, 0.6f)),
             zonas = listOf("Pomar", "Lagoa dos Sapos", "Beira do Bosque", "Pedreira"),
-            nivelMinimo = 2,
+            nivelMinimo = 3,
         ),
         Bando(
             "trigal", "Trigal",
             listOf(m(Especie.ESPANTALHO, 0f, 0f, dormindo = true), m(Especie.CORVO, 1f, -1f), m(Especie.CORVO, -1.2f, -0.4f)),
             zonas = listOf("Trigal Grande", "Fazenda do Seu Inaba", "Campos Queimados"),
-            nivelMinimo = 3,
+            nivelMinimo = 5,
         ),
         Bando(
             "fogo", "Fogo na beira",
             listOf(m(Especie.DIABRETE, 0f, 0f), m(Especie.DIABRETE, 1.5f, 1f), m(Especie.CORVO, -1f, -1f)),
             zonas = listOf("Campos Queimados", "Pedreira", "Toca das Brasas", "Lagoa dos Sapos", "Túnel da Toca"),
-            nivelMinimo = 4,
+            nivelMinimo = 8,
         ),
         Bando(
             "ronda", "Ronda",
@@ -79,7 +79,7 @@ object Bandos {
                 m(Especie.ESPANTALHO, -1.5f, 0.5f), m(Especie.CORVO, 0.5f, -1.5f),
             ),
             zonas = listOf("Pedreira", "Toca das Brasas", "Beira do Bosque", "Cemitério"),
-            nivelMinimo = 6,
+            nivelMinimo = 15,
             peso = 0.6f,
         ),
     )

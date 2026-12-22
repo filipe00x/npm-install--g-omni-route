@@ -290,19 +290,19 @@ object ValeDoTrigo {
     // ---- As áreas ---------------------------------------------------------------------------------
 
     // Os níveis crescem da vila para o sudeste: perto de casa, corvos e javalis novos; na pedreira e na
-    // toca, os bandos mais fortes, já perto do teto do vale (10).
+    // toca, os bandos mais fortes, já perto do teto do vale (30).
     private val ZONAS = listOf(
-        Zona("Toca das Brasas", 49, 30, 11, 14, niveis = 8..10),
-        Zona("Pedreira", 30, 32, 19, 12, niveis = 7..9),
-        Zona("Cemitério", 0, 28, 11, 10, niveis = 6..8),
-        Zona("Campos Queimados", 12, 26, 12, 9, niveis = 5..7),
-        Zona("Moinho", 50, 0, 6, 10, niveis = 4..5),
-        Zona("Fazenda do Seu Inaba", 30, 0, 20, 12, niveis = 3..4),
-        Zona("Pomar", 31, 13, 10, 11, niveis = 3..5),
-        Zona("Lagoa dos Sapos", 44, 14, 10, 9, niveis = 4..6),
-        Zona("Beira do Bosque", 54, 0, 6, 30, niveis = 5..7),
-        Zona("Cabana do Piaro", 0, 17, 11, 9, niveis = 1..2),
-        Zona("Trigal Grande", 12, 17, 12, 9, niveis = 2..3),
+        Zona("Toca das Brasas", 49, 30, 11, 14, niveis = 23..29),
+        Zona("Pedreira", 30, 32, 19, 12, niveis = 19..26),
+        Zona("Cemitério", 0, 28, 11, 10, niveis = 15..22),
+        Zona("Campos Queimados", 12, 26, 12, 9, niveis = 11..18),
+        Zona("Moinho", 50, 0, 6, 10, niveis = 8..12),
+        Zona("Fazenda do Seu Inaba", 30, 0, 20, 12, niveis = 5..9),
+        Zona("Pomar", 31, 13, 10, 11, niveis = 5..11),
+        Zona("Lagoa dos Sapos", 44, 14, 10, 9, niveis = 8..14),
+        Zona("Beira do Bosque", 54, 0, 6, 30, niveis = 11..19),
+        Zona("Cabana do Piaro", 0, 17, 11, 9, niveis = 1..3),
+        Zona("Trigal Grande", 12, 17, 12, 9, niveis = 3..6),
         Zona("Vila Aurora", 0, 0, 24, 12),
     )
 

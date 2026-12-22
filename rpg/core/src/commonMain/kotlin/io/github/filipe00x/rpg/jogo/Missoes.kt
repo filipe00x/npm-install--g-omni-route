@@ -114,7 +114,7 @@ object Missoes {
 
     private fun fala(roteiro: Roteiro.() -> Unit): Fala = falas(roteiro).single()
 
-    /** As missões do Vale do Trigo, do nível 2 ao 8, e a principal, no 10. */
+    /** As missões do Vale do Trigo, do nível 3 ao 23, e a principal, no 30 (o teto do vale). */
     val DO_VALE: List<Missao> = listOf(
         Missao(
             "vale.javalis", "Javalis na estrada",
@@ -123,7 +123,7 @@ object Missoes {
                 "vale.javalis", "Javalis na estrada", Regiao.VALE_DO_TRIGO,
                 heroiColuna = 11.5f, heroiLinha = 15.5f, zonaColuna = 11.5f, zonaLinha = 14f,
                 monstros = listOf(Encontros.m(Especie.JAVALI, 15.5f, 13.5f), Encontros.m(Especie.JAVALI, 8.5f, 14.5f)),
-                nivel = 2, semente = 21,
+                nivel = 3, semente = 21,
             ),
             quemPede = INABA, lugar = "a estrada do sul",
             pedido = falas {
@@ -149,7 +149,7 @@ object Missoes {
                 "vale.corvos", "Os corvos do Yuto", Regiao.VALE_DO_TRIGO,
                 heroiColuna = 8.5f, heroiLinha = 23.5f, zonaColuna = 6.5f, zonaLinha = 23.5f,
                 monstros = listOf(m(Especie.CORVO, 5f, 22f), m(Especie.CORVO, 4.5f, 25f), m(Especie.CORVO, 7.5f, 26f)),
-                nivel = 2, semente = 37,
+                nivel = 3, semente = 37,
             ),
             quemPede = YUTO, lugar = "o campo de treino do Piaro",
             pedido = falas {
@@ -174,7 +174,7 @@ object Missoes {
                 "vale.feno", "Feno roubado", Regiao.VALE_DO_TRIGO,
                 heroiColuna = 42.5f, heroiLinha = 7.5f, zonaColuna = 45.5f, zonaLinha = 6f,
                 monstros = listOf(m(Especie.DIABRETE, 47.5f, 4.5f), m(Especie.DIABRETE, 49.5f, 8.5f), m(Especie.CORVO, 44f, 2f)),
-                nivel = 3, semente = 41,
+                nivel = 5, semente = 41,
             ),
             quemPede = INABA, lugar = "o celeiro da fazenda",
             pedido = falas {
@@ -205,7 +205,7 @@ object Missoes {
                     Encontros.m(Especie.ESPANTALHO, 19.5f, 22.5f, dormindo = true),
                     Encontros.m(Especie.CORVO, 18f, 19f),
                 ),
-                nivel = 4, semente = 23,
+                nivel = 8, semente = 23,
             ),
             quemPede = INABA, lugar = "o trigal grande",
             pedido = falas {
@@ -231,7 +231,7 @@ object Missoes {
                 "vale.pomar", "O pomar revirado", Regiao.VALE_DO_TRIGO,
                 heroiColuna = 30.5f, heroiLinha = 18.5f, zonaColuna = 35.5f, zonaLinha = 18.5f,
                 monstros = listOf(m(Especie.JAVALI, 37.5f, 17.5f), m(Especie.JAVALI, 34.5f, 20.5f), m(Especie.CORVO, 39f, 15f)),
-                nivel = 4, semente = 43,
+                nivel = 8, semente = 43,
             ),
             quemPede = VO_UME, lugar = "o pomar",
             pedido = falas {
@@ -262,7 +262,7 @@ object Missoes {
                     m(Especie.DIABRETE, 56.5f, 6.5f),
                     m(Especie.ESPANTALHO, 50.5f, 8.5f, dormindo = true),
                 ),
-                nivel = 5, semente = 47,
+                nivel = 11, semente = 47,
             ),
             lugar = "o moinho",
             pedido = falas {
@@ -276,7 +276,7 @@ object Missoes {
                 NARRADOR diz "Sem os ninhos, as pás voltaram a girar. Da janela, o moleiro acenou com um pão quente."
             },
             presente = Presente(ouro = 30, pocoes = 1),
-            nivelMinimo = 4,
+            nivelMinimo = 8,
         ),
         Missao(
             "vale.lagoa", "A lagoa dos sapos",
@@ -290,7 +290,7 @@ object Missoes {
                     m(Especie.CORVO, 48f, 17f),
                     m(Especie.CORVO, 51f, 22f),
                 ),
-                nivel = 5, semente = 53,
+                nivel = 11, semente = 53,
             ),
             quemPede = AKARI, lugar = "a lagoa dos sapos",
             pedido = falas {
@@ -307,7 +307,7 @@ object Missoes {
                 AKARI diz "Com isso eu faço remédio pra vila toda. E estes dois são seus. Não precisa agradecer. Agradeça."
             },
             presente = Presente(pocoes = 2),
-            nivelMinimo = 4,
+            nivelMinimo = 8,
         ),
         Missao(
             "vale.diabretes", "Diabretes no rio",
@@ -321,7 +321,7 @@ object Missoes {
                     Encontros.m(Especie.CORVO, 22f, 11f),
                     Encontros.m(Especie.CORVO, 18f, 12f),
                 ),
-                nivel = 6, semente = 29,
+                nivel = 15, semente = 29,
             ),
             lugar = "a beira do rio",
             pedido = falas {
@@ -335,7 +335,7 @@ object Missoes {
                 NARRADOR diz "Naquela tarde, o povo voltou a buscar água no rio. Todo mundo com sobrancelha."
             },
             presente = Presente(ouro = 40),
-            nivelMinimo = 5,
+            nivelMinimo = 11,
         ),
         Missao(
             "vale.campos", "Os campos queimados",
@@ -344,7 +344,7 @@ object Missoes {
                 "vale.campos", "Os campos queimados", Regiao.VALE_DO_TRIGO,
                 heroiColuna = 12.5f, heroiLinha = 29.5f, zonaColuna = 17f, zonaLinha = 30f,
                 monstros = listOf(m(Especie.DIABRETE, 20.5f, 28.5f), m(Especie.DIABRETE, 15.5f, 32.5f), m(Especie.ESPANTALHO, 20.5f, 32.5f)),
-                nivel = 6, semente = 59,
+                nivel = 15, semente = 59,
             ),
             quemPede = PIARO, lugar = "os campos queimados",
             pedido = falas {
@@ -362,7 +362,7 @@ object Missoes {
                 PIARO diz "Toma. Apostei com a Ume que você voltava inteir{o|a}. Ganhei. Metade é sua."
             },
             presente = Presente(ouro = 50),
-            nivelMinimo = 5,
+            nivelMinimo = 11,
         ),
         Missao(
             "vale.memorial", "O memorial de Julius",
@@ -376,7 +376,7 @@ object Missoes {
                     m(Especie.CORVO, 5f, 35.5f),
                     m(Especie.CORVO, 8f, 31f),
                 ),
-                nivel = 7, semente = 61,
+                nivel = 19, semente = 61,
             ),
             quemPede = AYAME, lugar = "o cemitério",
             pedido = falas {
@@ -394,7 +394,7 @@ object Missoes {
                 AYAME diz "Leve esta água benta. A Senhora recompensa quem a serve, {nome}. Ela nunca esquece."
             },
             presente = Presente(pocoes = 2),
-            nivelMinimo = 6,
+            nivelMinimo = 15,
         ),
         Missao(
             "vale.ronda", "A ronda do vale",
@@ -408,7 +408,7 @@ object Missoes {
                     Encontros.m(Especie.ESPANTALHO, 6.5f, 11.5f, dormindo = true),
                     Encontros.m(Especie.CORVO, 13f, 9f),
                 ),
-                nivel = 8, semente = 31,
+                nivel = 23, semente = 31,
             ),
             quemPede = PIARO, lugar = "o cruzamento",
             pedido = falas {
@@ -426,7 +426,7 @@ object Missoes {
             },
             presente = Presente(ouro = 60),
             depoisDe = listOf("vale.campos"),
-            nivelMinimo = 7,
+            nivelMinimo = 19,
         ),
         Missao(
             "vale.pedreira", "A pedreira",
@@ -440,7 +440,7 @@ object Missoes {
                     m(Especie.DIABRETE, 35.5f, 40.5f),
                     m(Especie.DIABRETE, 43.5f, 40.5f),
                 ),
-                nivel = 8, semente = 67,
+                nivel = 23, semente = 67,
             ),
             quemPede = TETSU, lugar = "a pedreira",
             pedido = falas {
@@ -457,7 +457,7 @@ object Missoes {
                 TETSU diz "Toma. É pouco, mas é honesto. Igual ferro bom."
             },
             presente = Presente(ouro = 80),
-            nivelMinimo = 7,
+            nivelMinimo = 19,
         ),
         Missao(
             "vale.toca", "A Toca das Brasas",
@@ -474,7 +474,7 @@ object Missoes {
                     m(Especie.DIABRETE, 18.5f, 6f),
                     m(Especie.DIABRETE, 15.5f, 7.5f),
                 ),
-                nivel = 10, podeFugir = false, semente = 71, noMapa = TocaDasBrasas.ID,
+                nivel = 30, podeFugir = false, semente = 71, noMapa = TocaDasBrasas.ID,
             ),
             principal = true, quemPede = PIARO, lugar = "a Toca das Brasas",
             chegada = falas {
@@ -530,6 +530,9 @@ object Missoes {
         else -> null
     }
 
+    /** O nível a partir do qual a seta mostra a principal sozinha: 3/4 do caminho até o teto da região. */
+    private fun pertoDoFim(r: Regiao): Int = r.niveis.first + (r.niveis.last - r.niveis.first) * 3 / 4
+
     /**
      * A missão que a seta acompanha: a escolhida, se ainda tiver o que fazer; senão uma para entregar,
      * depois uma aceita e, perto do teto de nível, a principal.
@@ -540,6 +543,6 @@ object Missoes {
         val lista = da(p.regiao)
         lista.firstOrNull { !it.principal && estado(it, p) == EstadoDaMissao.VENCIDA }?.let { return it }
         lista.firstOrNull { !it.principal && estado(it, p) == EstadoDaMissao.ACEITA }?.let { return it }
-        return lista.firstOrNull { it.principal && estado(it, p) == EstadoDaMissao.ACEITA && p.nivel >= it.nivel - 2 }
+        return lista.firstOrNull { it.principal && estado(it, p) == EstadoDaMissao.ACEITA && p.nivel >= pertoDoFim(p.regiao) }
     }
 }

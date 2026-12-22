@@ -187,8 +187,19 @@ object Componentes {
     fun textoNoCirculo(
         p: Pincel, ap: Aparelho, texto: String, y0: Int, limite: Int, cor: Int, margem: Int = 7, passo: Int = 11,
     ): Int {
+        var y = y0
+        for (linha in linhasNoCirculo(ap, texto, y0, limite, margem, passo)) {
+            p.textoCentro(linha, ap.centroX, y, cor, Fontes.normal)
+            y += passo
+        }
+        return y
+    }
+
+    /** As linhas do [textoNoCirculo]. */
+    private fun linhasNoCirculo(ap: Aparelho, texto: String, y0: Int, limite: Int, margem: Int, passo: Int): List<String> {
         val f = Fontes.normal
         val palavras = texto.split(' ').filter { it.isNotEmpty() }
+        val linhas = mutableListOf<String>()
         var i = 0
         var y = y0
         while (i < palavras.size && y + passo <= limite) {
@@ -197,9 +208,13 @@ object Componentes {
             while (i < palavras.size && f.largura("$linha ${palavras[i]}") <= largura) linha += " " + palavras[i++]
             // A última linha que cabe, se ainda sobram palavras, termina em reticências.
             if (i < palavras.size && y + 2 * passo > limite) linha = caber("$linha ${palavras[i]}", largura)
-            p.textoCentro(linha, ap.centroX, y, cor, f)
+            linhas += linha
             y += passo
         }
-        return y
+        return linhas
     }
+
+    /** Se o [texto] inteiro cabe no [textoNoCirculo] com essas medidas. */
+    fun cabeNoCirculo(ap: Aparelho, texto: String, y0: Int, limite: Int, margem: Int = 7, passo: Int = 11): Boolean =
+        linhasNoCirculo(ap, texto, y0, limite, margem, passo).joinToString(" ") == texto.split(' ').filter { it.isNotEmpty() }.joinToString(" ")
 }

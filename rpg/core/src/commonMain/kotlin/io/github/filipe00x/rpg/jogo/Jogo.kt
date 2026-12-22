@@ -36,6 +36,7 @@ import io.github.filipe00x.rpg.historia.Chefe
 import io.github.filipe00x.rpg.historia.Fala
 import io.github.filipe00x.rpg.historia.Historia
 import io.github.filipe00x.rpg.historia.Personagem
+import io.github.filipe00x.rpg.historia.Posto
 import io.github.filipe00x.rpg.historia.Texto
 import io.github.filipe00x.rpg.itens.Efeitos
 import io.github.filipe00x.rpg.itens.Espaco
@@ -54,6 +55,7 @@ import io.github.filipe00x.rpg.telas.Andar
 import io.github.filipe00x.rpg.telas.Aparelho
 import io.github.filipe00x.rpg.telas.BotaoDaLuta
 import io.github.filipe00x.rpg.telas.CampoDaCriacao
+import io.github.filipe00x.rpg.telas.CenaDeMenu
 import io.github.filipe00x.rpg.telas.Despertar
 import io.github.filipe00x.rpg.telas.EspacoDaMontagem
 import io.github.filipe00x.rpg.telas.Ficha
@@ -61,11 +63,16 @@ import io.github.filipe00x.rpg.telas.HabilidadeNoBotao
 import io.github.filipe00x.rpg.telas.HeroiNoMapa
 import io.github.filipe00x.rpg.telas.IconesDasHabilidades
 import io.github.filipe00x.rpg.telas.ItemDaLista
+import io.github.filipe00x.rpg.telas.Lendas
+import io.github.filipe00x.rpg.telas.Resultado
 import io.github.filipe00x.rpg.telas.SecaoDaLoja
 import io.github.filipe00x.rpg.telas.TelaCriacao
+import io.github.filipe00x.rpg.telas.TelaDaDerrota
+import io.github.filipe00x.rpg.telas.TelaDaVitoria
 import io.github.filipe00x.rpg.telas.TelaDialogo
 import io.github.filipe00x.rpg.telas.TelaDoChefe
 import io.github.filipe00x.rpg.telas.TelaDoDespertar
+import io.github.filipe00x.rpg.telas.TelaDoTitulo
 import io.github.filipe00x.rpg.telas.TelaExploracao
 import io.github.filipe00x.rpg.telas.TelaHabilidades
 import io.github.filipe00x.rpg.telas.TelaLista
@@ -325,7 +332,7 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
     /** Começa (ou recomeça) o passo da história em que a partida está. */
     private fun iniciarPasso() {
         val p = partida ?: run {
-            modo = titulo()
+            modo = titulo(abertura = false)
             return
         }
         val passo = Enredo.passo(p.passo)
@@ -382,11 +389,31 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
         private val tocarEscolhe: Boolean = true,
         private val podeFechar: Boolean = false,
         private val aoVoltar: (() -> Unit)? = null,
+        /** A cena que desenha o menu, quando ele é um momento do jogo (o título, a vitória, a derrota). */
+        montarCena: (() -> CenaDeMenu)? = null,
         private val montar: (Int) -> TelaLista,
         private val escolher: (Int) -> Unit,
     ) : Modo(nome) {
         private var guardada: TelaLista? = null
         private var selDaGuardada = -1
+
+        /** Montada só na hora de desenhar: o título nasce antes do resto do jogo. */
+        private val cena: CenaDeMenu? by lazy { montarCena?.invoke() }
+
+        /** Segundos desde que a cena começou. */
+        private var desde = 0f
+
+        /** Vai direto para a hora em que as opções aparecem. Devolve false se elas já estavam na tela. */
+        fun pularCena(): Boolean {
+            val c = cena ?: return false
+            if (desde >= c.pronta) return false
+            desde = c.pronta
+            return true
+        }
+
+        override fun atualizar(segundos: Float) {
+            desde += segundos
+        }
 
         fun tela(): TelaLista {
             val g = guardada
@@ -397,9 +424,16 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
             }
         }
 
-        override fun desenhar(p: Pincel) = tela().desenhar(p, ap)
+        override fun desenhar(p: Pincel) {
+            val c = cena
+            if (c != null) c.desenhar(p, tela(), desde) else tela().desenhar(p, ap)
+        }
 
         override fun tocar(chave: Any?) {
+            // No meio da cena, um toque em qualquer lugar só mostra logo as opções; depois, um toque fora delas termina
+            // o que ainda se mexe.
+            if (pularCena()) return
+            if (chave == null) cena?.let { desde = max(desde, it.fim) }
             when (chave) {
                 is Toque.Girar -> girar(chave.passos)
                 Toque.Confirmar -> escolherA(sel)
@@ -420,6 +454,7 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
         }
 
         override fun girar(passos: Int) {
+            pularCena()
             val n = tela().itens.size
             if (n > 0) sel = (sel + passos).mod(n)
         }
@@ -433,27 +468,29 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
 
     // ---- O título --------------------------------------------------------------------------------
 
-    private fun titulo(): Modo {
+    /** O título. A cena da abertura só passa quando o jogo abre: quem volta do menu já encontra as opções. */
+    private fun titulo(abertura: Boolean = true): Modo {
         val salva = partida
         val opcoes = buildList {
             if (salva != null) add("Continuar")
             add("Novo jogo")
             add("Opções")
         }
-        return Menu("titulo", podeFechar = true, montar = { s ->
+        val cena = { TelaDoTitulo(ap, heroiGrande(), salva?.let { selosQuebrados(it) } ?: 0) }
+        val menu = Menu("titulo", podeFechar = true, montarCena = cena, montar = { s ->
             TelaLista(
                 TITULO_DO_JOGO,
                 opcoes.map { o ->
                     when (o) {
-                        "Continuar" -> ItemDaLista(
-                            o, Interface.SETA_DIREITA, "NV ${salva!!.nivel}",
-                            "${salva.aparencia.nome}, ${ondeEsta(salva)}.",
+                        "Continuar" -> ItemDaLista(o, Interface.SETA_DIREITA, "NV ${salva!!.nivel}", if (ap.redondo) ondeEsta(salva) else "${salva.aparencia.nome}, ${ondeEsta(salva)}.")
+                        "Novo jogo" -> ItemDaLista(o, Interface.CASA, descricao = if (ap.redondo) "Do começo" else "Desde o começo, em Vila Aurora.")
+                        else -> ItemDaLista(
+                            o, Interface.ALERTA, if (vibracao) "VIBRA" else "SEM VIBRAR",
+                            if (ap.redondo) "Vibração" else "Vibrar nos golpes e ao subir de nível.",
                         )
-                        "Novo jogo" -> ItemDaLista(o, Interface.CASA, descricao = "A história desde o começo, em Vila Aurora.")
-                        else -> ItemDaLista(o, Interface.ALERTA, if (vibracao) "VIBRA" else "SEM VIBRAR", "Vibrar nos golpes fortes e ao subir de nível.")
                     }
                 },
-                s, figura = heroiGrande(),
+                s,
             )
         }) { i ->
             when (opcoes[i]) {
@@ -469,7 +506,17 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
                 }
             }
         }
+        if (!abertura) menu.pularCena()
+        return menu
     }
+
+    /** Quantos dos doze selos do Rei Demônio já caíram: um por chefe da cadeia. */
+    private fun selosQuebrados(p: Partida): Int = Enredo.PASSOS.asSequence()
+        .filterIsInstance<Passo.Luta>()
+        .filter { it.marco in p.marcos }
+        .mapNotNull { it.chefe?.selo }
+        .filter { it.posto != Posto.REI_DEMONIO }
+        .distinct().count()
 
     private fun ondeEsta(p: Partida): String = when (val passo = Enredo.passo(p.passo)) {
         is Passo.Livre -> p.regiao.nome
@@ -477,7 +524,7 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
         else -> "no prólogo"
     }
 
-    private fun confirmarNovoJogo(): Modo = Menu("novo", aoVoltar = { modo = titulo() }, montar = { s ->
+    private fun confirmarNovoJogo(): Modo = Menu("novo", aoVoltar = { modo = titulo(abertura = false) }, montar = { s ->
         TelaLista(
             "Novo jogo",
             listOf(
@@ -487,7 +534,7 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
             s, texto = "Começar de novo apaga a partida salva.", escuro = true,
         )
     }) { i ->
-        modo = if (i == 0) Criacao() else titulo()
+        modo = if (i == 0) Criacao() else titulo(abertura = false)
     }
 
     // ---- A criação do herói ---------------------------------------------------------------------
@@ -531,7 +578,7 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
         }
 
         override fun voltar(): Boolean {
-            modo = titulo()
+            modo = titulo(abertura = false)
             return true
         }
 
@@ -997,7 +1044,7 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
                     l.desistiu = true
                     concluir(l)
                 }
-                else -> modo = titulo()
+                else -> modo = titulo(abertura = false)
             }
         }
     }
@@ -1012,7 +1059,7 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
             ),
             s, escuro = true,
         )
-    }) { i -> modo = if (i == 0) de else titulo() }
+    }) { i -> modo = if (i == 0) de else titulo(abertura = false) }
 
     /** O fim de uma luta: a vitória, a derrota ou a fuga. */
     private fun concluir(l: Luta) {
@@ -1090,33 +1137,36 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
         val tipo = p.tipo
         val pontos = l.batalha.inimigos.sumOf { Progressao.usoPorMonstro(p.nivel, it.nivel) }
         val noTetoAntes = p.noTeto
+        val nivelAntes = p.nivel
+        val barraAntes = p.barraDeExperiencia
         val niveis = p.ganharExperiencia(xp)
         val proficiencias = p.usarArma(tipo, pontos)
-        val partes = mutableListOf(
-            if (noTetoAntes) "+${Paridade.milhar(ouro)} de ouro." else "+${Paridade.milhar(xp)} XP e +${Paridade.milhar(ouro)} de ouro.",
-        )
-        if (niveis.isNotEmpty()) partes += "+${niveis.size} NV: nível ${niveis.last()}."
-        if (p.teto > tetoAntes) partes += "O teto de nível subiu para ${p.teto}."
-        if (p.noTeto) partes += avisoDoTeto(p)
-        if (proficiencias.isNotEmpty()) partes += "${tipo.classe}: proficiência ${proficiencias.last()}."
-        val e = l.batalha.estatisticas
-        partes += "Perfeitas: ${e.perfeitas} · Maior golpe: ${Paridade.milhar(e.maiorGolpe)} · ${e.tempoReal.roundToInt()} s."
+        val avisos = mutableListOf<String>()
+        if (p.teto > tetoAntes) avisos += "O teto de nível subiu para ${p.teto}."
+        if (p.noTeto) avisos += avisoDoTeto(p)
+        if (proficiencias.isNotEmpty()) avisos += "${tipo.classe}: proficiência ${proficiencias.last()}."
         if (p.tem(Companheiro.AKARI) && niveis.isEmpty() && p.vida < p.vidaMax) {
             val cura = min(p.vidaMax - p.vida, (p.vidaMax * 0.25f).roundToInt())
             p.vida += cura
-            partes += "A Akari cura $cura de vida."
+            avisos += "A Akari cura ${Paridade.milhar(cura)} de vida."
         }
+        val e = l.batalha.estatisticas
+        val resultado = Resultado(
+            nivelAntes, barraAntes, p.nivel, p.barraDeExperiencia, xp, ouro, p.ouro, noTetoAntes,
+            e.perfeitas, e.maiorGolpe, e.tempoReal.roundToInt(), avisos,
+        )
         salvar()
         // Subir de nível é leve: um toque curto no fim da luta, como em toda vitória.
         vibrar(40)
         val seguir = { if (l.historia) avancarHistoria() else irParaOMapa() }
-        modo = Menu("vitoria", aoVoltar = seguir, montar = { s ->
-            TelaLista(
-                "Vitória!", listOf(ItemDaLista("Continuar", Interface.SETA_DIREITA)), s,
-                texto = partes.joinToString(" "), figura = heroiGrande(), ouro = p.ouro,
-            )
+        modo = Menu("vitoria", aoVoltar = seguir, montarCena = { TelaDaVitoria(ap, heroiGrande(), coresDaClasse(p), resultado) }, montar = { s ->
+            TelaLista("Vitória!", listOf(ItemDaLista("Continuar")), s, texto = avisos.joinToString(" "))
         }) { seguir() }
     }
+
+    /** As cores das cenas do herói: as da lenda da classe dele. Com o forcado, ainda sem classe, são as do ouro. */
+    private fun coresDaClasse(p: Partida): IntArray =
+        Lendas.da(if (p.equipamento.arma?.arma == Arma.FORCADO) TipoDeArma.ESPADA else p.tipo).cores
 
     /** O aviso de quem chegou ao teto de nível: só o chefe da área destrava os próximos níveis. */
     private fun avisoDoTeto(p: Partida): String {
@@ -1132,14 +1182,14 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
             p.curar()
             salvar()
             val retorno = Enredo.retorno(p.passo)
-            modo = Menu("derrota", aoVoltar = { iniciarPasso() }, montar = { s ->
+            modo = Menu("derrota", aoVoltar = { iniciarPasso() }, montarCena = { TelaDaDerrota(ap, heroiGrande()) }, montar = { s ->
                 TelaLista(
                     "Você caiu",
                     listOfNotNull(
                         ItemDaLista("Tentar de novo", Interface.SETA_DIREITA),
-                        retorno?.let { ItemDaLista("Voltar para a cidade", Interface.CASA, descricao = "Descanse, compre e suba de nível antes de tentar de novo.") },
+                        retorno?.let { ItemDaLista("Voltar para a cidade", Interface.CASA, descricao = "Descanse, compre e volte mais forte.") },
                     ),
-                    s, texto = "Levanta. Quem cai e levanta ainda está no treino.", escuro = true,
+                    s, texto = "Levanta. Isso ainda é treino.",
                 )
             }) { i ->
                 if (i == 1 && retorno != null) {
@@ -1157,12 +1207,10 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
         p.curar()
         acordar(p)
         salvar()
-        modo = Menu("derrota", aoVoltar = { irParaOMapa() }, montar = { s ->
+        modo = Menu("derrota", aoVoltar = { irParaOMapa() }, montarCena = { TelaDaDerrota(ap, heroiGrande(), perda) }, montar = { s ->
             TelaLista(
                 "Você caiu", listOf(ItemDaLista("Continuar", Interface.SETA_DIREITA)), s,
-                texto = (if (p.regiao.temCidade) "Você acordou na estalagem de ${p.regiao.cidade}" else "Você acordou perto da fogueira") +
-                    if (perda > 0) " e perdeu $perda de ouro." else ".",
-                escuro = true,
+                texto = if (p.regiao.temCidade) "Você acordou na estalagem." else "Você acordou perto da fogueira.",
             )
         }) { irParaOMapa() }
     }
@@ -2120,7 +2168,7 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
                     salvar()
                     vibrar(40)
                 }
-                else -> modo = titulo()
+                else -> modo = titulo(abertura = false)
             }
         }
     }

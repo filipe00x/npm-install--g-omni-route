@@ -212,6 +212,12 @@ private fun Jogo.andar(segundos: Float) {
 private fun Jogo.escolher(texto: String) {
     val i = opcoes.indexOf(texto)
     require(i >= 0) { "Sem a opção \"$texto\" em $nomeDoModo: $opcoes" }
+    // O título, a vitória e a derrota só aceitam a escolha depois da entrada da cena.
+    var espera = 0f
+    while (espera < 5f && alvos().none { it.chave == Toque.Confirmar || it.chave is Toque.Opcao }) {
+        andar(0.1f)
+        espera += 0.1f
+    }
     girar(i - marcada)
     if (!tocarEm(Toque.Confirmar)) tocarEm(Toque.Opcao(i))
     andar(0.2f)
@@ -295,7 +301,7 @@ private fun escolhaDaClasse(ap: Aparelho, i: Int, segundos: Float) = FilmeDoDesp
 private fun Pincel.doJogo(j: Jogo) = imagem(j.quadro().tela, 0, 0)
 
 private val AMOSTRAS = listOf(
-    Amostra("titulo", "Título: continuar") { p, ap -> p.doJogo(jogo("titulo", ap, { partidaDeExemplo() }) {}) },
+    Amostra("titulo", "Título: continuar") { p, ap -> p.doJogo(jogo("titulo", ap, { partidaDeExemplo() }) { andar(3.2f) }) },
     Amostra("criacao", "Criação do herói") { p, ap ->
         TelaCriacao(APARENCIA, CampoDaCriacao.CABELO).desenhar(p, ap)
     },
@@ -403,6 +409,7 @@ private val AMOSTRAS = listOf(
             }
             autoLuta = null
             check(nomeDoModo == "vitoria") { "A luta do print não terminou em vitória: $nomeDoModo" }
+            andar(3.2f)
         })
     },
     Amostra("dialogo", "Diálogo: a bênção") { p, ap ->
@@ -506,6 +513,12 @@ fun main(args: Array<String>) {
     if (args.firstOrNull() == "despertar") {
         val destino = File(args.getOrNull(1) ?: "docs/prova-visual").apply { mkdirs() }
         gerarODespertar(destino, APARENCIA, args.drop(2)) { img, arquivo -> salvar(img, arquivo) }
+        return
+    }
+    // As cenas animadas do jogo de verdade, quadro a quadro: `run --args="cena pasta titulo relogio filme"`.
+    if (args.firstOrNull() == "cena") {
+        val destino = File(args.getOrNull(1) ?: "docs/prova-visual").apply { mkdirs() }
+        gerarCenas(destino, { partidaDeExemplo() }, args.drop(2)) { img, arquivo -> salvar(img, arquivo) }
         return
     }
     // Só algumas amostras, pelo nome, para conferir uma tela: `run --args="so pasta mapa mapa-fala"`.

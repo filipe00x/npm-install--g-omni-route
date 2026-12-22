@@ -65,6 +65,7 @@ class JogoTest {
     private fun Jogo.escolher(texto: String) {
         val i = opcoes.indexOf(texto)
         assertTrue(i >= 0, "Sem a opção \"$texto\" em $nomeDoModo: $opcoes")
+        esperarAsOpcoes()
         girar(i - marcada)
         assertEquals(i, marcada, "A coroa não chegou em \"$texto\"")
         if (!tocarEm(Toque.Confirmar)) assertTrue(tocarEm(Toque.Opcao(i)), "Sem como tocar em \"$texto\"")

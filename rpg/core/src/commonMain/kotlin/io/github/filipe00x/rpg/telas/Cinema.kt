@@ -346,6 +346,33 @@ object Cinema {
         }
     }
 
+    /**
+     * O mesmo letreiro com as letras caindo uma por uma desde o tempo zero de [t]: cada uma bate, passa do ponto e
+     * assenta. [passo] é o tempo entre uma letra e a próxima; [alto], de onde elas caem.
+     */
+    fun letreiroQueCai(
+        p: Pincel, texto: String, cx: Int, topo: Int, corte: Corte, cores: IntArray, t: Float,
+        brilho: Float = 0f, passo: Float = 0.045f, alto: Float = 26f,
+    ) {
+        if (t < 0f) return
+        val maiusculas = texto.uppercase()
+        if (t >= passo * maiusculas.length + 0.3f) {
+            letreiro(p, maiusculas, cx, topo, corte, cores, brilho)
+            return
+        }
+        val f = Fontes.normal
+        var x = cx - larguraEspacada(maiusculas, f, corte.extra) * corte.fator / 2
+        for ((i, c) in maiusculas.withIndex()) {
+            val largura = f.glifo(c).largura
+            val k = fase(t, i * passo, i * passo + 0.3f)
+            if (k > 0f && c != ' ') {
+                val y = topo - ((1f - mola(k)) * alto).roundToInt()
+                letreiro(p, c.toString(), x + largura * corte.fator / 2, y, corte, cores, alfa = (k * 4f).coerceAtMost(1f))
+            }
+            x += (largura + f.espacamento + corte.extra) * corte.fator
+        }
+    }
+
     // ---- O fundo de raios ----------------------------------------------------------------------------------
 
     /**

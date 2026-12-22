@@ -41,6 +41,31 @@ enum class Regiao(val numero: Int, val nome: String, val niveis: IntRange, val c
     /** A região seguinte na jornada (a última não tem). */
     val seguinte: Regiao? get() = entries.getOrNull(ordinal + 1)
 
+    /** O nome do [chefe] em letras grandes, sem o artigo, e o título dele, se houver: "FAGULHO" e "o Diabrete-Mor". */
+    val nomeDoChefe: Pair<String, String>
+        get() {
+            val nome = chefe.substringBefore(',').removePrefix("o ").removePrefix("a ").uppercase()
+            return nome to chefe.substringAfter(',', "").trim()
+        }
+
+    /** A frase da *Crônica dos Selos*, do Frei Lourenço, que abre o capítulo da região. */
+    val frase: String
+        get() = when (this) {
+            VALE_DO_TRIGO -> "Toda guerra começa longe de um trigal."
+            BOSQUE_DOS_SUSSURROS -> "A mata ouve. E conta para alguém."
+            ESTRADA_REAL -> "Estrada reta é estrada de exército."
+            LAGOS_DE_NEVOA -> "A água guarda o que a terra esquece."
+            MONTES_DE_FERRO -> "O ferro lembra de cada mão."
+            COSTA_DAS_GAIVOTAS -> "O farol não chama. Ele avisa."
+            DESERTO_DE_AMBAR -> "Nenhum ouro mata a sede."
+            TUNDRA_DE_CRISTAL -> "O gelo não mente. Só demora."
+            RUINAS_DE_AELORIA -> "Uma palavra trocada derruba um reino."
+            TERRAS_DE_CINZA -> "Quem ergue o muro cai com ele."
+            CASTELO_DO_ECLIPSE -> "Doze trancas. Quem ficou do lado de dentro?"
+            REINO_DOS_MORTOS -> "Os mortos não mentem. Não precisam."
+            ALTAR_DOS_CEUS -> "Ninguém voltou de lá para contar."
+        }
+
     /** Se a região tem cidade, com loja e estalagem. As áreas do fim têm só uma fogueira. */
     val temCidade: Boolean get() = numero <= 10
 

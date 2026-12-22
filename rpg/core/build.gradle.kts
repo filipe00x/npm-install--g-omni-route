@@ -17,3 +17,6 @@ kotlin {
         }
     }
 }
+
+// As classes de teste não dividem nada: três de cada vez, cada uma no seu processo.
+tasks.withType<Test>().configureEach { maxParallelForks = 3 }

@@ -52,6 +52,7 @@ internal class Construtor(
     private val galinhas = mutableListOf<Zona>()
     private val brasas = mutableListOf<Zona>()
     private val lumes = mutableListOf<Lume>()
+    private val passageiros = mutableListOf<Passageiro>()
     private var sorteios = 0
 
     private fun dentro(c: Int, l: Int) = c in 0 until colunas && l in 0 until linhas
@@ -155,6 +156,15 @@ internal class Construtor(
         }
     }
 
+    /** Um objeto que a história põe ou tira: está no mapa do marco [desde] ao marco [ate]. */
+    fun passageiro(
+        s: Sprite, c: Int, l: Int, w: Int = 1, h: Int = 1, tipo: TipoDeObjeto = TipoDeObjeto.PEDRA, desde: String? = null, ate: String? = null,
+        noChao: Boolean = false,
+    ) {
+        reservar(c, l, w, h)
+        passageiros += Passageiro(ObjetoNoMapa(s, c, l, w, h, tipo, noChao), desde, ate)
+    }
+
     /** Vários objetos iguais, um em cada tile de [onde]. */
     fun varios(s: Sprite, tipo: TipoDeObjeto, vararg onde: Pair<Int, Int>, w: Int = 1, h: Int = 1, noChao: Boolean = false) {
         for ((c, l) in onde) por(s, c, l, w, h, tipo, noChao)
@@ -172,14 +182,25 @@ internal class Construtor(
     fun predio(
         id: String, nome: String, tipo: TipoDePonto, s: Sprite, c: Int, l: Int, w: Int = 3, h: Int = 3,
         porta: Int = w / 2, texto: String = "", destino: Triple<String, Int, Int>? = null, exige: String? = null, fechado: String = "",
-        solidez: TipoDeObjeto = TipoDeObjeto.CASA,
+        solidez: TipoDeObjeto = TipoDeObjeto.CASA, quem: Personagem? = null,
     ) {
         por(s, c, l, w, h, solidez)
         reservar(c, l + h, w, 1)
         pontos += Ponto(
             id, nome, tipo, c, l, c + porta, l + h, texto, w, h,
-            destino?.first, destino?.second ?: 0, destino?.third ?: 0, exige, fechado,
+            destino?.first, destino?.second ?: 0, destino?.third ?: 0, exige, fechado, quem,
         )
+    }
+
+    /** Alguém que não anda, de [w]×[h] tiles (a Vovó Carvalha): se fala com ele de ([pc], [pl]). */
+    fun parado(
+        id: String, quem: Personagem, s: Sprite, c: Int, l: Int, w: Int, h: Int, pc: Int = c + w / 2, pl: Int = l + h,
+        solidez: TipoDeObjeto = TipoDeObjeto.PEDRA,
+    ) {
+        por(s, c, l, w, h, solidez)
+        reservar(c, l + h, w, 1)
+        reservar(pc, pl)
+        pontos += Ponto(id, quem.nome, TipoDePonto.CONVERSA, c, l, pc, pl, "", w, h, quem = quem)
     }
 
     /** Uma casa que só enfeita a cidade. */
@@ -223,11 +244,13 @@ internal class Construtor(
      */
     fun passagem(
         id: String, nome: String, tipo: TipoDePonto, c: Int, l: Int, w: Int, h: Int, pc: Int, pl: Int,
-        destino: Triple<String, Int, Int>, exige: String? = null, fechado: String = "",
+        destino: Triple<String, Int, Int>?, exige: String? = null, fechado: String = "",
     ) {
         reservar(c, l, w, h)
         reservar(pc, pl)
-        pontos += Ponto(id, nome, tipo, c, l, pc, pl, "", w, h, destino.first, destino.second, destino.third, exige, fechado)
+        pontos += Ponto(
+            id, nome, tipo, c, l, pc, pl, "", w, h, destino?.first, destino?.second ?: 0, destino?.third ?: 0, exige, fechado,
+        )
     }
 
     /** Uma ponte de [tiles] tiles, de oeste a leste, sobre a água ou a lava. */
@@ -240,10 +263,10 @@ internal class Construtor(
 
     fun morador(
         quem: Personagem, a: Aparencia, c: Int, l: Int, raio: Int = 2, equipamento: Equipamento = Equipamento(),
-        crianca: Boolean = false, velocidade: Float = if (crianca) 2.4f else 1.3f,
+        crianca: Boolean = false, velocidade: Float = if (crianca) 2.4f else 1.3f, desde: String? = null, ate: String? = null,
     ) {
         reservar(c, l)
-        moradores += Morador(quem, a, equipamento, c, l, raio, crianca = crianca, velocidade = velocidade)
+        moradores += Morador(quem, a, equipamento, c, l, raio, crianca = crianca, velocidade = velocidade, desde = desde, ate = ate)
     }
 
     /** Uma área com nome; com [niveis], aparecem monstros nela. A primeira área que contém o tile é a que vale. */
@@ -360,12 +383,12 @@ internal class Construtor(
 
     fun fechar(
         id: String, nome: String, niveis: String, inicio: Pair<Int, Int>, interior: Boolean = false,
-        clima: Clima = Clima.LIMPO, penumbra: Int = 0,
+        clima: Clima = Clima.LIMPO, penumbra: Int = 0, corDaPenumbra: Int? = null,
     ) = MapaRegiao(
         nome, niveis, Terreno(colunas, linhas, solos, base, bioma), objetos.toList(), lugares.toList(), pontos.toList(),
         moradores.toList(), zonas.toList(),
-        Ambientacao(fumacas.toList(), moinhos.toList(), galinhas.toList(), brasas.toList(), lumes.toList(), clima, penumbra),
-        inicio, interior, id,
+        Ambientacao(fumacas.toList(), moinhos.toList(), galinhas.toList(), brasas.toList(), lumes.toList(), clima, penumbra, corDaPenumbra),
+        inicio, interior, id, passageiros.toList(),
     )
 
     companion object {

@@ -19,7 +19,7 @@ object TocaDasBrasas {
     const val ID = "toca"
 
     /** Onde o herói aparece ao entrar: no fim do túnel, logo depois da boca. */
-    val ENTRADA = 15 to 26
+    val ENTRADA = 15 to 25
 
     /** Onde o herói sai no vale: um passo à frente da boca da toca. */
     val SAIDA_NO_VALE = 54 to 36
@@ -105,7 +105,7 @@ object TocaDasBrasas {
             ),
             pontos = listOf(
                 Ponto(
-                    "saida.toca", "Saída da toca", TipoDePonto.PASSAGEM, 14, 27, ENTRADA.first, ENTRADA.second, largura = 4,
+                    "saida.toca", "Saída da toca", TipoDePonto.PASSAGEM, 14, 27, ENTRADA.first, ENTRADA.second + 1, largura = 4,
                     destino = ValeDoTrigo.ID, destinoColuna = SAIDA_NO_VALE.first, destinoLinha = SAIDA_NO_VALE.second,
                 ),
                 Ponto(BAU.first, "Baú", TipoDePonto.BAU, BAU.second.first, BAU.second.second, BAU.third.first, BAU.third.second),

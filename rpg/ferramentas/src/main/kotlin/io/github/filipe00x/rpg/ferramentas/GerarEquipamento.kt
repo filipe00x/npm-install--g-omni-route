@@ -154,7 +154,7 @@ fun documentoDoEquipamento(): String = buildString {
     linha("Cada loja vende tudo no tier da cidade. Os nomes das cidades (menos a Vila Aurora) e dos vendedores são **sugestões**.")
     val repetem = Loja.TODAS.zipWithNext().filter { (a, b) -> a.tier == b.tier }.map { it.second.regiao.cidade }
     if (repetem.isNotEmpty()) {
-        linha("São ${Regiao.entries.size} cidades e ${tiers.size} tiers: ${juntar(repetem)} repetem o tier da cidade anterior.")
+        linha("São ${Regiao.COM_CIDADE.size} cidades e ${tiers.size} tiers: ${juntar(repetem)} repetem o tier da cidade anterior.")
     }
     linha()
     tabela(

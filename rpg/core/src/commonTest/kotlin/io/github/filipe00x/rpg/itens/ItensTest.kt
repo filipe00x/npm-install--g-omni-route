@@ -138,7 +138,7 @@ class ItensTest {
     @Test
     fun cadaCidadeVendeNumTierIgualOuMaiorQueAAnterior() {
         val tiers = Loja.TODAS.map { it.tier }
-        assertEquals(Regiao.entries.size, tiers.size)
+        assertEquals(Regiao.COM_CIDADE.size, tiers.size)
         assertEquals(Tier.T1, tiers.first())
         assertEquals(Tier.T8, tiers.last())
         for (i in 1 until tiers.size) assertTrue(tiers[i] >= tiers[i - 1], "As lojas não podem descer de tier: $tiers")

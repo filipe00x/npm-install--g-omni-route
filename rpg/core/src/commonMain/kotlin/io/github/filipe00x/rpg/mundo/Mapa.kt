@@ -68,6 +68,19 @@ class ObjetoNoMapa(
     val y get() = baseY - sprite.altura
 }
 
+/**
+ * Um objeto que a história põe no mapa ou tira dele: a teia que fecha a estrada até a Tecelã cair, a barraca que
+ * só aparece depois. Está lá do marco [desde] ao marco [ate]. Só segura o herói no mapa: uma luta nunca
+ * acontece em cima dele.
+ */
+class Passageiro(val objeto: ObjetoNoMapa, val desde: String? = null, val ate: String? = null) {
+    fun presente(marcos: Set<String>): Boolean = (desde == null || desde in marcos) && (ate == null || ate !in marcos)
+
+    /** Se ele segura quem passa pelo tile ([c], [l]). */
+    fun segura(c: Int, l: Int): Boolean = objeto.tipo.bloqueiaPasso &&
+        c in objeto.coluna until objeto.coluna + objeto.larguraTiles && l in objeto.linha until objeto.linha + objeto.alturaTiles
+}
+
 enum class TipoLugar { VILA, MISSOES, SAIDA }
 
 /** Ponto do mapa em que o jogador pode tocar para ir. */
@@ -101,6 +114,9 @@ enum class TipoDePonto(val acao: String) {
 
     /** A saída de um lugar fechado (a caverna) de volta para fora. */
     PASSAGEM("Sair"),
+
+    /** Alguém que não anda pelo mapa (a Vovó Carvalha, quem cuida do templo): veja [Ponto.quem]. */
+    CONVERSA("Falar"),
 }
 
 /**
@@ -131,6 +147,8 @@ class Ponto(
     val exige: String? = null,
     /** O que o herói lê quando a passagem ainda está fechada. */
     val fechado: String = "",
+    /** Com quem se fala aqui: quem cuida do templo, ou alguém que não sai do lugar. */
+    val quem: Personagem? = null,
 ) {
     fun contem(c: Int, l: Int) = c in coluna until coluna + largura && l in linha until linha + altura
 
@@ -171,7 +189,14 @@ class Morador(
     val crianca: Boolean = false,
     /** Tiles por segundo. */
     val velocidade: Float = 1.5f,
-)
+    /** O marco que faz o morador aparecer (o filho que volta para casa); null: está ali desde o começo. */
+    val desde: String? = null,
+    /** O marco que faz o morador ir embora; null: fica para sempre. */
+    val ate: String? = null,
+) {
+    /** Se ele está no mapa para quem tem estes [marcos]. */
+    fun presente(marcos: Set<String>): Boolean = (desde == null || desde in marcos) && (ate == null || ate !in marcos)
+}
 
 /** O tempo que faz no mapa: o que cai, voa ou passa por cima dele o dia inteiro. */
 enum class Clima {
@@ -231,6 +256,8 @@ class Ambientacao(
     val clima: Clima = Clima.LIMPO,
     /** O quanto o lugar é escuro (0 a 255): as minas e os castelos. As [lumes] abrem clareiras nele. */
     val penumbra: Int = 0,
+    /** A cor do escuro, se não for a da rocha ou a da mata do lugar (a névoa dos Lagos é clara). */
+    val corDaPenumbra: Int? = null,
 )
 
 class MapaRegiao(
@@ -252,6 +279,8 @@ class MapaRegiao(
     val interior: Boolean = false,
     /** O nome curto, para a partida salva saber em que mapa o herói está ("vale", "toca"). */
     val id: String = nome.lowercase(),
+    /** O que a história põe no mapa ou tira dele. */
+    val passageiros: List<Passageiro> = emptyList(),
 ) {
     /** O chão desenhado. Ele pesa uns 3 MB, então só os últimos mapas usados ficam guardados (veja [Chaos]). */
     val chao: Imagem get() = Chaos.de(this)

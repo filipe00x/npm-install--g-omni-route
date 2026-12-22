@@ -282,13 +282,18 @@ class JogoTest {
         Enredo.conferir()
         assertEquals("acorda", Enredo.PRIMEIRO)
         // A manhã depois da bênção abre o jogo livre no vale, que dura até o chefe; depois, a Toca e a partida.
-        assertEquals(listOf("bencao", "manha", "vale", "toca", "partida", "estrada"), Enredo.PASSOS.takeLast(6).map { it.id })
-        assertEquals("estrada", Enredo.depois("estrada").id)
+        val passos = Enredo.PASSOS.map { it.id }
+        assertEquals(listOf("bencao", "manha", "vale", "toca", "partida", "bosque"), passos.subList(passos.indexOf("bencao"), passos.indexOf("bosque") + 1))
+        assertEquals("fim", passos.last())
+        assertEquals("fim", Enredo.depois("fim").id)
         assertEquals(Enredo.PRIMEIRO, Enredo.passo("passo que não existe").id)
         val chefe = Regiao.VALE_DO_TRIGO.marcoDoChefe
         assertFalse(Enredo.continua("vale", emptySet()))
         assertTrue(Enredo.continua("vale", setOf(chefe)))
-        assertFalse(Enredo.continua("estrada", setOf(chefe)), "A estrada não espera nada")
+        // A ida até a Vovó Carvalha não espera um marco: quem a termina é a chegada do herói.
+        assertFalse(Enredo.continua("bosque", setOf(chefe)))
+        // As partidas antigas paravam na estrada, logo depois do Vale: agora a viagem continua no Bosque.
+        assertEquals("bosque", Enredo.ajustar("estrada", setOf(chefe)))
         // Quem salvou na partida antiga (logo depois da bênção) volta para a manhã seguinte.
         assertEquals("manha", Enredo.ajustar("partida", emptySet()))
         assertEquals("partida", Enredo.ajustar("partida", setOf(chefe)))

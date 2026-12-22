@@ -1,19 +1,26 @@
 package io.github.filipe00x.rpg.jogo
 
+import io.github.filipe00x.rpg.historia.Chefe
 import io.github.filipe00x.rpg.historia.Historia
+import io.github.filipe00x.rpg.mundo.BosqueDosSussurros
+import io.github.filipe00x.rpg.mundo.Mapas
+import io.github.filipe00x.rpg.mundo.NinhoDaTecela
 import io.github.filipe00x.rpg.mundo.Regiao
 import io.github.filipe00x.rpg.mundo.TocaDasBrasas
 import io.github.filipe00x.rpg.telas.Luz
 
 /**
  * Um passo da história. O jogo guarda o [id] do passo em que o jogador está; ao voltar, ele recomeça
- * daquele passo.
+ * daquele passo. Cada passo terminado deixa o [marco] dele na partida: portões, moradores e falas olham
+ * esses marcos para saber até onde a história já foi.
  */
 sealed class Passo(val id: String) {
+    val marco: String get() = "passo.$id"
+
     /**
      * As falas [de] a [ate] (inclusive) da [cena], com o herói no tile ([coluna], [linha]) do mapa e a
      * [luz] da hora. [desvio] diz o que acontece numa pergunta; [junta] é quem entra no grupo no fim.
-     * [mapa] é o lugar fechado em que a cena acontece (a Toca), ou null no mapa de fora da região.
+     * [mapa] é o id do mapa em que a cena acontece, ou null no mapa de fora da região em que o herói está.
      */
     class Conversa(
         id: String,
@@ -29,33 +36,71 @@ sealed class Passo(val id: String) {
     ) : Passo(id)
 
     /**
-     * Uma luta da história: não dá para fugir, e quem cai tenta de novo. A vitória paga a
-     * [experiencia] da cena, além da dos monstros.
+     * Uma luta da história: não dá para fugir, e quem cai tenta de novo (ou volta para a cidade, se a
+     * história já passou por um lugar em que o herói andava livre). A vitória paga a [experiencia] da cena,
+     * além da dos monstros. Com [chefe], a apresentação dele vem antes, e a luta paga como uma missão
+     * principal.
      */
-    class Luta(id: String, val encontro: Encontro, val experiencia: Int = 0) : Passo(id)
+    class Luta(id: String, val encontro: Encontro, val experiencia: Int = 0, val chefe: Chefe? = null) : Passo(id)
 
     /** O baú do Piaro: a escolha da primeira classe. */
     class Classe(id: String) : Passo(id)
 
     /**
-     * O jogo livre no mapa da região: a vila, as missões e a estrada. Com [ate], o jogo livre dura até o
-     * marco [ate] entrar na partida (a vitória sobre o chefe da área); aí a história continua.
+     * O jogo livre no mapa: as vilas, as missões e as estradas. Com [ate], o jogo livre dura até esse marco
+     * entrar na partida (a vitória sobre o chefe da área). Com [objetivo], até o herói chegar lá a pé.
      */
-    class Livre(id: String, val ate: String? = null) : Passo(id)
+    class Livre(id: String, val ate: String? = null, val objetivo: Objetivo? = null) : Passo(id) {
+        /** O marco que acaba com este jogo livre; null: ele não acaba. */
+        val fim: String? get() = ate ?: objetivo?.let { marco }
+    }
 }
 
 /**
- * Numa pergunta, escolher a opção [opcao] toca a [cena] e volta para a mesma pergunta (a última fala
- * da cena repete as opções). É o "Recusar" da bênção.
+ * Numa pergunta, escolher a opção [opcao] toca a [cena] e volta para a mesma pergunta. É o "Recusar" da
+ * bênção e o ouro do Mamrak.
  */
 class Desvio(val opcao: Int, val cena: String)
 
 /**
+ * Aonde a história manda o herói ir: o tile ([coluna], [linha]) do [mapa]. A seta aponta para lá, passando
+ * de um mapa para outro se for preciso. [nome] é o título do que fazer e [dica], a frase do que fazer agora.
+ * Quando ele chega a menos de [raio] tiles, a história continua. Com [nivel], o jogo antes pergunta se ele
+ * quer entrar: [aviso] conta o que ele vê dali, com o nível recomendado.
+ */
+class Objetivo(
+    val mapa: String,
+    val coluna: Int,
+    val linha: Int,
+    val nome: String,
+    val dica: String,
+    val raio: Float = 2.5f,
+    val nivel: Int? = null,
+    val aviso: String = "",
+)
+
+/**
  * A ordem da história: o prólogo até a manhã depois do ataque, o jogo livre no Vale do Trigo até a
- * vitória sobre o Fagulho (a missão principal do Vale), a Toca, a partida com a Akari e a estrada.
+ * vitória sobre o Fagulho (a missão principal do Vale) e, dali em diante, uma região de cada vez: a história
+ * leva o herói até um lugar, a cena acontece, ele fica livre para as missões, e o chefe da área abre a
+ * estrada para a próxima.
  */
 object Enredo {
-    val PASSOS: List<Passo> = listOf(
+    /** Uma cena inteira (ou as falas [de] a [ate]), no tile ([c], [l]) do [mapa]. */
+    private fun cena(
+        id: String, cena: String, mapa: String, c: Int, l: Int, luz: Luz = Luz.DIA, de: Int = 0, ate: Int = -1,
+        junta: Companheiro? = null, desvio: Desvio? = null,
+    ) = Passo.Conversa(id, cena, de, if (ate < 0) Historia.cena(cena).falas.lastIndex else ate, luz, c, l, desvio, junta, mapa)
+
+    /** O jogo livre até o herói chegar a um lugar. */
+    private fun ir(
+        id: String, mapa: String, c: Int, l: Int, nome: String, dica: String, raio: Float = 2.5f, nivel: Int? = null, aviso: String = "",
+    ) = Passo.Livre(id, objetivo = Objetivo(mapa, c, l, nome, dica, raio, nivel, aviso))
+
+    /** O jogo livre na região até o chefe dela cair. */
+    private fun ateOChefe(id: String, r: Regiao) = Passo.Livre(id, ate = r.marcoDoChefe)
+
+    private val PROLOGO: List<Passo> = listOf(
         Passo.Conversa("acorda", "prologo.acorda", 0, 6, Luz.DIA, 8, 6),
         Passo.Conversa("treino", "prologo.treino", 0, 2, Luz.DIA, 4, 23),
         Passo.Luta("treino.luta", Encontros.TREINO, experiencia = 60),
@@ -72,11 +117,23 @@ object Enredo {
         Passo.Conversa("ataque.depois", "prologo.ataque", 4, 6, Luz.NOITE, 21, 12),
         Passo.Conversa("bencao", "prologo.bencao", 0, 7, Luz.FEIXE, 17, 21, desvio = Desvio(1, "prologo.recusa")),
         Passo.Conversa("manha", "prologo.manha", 0, 7, Luz.DIA, 11, 6),
-        Passo.Livre("vale", ate = Regiao.VALE_DO_TRIGO.marcoDoChefe),
+        ateOChefe("vale", Regiao.VALE_DO_TRIGO),
         Passo.Conversa("toca", "prologo.toca", 0, 5, Luz.DIA, 15, 9, mapa = TocaDasBrasas.ID),
         Passo.Conversa("partida", "prologo.partida", 0, 9, Luz.DIA, 22, 12, junta = Companheiro.AKARI),
-        Passo.Livre("estrada"),
     )
+
+    private val BOSQUE: List<Passo> = listOf(
+        ir(
+            "bosque", BosqueDosSussurros.ID, BosqueDosSussurros.CARVALHA.first, BosqueDosSussurros.CARVALHA.second,
+            "As vozes do bosque", "Siga a estrada do leste até o Bosque dos Sussurros.", raio = 3f,
+        ),
+        cena("sussurros", "ato1.sussurros", BosqueDosSussurros.ID, BosqueDosSussurros.CARVALHA.first, BosqueDosSussurros.CARVALHA.second),
+        ateOChefe("bosque.livre", Regiao.BOSQUE_DOS_SUSSURROS),
+        cena("tecela", "ato1.tecela", NinhoDaTecela.ID, NinhoDaTecela.HEROI_NA_ARENA.first.toInt(), NinhoDaTecela.HEROI_NA_ARENA.second.toInt()),
+        cena("fogueira.akari", "acampamento.akari", BosqueDosSussurros.ID, BosqueDosSussurros.FOGUEIRA.first, BosqueDosSussurros.FOGUEIRA.second, Luz.NOITE),
+    )
+
+    val PASSOS: List<Passo> = PROLOGO + BOSQUE + Passo.Livre("fim")
 
     private val porId = PASSOS.associateBy { it.id }
 
@@ -95,22 +152,52 @@ object Enredo {
     /** Se a história já chegou ao jogo livre. */
     fun livre(id: String) = passo(id) is Passo.Livre
 
+    /** Aonde a história manda ir no passo [id], se ele for o jogo livre com um lugar para chegar. */
+    fun objetivo(id: String): Objetivo? = (passo(id) as? Passo.Livre)?.objetivo
+
+    /** Se o passo [id] é o jogo livre que espera o chefe da região [r]: a missão principal dela está valendo. */
+    fun esperaOChefe(id: String, r: Regiao): Boolean = (passo(id) as? Passo.Livre)?.ate == r.marcoDoChefe
+
     /** Se o jogo livre do passo [id] já acabou: o marco que ele esperava está nos [marcos]. */
-    fun continua(id: String, marcos: Set<String>): Boolean = (passo(id) as? Passo.Livre)?.ate?.let { it in marcos } ?: false
+    fun continua(id: String, marcos: Set<String>): Boolean = (passo(id) as? Passo.Livre)?.fim?.let { it in marcos } ?: false
 
     /**
-     * O passo de uma partida salva numa versão antiga do jogo: lá, a partida vinha logo depois da bênção.
-     * Quem parou nela, sem ter vencido o chefe do Vale, volta para a manhã seguinte.
+     * O último jogo livre com um lugar para chegar antes do passo [id]: é para lá que volta quem cai numa luta
+     * da história e prefere se preparar melhor. Null no prólogo.
      */
-    fun ajustar(id: String, marcos: Set<String>): String =
-        if (id == "partida" && Regiao.VALE_DO_TRIGO.marcoDoChefe !in marcos) "manha" else id
-
-    /** Confere as falas: cada conversa aponta para falas que existem. */
-    internal fun conferir() {
-        for (p in PASSOS) if (p is Passo.Conversa) {
-            val cena = Historia.cena(p.cena)
-            require(p.de in cena.falas.indices && p.ate in p.de..cena.falas.lastIndex) { "Falas fora da cena em ${p.id}" }
-            p.desvio?.let { Historia.cena(it.cena) }
+    fun retorno(id: String): Passo.Livre? {
+        val i = PASSOS.indexOfFirst { it.id == id }
+        for (k in i - 1 downTo 0) {
+            val p = PASSOS[k]
+            if (p is Passo.Livre) return p.takeIf { it.objetivo != null }
         }
+        return null
+    }
+
+    /**
+     * O passo de uma partida salva numa versão antiga do jogo. Lá, a partida vinha logo depois da bênção: quem
+     * parou nela, sem ter vencido o chefe do Vale, volta para a manhã seguinte. E a história acabava na
+     * estrada ("estrada"): quem chegou lá segue para o Bosque.
+     */
+    fun ajustar(id: String, marcos: Set<String>): String = when {
+        id == "partida" && Regiao.VALE_DO_TRIGO.marcoDoChefe !in marcos -> "manha"
+        id == "estrada" -> "bosque"
+        existe(id) -> id
+        else -> PRIMEIRO
+    }
+
+    /** Confere as falas: cada conversa aponta para falas que existem, e cada lugar, para um mapa que existe. */
+    internal fun conferir() {
+        for (p in PASSOS) when (p) {
+            is Passo.Conversa -> {
+                val cena = Historia.cena(p.cena)
+                require(p.de in cena.falas.indices && p.ate in p.de..cena.falas.lastIndex) { "Falas fora da cena em ${p.id}" }
+                p.desvio?.let { Historia.cena(it.cena) }
+                p.mapa?.let { require(Mapas.existe(it)) { "${p.id}: sem o mapa $it" } }
+            }
+            is Passo.Livre -> p.objetivo?.let { require(Mapas.existe(it.mapa)) { "${p.id}: sem o mapa ${it.mapa}" } }
+            else -> Unit
+        }
+        require(porId.size == PASSOS.size) { "Passos com o mesmo id" }
     }
 }

@@ -4,7 +4,9 @@ import io.github.filipe00x.rpg.arte.TILE
 import io.github.filipe00x.rpg.combate.Campo
 import io.github.filipe00x.rpg.mundo.MapaRegiao
 import io.github.filipe00x.rpg.mundo.Morador
+import io.github.filipe00x.rpg.mundo.Passageiro
 import io.github.filipe00x.rpg.mundo.Ponto
+import io.github.filipe00x.rpg.mundo.TipoDePonto
 import kotlin.math.abs
 import kotlin.math.sign
 import kotlin.random.Random
@@ -437,6 +439,10 @@ class Exploracao(
     /** Os bandos à vista; o que perde a luta sai da lista. */
     val bandos = mutableListOf<BandoNoMapa>()
 
+    /** Quantos bandos havia da última vez que eles se espalharam: a conta de quanto o herói já limpou. */
+    var quantosBandos = 0
+        private set
+
     var tempo = 0f
         private set
 
@@ -465,6 +471,22 @@ class Exploracao(
     /** Falando com alguém ou lendo: o herói e os bandos param; a vila continua. */
     var pausado = false
 
+    /** Os marcos da partida: dizem quais dos objetos da história ([MapaRegiao.passageiros]) estão no mapa. */
+    var marcos: Set<String> = emptySet()
+        set(novos) {
+            field = novos
+            passageiros = mapa.passageiros.filter { it.presente(novos) }
+        }
+
+    /** Os objetos da história que estão no mapa agora. */
+    var passageiros: List<Passageiro> = mapa.passageiros.filter { it.presente(emptySet()) }
+        private set
+
+    private fun barrado(c: Int, l: Int) = passageiros.any { it.segura(c, l) }
+
+    /** O tile em que o herói parou da última vez: pisar de novo no mesmo não conta como chegar. */
+    private var ultimoTile: Pair<Int, Int> = coluna to linha
+
     private var tentativas = 0
     private val pisos: Set<Int> = mapa.pontos.map { it.pisoLinha * campo.colunas + it.pisoColuna }.toSet()
 
@@ -473,15 +495,15 @@ class Exploracao(
     private fun bandoEm(c: Int, l: Int): BandoNoMapa? = bandos.firstOrNull { it.coluna == c && it.linha == l }
 
     /** Se o herói pode pisar no tile: o chão deixa e não tem ninguém ali. */
-    fun livreParaOHeroi(c: Int, l: Int): Boolean = campo.livre(c, l) && moradorEm(c, l) == null
+    fun livreParaOHeroi(c: Int, l: Int): Boolean = campo.livre(c, l) && moradorEm(c, l) == null && !barrado(c, l)
 
     private fun livreParaOMorador(m: MoradorNoMapa): (Int, Int) -> Boolean = { c, l ->
-        campo.livre(c, l) && !ehDoHeroi(c, l) && (l * campo.colunas + c) !in pisos &&
+        campo.livre(c, l) && !ehDoHeroi(c, l) && !barrado(c, l) && (l * campo.colunas + c) !in pisos &&
             moradores.none { it !== m && !it.oculto && it.coluna == c && it.linha == l }
     }
 
     private fun livreParaOBando(b: BandoNoMapa): (Int, Int) -> Boolean = { c, l ->
-        campo.livre(c, l) && (l * campo.colunas + c) !in pisos && moradorEm(c, l) == null &&
+        campo.livre(c, l) && !barrado(c, l) && (l * campo.colunas + c) !in pisos && moradorEm(c, l) == null &&
             bandos.none { it !== b && abs(it.coluna - c) + abs(it.linha - l) < 2 } && !zonaSegura(c, l)
     }
 
@@ -655,6 +677,16 @@ class Exploracao(
             }
         }
         if (heroi.andando) return null
+        // Quem anda até a beira do mapa, ou para dentro de uma boca de caverna, passa por ela sem precisar tocar.
+        val aqui = heroi.coluna to heroi.linha
+        if (aqui != ultimoTile) {
+            ultimoTile = aqui
+            val pt = if (objetivo == null) mapa.pontos.firstOrNull { it.pisoColuna == aqui.first && it.pisoLinha == aqui.second } else null
+            if (pt != null && pt.destino != null && pt.tipo != TipoDePonto.TOCA && pt.aberta(marcos)) {
+                marca = null
+                return Acontecimento.Chegou(Interesse.DePonto(pt))
+            }
+        }
         val o = objetivo
         if (o != null) {
             if (alcancou(o)) {
@@ -718,6 +750,7 @@ class Exploracao(
         objetivo = null
         marca = null
         heroi.por(c, l)
+        ultimoTile = c to l
         zona = mapa.zonaEm(c, l)
     }
 
@@ -736,22 +769,27 @@ class Exploracao(
      */
     fun espalharBandos(possiveis: List<Bando>, niveis: Map<String, IntRange>, vez: Int) {
         bandos.clear()
+        quantosBandos = 0
         if (possiveis.isEmpty()) return
         val sorte = Random(semente * 7919 + vez)
+        // Só onde o herói chega: um bando preso num vão da mata não serve para nada.
+        val alcance = Rotas.alcancaveis(campo, heroi.coluna to heroi.linha) { c, l -> campo.livre(c, l) }
         for (z in mapa.zonas) {
             val faixa = niveis[z.nome] ?: continue
             val daZona = possiveis.filter {
                 (z.nome in it.zonas || (it.zonas.isEmpty() && !mapa.interior)) && it.nivelMinimo <= faixa.last
             }
             if (daZona.isEmpty()) continue
-            val quantos = if (z.largura * z.altura >= 100) 2 else 1
+            val area = z.largura * z.altura
+            val quantos = if (area >= 220) 3 else if (area >= 100) 2 else 1
             repeat(quantos) { k ->
                 val bando = sortear(daZona, sorte) ?: return@repeat
                 // Até 20 tentativas de achar uma toca livre, longe do herói e dos outros bandos.
                 for (tentativa in 0 until 20) {
                     val c = z.coluna + sorte.nextInt(z.largura)
                     val l = z.linha + sorte.nextInt(z.altura)
-                    if (mapa.zonaEm(c, l) != z.nome || !campo.livre(c, l) || (l * campo.colunas + c) in pisos) continue
+                    val tile = l * campo.colunas + c
+                    if (mapa.zonaEm(c, l) != z.nome || !campo.livre(c, l) || tile !in alcance || tile in pisos) continue
                     if (abs(c - heroi.coluna) + abs(l - heroi.linha) < LONGE_DO_HEROI) continue
                     if (bandos.any { abs(it.casaColuna - c) + abs(it.casaLinha - l) < 6 }) continue
                     val nivel = faixa.first + sorte.nextInt(faixa.last - faixa.first + 1)
@@ -760,6 +798,7 @@ class Exploracao(
                 }
             }
         }
+        quantosBandos = bandos.size
     }
 
     private fun sortear(lista: List<Bando>, sorte: Random): Bando? {

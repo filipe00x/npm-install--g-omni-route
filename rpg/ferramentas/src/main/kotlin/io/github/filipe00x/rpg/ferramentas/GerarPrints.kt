@@ -12,6 +12,7 @@ import io.github.filipe00x.rpg.arte.Estilo
 import io.github.filipe00x.rpg.arte.Genero
 import io.github.filipe00x.rpg.arte.Heroi
 import io.github.filipe00x.rpg.arte.LinhaDeArmadura
+import io.github.filipe00x.rpg.arte.Marcos
 import io.github.filipe00x.rpg.arte.Natureza
 import io.github.filipe00x.rpg.arte.Paleta
 import io.github.filipe00x.rpg.arte.Passos
@@ -47,6 +48,7 @@ import io.github.filipe00x.rpg.jogo.Jogo
 import io.github.filipe00x.rpg.jogo.Missoes
 import io.github.filipe00x.rpg.jogo.Partida
 import io.github.filipe00x.rpg.mundo.MapaRegiao
+import io.github.filipe00x.rpg.mundo.Mapas
 import io.github.filipe00x.rpg.mundo.Regiao
 import io.github.filipe00x.rpg.mundo.TocaDasBrasas
 import io.github.filipe00x.rpg.mundo.ValeDoTrigo
@@ -419,8 +421,39 @@ fun main(args: Array<String>) {
     // Só o mapa inteiro da região, para conferir o desenho: `run --args="mapa pasta"`.
     if (args.firstOrNull() == "mapa") {
         val destino = File(args.getOrNull(1) ?: "docs/prova-visual").apply { mkdirs() }
-        salvar(mapaInteiro(), File(destino, "mapa-vale-do-trigo.png"))
-        salvar(mapaInteiro(TocaDasBrasas.mapa), File(destino, "mapa-toca-das-brasas.png"))
+        // Os mapas pedidos pelo id, ou todos.
+        val ids = args.drop(2).ifEmpty { Mapas.TODOS.map { it.id } }
+        for (id in ids) {
+            val mapa = Mapas.de(id) ?: error("Não há o mapa $id")
+            salvar(mapaInteiro(mapa), File(destino, "mapa-$id.png"))
+        }
+        return
+    }
+    // O jogo de verdade no relógio e no celular, com o herói num lugar do mapa: `run --args="ver pasta bosque:33,19 ninho:16,20"`.
+    if (args.firstOrNull() == "ver") {
+        val destino = File(args.getOrNull(1) ?: "docs/prova-visual").apply { mkdirs() }
+        val soRelogio = "relogio" in args
+        for (onde in args.drop(2).filter { ':' in it }) {
+            val (id, lugar) = onde.split(':')
+            val (c, l) = lugar.split(',').map { it.toInt() }
+            val a = Amostra("ver", onde, comMundo = { ap ->
+                jogo("ver $onde", ap, {
+                    partidaDeExemplo("fim").apply {
+                        nivel = (Mapas.regiaoDe(id) ?: error("Não há o mapa $id")).niveis.first + 5
+                        levarPara(id, c, l)
+                    }
+                }) {
+                    escolher("Continuar")
+                    andar(2.5f)
+                }
+            })
+            val nome = "$id-$c-$l.png"
+            salvar(fisica(a, Tela(Aparelho.relogio(480, "Galaxy Watch8 44 mm"), 480, 480)), File(destino, "relogio-$nome"))
+            if (!soRelogio) {
+                val celular = Aparelho.celular(1080, 2400, barraDeStatusPx = 63, barraDeGestosPx = 48, nome = "Celular 1080×2400")
+                salvar(fisica(a, Tela(celular, 1080, 2400)), File(destino, "celular-$nome"))
+            }
+        }
         return
     }
     // Só a folha com os objetos do mapa, um embaixo do outro com o nome: `run --args="objetos pasta"`.
@@ -429,6 +462,7 @@ fun main(args: Array<String>) {
         for ((nome, quem) in listOf("natureza" to Natureza, "construcoes" to Construcoes)) {
             salvar(folhaDeObjetos(spritesDe(quem)), File(destino, "objetos-$nome.png"))
         }
+        salvar(folhaDeObjetos(spritesDe(Marcos), colunas = 6, larguraMaxima = 132), File(destino, "objetos-marcos.png"))
         // As casas de cada região: as pequenas, com as variantes, e a loja, a estalagem e o templo.
         val casas = Estilo.entries.flatMap { e ->
             (0..3).map { v -> "$e $v" to Casas.casa(e, variante = v) } + listOf(
@@ -1107,11 +1141,11 @@ private fun folhaDasLojas(tela: Tela): BufferedImage {
     val linhaTexto = (Fontes.normal.entrelinha + 1) * escalaTexto
     val topo = 110
     val alturaFileira = alturaCena + 12 + 2 * linhaTexto + 28
-    val fileiras = (Regiao.entries.size + colunas - 1) / colunas
+    val fileiras = (Regiao.COM_CIDADE.size + colunas - 1) / colunas
     val largura = 2 * margem + colunas * larguraCena + (colunas - 1) * vao
     val (folha, g) = novaFolha(largura, topo + fileiras * alturaFileira + margem)
     g.drawImage(rotulo("A loja de cada cidade", Paleta.TEXTO, 3), margem, 36, null)
-    for ((i, r) in Regiao.entries.withIndex()) {
+    for ((i, r) in Regiao.COM_CIDADE.withIndex()) {
         val x = margem + (i % colunas) * (larguraCena + vao)
         val y = topo + (i / colunas) * alturaFileira
         val img = Imagem(ap.largura, ap.altura)

@@ -14,6 +14,7 @@ import io.github.filipe00x.rpg.historia.Personagem.TETSU
 import io.github.filipe00x.rpg.historia.Personagem.VO_UME
 import io.github.filipe00x.rpg.historia.Personagem.YUTO
 import io.github.filipe00x.rpg.historia.Roteiro
+import io.github.filipe00x.rpg.mundo.Mapas
 import io.github.filipe00x.rpg.mundo.Regiao
 import io.github.filipe00x.rpg.mundo.TocaDasBrasas
 
@@ -49,6 +50,8 @@ class Missao(
     val presente: Presente = Presente(),
     val depoisDe: List<String> = emptyList(),
     val nivelMinimo: Int = 1,
+    /** Os lugares por onde a missão passa antes da luta, na ordem (seguir um rastro, juntar três coisas). */
+    val paradas: List<Parada> = emptyList(),
 ) {
     val nivel: Int get() = encontro.nivel ?: encontro.monstros.maxOf { it.especie.nivel }
 
@@ -64,6 +67,18 @@ class Missao(
     /** É um aviso do quadro: ninguém pede, e não há a volta. */
     val aviso: Boolean get() = quemPede == null && !principal
 
+    /** O id do mapa em que a luta acontece. */
+    val mapa: String get() = encontro.noMapa ?: Mapas.idDeFora(encontro.regiao)
+
+    /** O id do mapa em que fica uma parada da missão. */
+    fun mapaDa(parada: Parada): String = parada.noMapa ?: Mapas.idDeFora(encontro.regiao)
+
+    /** O marco de quando o herói passou pela parada [i]. */
+    fun marcoDaParada(i: Int): String = "missao.$id.parada.$i"
+
+    /** A parada em que a missão está, pelos [marcos] da partida; null quando só falta a luta. */
+    fun paradaDeAgora(marcos: Set<String>): Int? = paradas.indices.firstOrNull { marcoDaParada(it) !in marcos }
+
     /** Onde a luta começa, em tiles: chegar perto daqui dispara a chegada. */
     val coluna: Float get() = encontro.heroiColuna
     val linha: Float get() = encontro.heroiLinha
@@ -74,6 +89,12 @@ class Missao(
     /** O ouro que a missão paga na primeira vez. */
     val ouro: Int get() = Progressao.ouroDaMissao(nivel, principal)
 }
+
+/**
+ * Um lugar por onde a missão passa antes da luta: o tile ([coluna], [linha]), a [dica] que a seta mostra até
+ * o herói chegar lá e as [falas] do que ele encontra. [noMapa] é o lugar fechado em que fica, se não for lá fora.
+ */
+class Parada(val coluna: Int, val linha: Int, val dica: String, val falas: List<Fala>, val noMapa: String? = null)
 
 /** O que quem pediu dá na volta, além do prêmio da luta. */
 class Presente(val ouro: Int = 0, val pocoes: Int = 0)
@@ -103,6 +124,12 @@ object Missoes {
 
     /** A tantos tiles de onde a luta começa, o herói chega ao lugar da missão. */
     const val RAIO_DA_CHEGADA = 2.5f
+
+    /** Numa parada, ele chega quase em cima da pista. */
+    const val RAIO_DA_PARADA = 1.6f
+
+    /** O valor de [Partida.seguida] de quem escolheu seguir a história, e não uma missão. */
+    const val HISTORIA = "historia"
 
     /** Na principal, o herói chega quando entra na clareira da toca. */
     const val RAIO_DA_CHEGADA_NA_PRINCIPAL = 3.5f
@@ -487,7 +514,7 @@ object Missoes {
     /** As missões da região. */
     fun da(r: Regiao): List<Missao> = when (r) {
         Regiao.VALE_DO_TRIGO -> DO_VALE
-        else -> emptyList()
+        else -> Contos.da(r).missoes
     }
 
     private val porId: Map<String, Missao> by lazy { Regiao.entries.flatMap { da(it) }.associateBy { it.id } }
@@ -502,8 +529,8 @@ object Missoes {
         m.marcoEntregue in p.marcos -> EstadoDaMissao.ENTREGUE
         m.marco in p.marcos || (m.principal && m.encontro.regiao.marcoDoChefe in p.marcos) ->
             if (m.quemPede == null || m.principal) EstadoDaMissao.ENTREGUE else EstadoDaMissao.VENCIDA
-        // A principal já começa aceita, assim que o jogo fica livre.
-        m.principal -> if (Enredo.livre(p.passo)) EstadoDaMissao.ACEITA else EstadoDaMissao.BLOQUEADA
+        // A principal já começa aceita, assim que a história chega à vez dela.
+        m.principal -> if (Enredo.esperaOChefe(p.passo, m.encontro.regiao)) EstadoDaMissao.ACEITA else EstadoDaMissao.BLOQUEADA
         m.marcoAceita in p.marcos -> EstadoDaMissao.ACEITA
         p.nivel >= m.nivelMinimo && m.depoisDe.all { id -> porId[id]?.let { estado(it, p) == EstadoDaMissao.ENTREGUE } ?: true } ->
             EstadoDaMissao.DISPONIVEL
@@ -533,13 +560,20 @@ object Missoes {
     /** O nível a partir do qual a seta mostra a principal sozinha: 3/4 do caminho até o teto da região. */
     private fun pertoDoFim(r: Regiao): Int = r.niveis.first + (r.niveis.last - r.niveis.first) * 3 / 4
 
+    /** A missão que o jogador escolheu seguir, se ela ainda tiver o que fazer. */
+    private fun escolhida(p: Partida): Missao? {
+        val ativos = setOf(EstadoDaMissao.DISPONIVEL, EstadoDaMissao.ACEITA, EstadoDaMissao.VENCIDA)
+        return p.seguida?.let { porId[it] }?.takeIf { estado(it, p) in ativos }
+    }
+
     /**
-     * A missão que a seta acompanha: a escolhida, se ainda tiver o que fazer; senão uma para entregar,
-     * depois uma aceita e, perto do teto de nível, a principal.
+     * A missão que a seta acompanha: a escolhida, se ainda tiver o que fazer. Sem ela, a história vem antes, se
+     * tiver aonde ir (e aqui não há missão: veja [Enredo.objetivo]); depois, uma missão para entregar, uma
+     * aceita e, perto do teto de nível, a principal.
      */
     fun seguida(p: Partida): Missao? {
-        val ativos = setOf(EstadoDaMissao.DISPONIVEL, EstadoDaMissao.ACEITA, EstadoDaMissao.VENCIDA)
-        p.seguida?.let { id -> porId[id]?.takeIf { estado(it, p) in ativos }?.let { return it } }
+        escolhida(p)?.let { return it }
+        if (Enredo.objetivo(p.passo) != null) return null
         val lista = da(p.regiao)
         lista.firstOrNull { !it.principal && estado(it, p) == EstadoDaMissao.VENCIDA }?.let { return it }
         lista.firstOrNull { !it.principal && estado(it, p) == EstadoDaMissao.ACEITA }?.let { return it }

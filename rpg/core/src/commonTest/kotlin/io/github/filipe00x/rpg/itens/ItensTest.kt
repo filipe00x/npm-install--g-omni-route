@@ -67,9 +67,9 @@ class ItensTest {
     @Test
     fun oConjuntoCompletoSomaAsQuatroPecas() {
         val placas = Equipamento.completo(Conjunto.CAVALEIRO, Tier.T1).atributos()
-        assertEquals(Atributos.de(Atributo.VIDA to 100, Atributo.DEFESA to 40, Atributo.RESISTENCIA to 12, Atributo.VELOCIDADE to -5), placas)
+        assertEquals(Atributos.de(Atributo.VIDA to 1000, Atributo.DEFESA to 40, Atributo.RESISTENCIA to 12, Atributo.VELOCIDADE to -5), placas)
         val couro = Equipamento.completo(Conjunto.LOBO, Tier.T1).atributos()
-        assertEquals(Atributos.de(Atributo.VIDA to 60, Atributo.DEFESA to 24, Atributo.CRITICO to 6, Atributo.ESQUIVA to 5, Atributo.VELOCIDADE to 2), couro)
+        assertEquals(Atributos.de(Atributo.VIDA to 600, Atributo.DEFESA to 24, Atributo.CRITICO to 6, Atributo.ESQUIVA to 5, Atributo.VELOCIDADE to 2), couro)
         val tecido = Equipamento.completo(Conjunto.SABIO, Tier.T1).atributos()
         assertEquals(Atributos.de(Atributo.MAGIA to 60, Atributo.PODER_MAGICO to 26, Atributo.RESISTENCIA to 22, Atributo.DEFESA to 9), tecido)
         // A arma entra na conta, e o forcado é a mais fraca de todas.
@@ -201,6 +201,6 @@ class ItensTest {
         assertEquals(1, ItemDeArma(Arma.ESPADA_LONGA, Tier.T1).proficienciaMinima)
         assertEquals(8, ItemDeArma(Arma.ESPADA_LONGA, Tier.T8).proficienciaMinima)
         assertEquals(1, ItemDeArmadura(Conjunto.SABIO, Espaco.CABECA, Tier.T1).nivelMinimo)
-        assertEquals(74, ItemDeArmadura(Conjunto.SABIO, Espaco.CABECA, Tier.T8).nivelMinimo)
+        assertEquals(635, ItemDeArmadura(Conjunto.SABIO, Espaco.CABECA, Tier.T8).nivelMinimo)
     }
 }

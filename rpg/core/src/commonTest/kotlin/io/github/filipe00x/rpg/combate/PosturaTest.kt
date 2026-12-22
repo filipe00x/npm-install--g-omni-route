@@ -44,7 +44,7 @@ class PosturaTest {
 
     /** Um herói que não morre e não perde o combo (os golpes dos monstros não o pegam). */
     private fun heroi(x: Float, y: Float, tipo: TipoDeArma = TipoDeArma.ESPADA, forca: Float = 1f) =
-        Lutador("Teste", 3, tipo, vidaMax = 400, magiaMax = 15, x = x, y = y, forca = forca).also { it.invulneravel = 999f }
+        Lutador("Teste", 5, tipo, vidaMax = 4000, magiaMax = 15, x = x, y = y, forca = forca).also { it.invulneravel = 999f }
 
     /** Avança até a [condicao] valer, andando até o [perto] quando ele fica longe (falha depois de [limite] s). */
     private fun passarAte(b: Batalha, limite: Float = 5f, perto: Inimigo? = null, condicao: () -> Boolean) {

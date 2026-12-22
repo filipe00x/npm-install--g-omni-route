@@ -41,7 +41,7 @@ class GolpesTest {
 
     private fun meio(t: Int) = t * TILE + TILE / 2f
 
-    private fun heroi(x: Float, y: Float) = Lutador("Teste", 3, TipoDeArma.ESPADA, vidaMax = 40, magiaMax = 15, x = x, y = y)
+    private fun heroi(x: Float, y: Float) = Lutador("Teste", 5, TipoDeArma.ESPADA, vidaMax = 400, magiaMax = 15, x = x, y = y)
 
     /**
      * No Vale, cada pote tem uma ficha: com dois javalis, dois corvos e dois diabretes, nunca há mais de um
@@ -113,7 +113,7 @@ class GolpesTest {
         val b = Batalha(campoAberto, heroi(meio(4), meio(2)), listOf(javali))
         javali.estado = Estado.DESCANSANDO
         b.passo(Batalha.PASSO, Comando(alvo = javali))
-        val base = b.heroi.ataque.dano * (1f - javali.defesa) * Paridade.danoDoHeroi(javali.nivel - b.heroi.nivel)
+        val base = b.heroi.ataque.dano * (1f - javali.defesa) * Paridade.danoDoHeroi(Paridade.diferenca(javali.nivel, b.heroi.nivel))
         assertEquals(javali.vidaMax - (base * Batalha.DESCANSO).roundToInt(), javali.vida)
     }
 

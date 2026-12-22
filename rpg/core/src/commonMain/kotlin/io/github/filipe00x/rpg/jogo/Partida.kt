@@ -398,12 +398,14 @@ class Partida(var aparencia: Aparencia) {
             p.seguida = v["seguida"]?.takeIf { Missoes.missao(it) != null }
             v["companheiros"]?.split(',')?.forEach { n -> Companheiro.entries.firstOrNull { it.name == n }?.let { p.companheiros += it } }
             p.vibracao = int("vibracao", 1) != 0
-            if (int("escala", 100) < ESCALA_DOS_NIVEIS) {
+            val antiga = int("escala", 100) < ESCALA_DOS_NIVEIS
+            if (antiga) {
                 // Uma partida da escala antiga: o nível se converte, e a barra começa do zero.
                 p.nivel = nivelNaEscalaNova(p.nivel).coerceAtMost(p.teto)
                 p.experiencia = 0
             }
-            p.vida = int("vida", p.vidaMax)
+            // Na escala antiga a vida era 10 vezes menor: a partida abre de vida cheia.
+            p.vida = if (antiga) p.vidaMax else int("vida", p.vidaMax)
             p.magia = int("magia", p.magiaMax)
             p.limitar()
             return p

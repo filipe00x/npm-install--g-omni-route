@@ -283,8 +283,8 @@ enum class Especie(
     val contraFogo: Float = 1f,
     /** Quanto a vida da espécie muda em relação à do papel, de 0,8 a 1,2. */
     val ajuste: Float = 1f,
-    /** Os níveis em que ela aparece. */
-    val faixa: IntRange = 1..10,
+    /** Os níveis em que ela aparece (os do Vale do Trigo, de 1 a 30). */
+    val faixa: IntRange = 1..30,
     /** Voa baixo: árvores, pedras e casas seguram, e ela não fica sobre a água funda (dá para encurralar). */
     val voaBaixo: Boolean = false,
     /** A parte do dano do herói que ela segura. */
@@ -293,13 +293,13 @@ enum class Especie(
     val postura: Int = papel.postura,
 ) {
     JAVALI(
-        "Javali Corrompido", nivel = 2, papel = Papel.BRUTO, voa = false,
+        "Javali Corrompido", nivel = 3, papel = Papel.BRUTO, voa = false,
         ataque = "Raspa o casco e investe em linha reta, com a linha marcada no chão.",
         terreno = "Se a investida bater numa árvore, pedra, cerca ou casa, ele fica tonto por 3 s.",
         tontoAoBater = 3f,
     ),
     ESPANTALHO(
-        "Espantalho Possuído", nivel = 3, papel = Papel.COMUM, voa = false,
+        "Espantalho Possuído", nivel = 5, papel = Papel.COMUM, voa = false,
         ataque = "Espera parado no trigo, como um espantalho qualquer, e pula em quem passa perto. Chama corvos.",
         terreno = "O fogo dobra o dano nele, mas, queimando, ele põe fogo no trigo em volta.",
         contraFogo = 2f,
@@ -310,7 +310,7 @@ enum class Especie(
         terreno = "Voa por cima de tudo: nem a água nem as árvores o param, mas também não se esconde.",
     ),
     DIABRETE(
-        "Diabrete", nivel = 2, papel = Papel.CONJURADOR, voa = true,
+        "Diabrete", nivel = 3, papel = Papel.CONJURADOR, voa = true,
         ataque = "Fica longe, anda de lado e atira bolas de fogo.",
         terreno = "As bolas de fogo param em árvores, pedras e casas, e põem fogo no trigo e nos arbustos.",
         voaBaixo = true,
@@ -323,7 +323,7 @@ enum class Especie(
         terreno = "É só palha: o fogo dobra o dano nele.",
         contraFogo = 2f,
         ajuste = 0.8f,
-        faixa = 1..3,
+        faixa = 1..5,
     ),
     ;
 

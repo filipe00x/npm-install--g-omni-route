@@ -44,7 +44,7 @@ class JornadaTest {
     }
 
     private fun Jogo.escolher(texto: String) {
-        quadro()
+        esperarAsOpcoes()
         val i = opcoes.indexOf(texto)
         assertTrue(i >= 0, "Sem a opção \"$texto\" em ${onde()}: $opcoes")
         girar(i - marcada)

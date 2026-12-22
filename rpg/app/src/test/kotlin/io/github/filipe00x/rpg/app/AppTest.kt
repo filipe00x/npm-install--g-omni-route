@@ -76,6 +76,12 @@ class AppTest {
 
     private fun toque(tela: TelaDoJogo, chave: Any) {
         val j = tela.jogo ?: error("O jogo não nasceu")
+        // As cenas (a abertura, a vitória) só mostram as opções depois da entrada delas.
+        var espera = 0
+        while (j.alvos().none { it.chave == chave } && espera < 5000) {
+            esperar(100)
+            espera += 100
+        }
         val a = j.alvos().lastOrNull { it.chave == chave }
         assertNotNull("Sem o alvo $chave em ${j.nomeDoModo}", a)
         val x = j.ap.sobraX + (a!!.centroX + 0.5f) * j.ap.escala

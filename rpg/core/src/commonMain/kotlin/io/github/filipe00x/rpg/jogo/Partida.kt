@@ -113,6 +113,9 @@ class Partida(var aparencia: Aparencia) {
     val magiaMax: Int get() = Progressao.magiaMaxima(nivel, atributos)
     val experienciaProxima: Int get() = Progressao.experienciaPara(nivel)
 
+    /** Quanto da barra de experiência está cheio, de 0 a 1. */
+    val barraDeExperiencia: Float get() = (experiencia / experienciaProxima.toFloat()).coerceIn(0f, 1f)
+
     /** O tipo da arma na mão: ele define a classe. O forcado conta como lança. */
     val tipo: TipoDeArma get() = equipamento.arma?.arma?.tipo ?: TipoDeArma.LANCA
     val classe: String get() = tipo.classe

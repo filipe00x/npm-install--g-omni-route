@@ -43,7 +43,7 @@ class TelaLista(
     val escuro: Boolean = false,
 ) {
     private val sel = if (itens.isEmpty()) 0 else selecionado.coerceIn(itens.indices)
-    private val escolhido: ItemDaLista? get() = itens.getOrNull(sel)
+    internal val escolhido: ItemDaLista? get() = itens.getOrNull(sel)
 
     fun desenhar(p: Pincel, ap: Aparelho) = if (ap.redondo) relogio(p, ap) else celular(p, ap)
 
@@ -93,24 +93,8 @@ class TelaLista(
 
         // A placa da opção escolhida, com as setas e os pontos.
         val e = escolhido ?: return
-        val larguraPlaca = minOf(
-            maxOf(f.largura(e.texto) + 16 + (e.icone?.let { it.largura + 4 } ?: 0), 70),
-            2 * ap.meiaLarguraNaFaixa(y, y + 18) - 22,
-        )
-        val xPlaca = cx - larguraPlaca / 2
-        val alturaPlaca = 17
-        Interface.janela(p, xPlaca, y, larguraPlaca, alturaPlaca, destaque = e.ativo)
-        p.alvo(xPlaca, y, larguraPlaca, alturaPlaca, Toque.Confirmar)
-        val icone = e.icone
-        val larguraConteudo = f.largura(e.texto) + (icone?.let { it.largura + 4 } ?: 0)
-        var tx = cx - minOf(larguraConteudo, larguraPlaca - 8) / 2
-        if (icone != null) {
-            p.sprite(icone, tx, y + alturaPlaca / 2 - icone.altura / 2)
-            tx += icone.largura + 4
-        }
-        p.texto(caber(e.texto, xPlaca + larguraPlaca - 4 - tx), tx, y + 3, if (e.ativo) Paleta.DESTAQUE else Paleta.TEXTO_APAGADO)
-        if (itens.size > 1) Componentes.setasDeGirar(p, xPlaca - 3, xPlaca + larguraPlaca + 2, y + alturaPlaca / 2)
-        y += alturaPlaca + 3
+        placa(p, ap, y)
+        y += ALTURA_DA_PLACA + 3
 
         // Embaixo, o detalhe e a descrição da escolhida, até onde o círculo deixar.
         val limite = ap.ultimaLinhaComMeiaLargura(30) - (if (itens.size > 1) 8 else 0)
@@ -122,6 +106,37 @@ class TelaLista(
             y = Componentes.textoNoCirculo(p, ap, e.descricao, y, limite, Paleta.TEXTO_APAGADO)
         }
         if (itens.size > 1) Componentes.pontos(p, cx, maxOf(y + 3, limite + 3), itens.size, sel)
+    }
+
+    /**
+     * A placa da opção escolhida no relógio, com o alto em [y] e as setas de girar dos lados. Com [abre] menor que 1,
+     * ela ainda está se abrindo do meio para as pontas.
+     */
+    internal fun placa(p: Pincel, ap: Aparelho, y: Int, abre: Float = 1f) {
+        if (abre < 1f) {
+            val meia = (abre * ap.largura / 2).toInt()
+            p.recortado(ap.centroX - meia, y, 2 * meia, ALTURA_DA_PLACA + 1) { placa(p, ap, y) }
+            return
+        }
+        val e = escolhido ?: return
+        val f = Fontes.normal
+        val cx = ap.centroX
+        val largura = minOf(
+            maxOf(f.largura(e.texto) + 16 + (e.icone?.let { it.largura + 4 } ?: 0), 70),
+            2 * ap.meiaLarguraNaFaixa(y, y + ALTURA_DA_PLACA + 1) - 22,
+        )
+        val x = cx - largura / 2
+        Interface.janela(p, x, y, largura, ALTURA_DA_PLACA, destaque = e.ativo)
+        p.alvo(x, y, largura, ALTURA_DA_PLACA, Toque.Confirmar)
+        val icone = e.icone
+        val larguraConteudo = f.largura(e.texto) + (icone?.let { it.largura + 4 } ?: 0)
+        var tx = cx - minOf(larguraConteudo, largura - 8) / 2
+        if (icone != null) {
+            p.sprite(icone, tx, y + ALTURA_DA_PLACA / 2 - icone.altura / 2)
+            tx += icone.largura + 4
+        }
+        p.texto(caber(e.texto, x + largura - 4 - tx), tx, y + 3, if (e.ativo) Paleta.DESTAQUE else Paleta.TEXTO_APAGADO)
+        if (itens.size > 1) Componentes.setasDeGirar(p, x - 3, x + largura + 2, y + ALTURA_DA_PLACA / 2)
     }
 
     /**
@@ -154,6 +169,46 @@ class TelaLista(
     }
 
     // ---- Celular --------------------------------------------------------------------------
+
+    /** As descrições que as [linhas] cortariam no aparelho [ap]. */
+    internal fun cortadas(ap: Aparelho): List<String> = itens.filter {
+        Fontes.normal.largura(it.descricao) > ap.largura - 12 - (if (it.icone != null) 28 else 12)
+    }.map { "\"${it.descricao}\" não cabe na linha" }
+
+    /** As opções do celular, da [primeiro] em diante, uma por linha a partir de [y0]. Devolve a linha logo abaixo delas. */
+    internal fun linhas(p: Pincel, ap: Aparelho, y0: Int, primeiro: Int, quantas: Int, alturaItem: Int): Int {
+        val w = ap.largura
+        val m = Fontes.mini
+        var y = y0
+        for (i in primeiro until primeiro + quantas) {
+            val it = itens[i]
+            val marcada = i == sel && (botao != null || itens.size > 1)
+            Interface.janela(p, 6, y, w - 12, alturaItem, destaque = marcada)
+            p.alvo(6, y, w - 12, alturaItem, Toque.Opcao(i))
+            var tx = 12
+            val icone = it.icone
+            if (icone != null) {
+                p.sprite(icone, 12 + (11 - icone.largura) / 2, y + alturaItem / 2 - icone.altura / 2)
+                tx = 28
+            }
+            val corTexto = when {
+                !it.ativo -> Paleta.TEXTO_APAGADO
+                marcada -> Paleta.DESTAQUE
+                else -> Paleta.TEXTO
+            }
+            val xDetalhe = w - 12 - m.largura(it.detalhe)
+            val yTexto = if (alturaItem >= 30) y + 4 else y + (alturaItem - 10) / 2
+            p.texto(caber(it.texto, xDetalhe - 6 - tx), tx, yTexto, corTexto)
+            if (it.detalhe.isNotEmpty()) {
+                p.texto(it.detalhe, xDetalhe, yTexto + 3, if (it.ativo) Paleta.TEXTO_APAGADO else Paleta.VIDA_INIMIGO, m)
+            }
+            if (alturaItem >= 30 && it.descricao.isNotEmpty()) {
+                p.texto(caber(it.descricao, w - 12 - tx), tx, y + 16, Paleta.TEXTO_APAGADO)
+            }
+            y += alturaItem + 3
+        }
+        return y
+    }
 
     private fun celular(p: Pincel, ap: Aparelho) {
         val w = ap.largura
@@ -207,33 +262,7 @@ class TelaLista(
         }
 
         // As opções.
-        for (i in primeiro until primeiro + visiveis) {
-            val it = itens[i]
-            val marcada = i == sel && (botao != null || itens.size > 1)
-            Interface.janela(p, 6, y, w - 12, alturaItem, destaque = marcada)
-            p.alvo(6, y, w - 12, alturaItem, Toque.Opcao(i))
-            var tx = 12
-            val icone = it.icone
-            if (icone != null) {
-                p.sprite(icone, 12 + (11 - icone.largura) / 2, y + alturaItem / 2 - icone.altura / 2)
-                tx = 28
-            }
-            val corTexto = when {
-                !it.ativo -> Paleta.TEXTO_APAGADO
-                marcada -> Paleta.DESTAQUE
-                else -> Paleta.TEXTO
-            }
-            val xDetalhe = w - 12 - m.largura(it.detalhe)
-            val yTexto = if (alturaItem >= 30) y + 4 else y + (alturaItem - 10) / 2
-            p.texto(caber(it.texto, xDetalhe - 6 - tx), tx, yTexto, corTexto)
-            if (it.detalhe.isNotEmpty()) {
-                p.texto(it.detalhe, xDetalhe, yTexto + 3, if (it.ativo) Paleta.TEXTO_APAGADO else Paleta.VIDA_INIMIGO, m)
-            }
-            if (alturaItem >= 30 && it.descricao.isNotEmpty()) {
-                p.texto(caber(it.descricao, w - 12 - tx), tx, y + 16, Paleta.TEXTO_APAGADO)
-            }
-            y += alturaItem + 3
-        }
+        y = linhas(p, ap, y, primeiro, visiveis, alturaItem)
         // As setinhas de que a lista continua, em cima e embaixo.
         if (primeiro > 0) for (i in 0 until 3) p.linhaH(w / 2 - i, yPainel + 2 + i, 2 * i + 1, Paleta.TEXTO_APAGADO)
         if (primeiro + visiveis < itens.size) p.sprite(Interface.SETA_BAIXO, w / 2 - Interface.SETA_BAIXO.largura / 2, y - 3)
@@ -260,4 +289,30 @@ class TelaLista(
             p.alvo(30, yBotao, w - 60, alturaBotao, Toque.Confirmar)
         }
     }
+
+    companion object {
+        /** A altura da placa da opção escolhida, no relógio. */
+        internal const val ALTURA_DA_PLACA = 17
+    }
+}
+
+/**
+ * A cena de um menu que é um momento do jogo (o título, a vitória, a derrota): desenha tudo, inclusive as opções da
+ * [TelaLista], com a [placa][TelaLista.placa] do relógio ou as [linhas][TelaLista.linhas] do celular.
+ */
+interface CenaDeMenu {
+    /**
+     * Quando as opções aparecem, em segundos desde que a cena começou. Antes disso, um toque em qualquer lugar pula
+     * direto para cá.
+     */
+    val pronta: Float
+
+    /** Quando a cena já contou tudo: com as opções na tela, um toque fora delas pula para cá. */
+    val fim: Float get() = pronta
+
+    /** Desenha a cena [t] segundos depois de ela começar, com as opções de [lista]. */
+    fun desenhar(p: Pincel, lista: TelaLista, t: Float)
+
+    /** Os textos das opções e da cena que não cabem inteiros na tela, para os testes. */
+    fun problemas(lista: TelaLista): List<String> = emptyList()
 }

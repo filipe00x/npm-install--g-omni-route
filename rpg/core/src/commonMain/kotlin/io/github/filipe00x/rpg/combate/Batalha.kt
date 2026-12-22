@@ -1174,6 +1174,11 @@ class Batalha(
         if (c.peito) querPeito = BUFFER
         if (c.pocao) querPocao = BUFFER
         if (c.alvo != null && c.alvo.vivo) heroi.alvo = c.alvo
+        // Depois que a ult sai, a mira e a coroa ainda viram os canais (a labareda, a saraivada, a tempestade).
+        if (!ults.carregando) {
+            if (c.giro != 0) ults.girar(c.giro)
+            if (c.mira != null) ults.mirar(c.mira, null, null)
+        }
     }
 
     /**

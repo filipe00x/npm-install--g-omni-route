@@ -211,6 +211,15 @@ class TelaLuta(
 
     /** O golpe normal quadro a quadro: as poses de cada família, os rastros, os tiros e os efeitos das armas. */
     private val golpesNaTela = GolpesNaTela(batalha, { corpoSemArma }, PosesDoGolpe.armaNaMao(equipamento))
+
+    /** A ult quadro a quadro: a carga, a forma no chão, o disparo, o que fica depois e os reforços. */
+    private val ultsNaTela = UltsNaTela(batalha) { m -> figuraDo(m).pesY }
+
+    /**
+     * No celular, o dedo que mira a ult, arrastado a partir do botão dela (na interface), ou null. Na volta ao
+     * botão, a mira vira "cancelar".
+     */
+    var miraDoDedo: Pair<Int, Int>? = null
     private val t get() = batalha.tempo
 
     // ---- A vista: onde o mapa aparece e a câmera ------------------------------------------------
@@ -319,13 +328,44 @@ class TelaLuta(
                 p.filtrar(v.x, v.y, v.largura, v.altura) { cor, _, _ -> Cor.misturar(cor, LENTO, forca) }
             }
         }
-        // A ult carregando: o mundo escurece em xadrez, menos o herói, e a arma pisca.
-        if (batalha.ultCarregando > 0f) {
+        // O clarão da ult: a vista inteira pisca na cor dela (mais fraco sem o tremor).
+        p.recortado(v.x, v.y, v.largura, v.altura) { ultsNaTela.clarao(p, v.x, v.y, v.largura, v.altura, suave = !tremorDaTela) }
+        // A ult carregando: o mundo escurece e para; por cima do escuro, a forma da ult no chão, as marcas de
+        // perigo, quem vai ser pego (piscando) e o herói aceso na cor dela.
+        if (batalha.ults.carregando) {
             p.recortado(v.x, v.y, v.largura, v.altura) {
-                p.filtrar(v.x, v.y, v.largura, v.altura) { cor, xx, yy -> if ((xx + yy) % 2 == 0) Paleta.PRETO else cor }
-                p.deslocado(v.x - v.camera.esquerda, v.y - v.camera.topo) { heroi(p) }
+                val (hx, hy, altura) = ondeEstaOHeroi()
+                ultsNaTela.escurecer(p, v.x, v.y, v.largura, v.altura, v.xNoMundo(hx), v.yNoMundo(hy - altura) - 10)
+                p.deslocado(v.x - v.camera.esquerda, v.y - v.camera.topo) { cargaDaUlt(p) }
             }
         }
+    }
+
+    /** Por cima do escuro da carga, nas coordenadas do mapa. */
+    private fun cargaDaUlt(p: Pincel) {
+        ultsNaTela.previa(p)
+        for (a in batalha.avisos) bordaDoAviso(p, a)
+        val pisca = (batalha.relogio * 15f).toInt() % 2 == 0
+        for (m in batalha.ults.pegos.sortedBy { it.y }) {
+            if (!m.vivo) continue
+            if (pisca) contorno(p, figuraDo(m), m.x.roundToInt(), (m.y - m.altura).roundToInt(), m.esquerda, Paleta.BRANCO)
+            monstro(p, m)
+        }
+        val (hx, hy, altura) = ondeEstaOHeroi()
+        val x = hx.roundToInt()
+        val y = (hy - altura).roundToInt()
+        ultsNaTela.atrasDoHeroi(p, x, y)
+        contorno(p, if (h.golpe > 0f) golpe else guarda, x, y, h.esquerda, ultsNaTela.cores[if (pisca) 4 else 3])
+        heroi(p)
+        ultsNaTela.naFrenteDoHeroi(p, x, y)
+    }
+
+    /** O contorno de 1 pixel de [f] na [cor]: a figura pintada nos 4 vizinhos, para ir embaixo da de verdade. */
+    private fun contorno(p: Pincel, f: Figura, x: Int, y: Int, esquerda: Boolean, cor: Int) {
+        f.desenhar(p, x - 1, y, esquerda, cor)
+        f.desenhar(p, x + 1, y, esquerda, cor)
+        f.desenhar(p, x, y - 1, esquerda, cor)
+        f.desenhar(p, x, y + 1, esquerda, cor)
     }
 
     /** O que fica rente ao chão, embaixo de todo mundo. */
@@ -341,6 +381,7 @@ class TelaLuta(
         foraDaArena(p)
         zona(p)
         golpesNaTela.chao(p)
+        ultsNaTela.chao(p)
         for (a in batalha.avisos) aviso(p, a)
         batalha.alvo?.let { m -> if (m.estado != Estado.DORMINDO) anelDoAlvo(p, m) }
         sombras(p)
@@ -700,7 +741,7 @@ class TelaLuta(
      */
     private fun ondeEstaOHeroi(): Triple<Float, Float, Float> {
         val falta = batalha.pulinho
-        if (falta <= 0f) return Triple(h.x, h.y, 0f)
+        if (falta <= 0f) return Triple(h.x, h.y, batalha.ults.alturaDoHeroi)
         val f = 1f - falta / Batalha.PULINHO
         val x = batalha.pulinhoDeX + (h.x - batalha.pulinhoDeX) * f
         val y = batalha.pulinhoDeY + (h.y - batalha.pulinhoDeY) * f
@@ -732,7 +773,7 @@ class TelaLuta(
             h.curou > 0f -> Paleta.VIDA
             else -> null
         }
-        if (esconderijo != null) {
+        if (esconderijo != null || batalha.ults.sumido) {
             furtivo(p, figura, x, y, esquerda)
         } else {
             figura.desenhar(p, x, y, esquerda, tinta)
@@ -887,6 +928,7 @@ class TelaLuta(
         if (m.queimaDaArma > 0f && m.queimando <= 0f) labaredas(p, x, y - f.pesY / 2, 2)
         if (m.encharcado > 0f) gotas(p, x, y - f.pesY - 2)
         golpesNaTela.estados(p, m, f, x, y)
+        ultsNaTela.estados(p, m, x, y, f.pesY)
         // No começo da luta, um "!" em cima de cada monstro acordado.
         if (t < EXCLAMACAO && m.estado != Estado.DORMINDO) exclamacao(p, x, y - f.pesY - 5)
     }
@@ -983,9 +1025,10 @@ class TelaLuta(
                 is Efeito.Puf -> puf(p, e)
                 is Efeito.Morte -> morte(p, e)
                 is Efeito.Numero -> Unit
-                else -> golpesNaTela.efeito(p, e)
+                else -> if (!golpesNaTela.efeito(p, e)) ultsNaTela.efeito(p, e)
             }
         }
+        ultsNaTela.porCima(p)
         for (m in batalha.inimigos) if (m.vivo && m.estado == Estado.TONTO) estrelas(p, m)
         // As marcas de perigo ficam sempre à vista: a borda delas vai por cima dos efeitos.
         for (a in batalha.avisos) bordaDoAviso(p, a)
@@ -1453,9 +1496,11 @@ class TelaLuta(
         }
 
         // O alvo no alto, em letra pequena para tapar pouco do terreno: o nome, o nível e a vida. A caixa sobe
-        // o mais que pode e nunca desce até a zona da luta (veja [caixaDoAlvo]).
+        // o mais que pode e nunca desce até a zona da luta (veja [caixaDoAlvo]). Na ult, o nome dela toma o lugar.
         val (nome, alvo) = nomeDoAlvo()
-        if (alvo != null) {
+        if (ultsNaTela.nomeAparece()) {
+            nomeDaUltNoRelogio(p, ap)
+        } else if (alvo != null) {
             val m = Fontes.mini
             val n = NivelNaTela.de(alvo.nivel, h.nivel)
             val larguraDoNivel = n.largura(m, "NV")
@@ -1486,6 +1531,7 @@ class TelaLuta(
         val (ux, uy) = b.ult
         Interface.botaoDaUlt(p, ux, uy, raioBotao + 1, ult.icone, h.energia.toFloat() / Energia.MAXIMA)
         p.alvoRedondo(ux, uy, raioBotao + 3, BotaoDaLuta.ULT)
+        miraNoBotao(p, ap, ux, uy, raioBotao + 3)
         val pt = peito
         if (pt != null) {
             val (ax, ay) = b.peito
@@ -1504,6 +1550,26 @@ class TelaLuta(
         if (batalha.vitoria) {
             val largura = larguraDaVitoria()
             vitoria(p, cx, ap.altura - ap.ultimaLinhaComMeiaLargura(largura / 2 + 3))
+        }
+    }
+
+    /**
+     * O nome da ult no alto do relógio, como a caixa do alvo: o mais alto que a largura deixa e, se der, sem
+     * descer até a zona da luta (grande se couber, senão menor).
+     */
+    private fun nomeDaUltNoRelogio(p: Pincel, ap: Aparelho) {
+        val nome = batalha.ults.ult.nome
+        val (_, cyDaZona) = centroDaZona(ap)
+        val topoDaZona = ((cyDaZona - Batalha.ZONA * Aviso.ACHATAMENTO) * ap.escalaDoMundo - ap.sobraY) / ap.escala
+        val largura = ap.largura - 24
+        for (maximo in 2 downTo 1) {
+            val corte = Cinema.corteQueCabe(nome, largura, maximo)
+            val alto = Cinema.alturaDoLetreiro(corte.fator)
+            val topo = ap.altura - ap.ultimaLinhaComMeiaLargura(Cinema.larguraDoLetreiro(nome, corte) / 2 + 2) + 2
+            if (topo + alto + 2 <= topoDaZona || maximo == 1) {
+                ultsNaTela.nome(p, ap.centroX, topo, largura, maximo)
+                return
+            }
         }
     }
 
@@ -1644,7 +1710,8 @@ class TelaLuta(
         val (nome, alvo) = nomeDoAlvo()
         val fonte = Fontes.normal
         val m = Fontes.mini
-        if (alvo != null) {
+        val nomeDaUlt = ultsNaTela.nome(p, w / 2, topo + 10, w - 44, 2)
+        if (alvo != null && !nomeDaUlt) {
             val n = NivelNaTela.de(alvo.nivel, h.nivel)
             val larguraAlvo = maxOf(92, fonte.largura(nome) + n.largura(fonte, "Nv ") + 16)
             Interface.janela(p, 5, topo + 5, larguraAlvo, 23)
@@ -1654,7 +1721,7 @@ class TelaLuta(
             escorreNaBarra(p, 10, topo + 19, larguraAlvo - 10, alvo.vida, alvo.vidaMax, vidaDoAlvo.mostrada)
         }
         val vivos = batalha.inimigos.count { it.vivo }
-        if (vivos > 0) {
+        if (vivos > 0 && !nomeDaUlt) {
             val restantes = if (vivos == 1) "1 MONSTRO" else "$vivos MONSTROS"
             p.retangulo(6, topo + 30, m.largura(restantes) + 6, m.altura + 4, Cor.comAlfa(Paleta.PRETO, 150))
             p.texto(restantes, 9, topo + 32, Paleta.TEXTO, m)
@@ -1715,9 +1782,10 @@ class TelaLuta(
         val (fx, fy) = emVolta(228f, 45)
         botao(p, fx, fy, 16, forte.icone, h.faltaForte, h.recargaForte)
         p.alvoRedondo(fx, fy, 18, BotaoDaLuta.FORTE)
-        val (ux, uy) = emVolta(278f, 47)
-        Interface.botaoDaUlt(p, ux, uy, 18, ult.icone, h.energia.toFloat() / Energia.MAXIMA)
-        p.alvoRedondo(ux, uy, 20, BotaoDaLuta.ULT)
+        val (ux, uy, ur) = botaoDaUlt(ap)
+        Interface.botaoDaUlt(p, ux, uy, ur - 2, ult.icone, h.energia.toFloat() / Energia.MAXIMA)
+        p.alvoRedondo(ux, uy, ur, BotaoDaLuta.ULT)
+        miraNoBotao(p, ap, ux, uy, ur)
         peito?.let { pt ->
             val (ax, ay) = emVolta(132f, 48)
             botao(p, ax, ay, 16, pt.icone, h.faltaPeito, h.recargaPeito)
@@ -1727,6 +1795,40 @@ class TelaLuta(
         p.alvoRedondo(ex - 78, ey + 36, 14, BotaoDaLuta.POCAO)
         p.texto("ESQUIVA", ex - m.largura("ESQUIVA") / 2, ey + 24, Paleta.TEXTO_APAGADO, m)
         desenharDirecional(p, dx, dy)
+    }
+
+    /**
+     * A mira da ult arrastada a partir do botão: uma alavanca do botão até o dedo, na cor da ult. Com o dedo de
+     * volta no meio do botão, um X vermelho: soltar ali cancela.
+     */
+    private fun miraNoBotao(p: Pincel, ap: Aparelho, ux: Int, uy: Int, raio: Int) {
+        val dedo = miraDoDedo ?: return
+        if (!batalha.ults.carregando) return
+        val cores = ultsNaTela.cores
+        var dx = (dedo.first - ux).toFloat()
+        var dy = (dedo.second - uy).toFloat()
+        val d = sqrt(dx * dx + dy * dy)
+        if (d <= meioDoBotao(raio)) {
+            p.circuloCheio(ux, uy, raio - 2, Cor.comAlfa(VERMELHO_ESCURO, 200))
+            val braco = raio / 3
+            for (i in -braco..braco) {
+                p.retangulo(ux + i - 1, uy + i - 1, 3, 3, VERMELHO_VIVO)
+                p.retangulo(ux + i - 1, uy - i - 1, 3, 3, VERMELHO_VIVO)
+            }
+            return
+        }
+        val alavanca = alavancaDaMira(ap)
+        if (d > alavanca) {
+            dx *= alavanca / d
+            dy *= alavanca / d
+        }
+        val kx = ux + dx.roundToInt()
+        val ky = uy + dy.roundToInt()
+        p.linha(ux, uy + 1, kx, ky + 1, Cor.comAlfa(Paleta.PRETO, 160))
+        p.linha(ux, uy, kx, ky, cores[4])
+        p.circuloCheio(kx, ky + 1, 7, Cor.comAlfa(Paleta.PRETO, 160))
+        p.circuloCheio(kx, ky, 6, cores[3])
+        p.circuloCheio(kx - 1, ky - 1, 3, cores[4])
     }
 
     /** O direcional: uma base redonda e o botão do polegar puxado para onde o herói anda. */
@@ -1762,6 +1864,27 @@ class TelaLuta(
     companion object {
         /** O raio do direcional do celular. */
         const val RAIO_DO_DIRECIONAL = 32
+
+        /** A alavanca da mira da ult vai até tantos pixels do botão (com o dedo ali, a mira chega no alcance todo). */
+        fun alavancaDaMira(ap: Aparelho) = if (ap.redondo) 30f else 40f
+
+        /** O meio do botão da ult de [raio]: o dedo que volta para ele, depois de mirar, cancela. */
+        fun meioDoBotao(raio: Int) = raio * 0.45f
+
+        /**
+         * O meio do botão da ult e o raio do toque dele, na interface: no relógio, no arco de baixo (veja
+         * [BotoesDoRelogio]); no celular, no alto do arco da esquiva.
+         */
+        fun botaoDaUlt(ap: Aparelho): Triple<Int, Int, Int> {
+            if (ap.redondo) {
+                val b = BotoesDoRelogio(ap)
+                return Triple(b.ult.first, b.ult.second, b.raio + 3)
+            }
+            val ex = ap.largura - 38
+            val ey = ap.altura - ap.margemBase - 3 - 53
+            val a = 278f * 0.017453292f
+            return Triple((ex + cos(a) * 47).roundToInt(), (ey + sin(a) * 47).roundToInt(), 20)
+        }
 
         /** No celular: o meio do direcional e o raio dele, na interface. */
         fun direcional(ap: Aparelho): Triple<Int, Int, Int> {

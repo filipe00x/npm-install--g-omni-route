@@ -708,6 +708,12 @@ internal class UltsDoHeroi(internal val batalha: Batalha) {
 
     val carregando: Boolean get() = falta > 0f
 
+    /** No relógio da luta ([Batalha.relogio], que anda na carga): quando a última carga começou e quando a ult saiu. */
+    var comecouEm = -9f
+        private set
+    var soltouEm = -9f
+        private set
+
     // ---- O que dura -----------------------------------------------------------------------------
 
     val pecas = mutableListOf<PecaDaUlt>()
@@ -833,6 +839,7 @@ internal class UltsDoHeroi(internal val batalha: Batalha) {
 
     /** A carga começa: a mira vai no alvo (ou na frente), e a luta para. */
     fun comecar(duracao: Float) {
+        comecouEm = b.relogio
         carga = 0f
         falta = duracao
         cargaTotal = duracao
@@ -948,9 +955,19 @@ internal class UltsDoHeroi(internal val batalha: Batalha) {
         atualizar()
     }
 
-    /** A coroa girou [passos] durante a carga: as de direção viram de 15° em 15°; as de ponto e alvo trocam o monstro. */
+    /**
+     * A coroa girou [passos] durante a carga: as de direção viram de 15° em 15°; as de ponto e alvo trocam o
+     * monstro. Depois que a ult sai, ela vira os canais.
+     */
     fun girar(passos: Int) {
-        if (!carregando || passos == 0) return
+        if (passos == 0) return
+        if (!carregando) {
+            for (c in pecas) if (c is CanalDaUlt) {
+                c.angulo += passos * PASSO_DA_COROA
+                c.mirado = true
+            }
+            return
+        }
         when (forma) {
             is FormaDaUlt.Cone, is FormaDaUlt.Linha, is FormaDaUlt.Investida ->
                 mirar(angulo + passos * PASSO_DA_COROA, null, null)
@@ -1081,6 +1098,7 @@ internal class UltsDoHeroi(internal val batalha: Batalha) {
 
     /** A carga acabou: a ult sai, com a forma e a mira de agora. */
     fun soltar() {
+        soltouEm = b.relogio
         falta = 0f
         parou = false
         if (alvo?.vivo == false) mirarSozinho()

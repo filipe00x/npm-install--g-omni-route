@@ -15,10 +15,12 @@ import io.github.filipe00x.rpg.arte.TILE
 import io.github.filipe00x.rpg.arte.Tier
 import io.github.filipe00x.rpg.arte.TipoDeArma
 import io.github.filipe00x.rpg.arte.TomDePele
+import io.github.filipe00x.rpg.combate.Aviso
 import io.github.filipe00x.rpg.combate.Batalha
 import io.github.filipe00x.rpg.combate.Campo
 import io.github.filipe00x.rpg.combate.Comando
 import io.github.filipe00x.rpg.combate.Estado
+import io.github.filipe00x.rpg.combate.FormaDaUlt
 import io.github.filipe00x.rpg.combate.Habilidades
 import io.github.filipe00x.rpg.combate.Inimigo
 import io.github.filipe00x.rpg.combate.Lutador
@@ -26,6 +28,8 @@ import io.github.filipe00x.rpg.combate.LutasDeChefe
 import io.github.filipe00x.rpg.combate.Montagem
 import io.github.filipe00x.rpg.combate.Paridade
 import io.github.filipe00x.rpg.combate.Ritmo
+import io.github.filipe00x.rpg.combate.anguloNoChao
+import io.github.filipe00x.rpg.combate.distanciaNoChao
 import io.github.filipe00x.rpg.gfx.Alvo
 import io.github.filipe00x.rpg.gfx.Cor
 import io.github.filipe00x.rpg.gfx.Fontes
@@ -92,6 +96,7 @@ import kotlin.math.atan2
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
 
 /** O que o jogo pede à plataforma (veja [Jogo.tirarEventos]). */
 sealed class Evento {
@@ -1015,6 +1020,19 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
         private val apertados = mutableSetOf<BotaoDaLuta>()
         private var alvoTocado: Inimigo? = null
 
+        // A mira da ult, na carga (veja [atualizar]): o dedo que apertou a ult e arrasta a partir do botão (e se
+        // ele já saiu do meio dele), o dedo que mira tocando no chão, a última mira, os passos da coroa e o
+        // soltar e o cancelar pedidos.
+        private var dedoDaUlt = -1
+        private var saiuDoBotao = false
+        private var noMeioDoBotao = false
+        private var dedoDaMira = -1
+        private var pontoDaMira: Pair<Float, Float>? = null
+        private var miraDoBotao: Pair<Float, Float>? = null
+        private var giro = 0
+        private var soltarAUlt = false
+        private var cancelarAUlt = false
+
         /** Segundos desde que a luta acabou (as moedas ainda voam antes da janela da vitória). */
         private var fim = 0f
 
@@ -1033,12 +1051,23 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
                     destino = null
                     mirar(x, y)
                 }
+                BotaoDaLuta.ULT -> {
+                    apertados += BotaoDaLuta.ULT
+                    dedoDaUlt = dedo
+                    saiuDoBotao = false
+                    noMeioDoBotao = true
+                    miraDoBotao = null
+                }
                 is BotaoDaLuta -> apertados += chave
                 is Inimigo -> {
                     alvoTocado = chave
                     destino = null
                 }
-                else -> {
+                else -> if (batalha.ults.carregando) {
+                    // Na carga da ult, o toque no chão mira nele (e, depois que ela sai, o dedo ainda vira os canais).
+                    dedoDaMira = dedo
+                    pontoDaMira = tela.noMapa(ap, xMundo, yMundo)
+                } else {
                     dedoNoChao = dedo
                     destino = tela.noMapa(ap, xMundo, yMundo)
                 }
@@ -1049,6 +1078,8 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
             when (dedo) {
                 dedoDoDirecional -> mirar(x, y)
                 dedoNoChao -> destino = tela.noMapa(ap, xMundo, yMundo)
+                dedoDaUlt -> mirarDoBotao(x, y)
+                dedoDaMira -> pontoDaMira = tela.noMapa(ap, xMundo, yMundo)
             }
         }
 
@@ -1058,6 +1089,43 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
                 direcao = null
             }
             if (dedo == dedoNoChao) dedoNoChao = -1
+            if (dedo == dedoDaUlt) {
+                // Mirou arrastando: soltar fora do botão solta a ult já; de volta no meio dele, cancela. Um toque
+                // só deixa a carga acabar sozinha, na mira de sempre.
+                if (saiuDoBotao && batalha.ults.carregando) {
+                    if (noMeioDoBotao) cancelarAUlt = true else soltarAUlt = true
+                }
+                dedoDaUlt = -1
+                tela.miraDoDedo = null
+            }
+            if (dedo == dedoDaMira) {
+                dedoDaMira = -1
+                pontoDaMira = null
+            }
+        }
+
+        /** O dedo da ult foi para ([x], [y]) da interface: a direção a partir do botão é a da mira, e a distância, o alcance. */
+        private fun mirarDoBotao(x: Int, y: Int) {
+            val (bx, by, raio) = TelaLuta.botaoDaUlt(ap)
+            val dx = (x - bx).toFloat()
+            val dy = (y - by).toFloat()
+            val d = sqrt(dx * dx + dy * dy)
+            noMeioDoBotao = d <= TelaLuta.meioDoBotao(raio)
+            if (!noMeioDoBotao) {
+                saiuDoBotao = true
+                // Na tela, o chão é achatado: o arrasto para cima vale mais no chão.
+                miraDoBotao = atan2(dy / Aviso.ACHATAMENTO, dx) to (d / TelaLuta.alavancaDaMira(ap)).coerceAtMost(1f)
+            }
+            if (saiuDoBotao) tela.miraDoDedo = x to y
+        }
+
+        /** A mira de agora para o comando: o dedo arrastado a partir do botão ou o dedo no chão. */
+        private fun miraAgora(): Pair<Float, Float?>? {
+            if (saiuDoBotao) miraDoBotao?.let { return it }
+            val ponto = pontoDaMira ?: return null
+            val ate = (batalha.ults.forma as? FormaDaUlt.NoPonto)?.ate
+            val alcance = ate?.let { (distanciaNoChao(heroi.x, heroi.y, ponto.first, ponto.second) / it).coerceIn(0f, 1f) }
+            return anguloNoChao(heroi.x, heroi.y, ponto.first, ponto.second) to alcance
         }
 
         private fun mirar(x: Int, y: Int) {
@@ -1067,8 +1135,12 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
             direcao = if (dx * dx + dy * dy < 16f) null else dx to dy
         }
 
-        /** A coroa troca o alvo, girando em volta do herói. */
+        /** A coroa troca o alvo, girando em volta do herói. Na carga da ult, ela gira a mira; num canal, vira o canal. */
         override fun girar(passos: Int) {
+            if (batalha.ults.carregando || batalha.ults.canalizando) {
+                giro += passos
+                return
+            }
             val vivos = batalha.inimigos.filter { it.vivo && it.estado != Estado.DORMINDO }
                 .sortedBy { atan2(it.y - heroi.y, it.x - heroi.x) }
             if (vivos.isEmpty()) return
@@ -1078,7 +1150,12 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
         }
 
         override fun voltar(): Boolean {
-            if (!batalha.acabou) modo = pausaDaLuta(this)
+            // Na carga da ult, voltar cancela a ult (a energia volta); fora dela, pausa.
+            if (batalha.ults.carregando) {
+                cancelarAUlt = true
+            } else if (!batalha.acabou) {
+                modo = pausaDaLuta(this)
+            }
             return true
         }
 
@@ -1097,19 +1174,32 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
                 } else if (auto != null) {
                     auto(batalha)
                 } else {
+                    // Enquanto o dedo mira (mesmo parado), a carga espera, até o máximo dela.
+                    val mira = miraAgora()
                     Comando(
                         dx, dy,
                         esquivar = BotaoDaLuta.ESQUIVA in apertados,
                         simples = BotaoDaLuta.SIMPLES in apertados,
                         forte = BotaoDaLuta.FORTE in apertados,
-                        ult = BotaoDaLuta.ULT in apertados,
+                        ult = BotaoDaLuta.ULT in apertados || soltarAUlt,
                         peito = BotaoDaLuta.PEITO in apertados,
                         pocao = BotaoDaLuta.POCAO in apertados,
                         alvo = alvoTocado,
+                        mira = mira?.first,
+                        alcanceDaMira = mira?.second,
+                        giro = giro,
+                        cancelarUlt = cancelarAUlt,
                     )
                 }
                 apertados.clear()
                 alvoTocado = null
+                giro = 0
+                soltarAUlt = false
+                cancelarAUlt = false
+                if (dedoDaUlt < 0) {
+                    saiuDoBotao = false
+                    miraDoBotao = null
+                }
                 passo(segundos, c)
             }
             // A luta pede os toques numa fila que já espaça um do outro: aqui eles só saem na hora.

@@ -1,21 +1,28 @@
 package io.github.filipe00x.rpg.jogo
 
 import io.github.filipe00x.rpg.arte.Aparencia
+import io.github.filipe00x.rpg.arte.Arma
 import io.github.filipe00x.rpg.arte.TILE
+import io.github.filipe00x.rpg.arte.Tier
 import io.github.filipe00x.rpg.arte.TipoDeArma
 import io.github.filipe00x.rpg.combate.Batalha
 import io.github.filipe00x.rpg.combate.Comando
+import io.github.filipe00x.rpg.combate.Energia
 import io.github.filipe00x.rpg.combate.Habilidades
 import io.github.filipe00x.rpg.combate.Inimigo
 import io.github.filipe00x.rpg.combate.Piloto
+import io.github.filipe00x.rpg.combate.diferencaDeAngulo
 import io.github.filipe00x.rpg.historia.Personagem
+import io.github.filipe00x.rpg.itens.ItemDeArma
 import io.github.filipe00x.rpg.mundo.Regiao
 import io.github.filipe00x.rpg.mundo.TocaDasBrasas
 import io.github.filipe00x.rpg.mundo.ValeDoTrigo
 import io.github.filipe00x.rpg.telas.Aparelho
 import io.github.filipe00x.rpg.telas.BotaoDaLuta
 import io.github.filipe00x.rpg.telas.CampoDaCriacao
+import io.github.filipe00x.rpg.telas.TelaLuta
 import io.github.filipe00x.rpg.telas.Toque
+import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.min
 import kotlin.math.sqrt
@@ -531,6 +538,71 @@ class JogoTest {
             // Quem fugiu não ouve a chegada de novo ali mesmo: só depois de se afastar.
             j.andar(1.5f)
             assertNull(j.falaNoMapa, "A chegada voltou logo depois da fuga (${ap.nome})")
+        }
+    }
+
+    /**
+     * A mira da ult: arrastar a partir do botão vira a mira e soltar fora do botão solta a ult na hora; voltar ao
+     * meio do botão e soltar cancela (a energia volta). No relógio, a coroa gira a mira e o voltar cancela.
+     */
+    @Test
+    fun aUltMiraArrastandoDoBotaoEPelaCoroaECancela() {
+        for (ap in aparelhos) {
+            val j = noVale(ap) {
+                it.marcos += "missao.vale.javalis.aceita"
+                it.equipamento = ItemDeArma(Arma.ESPADA_LONGA, Tier.T1).empunharEm(it.equipamento)
+            }
+            j.lutarNaMissao("vale.javalis")
+            val b = assertNotNull(j.lutaAtual)
+            j.andar(0.5f)
+            val (bx, by, _) = TelaLuta.botaoDaUlt(ap)
+            fun px(x: Float) = ap.sobraX + (x + 0.5f) * ap.escala
+            fun py(y: Float) = ap.sobraY + (y + 0.5f) * ap.escala
+            val alavanca = TelaLuta.alavancaDaMira(ap)
+
+            // Arrasta para a esquerda (para longe dos monstros, à direita) e solta fora: sai na hora, para lá.
+            b.heroi.energia = Energia.MAXIMA
+            j.apertar(9, px(bx.toFloat()), py(by.toFloat()))
+            j.andar(0.04f, 1)
+            assertTrue(b.ults.carregando, "A ult não começou a carregar (${ap.nome})")
+            j.arrastar(9, px(bx - alavanca * 0.8f), py(by.toFloat()))
+            j.andar(0.04f, 1)
+            assertTrue(abs(diferencaDeAngulo(b.ults.angulo, PI.toFloat())) < 0.4f, "A mira não seguiu o dedo: ${b.ults.angulo} (${ap.nome})")
+            assertTrue(b.ults.carregando, "Mirando, a carga ainda espera (${ap.nome})")
+            j.soltar(9, px(bx - alavanca * 0.8f), py(by.toFloat()))
+            j.andar(0.04f, 1)
+            assertFalse(b.ults.carregando, "Soltar fora do botão não soltou a ult (${ap.nome})")
+            assertEquals(0, b.heroi.energia)
+            j.andar(1f)
+
+            // Arrasta para fora e volta ao meio do botão: soltar ali cancela, e a energia volta inteira.
+            b.heroi.energia = Energia.MAXIMA
+            j.apertar(9, px(bx.toFloat()), py(by.toFloat()))
+            j.andar(0.04f, 1)
+            assertTrue(b.ults.carregando)
+            j.arrastar(9, px(bx + alavanca * 0.6f), py(by - alavanca * 0.3f))
+            j.andar(0.04f, 1)
+            j.arrastar(9, px(bx.toFloat()), py(by.toFloat()))
+            j.andar(0.04f, 1)
+            j.soltar(9, px(bx.toFloat()), py(by.toFloat()))
+            j.andar(0.04f, 1)
+            assertFalse(b.ults.carregando, "Voltar ao botão não cancelou (${ap.nome})")
+            assertEquals(Energia.MAXIMA, b.heroi.energia, "Cancelada, a ult devolve a energia (${ap.nome})")
+
+            if (ap.redondo) {
+                // A coroa gira a mira de 15 em 15° e o voltar cancela, sem pausar.
+                j.toque(BotaoDaLuta.ULT)
+                assertTrue(b.ults.carregando)
+                val antes = b.ults.angulo
+                j.girar(1)
+                j.andar(0.04f, 1)
+                assertTrue(abs(diferencaDeAngulo(b.ults.angulo, antes)) > 0.1f, "A coroa não girou a mira (${ap.nome})")
+                assertTrue(j.voltar())
+                j.andar(0.04f, 1)
+                assertFalse(b.ults.carregando, "O voltar não cancelou a ult (${ap.nome})")
+                assertEquals(Energia.MAXIMA, b.heroi.energia)
+                assertTrue(j.nomeDoModo.startsWith("luta"), "O voltar na carga não pausa (${ap.nome})")
+            }
         }
     }
 

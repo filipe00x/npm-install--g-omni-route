@@ -4,6 +4,7 @@ import io.github.filipe00x.rpg.arte.Objetos
 import io.github.filipe00x.rpg.arte.Paleta
 import io.github.filipe00x.rpg.arte.Personagens
 import io.github.filipe00x.rpg.arte.TILE
+import io.github.filipe00x.rpg.arte.Terreno
 import io.github.filipe00x.rpg.arte.esfera
 import io.github.filipe00x.rpg.arte.limiarBayer
 import io.github.filipe00x.rpg.arte.ruido
@@ -104,8 +105,8 @@ object VistaDoMapa {
     }
 
     /**
-     * Fora do mapa, a mata fechada: o chão de folhas escuras e as árvores em fileiras desencontradas. Só
-     * desenha alguma coisa quando a câmera passa da borda do mapa.
+     * Fora do mapa, a mata fechada: o chão de folhas escuras e as árvores em fileiras desencontradas. Num
+     * lugar fechado (a Toca), a rocha maciça. Só desenha alguma coisa quando a câmera passa da borda do mapa.
      */
     fun mata(p: Pincel, mapa: MapaRegiao, x: Int, y: Int, largura: Int, altura: Int, camera: Camera) {
         val mapaL = mapa.chao.largura
@@ -120,6 +121,14 @@ object VistaDoMapa {
         val l0 = topo.floorDiv(TILE) - 2
         val l1 = (topo + altura).floorDiv(TILE) + 1
         fun fora(c: Int, l: Int) = c < 0 || l < 0 || c >= colunas || l >= linhas
+        if (mapa.interior) {
+            p.recortado(x, y, largura, altura) {
+                p.deslocado(x - esq, y - topo) {
+                    for (l in l0..l1) for (c in c0..c1) if (fora(c, l)) p.retangulo(c * TILE, l * TILE, TILE, TILE, Terreno.PAREDE_TOPO)
+                }
+            }
+            return
+        }
         p.recortado(x, y, largura, altura) {
             p.deslocado(x - esq, y - topo) {
                 // O chão da mata, de um ladrilho pronto (desenhar ponto a ponto custaria caro no relógio).

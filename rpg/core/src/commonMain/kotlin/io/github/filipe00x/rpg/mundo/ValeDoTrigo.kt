@@ -34,6 +34,8 @@ import io.github.filipe00x.rpg.historia.Personagem
  * '#' calçada, 'x' chão queimado, 'r' cascalho.
  */
 object ValeDoTrigo {
+    /** O id do mapa do vale, na partida salva. */
+    const val ID = "vale"
 
     private val CHAO = """
         ,,,,,,,,,,,,,,,,,,,,,,,,,~~~,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
@@ -237,6 +239,7 @@ object ValeDoTrigo {
                 brasas = listOf(Zona("Toca", 51, 34, 7, 6), Zona("Campos", 14, 28, 8, 5)),
             ),
             inicio = 8 to 6,
+            id = ID,
         )
     }
 
@@ -254,7 +257,10 @@ object ValeDoTrigo {
             texto = "\"Julius, o Herói da Aurora. Partiu há 45 anos para selar o Rei Demônio. Não voltou.\"",
             largura = 2, altura = 2,
         ),
-        Ponto("toca", "Toca das Brasas", TipoDePonto.TOCA, 53, 33, 54, 35, largura = 3, altura = 2),
+        Ponto(
+            "toca", "Toca das Brasas", TipoDePonto.TOCA, 53, 33, 54, 35, largura = 3, altura = 2,
+            destino = TocaDasBrasas.ID, destinoColuna = TocaDasBrasas.ENTRADA.first, destinoLinha = TocaDasBrasas.ENTRADA.second,
+        ),
         Ponto("saida", "Bosque dos Sussurros", TipoDePonto.SAIDA, 59, 11, 59, 12, altura = 3),
     )
 

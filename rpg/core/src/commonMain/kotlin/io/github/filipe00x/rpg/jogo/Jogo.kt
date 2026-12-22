@@ -40,8 +40,11 @@ import io.github.filipe00x.rpg.itens.ItemDeArma
 import io.github.filipe00x.rpg.itens.ItemDeArmadura
 import io.github.filipe00x.rpg.itens.Loja
 import io.github.filipe00x.rpg.mundo.MapaRegiao
+import io.github.filipe00x.rpg.mundo.Mapas
 import io.github.filipe00x.rpg.mundo.Morador
+import io.github.filipe00x.rpg.mundo.Ponto
 import io.github.filipe00x.rpg.mundo.TipoDePonto
+import io.github.filipe00x.rpg.mundo.TocaDasBrasas
 import io.github.filipe00x.rpg.telas.AlvoDaMissao
 import io.github.filipe00x.rpg.telas.Andar
 import io.github.filipe00x.rpg.telas.Aparelho
@@ -583,7 +586,8 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
         /** Durante um desvio (o "Recusar"), a fala da cena de antes por onde a conversa continua. */
         private var retorno = -1
         private val heroi = HeroiNoMapa(passo.coluna, passo.linha, spriteNoMapa())
-        private val mapa = Encontros.mapaDa(partida?.regiao ?: io.github.filipe00x.rpg.mundo.Regiao.VALE_DO_TRIGO)
+        private val mapa = passo.mapa?.let { Mapas.de(it) }
+            ?: Encontros.mapaDa(partida?.regiao ?: io.github.filipe00x.rpg.mundo.Regiao.VALE_DO_TRIGO)
 
         private fun tela(): TelaDialogo = TelaDialogo.daFala(
             mapa, heroi, cena.falas[indice], partida!!.aparencia, cena.parte.titulo,
@@ -653,8 +657,8 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
             }
             val p = partida ?: return
             passo.junta?.let { if (it !in p.companheiros) p.companheiros += it }
-            // O jogo livre começa (ou continua) de onde a cena aconteceu.
-            p.posicionar(passo.coluna, passo.linha)
+            // O jogo livre começa (ou continua) de onde a cena aconteceu, no mapa dela.
+            p.levarPara(passo.mapa, passo.coluna, passo.linha)
             avancarHistoria()
         }
     }
@@ -1007,8 +1011,9 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
         val perda = p.ouro / 10
         p.ouro -= perda
         p.curar()
+        // Quem cai acorda na estalagem da vila, mesmo que tenha caído dentro da Toca.
         val mapa = Encontros.mapaDa(p.regiao)
-        mapa.ponto("estalagem")?.let { p.posicionar(it.pisoColuna, it.pisoLinha) }
+        mapa.ponto("estalagem")?.let { p.levarPara(null, it.pisoColuna, it.pisoLinha) }
         salvar()
         modo = Menu("derrota", aoVoltar = { irParaOMapa() }, montar = { s ->
             TelaLista(
@@ -1023,13 +1028,19 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
     private fun guardarPosicao(p: Partida, mapa: MapaRegiao, x: Float, y: Float) {
         val campo = campoDe(mapa)
         val (c, l) = Caminhos.perto(campo, Campo.tile(x), Campo.tile(y))
-        p.posicionar(c, l)
+        p.levarPara(mapa.id, c, l)
     }
+
+    /** O mapa em que o herói está: um lugar fechado (a Toca das Brasas) ou o de fora da região. */
+    private fun mapaAtual(p: Partida): MapaRegiao = p.mapa?.let { Mapas.de(it) } ?: Encontros.mapaDa(p.regiao)
 
     // ---- O mapa da região: o herói anda livre ---------------------------------------------------
 
     /** O mapa em que o herói anda, com os moradores e os bandos: fica o mesmo entre uma tela e outra. */
     private var exploracao: Exploracao? = null
+
+    /** Os mapas por onde o herói já andou (o de fora e a Toca), pelo id: na volta, os bandos estão onde ficaram. */
+    private val exploracoes = mutableMapOf<String, Exploracao>()
 
     /** Quantas vezes os bandos já se espalharam pelo mapa (cada descanso traz bandos novos). */
     private var vezDosBandos = 0
@@ -1047,8 +1058,14 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
     private val desarmadas = mutableSetOf<String>()
 
     private fun exploracaoDe(p: Partida): Exploracao {
-        val mapa = Encontros.mapaDa(p.regiao)
+        val mapa = mapaAtual(p)
         exploracao?.let { if (it.mapa === mapa) return it }
+        exploracoes[mapa.id]?.let { guardada ->
+            if (guardada.mapa === mapa) {
+                exploracao = guardada
+                return guardada
+            }
+        }
         val campo = campoDe(mapa)
         val (c, l) = if (p.coluna >= 0 && p.linha >= 0 && campo.dentro(p.coluna, p.linha) && campo.livre(p.coluna, p.linha)) {
             p.coluna to p.linha
@@ -1058,6 +1075,7 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
         val ex = Exploracao(mapa, campo, c, l)
         ex.espalharBandos(Bandos.da(p.regiao), mapa.niveisDasZonas, vezDosBandos)
         exploracao = ex
+        exploracoes[mapa.id] = ex
         return ex
     }
 
@@ -1067,8 +1085,11 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
         ex.espalharBandos(Bandos.da(p.regiao), ex.mapa.niveisDasZonas, vezDosBandos)
     }
 
-    /** A tela do mapa, com o herói onde a partida diz que ele está. */
-    private fun explorando(): Explorando {
+    /**
+     * A tela do mapa, com o herói onde a partida diz que ele está. [entrando]: ele acabou de passar por uma
+     * passagem (a boca da Toca): a tela clareia e o nome do lugar aparece.
+     */
+    private fun explorando(entrando: Boolean = false): Explorando {
         val p = partida!!
         val ex = exploracaoDe(p)
         // A Akari, quando já anda com o herói, não fica mais passeando pela vila.
@@ -1092,10 +1113,11 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
         val pc = p.coluna
         val pl = p.linha
         if (pc >= 0 && pl >= 0 && ex.campo.dentro(pc, pl) && (pc != ex.heroi.coluna || pl != ex.heroi.linha)) ex.porHeroi(pc, pl)
+        if (entrando) ex.mostrarONome()
         // Nenhum bando emenda uma luta na outra: os de perto ficam um pouco distraídos.
         for (b in ex.bandos) if (abs(b.coluna - ex.heroi.coluna) + abs(b.linha - ex.heroi.linha) < DISTRAIDOS) b.distrair(3f)
         // Um aviso do quadro vencido agora conta o fim logo que o mapa volta.
-        return Explorando(ex).also { it.contarAvisos() }
+        return Explorando(ex, entrando).also { it.contarAvisos() }
     }
 
     /** Volta para o mapa; se a vitória acabou de terminar o jogo livre (o chefe da área), a história continua. */
@@ -1161,7 +1183,7 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
      * espera o herói no lugar dela, e chegar perto abre a fala da chegada, com Lutar e Agora não. Vencida,
      * quem pediu mostra o "?" e, na volta, conta o fim e dá um presente. A seta aponta para a missão seguida.
      */
-    private inner class Explorando(val ex: Exploracao) : Modo("mapa") {
+    private inner class Explorando(val ex: Exploracao, entrando: Boolean = false) : Modo("mapa") {
         override val temMundo = true
         private val p = partida!!
         val tela = TelaExploracao(ex, andarDoHeroi(), ::andarDo)
@@ -1180,6 +1202,16 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
         private var aoFimDoClarao: (() -> Unit)? = null
         private var tempoDoClarao = 0f
         private val noClarao: Boolean get() = aoFimDoClarao != null
+
+        /** A passagem para outro mapa (a boca da Toca, a saída dela): a tela escurece e o herói aparece lá. */
+        private var passagem: Ponto? = null
+        private var tempoDaPassagem = 0f
+
+        /** Segundos desde que o herói chegou por uma passagem: a tela clareia. */
+        private var tempoDaEntrada = if (entrando) 0f else DURACAO_DA_PASSAGEM
+
+        /** No clarão ou na passagem, o herói não anda e os toques não valem. */
+        private val travado: Boolean get() = noClarao || passagem != null
 
         private var dedoNoMapa = -1
         private var andava = ex.heroi.andando
@@ -1203,13 +1235,31 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
             baloes = ex.moradores.mapNotNull { m -> Missoes.balao(m.morador.quem, p)?.let { m.morador.quem to it } }.toMap()
         }
 
-        /** Para onde a seta aponta: o lugar da missão aceita, quem pediu (o pedido e a volta) ou o quadro. */
+        /**
+         * Para onde a seta aponta: o lugar da missão aceita, quem pediu (o pedido e a volta) ou o quadro.
+         * Quando o lugar fica em outro mapa (dentro da Toca, ou lá fora), ela aponta para a passagem.
+         */
         private fun alvoDaMissao(): AlvoDaMissao? {
             val m = seguida ?: return null
             val e = estadoDaSeguida ?: return null
-            if (e == EstadoDaMissao.ACEITA) return AlvoDaMissao(m.coluna * TILE, m.linha * TILE, m.nome, "Vá até ${m.lugar}.", lugar = true)
+            if (e == EstadoDaMissao.ACEITA) {
+                val dica = "Vá até ${m.lugar}."
+                if (m.encontro.mapa === ex.mapa) return AlvoDaMissao(m.coluna * TILE, m.linha * TILE, m.nome, dica, lugar = true)
+                val pt = passagemPara(m.encontro.mapa) ?: return null
+                return AlvoDaMissao((pt.pisoColuna + 0.5f) * TILE, (pt.pisoLinha + 0.5f) * TILE, m.nome, dica, lugar = true)
+            }
             if (e != EstadoDaMissao.VENCIDA && e != EstadoDaMissao.DISPONIVEL) return null
             val quem = m.quemPede
+            if (ex.mapa.interior) {
+                // Quem pede e o quadro ficam lá fora: a seta aponta para a saída.
+                val saida = passagemPara(Encontros.mapaDa(p.regiao)) ?: return null
+                val dica = when {
+                    quem == null -> "Leia o aviso no quadro da praça."
+                    e == EstadoDaMissao.VENCIDA -> "Volte e conte para ${quem.nome}."
+                    else -> "Fale com ${quem.nome}."
+                }
+                return AlvoDaMissao((saida.pisoColuna + 0.5f) * TILE, (saida.pisoLinha + 0.5f) * TILE, m.nome, dica, lugar = true)
+            }
             if (quem == null) {
                 val q = ex.mapa.ponto("quadro") ?: return null
                 return AlvoDaMissao((q.pisoColuna + 0.5f) * TILE, (q.pisoLinha + 0.5f) * TILE, m.nome, "Leia o aviso no quadro da praça.", lugar = true)
@@ -1235,9 +1285,17 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
             tela.ficha = ficha(p)
             tela.abertos = abertos(p)
             tela.emboscada = if (noClarao) tempoDoClarao else -1f
+            tela.escuro = escuro()
             tela.conversando = conversando
             tela.baloes = baloes
             tela.alvo = alvoDaMissao()
+        }
+
+        /** O quanto a tela está escura (0 a 1): escurece na passagem e clareia na chegada. */
+        private fun escuro(): Float = if (passagem != null) {
+            (tempoDaPassagem / DURACAO_DA_PASSAGEM).coerceIn(0f, 1f)
+        } else {
+            (1f - tempoDaEntrada / DURACAO_DA_PASSAGEM).coerceIn(0f, 1f)
         }
 
         override fun desenharMundo(p: Pincel) {
@@ -1253,14 +1311,14 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
 
         override fun apertar(dedo: Int, x: Int, y: Int, xMundo: Float, yMundo: Float, chave: Any?) {
             // Os botões valem quando o dedo sai (em tocar); o chão, já no toque.
-            if (conversando || noClarao || chave != null) return
+            if (conversando || travado || chave != null) return
             dedoNoMapa = dedo
             val (c, l) = tela.tileEm(ap, xMundo, yMundo)
             ex.tocar(c, l)
         }
 
         override fun arrastar(dedo: Int, x: Int, y: Int, xMundo: Float, yMundo: Float) {
-            if (dedo != dedoNoMapa || conversando || noClarao) return
+            if (dedo != dedoNoMapa || conversando || travado) return
             val (c, l) = tela.tileEm(ap, xMundo, yMundo)
             ex.seguirDedo(c, l)
         }
@@ -1270,7 +1328,7 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
         }
 
         override fun tocar(chave: Any?) {
-            if (noClarao) return
+            if (travado) return
             if (conversando) {
                 when {
                     chave is Toque.Girar -> girar(chave.passos)
@@ -1291,7 +1349,7 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
 
         override fun girar(passos: Int) {
             when {
-                noClarao -> Unit
+                travado -> Unit
                 conversando -> if (naPergunta()) escolhida = (escolhida + passos).mod(falas[fala].escolhas.size)
                 else -> ex.girar(passos)
             }
@@ -1299,7 +1357,7 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
 
         override fun voltar(): Boolean {
             when {
-                noClarao -> Unit
+                travado -> Unit
                 conversando -> terminarConversa()
                 else -> sair(menu())
             }
@@ -1314,6 +1372,14 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
                 if (tempoDoClarao >= TelaExploracao.DURACAO_DA_EMBOSCADA) depois()
                 return
             }
+            val pt = passagem
+            if (pt != null) {
+                tempoDaPassagem += segundos
+                ex.atualizar(segundos)
+                if (tempoDaPassagem >= DURACAO_DA_PASSAGEM) atravessar(pt)
+                return
+            }
+            if (tempoDaEntrada < DURACAO_DA_PASSAGEM) tempoDaEntrada += segundos
             when (val a = ex.atualizar(segundos)) {
                 is Acontecimento.Chegou -> chegar(a.interesse)
                 is Acontecimento.Emboscada -> emboscar(a.bando)
@@ -1348,6 +1414,39 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
             modo = m
         }
 
+        /** Entra (ou sai) por uma passagem: o herói para, a tela escurece e, no escuro, ele vai para o outro mapa. */
+        private fun entrarPor(pt: Ponto) {
+            if (pt.destino == null) return
+            ex.heroi.parar()
+            p.posicionar(ex.heroi.coluna, ex.heroi.linha)
+            passagem = pt
+            tempoDaPassagem = 0f
+            ex.pausado = true
+            vibrar(25)
+        }
+
+        /** A tela está preta: o herói já está do outro lado, e o mapa novo clareia com o nome do lugar. */
+        private fun atravessar(pt: Ponto) {
+            passagem = null
+            ex.pausado = false
+            val destino = pt.destino ?: return
+            p.levarPara(destino, pt.destinoColuna, pt.destinoLinha)
+            salvar()
+            modo = explorando(entrando = true)
+            if (destino == TocaDasBrasas.ID) avisar(somDaToca())
+        }
+
+        /** O que o herói sente ao entrar na Toca: o Fagulho ainda está lá dentro, ou já não está. */
+        private fun somDaToca(): String = if (p.regiao.marcoDoChefe in p.marcos) {
+            "O ninho está quieto. Só ficou o cheiro de feno queimado."
+        } else {
+            "Lá no fundo, alguma coisa grande respira devagar."
+        }
+
+        /** No mapa de agora, a passagem que leva ao mapa [destino] (ou, sem ela, a saída para fora). */
+        private fun passagemPara(destino: MapaRegiao): Ponto? =
+            ex.mapa.pontos.firstOrNull { it.destino == destino.id } ?: ex.mapa.pontos.firstOrNull { it.destino != null }
+
         /** O clarão: a tela pisca branca duas vezes e escurece; [depois] começa a luta. */
         private fun clarao(depois: () -> Unit) {
             aoFimDoClarao = depois
@@ -1367,6 +1466,7 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
             val e = b.bando.encontro(
                 p.regiao, b.andarilho.x / TILE, b.andarilho.y / TILE, h.x / TILE, h.y / TILE, b.nivel,
                 semente = vezDosBandos * 101 + ex.bandos.indexOf(b),
+                noMapa = ex.mapa.id.takeIf { ex.mapa.interior },
             )
             val l = Luta(e, missao = null, historia = false, inicio = h.x to h.y)
             lutaDoBando = l to b
@@ -1514,6 +1614,8 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
             val hc = h.x / TILE
             val hl = h.y / TILE
             for (m in aceitas) {
+                // Só conta a missão cujo lugar fica neste mapa (a do Fagulho é dentro da Toca).
+                if (m.encontro.mapa !== ex.mapa) continue
                 val raio = if (m.principal) Missoes.RAIO_DA_CHEGADA_NA_PRINCIPAL else Missoes.RAIO_DA_CHEGADA
                 val dc = hc - m.coluna
                 val dl = hl - m.linha
@@ -1577,14 +1679,19 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
                         "Troncos queimados fecham a estrada. Só passa quem vencer a coisa que se esconde na Toca das Brasas."
                     },
                 )
-                TipoDePonto.TOCA -> ler(
-                    i, pt.nome,
-                    if (chefeVencido) {
-                        "A toca está fria e vazia. Só ficou o cheiro de feno queimado."
-                    } else {
-                        "Um bafo quente sai da toca. Lá dentro, alguma coisa grande respira devagar."
-                    },
-                )
+                TipoDePonto.TOCA -> if (pt.destino != null) {
+                    entrarPor(pt)
+                } else {
+                    ler(
+                        i, pt.nome,
+                        if (chefeVencido) {
+                            "A toca está fria e vazia. Só ficou o cheiro de feno queimado."
+                        } else {
+                            "Um bafo quente sai da toca. Lá dentro, alguma coisa grande respira devagar."
+                        },
+                    )
+                }
+                TipoDePonto.PASSAGEM -> entrarPor(pt)
             }
         }
 
@@ -2153,6 +2260,9 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
     /** O aviso que está no pé da tela, se houver. */
     internal val avisoAgora: String? get() = aviso
 
+    /** Na luta: o mapa em que ela acontece (o de fora da região, ou a Toca). */
+    internal val mapaDaLuta: MapaRegiao? get() = (modo as? Luta)?.encontro?.mapa
+
     /** Na conversa: a cena, a fala de agora e se ela está esperando a escolha. */
     internal val cenaAgora: String? get() = (modo as? Conversa)?.cenaAtual
     internal val falaAgora: Fala? get() = (modo as? Conversa)?.falaAtual
@@ -2188,7 +2298,11 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
             "bau.lagoa" to (25 to 2),
             "bau.cemiterio" to (120 to 0),
             "bau.pedreira" to (200 to 1),
+            "bau.toca" to (150 to 1),
         )
+
+        /** Segundos da tela escurecendo numa passagem (a boca da Toca), e o mesmo clareando do outro lado. */
+        const val DURACAO_DA_PASSAGEM = 0.35f
 
         /** Segundos de moedas voando, depois da vitória, antes da janela; e o mesmo na derrota. */
         const val ESPERA_DA_VITORIA = 1.6f

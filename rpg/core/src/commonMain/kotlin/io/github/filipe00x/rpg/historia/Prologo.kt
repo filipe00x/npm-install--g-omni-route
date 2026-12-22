@@ -90,7 +90,7 @@ internal val CENAS_DO_PROLOGO: List<Cena> = listOf(
         HEROI diz "Quem mandou?"
         FAGULHO diz "O cavaleiro sem rosto. Ele sabia o dia, a hora e a vila. Só não sabia quem ia brilhar."
         FAGULHO diz "Pergunta pro velho do cajado quantas vezes essa luz já desceu. Pergunta. E olha a cara dele."
-        NARRADOR diz "O Fagulho virou cinza. O vento levou a cinza para o leste, pela estrada que sai do vale."
+        NARRADOR diz "O Fagulho virou cinza. Um sopro quente saiu da fenda e levou a cinza para fora, rumo à estrada do leste."
     },
     cena("prologo.partida", Parte.PROLOGO, "A partida", "Portão de Vila Aurora, de manhã", nota = "Depois da Toca das Brasas.") {
         AYAME diz "A doutrina pede que o herói não viaje só. Akari, minha filha, você será a primeira dos Quatro Fiéis."

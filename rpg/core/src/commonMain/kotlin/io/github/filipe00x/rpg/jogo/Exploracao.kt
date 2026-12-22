@@ -721,12 +721,18 @@ class Exploracao(
         zona = mapa.zonaEm(c, l)
     }
 
+    /** O nome da área entra de novo no alto (o herói acabou de chegar ao mapa por uma passagem). */
+    fun mostrarONome() {
+        zona = mapa.zonaEm(heroi.coluna, heroi.linha)
+        tempoNaZona = 0f
+    }
+
     // ---- Os bandos ----------------------------------------------------------------------------------
 
     /**
      * Espalha os bandos pelas áreas perigosas do mapa, de novo: cada área com nível ([niveis]) ganha um ou
      * dois, sorteados entre os [possiveis] que andam nela, longe do herói. [vez] muda o sorteio (cada
-     * descanso traz monstros novos).
+     * descanso traz monstros novos). Num lugar fechado (a Toca), só entra o bando que tem a área na lista.
      */
     fun espalharBandos(possiveis: List<Bando>, niveis: Map<String, IntRange>, vez: Int) {
         bandos.clear()
@@ -734,7 +740,9 @@ class Exploracao(
         val sorte = Random(semente * 7919 + vez)
         for (z in mapa.zonas) {
             val faixa = niveis[z.nome] ?: continue
-            val daZona = possiveis.filter { (it.zonas.isEmpty() || z.nome in it.zonas) && it.nivelMinimo <= faixa.last }
+            val daZona = possiveis.filter {
+                (z.nome in it.zonas || (it.zonas.isEmpty() && !mapa.interior)) && it.nivelMinimo <= faixa.last
+            }
             if (daZona.isEmpty()) continue
             val quantos = if (z.largura * z.altura >= 100) 2 else 1
             repeat(quantos) { k ->

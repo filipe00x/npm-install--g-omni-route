@@ -15,6 +15,7 @@ import io.github.filipe00x.rpg.historia.Personagem.VO_UME
 import io.github.filipe00x.rpg.historia.Personagem.YUTO
 import io.github.filipe00x.rpg.historia.Roteiro
 import io.github.filipe00x.rpg.mundo.Regiao
+import io.github.filipe00x.rpg.mundo.TocaDasBrasas
 
 /**
  * Uma missão: uma historinha com uma luta no fim. Quem pede ([quemPede]) conta o problema, o herói
@@ -461,21 +462,23 @@ object Missoes {
         Missao(
             "vale.toca", "A Toca das Brasas",
             "O Fagulho, o Diabrete-Mor, lambe as feridas na Toca das Brasas. Vença-o para abrir a estrada.",
-            // Provisório: o chefe de verdade (Encontros.CHEFE_DO_VALE) chega com o combate novo.
+            // Provisório: o chefe de verdade (Encontros.CHEFE_DO_VALE) chega com o combate novo. A luta é
+            // dentro da toca, na câmara do ninho.
             Encontro(
                 "vale.toca", "A Toca das Brasas", Regiao.VALE_DO_TRIGO,
-                heroiColuna = 54.5f, heroiLinha = 38.5f, zonaColuna = 54f, zonaLinha = 37.5f,
+                heroiColuna = TocaDasBrasas.HEROI_NA_ARENA.first, heroiLinha = TocaDasBrasas.HEROI_NA_ARENA.second,
+                zonaColuna = TocaDasBrasas.CENTRO_DA_ARENA.first, zonaLinha = TocaDasBrasas.CENTRO_DA_ARENA.second,
                 monstros = listOf(
-                    m(Especie.DIABRETE, 54.5f, 35.5f),
-                    m(Especie.DIABRETE, 52f, 37f),
-                    m(Especie.DIABRETE, 57f, 38f),
-                    m(Especie.CORVO, 55f, 40f),
+                    m(Especie.DIABRETE, TocaDasBrasas.FENDA_DO_COVIL.first, TocaDasBrasas.FENDA_DO_COVIL.second),
+                    m(Especie.DIABRETE, 12.5f, 6f),
+                    m(Especie.DIABRETE, 18.5f, 6f),
+                    m(Especie.DIABRETE, 15.5f, 7.5f),
                 ),
-                nivel = 10, podeFugir = false, semente = 71,
+                nivel = 10, podeFugir = false, semente = 71, noMapa = TocaDasBrasas.ID,
             ),
             principal = true, quemPede = PIARO, lugar = "a Toca das Brasas",
             chegada = falas {
-                NARRADOR diz "O chão da clareira estava quente como pedra de forno. Da boca da toca, saiu uma risada fina."
+                NARRADOR diz "O chão da câmara estava quente como pedra de forno. Lá do fundo, da fenda, saiu uma risada fina."
                 FAGULHO diz "Olha só! {O camponês|A camponesa} que brilha! Veio buscar o resto do fogo?"
             },
         ),

@@ -10,6 +10,8 @@ import io.github.filipe00x.rpg.combate.Inimigo
 import io.github.filipe00x.rpg.combate.Piloto
 import io.github.filipe00x.rpg.historia.Personagem
 import io.github.filipe00x.rpg.mundo.Regiao
+import io.github.filipe00x.rpg.mundo.TocaDasBrasas
+import io.github.filipe00x.rpg.mundo.ValeDoTrigo
 import io.github.filipe00x.rpg.telas.Aparelho
 import io.github.filipe00x.rpg.telas.BotaoDaLuta
 import io.github.filipe00x.rpg.telas.CampoDaCriacao
@@ -22,6 +24,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.test.fail
 
@@ -204,9 +207,30 @@ class JogoTest {
         return sqrt(dc * dc + dl * dl)
     }
 
+    /**
+     * Vai a pé até a passagem para o mapa [destino] (a boca da Toca, a saída dela), entra e espera a tela
+     * clarear do outro lado.
+     */
+    private fun Jogo.atravessar(destino: String, maximo: Float = 60f) {
+        val ex = assertNotNull(exploracaoAgora)
+        ex.bandos.clear()
+        val pt = assertNotNull(ex.mapa.pontos.firstOrNull { it.destino == destino }, "Sem passagem para $destino em ${ex.mapa.nome}")
+        irAoPonto(pt.id)
+        var t = 0f
+        while (exploracaoAgora?.mapa?.id != destino && t < maximo) {
+            andar(0.25f)
+            t += 0.25f
+        }
+        assertEquals(destino, exploracaoAgora?.mapa?.id, "Não passou para $destino em $maximo s (${ap.nome})")
+        andar(0.5f)
+        assertNotNull(exploracaoAgora).bandos.clear()
+    }
+
     /** Põe o herói no lugar da missão [id] (já aceita) e espera a chegada: a cena e a pergunta, Lutar ou Agora não. */
     private fun Jogo.chegarNaMissao(id: String): List<String> {
         val m = assertNotNull(Missoes.missao(id))
+        // O lugar pode ficar em outro mapa (o Fagulho espera dentro da Toca): entra primeiro.
+        if (m.encontro.mapa !== assertNotNull(exploracaoAgora).mapa) atravessar(m.encontro.mapa.id)
         val ex = assertNotNull(exploracaoAgora)
         ex.bandos.clear()
         val (c, l) = Caminhos.perto(ex.campo, m.coluna.toInt(), m.linha.toInt())
@@ -493,6 +517,12 @@ class JogoTest {
         assertEquals(partida.vidaMax, partida.vida)
         j.escolher("Continuar")
         assertEquals("mapa", j.nomeDoModo)
+        // A luta foi dentro da Toca, mas quem cai acorda na estalagem da vila.
+        assertNull(partida.mapa)
+        val estalagem = assertNotNull(ValeDoTrigo.mapa.ponto("estalagem"))
+        val ex = assertNotNull(j.exploracaoAgora)
+        assertEquals(ValeDoTrigo.ID, ex.mapa.id)
+        assertEquals(estalagem.pisoColuna to estalagem.pisoLinha, ex.heroi.coluna to ex.heroi.linha)
 
         // Na história, cair só recomeça a luta.
         val q = Partida(Aparencia("Rui"))
@@ -845,5 +875,78 @@ class JogoTest {
         j.escolher("Continuar")
         assertEquals("mapa", j.nomeDoModo)
         assertEquals(destino, ex.heroi.coluna to ex.heroi.linha)
+    }
+
+    /** A boca da Toca leva para dentro da caverna, a saída traz de volta, e o jogo salvo lá dentro volta lá. */
+    @Test
+    fun aTocaDasBrasasSeEntraESeSai() {
+        for (ap in listOf(aparelhos.first(), aparelhos.last())) {
+            val j = noVale(ap)
+            j.atravessar(TocaDasBrasas.ID)
+            val ex = assertNotNull(j.exploracaoAgora)
+            assertEquals(TocaDasBrasas.ENTRADA, ex.heroi.coluna to ex.heroi.linha)
+            assertEquals(TocaDasBrasas.ID, assertNotNull(j.partida).mapa)
+            assertEquals("Túnel da Toca", ex.zona)
+            assertEquals("Lá no fundo, alguma coisa grande respira devagar.", j.avisoAgora)
+            // Dentro, os bandos nascem de novo (o atravessar tirou os de antes); só os de fogo, e nunca no ninho.
+            ex.espalharBandos(Bandos.da(Regiao.VALE_DO_TRIGO), ex.mapa.niveisDasZonas, 3)
+            for (b in ex.bandos) {
+                assertTrue("Túnel da Toca" in b.bando.zonas, "${b.bando.id} não anda na Toca")
+                assertEquals("Túnel da Toca", ex.mapa.zonaEm(b.casaColuna, b.casaLinha))
+            }
+            ex.bandos.clear()
+
+            // O jogo salvo dentro da Toca volta dentro da Toca.
+            assertTrue(j.voltar())
+            assertEquals("menu", j.nomeDoModo)
+            val texto = assertNotNull(j.salvo())
+            assertTrue("mapa=toca" in texto)
+            val outra = Jogo(ap, texto)
+            outra.escolher("Continuar")
+            val dentro = assertNotNull(outra.exploracaoAgora)
+            assertEquals(TocaDasBrasas.ID, dentro.mapa.id)
+            assertEquals(TocaDasBrasas.ENTRADA, dentro.heroi.coluna to dentro.heroi.linha)
+            j.escolher("Continuar")
+
+            // A saída leva de volta ao vale, um passo à frente da boca.
+            j.atravessar(ValeDoTrigo.ID)
+            val fora = assertNotNull(j.exploracaoAgora)
+            assertEquals(TocaDasBrasas.SAIDA_NO_VALE, fora.heroi.coluna to fora.heroi.linha)
+            assertNull(assertNotNull(j.partida).mapa)
+            assertFalse("mapa=" in assertNotNull(j.partida).salvar())
+        }
+    }
+
+    /** O Fagulho espera na câmara do ninho: lá fora, a seta aponta a boca da Toca; dentro, a chegada abre a luta. */
+    @Test
+    fun oFagulhoEsperaNaCamaraDoNinho() {
+        val ap = aparelhos.first()
+        val principal = assertNotNull(Missoes.principal(Regiao.VALE_DO_TRIGO))
+        val j = noVale(ap) { it.seguida = principal.id }
+        val ex = assertNotNull(j.exploracaoAgora)
+        ex.bandos.clear()
+        // Lá fora, a seta da missão principal (seguida no quadro) aponta para a boca da Toca.
+        val boca = assertNotNull(ValeDoTrigo.mapa.ponto("toca"))
+        val alvo = assertNotNull(j.alvoNoMapa)
+        assertEquals(principal.nome, alvo.missao)
+        assertEquals((boca.pisoColuna + 0.5f) * TILE, alvo.x)
+        assertEquals((boca.pisoLinha + 0.5f) * TILE, alvo.y)
+        // Parado na boca, do lado de fora, a chegada não abre: o lugar é lá dentro.
+        ex.porHeroi(TocaDasBrasas.SAIDA_NO_VALE.first, TocaDasBrasas.SAIDA_NO_VALE.second)
+        j.andar(1f)
+        assertNull(j.falaNoMapa)
+
+        // Dentro, a seta aponta para o lugar da luta, e chegar perto abre a cena, com Lutar.
+        j.atravessar(TocaDasBrasas.ID)
+        val dentro = assertNotNull(j.alvoNoMapa)
+        assertTrue(dentro.lugar)
+        assertEquals(principal.coluna * TILE, dentro.x)
+        assertEquals(principal.linha * TILE, dentro.y)
+        val textos = j.chegarNaMissao(principal.id)
+        assertTrue(textos.any { "fenda" in it }, "A cena da chegada não fala da câmara: $textos")
+        j.responder(0)
+        j.andar(1f)
+        assertEquals("luta:${principal.id}", j.nomeDoModo)
+        assertSame(TocaDasBrasas.mapa, j.mapaDaLuta)
     }
 }

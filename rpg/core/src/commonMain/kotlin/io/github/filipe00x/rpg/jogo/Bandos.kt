@@ -24,7 +24,8 @@ class Bando(
 ) {
     /**
      * A luta com o bando no meio ([coluna], [linha]) e o herói em ([heroiColuna], [heroiLinha]), em tiles,
-     * com os monstros no [nivel]. A zona da luta fica entre os dois.
+     * com os monstros no [nivel]. A zona da luta fica entre os dois. [noMapa] é o lugar fechado em que o
+     * bando estava (a Toca), ou null no mapa de fora.
      */
     fun encontro(
         regiao: Regiao,
@@ -34,11 +35,12 @@ class Bando(
         heroiLinha: Float,
         nivel: Int,
         semente: Int,
+        noMapa: String? = null,
     ): Encontro = Encontro(
         "bando.$id", nome, regiao, heroiColuna, heroiLinha,
         zonaColuna = (coluna + heroiColuna) / 2f, zonaLinha = (linha + heroiLinha) / 2f,
         monstros = monstros.map { MonstroNoEncontro(it.especie, coluna + it.dc, linha + it.dl, it.dormindo) },
-        nivel = nivel, semente = semente,
+        nivel = nivel, semente = semente, noMapa = noMapa,
     )
 }
 
@@ -67,7 +69,7 @@ object Bandos {
         Bando(
             "fogo", "Fogo na beira",
             listOf(m(Especie.DIABRETE, 0f, 0f), m(Especie.DIABRETE, 1.5f, 1f), m(Especie.CORVO, -1f, -1f)),
-            zonas = listOf("Campos Queimados", "Pedreira", "Toca das Brasas", "Lagoa dos Sapos"),
+            zonas = listOf("Campos Queimados", "Pedreira", "Toca das Brasas", "Lagoa dos Sapos", "Túnel da Toca"),
             nivelMinimo = 4,
         ),
         Bando(

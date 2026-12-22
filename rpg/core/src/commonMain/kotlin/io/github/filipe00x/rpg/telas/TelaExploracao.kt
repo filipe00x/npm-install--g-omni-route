@@ -97,6 +97,9 @@ class TelaExploracao(
     /** Segundos desde que um bando pegou o herói (o clarão antes da luta); negativo, nada. */
     var emboscada = -1f
 
+    /** O quanto a tela está escura (0 a 1): a passagem por uma boca de caverna escurece e clareia. */
+    var escuro = 0f
+
     /** Falando com alguém: a caixa da fala cobre a interface (no celular, a câmera sobe). */
     var conversando = false
 
@@ -140,8 +143,9 @@ class TelaExploracao(
         val minY = -sobraY
         val maxY = (mapaA - altura + sobraY).coerceAtLeast(minY)
         val h = ex.heroi
-        val esquerda = (h.x.roundToInt() - largura / 2).coerceIn(minX, maxX)
-        val topo = (h.y.roundToInt() - CENTRO_DO_CORPO - telaY).coerceIn(minY, maxY)
+        // Um mapa que cabe inteiro na tela (a Toca, no celular) fica parado no meio dela.
+        val esquerda = if (mapaL <= largura) (mapaL - largura) / 2 else (h.x.roundToInt() - largura / 2).coerceIn(minX, maxX)
+        val topo = if (mapaA <= baixo - cima) mapaA / 2 - telaY else (h.y.roundToInt() - CENTRO_DO_CORPO - telaY).coerceIn(minY, maxY)
         return Vista(largura, altura, Camera(esquerda, topo))
     }
 
@@ -176,6 +180,7 @@ class TelaExploracao(
             trocar = { o -> if (o.sprite === Construcoes.BAU && (o.coluna to o.linha) in baus) Construcoes.BAU_ABERTO else null },
         )
         if (emboscada >= 0f) clarao(p, v)
+        if (escuro > 0f) p.retangulo(0, 0, v.largura, v.altura, Cor.comAlfa(Paleta.PRETO, (255 * escuro).roundToInt().coerceIn(0, 255)))
     }
 
     /** Os tiles que aparecem na câmera (com um de folga), dentro do mapa. */
@@ -191,10 +196,12 @@ class TelaExploracao(
     private fun noChao(p: Pincel, v: Vista) {
         val (colunas, linhas) = visiveis(v)
         val terreno = ex.mapa.terreno
+        // Dentro da caverna não venta: a palha fica parada.
+        val vento = !ex.mapa.interior
         for (l in linhas) for (c in colunas) {
             when (terreno[c, l]) {
                 Solo.AGUA -> brilhoNaAgua(p, c, l)
-                Solo.TRIGO -> ventoNoTrigo(p, c, l)
+                Solo.TRIGO -> if (vento) ventoNoTrigo(p, c, l)
                 else -> Unit
             }
         }
@@ -446,6 +453,8 @@ class TelaExploracao(
     /** Desenha a interface, transparente, por cima do mundo (use um [Pincel] com camada). */
     fun desenhar(p: Pincel, ap: Aparelho) {
         val v = vista(ap)
+        // No escuro da passagem, a interface some junto com o mapa.
+        if (escuro >= 0.5f) return
         sobreOMundo(p, ap, v)
         if (conversando || emboscada >= 0f) return
         if (ap.redondo) relogio(p, ap) else celular(p, ap)
@@ -629,7 +638,7 @@ class TelaExploracao(
         val z = ex.mapa.zonaDe(ex.heroi.coluna, ex.heroi.linha)
         val n = z?.niveis
         val texto = when {
-            n != null -> "Monstros NV ${n.first}-${n.last}"
+            n != null -> if (n.first == n.last) "Monstros NV ${n.first}" else "Monstros NV ${n.first}-${n.last}"
             z != null -> "Lugar seguro"
             else -> ex.mapa.niveis
         }

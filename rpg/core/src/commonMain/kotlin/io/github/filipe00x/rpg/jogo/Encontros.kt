@@ -4,8 +4,8 @@ import io.github.filipe00x.rpg.arte.TILE
 import io.github.filipe00x.rpg.combate.Especie
 import io.github.filipe00x.rpg.combate.Inimigo
 import io.github.filipe00x.rpg.mundo.MapaRegiao
+import io.github.filipe00x.rpg.mundo.Mapas
 import io.github.filipe00x.rpg.mundo.Regiao
-import io.github.filipe00x.rpg.mundo.ValeDoTrigo
 
 /** Um monstro de um encontro: a espécie, onde ele começa (em tiles) e se está dormindo. */
 class MonstroNoEncontro(val especie: Especie, val coluna: Float, val linha: Float, val dormindo: Boolean = false)
@@ -27,8 +27,10 @@ class Encontro(
     val nivel: Int? = null,
     val podeFugir: Boolean = true,
     val semente: Int = 1,
+    /** O id do mapa em que a luta acontece, quando não é o de fora da região (a Toca das Brasas). */
+    val noMapa: String? = null,
 ) {
-    val mapa: MapaRegiao get() = Encontros.mapaDa(regiao)
+    val mapa: MapaRegiao get() = noMapa?.let { Mapas.de(it) } ?: Encontros.mapaDa(regiao)
 
     /** Os monstros prontos para a luta. */
     fun inimigos(): List<Inimigo> = monstros.map {
@@ -38,11 +40,7 @@ class Encontro(
 
 /** As lutas do jogo, por região. */
 object Encontros {
-    fun mapaDa(r: Regiao): MapaRegiao = when (r) {
-        Regiao.VALE_DO_TRIGO -> ValeDoTrigo.mapa
-        // As outras regiões ainda não têm mapa: até lá, as lutas delas acontecem no Vale do Trigo.
-        else -> ValeDoTrigo.mapa
-    }
+    fun mapaDa(r: Regiao): MapaRegiao = Mapas.daRegiao(r)
 
     internal fun m(e: Especie, c: Float, l: Float, dormindo: Boolean = false) = MonstroNoEncontro(e, c, l, dormindo)
 

@@ -22,6 +22,7 @@ import io.github.filipe00x.rpg.itens.Item
 import io.github.filipe00x.rpg.itens.ItemDeArma
 import io.github.filipe00x.rpg.itens.ItemDeArmadura
 import io.github.filipe00x.rpg.itens.atributos
+import io.github.filipe00x.rpg.mundo.Mapas
 import io.github.filipe00x.rpg.mundo.Regiao
 
 /**
@@ -65,10 +66,22 @@ class Partida(var aparencia: Aparencia) {
     var coluna = -1
     var linha = -1
 
-    /** Põe o herói no tile ([c], [l]) do mapa da região. */
+    /**
+     * O id do mapa em que o herói está, quando é um lugar fechado da região (a Toca das Brasas); null
+     * quando ele está no mapa de fora.
+     */
+    var mapa: String? = null
+
+    /** Põe o herói no tile ([c], [l]) do mapa em que ele está. */
     fun posicionar(c: Int, l: Int) {
         coluna = c
         linha = l
+    }
+
+    /** Leva o herói para o tile ([c], [l]) do mapa [id] (null ou o id do mapa de fora: o de fora). */
+    fun levarPara(id: String?, c: Int, l: Int) {
+        mapa = id?.takeUnless { Mapas.deFora(it) }
+        posicionar(c, l)
     }
 
     /** O passo da história em que o jogador está (veja [Enredo]). */
@@ -290,6 +303,7 @@ class Partida(var aparencia: Aparencia) {
         linha("regiao", regiao.name)
         linha("lugar", lugar)
         if (coluna >= 0 && linha >= 0) linha("posicao", "$coluna,$linha")
+        mapa?.let { linha("mapa", it) }
         linha("passo", passo)
         if (marcos.isNotEmpty()) linha("marcos", marcos.sorted().joinToString(","))
         seguida?.let { linha("seguida", it) }
@@ -368,6 +382,7 @@ class Partida(var aparencia: Aparencia) {
                 val l = partes.getOrNull(1)?.toIntOrNull()
                 if (c != null && l != null && c >= 0 && l >= 0) p.posicionar(c, l)
             }
+            p.mapa = v["mapa"]?.takeIf { Mapas.de(it) != null && !Mapas.deFora(it) }
             v["marcos"]?.split(',')?.filter { it.isNotBlank() }?.let { p.marcos += it }
             p.passo = v["passo"]?.takeIf { Enredo.existe(it) }?.let { Enredo.ajustar(it, p.marcos) } ?: Enredo.PRIMEIRO
             p.seguida = v["seguida"]?.takeIf { Missoes.missao(it) != null }

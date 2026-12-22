@@ -2,6 +2,7 @@ package io.github.filipe00x.rpg.jogo
 
 import io.github.filipe00x.rpg.historia.Historia
 import io.github.filipe00x.rpg.mundo.Regiao
+import io.github.filipe00x.rpg.mundo.TocaDasBrasas
 import io.github.filipe00x.rpg.telas.Luz
 
 /**
@@ -12,6 +13,7 @@ sealed class Passo(val id: String) {
     /**
      * As falas [de] a [ate] (inclusive) da [cena], com o herói no tile ([coluna], [linha]) do mapa e a
      * [luz] da hora. [desvio] diz o que acontece numa pergunta; [junta] é quem entra no grupo no fim.
+     * [mapa] é o lugar fechado em que a cena acontece (a Toca), ou null no mapa de fora da região.
      */
     class Conversa(
         id: String,
@@ -23,6 +25,7 @@ sealed class Passo(val id: String) {
         val linha: Int,
         val desvio: Desvio? = null,
         val junta: Companheiro? = null,
+        val mapa: String? = null,
     ) : Passo(id)
 
     /**
@@ -70,7 +73,7 @@ object Enredo {
         Passo.Conversa("bencao", "prologo.bencao", 0, 7, Luz.FEIXE, 17, 21, desvio = Desvio(1, "prologo.recusa")),
         Passo.Conversa("manha", "prologo.manha", 0, 7, Luz.DIA, 11, 6),
         Passo.Livre("vale", ate = Regiao.VALE_DO_TRIGO.marcoDoChefe),
-        Passo.Conversa("toca", "prologo.toca", 0, 5, Luz.DIA, 54, 37),
+        Passo.Conversa("toca", "prologo.toca", 0, 5, Luz.DIA, 15, 9, mapa = TocaDasBrasas.ID),
         Passo.Conversa("partida", "prologo.partida", 0, 9, Luz.DIA, 22, 12, junta = Companheiro.AKARI),
         Passo.Livre("estrada"),
     )

@@ -94,6 +94,9 @@ enum class TipoDePonto(val acao: String) {
     BAU("Abrir"),
     SAIDA("Seguir"),
     TOCA("Entrar"),
+
+    /** A saída de um lugar fechado (a caverna) de volta para fora. */
+    PASSAGEM("Sair"),
 }
 
 /**
@@ -113,6 +116,13 @@ class Ponto(
     val texto: String = "",
     val largura: Int = 1,
     val altura: Int = 1,
+    /**
+     * Para onde o ponto leva (a entrada e a saída de uma caverna): o id do mapa ([MapaRegiao.id]) e o
+     * tile em que o herói aparece lá.
+     */
+    val destino: String? = null,
+    val destinoColuna: Int = 0,
+    val destinoLinha: Int = 0,
 ) {
     fun contem(c: Int, l: Int) = c in coluna until coluna + largura && l in linha until linha + altura
 }
@@ -175,6 +185,13 @@ class MapaRegiao(
     val ambientacao: Ambientacao = Ambientacao(),
     /** Onde o herói aparece quando chega ao mapa pela primeira vez. */
     val inicio: Pair<Int, Int> = 0 to 0,
+    /**
+     * Um lugar fechado (a caverna): fora do mapa há rocha em vez de mata, e não venta. O mapa de
+     * fora, a que ele pertence, é o da região ([Regiao]).
+     */
+    val interior: Boolean = false,
+    /** O nome curto, para a partida salva saber em que mapa o herói está ("vale", "toca"). */
+    val id: String = nome.lowercase(),
 ) {
     /** O chão é desenhado uma vez só e guardado. */
     val chao: Imagem by lazy { terreno.desenhar() }

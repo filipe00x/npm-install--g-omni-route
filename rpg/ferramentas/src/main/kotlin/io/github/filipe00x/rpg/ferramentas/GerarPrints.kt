@@ -36,10 +36,14 @@ import io.github.filipe00x.rpg.historia.Chefe
 import io.github.filipe00x.rpg.historia.Historia
 import io.github.filipe00x.rpg.historia.Personagem
 import io.github.filipe00x.rpg.itens.Loja
+import io.github.filipe00x.rpg.jogo.BandoNoMapa
+import io.github.filipe00x.rpg.jogo.Bandos
 import io.github.filipe00x.rpg.jogo.Jogo
 import io.github.filipe00x.rpg.jogo.Missoes
 import io.github.filipe00x.rpg.jogo.Partida
+import io.github.filipe00x.rpg.mundo.MapaRegiao
 import io.github.filipe00x.rpg.mundo.Regiao
+import io.github.filipe00x.rpg.mundo.TocaDasBrasas
 import io.github.filipe00x.rpg.mundo.ValeDoTrigo
 import io.github.filipe00x.rpg.telas.Aparelho
 import io.github.filipe00x.rpg.telas.Ator
@@ -86,10 +90,11 @@ private val POSICAO_HEROI = HeroiNoMapa(11, 8, Heroi.noMapa(APARENCIA))
  */
 private fun fala(
     id: String, indice: Int, luz: Luz, ap: Aparelho, ultimaPagina: Boolean = false, quadro: Int = 0,
+    mapa: MapaRegiao = ValeDoTrigo.mapa, heroi: HeroiNoMapa = POSICAO_HEROI,
 ): TelaDialogo {
     val cena = Historia.cena(id)
     fun tela(pagina: Int) = TelaDialogo.daFala(
-        ValeDoTrigo.mapa, POSICAO_HEROI, cena.falas[indice], APARENCIA, cena.parte.titulo,
+        mapa, heroi, cena.falas[indice], APARENCIA, cena.parte.titulo,
         pagina = pagina, luz = luz, quadro = quadro,
     )
     val primeira = tela(0)
@@ -328,6 +333,28 @@ private val AMOSTRAS = listOf(
             chegarNaMissao("vale.corvos")
         }
     }),
+    Amostra("toca", "Dentro da Toca das Brasas", comMundo = { ap ->
+        jogo("toca", ap, { partidaDeExemplo().apply { levarPara(TocaDasBrasas.ID, 21, 19) } }) {
+            escolher("Continuar")
+            val ex = exploracaoAgora!!
+            ex.bandos.clear()
+            ex.bandos += BandoNoMapa(Bandos.DO_VALE.first { it.id == "fogo" }, 9, 25, 21, 1)
+            andar(1.2f)
+        }
+    }),
+    Amostra("toca-ninho", "A câmara do ninho do Fagulho", comMundo = { ap ->
+        jogo("toca-ninho", ap, { partidaDeExemplo().apply { levarPara(TocaDasBrasas.ID, 15, 14) } }) {
+            escolher("Continuar")
+            exploracaoAgora?.bandos?.clear()
+            andar(1.2f)
+        }
+    }),
+    Amostra("toca-chegada", "O Fagulho espera na câmara", comMundo = { ap ->
+        jogo("toca-chegada", ap, { partidaDeExemplo().apply { levarPara(TocaDasBrasas.ID, 15, 14) } }) {
+            escolher("Continuar")
+            chegarNaMissao("vale.toca")
+        }
+    }),
     Amostra("missoes", "Quadro de missões") { p, ap ->
         p.doJogo(jogo("missoes", ap, { partidaDeExemplo() }) {
             escolher("Continuar")
@@ -361,6 +388,9 @@ private val AMOSTRAS = listOf(
     },
     Amostra("dialogo-piaro", "Piaro no morro") { p, ap -> fala("prologo.morro", 4, Luz.ENTARDECER, ap).desenhar(p, ap) },
     Amostra("dialogo-ume", "A despedida da avó") { p, ap -> fala("prologo.partida", 7, Luz.DIA, ap).desenhar(p, ap) },
+    Amostra("dialogo-toca", "O Fagulho, vencido na toca") { p, ap ->
+        fala("prologo.toca", 3, Luz.DIA, ap, mapa = TocaDasBrasas.mapa, heroi = HeroiNoMapa(15, 9, Heroi.noMapa(APARENCIA))).desenhar(p, ap)
+    },
     Amostra("dialogo-diabolus", "O Rei não consegue dizer") { p, ap -> fala("ato3.diabolus", 2, Luz.NOITE, ap, quadro = 1).desenhar(p, ap) },
     Amostra("dialogo-berta", "Dona Berta no acampamento") { p, ap -> fala("acampamento.berta", 3, Luz.NOITE, ap).desenhar(p, ap) },
     Amostra("loja", "Loja da cidade") { p, ap -> loja().desenhar(p, ap) },
@@ -385,6 +415,7 @@ fun main(args: Array<String>) {
     if (args.firstOrNull() == "mapa") {
         val destino = File(args.getOrNull(1) ?: "docs/prova-visual").apply { mkdirs() }
         salvar(mapaInteiro(), File(destino, "mapa-vale-do-trigo.png"))
+        salvar(mapaInteiro(TocaDasBrasas.mapa), File(destino, "mapa-toca-das-brasas.png"))
         return
     }
     // Só algumas amostras, pelo nome, para conferir uma tela: `run --args="so pasta mapa mapa-fala"`.
@@ -589,8 +620,7 @@ private fun mascaraRedonda(img: BufferedImage, foraTransparente: Boolean) {
 }
 
 /** O mapa inteiro do Vale do Trigo, em tamanho real (1 pixel do jogo por pixel), com os moradores em casa. */
-private fun mapaInteiro(): BufferedImage {
-    val mapa = ValeDoTrigo.mapa
+private fun mapaInteiro(mapa: MapaRegiao = ValeDoTrigo.mapa): BufferedImage {
     val img = Imagem(mapa.chao.largura, mapa.chao.altura)
     val p = Pincel(img)
     val moradores = mapa.moradores.map { m ->

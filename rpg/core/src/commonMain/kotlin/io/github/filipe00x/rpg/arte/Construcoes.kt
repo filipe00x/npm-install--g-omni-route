@@ -677,6 +677,118 @@ object Construcoes {
         Sprite.de(img)
     }
 
+    // ---- O interior da Toca das Brasas ------------------------------------------------------------
+
+    /** Estalagmite, 16×24: a ponta de pedra que sobe do chão da caverna. Segura passo e tiro. */
+    val ESTALAGMITE: Sprite by lazy {
+        val img = Imagem(16, 24)
+        val p = Pincel(img)
+        p.esfera(8f, 19f, 6f, 4f, ROCHA, brilho = -0.08f)
+        // O cone em três degraus, com a luz da esquerda.
+        for (y in 4..19) {
+            val meia = 1 + (y - 4) * 5 / 15
+            p.linhaH(8 - meia, y, meia * 2, Paleta.PEDRA1)
+            p.ponto(8 - meia, y, Paleta.PEDRA2)
+            if (meia > 1) p.ponto(8 + meia - 1, y, Paleta.PEDRA0)
+        }
+        p.linhaV(7, 6, 10, Paleta.PEDRA3)
+        p.linha(9, 10, 10, 15, Paleta.PEDRA0)
+        // Uma gota de brasa escorrida, do calor da toca.
+        p.ponto(6, 17, BRASA[0])
+        contornar(img, Paleta.CONTORNO)
+        Objetos.sombra(img, 8, 23, 6, 1)
+        Sprite.de(img)
+    }
+
+    /** Ossos espalhados no chão, 16×16: o que sobrou do jantar do Fagulho. Só enfeite. */
+    val OSSOS: Sprite by lazy {
+        val img = Imagem(16, 16)
+        val p = Pincel(img)
+        fun osso(x0: Int, y0: Int, x1: Int, y1: Int) {
+            p.linha(x0, y0, x1, y1, Paleta.OSSO2)
+            for ((x, y) in listOf(x0 to y0, x1 to y1)) {
+                p.ponto(x - 1, y, Paleta.OSSO2)
+                p.ponto(x, y - 1, Paleta.OSSO1)
+            }
+        }
+        osso(3, 11, 10, 8)
+        osso(6, 13, 12, 13)
+        // Um crânio pequeno de javali.
+        p.elipseCheia(12, 8, 3, 2, Paleta.OSSO2)
+        p.ponto(11, 8, CARVAO[0])
+        p.ponto(13, 7, Paleta.OSSO1)
+        contornar(img, CARVAO[0])
+        Sprite.de(img)
+    }
+
+    /** Monte de brasas, 16×16: carvão aceso que o Fagulho junta para dormir quentinho. Só enfeite. */
+    val BRASEIRO: Sprite by lazy {
+        val img = Imagem(16, 16)
+        val p = Pincel(img)
+        p.elipseCheia(8, 11, 6, 3, CARVAO[1])
+        p.elipseCheia(8, 10, 4, 2, BRASA[0])
+        for ((x, y, k) in listOf(Triple(6, 10, 1), Triple(9, 9, 2), Triple(10, 11, 1), Triple(5, 12, 0), Triple(8, 11, 3))) p.ponto(x, y, BRASA[k])
+        p.ponto(7, 9, CARVAO[2])
+        p.ponto(11, 10, CARVAO[2])
+        contornar(img, CARVAO[0])
+        Sprite.de(img)
+    }
+
+    /**
+     * A fenda do covil, 48×32 (3 tiles de largura, na parede do fundo da câmara): o buraco por onde o
+     * Fagulho entra e sai, com o calor vermelho lá dentro e garras riscadas na pedra.
+     */
+    val FENDA: Sprite by lazy {
+        val img = Imagem(48, 32)
+        val p = Pincel(img)
+        p.esfera(24f, 20f, 23f, 12f, ROCHA, brilho = -0.2f)
+        // A boca, em arco, com o fundo em brasa.
+        p.elipseCheia(24, 26, 13, 12, Cor.rgb(0x120A0E))
+        p.retangulo(11, 26, 27, 6, Cor.rgb(0x120A0E))
+        p.elipseCheia(24, 29, 9, 5, BRASA[0])
+        p.elipseCheia(24, 30, 5, 3, BRASA[1])
+        p.linhaH(22, 30, 5, BRASA[2])
+        p.ponto(24, 29, BRASA[3])
+        // Dois olhos? Não: duas brasas maiores, que parecem olhos de longe.
+        p.ponto(19, 24, BRASA[1])
+        p.ponto(29, 24, BRASA[1])
+        // As garras na pedra, dos dois lados.
+        for (k in 0 until 3) {
+            p.linha(5 + k * 2, 12, 3 + k * 2, 20, Paleta.PEDRA0)
+            p.linha(39 + k * 2, 12, 41 + k * 2, 20, Paleta.PEDRA0)
+        }
+        contornar(img, Paleta.CONTORNO)
+        Sprite.de(img)
+    }
+
+    /**
+     * A luz do dia entrando pela boca da toca, 64×32 (4 tiles de largura, no chão das duas últimas linhas):
+     * mais forte perto da saída e sumindo para dentro, em pontilhado, com tufos de capim lá fora. Mostra
+     * de longe por onde se sai.
+     */
+    val LUZ_DA_SAIDA: Sprite by lazy {
+        val img = Imagem(64, 32)
+        val clara = Cor.misturar(Paleta.PEDRA2, Paleta.BRANCO, 0.5f)
+        val morna = Cor.misturar(Paleta.PEDRA2, Paleta.TRIGO3, 0.45f)
+        for (y in 0 until 32) for (x in 0 until 64) {
+            val f = y / 31f
+            val lado = (1f - abs(x - 31.5f) / 34f).coerceIn(0f, 1f)
+            val d = f * f * lado
+            if (d <= 0.04f || limiarBayer(x, y) >= d) continue
+            img[x, y] = if (d > 0.55f) clara else morna
+        }
+        val p = Pincel(img)
+        // Os tufos de capim de fora, que o vento empurra para dentro.
+        for (x in listOf(6, 15, 27, 38, 47, 57)) {
+            val k = ruido(x, 3, 61).mod(2)
+            p.ponto(x, 31, Paleta.GRAMA1)
+            p.ponto(x - 1, 30, Paleta.GRAMA2)
+            p.ponto(x + 1, 30 - k, Paleta.GRAMA2)
+            p.ponto(x, 29 - k, Paleta.GRAMA3)
+        }
+        Sprite.de(img)
+    }
+
     // ---- Miudezas -------------------------------------------------------------------------------
 
     /** Baú fechado, 16×16. */

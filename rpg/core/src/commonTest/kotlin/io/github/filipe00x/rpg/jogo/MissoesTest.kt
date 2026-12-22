@@ -9,6 +9,7 @@ import io.github.filipe00x.rpg.historia.Fala
 import io.github.filipe00x.rpg.historia.Personagem
 import io.github.filipe00x.rpg.historia.Texto
 import io.github.filipe00x.rpg.mundo.Regiao
+import io.github.filipe00x.rpg.mundo.TocaDasBrasas
 import io.github.filipe00x.rpg.mundo.ValeDoTrigo
 import io.github.filipe00x.rpg.telas.Aparelho
 import io.github.filipe00x.rpg.telas.TelaDialogo
@@ -17,6 +18,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
@@ -112,18 +114,23 @@ class MissoesTest {
 
     @Test
     fun oLugarDaMissaoSeAlcancaAPeEFicaForaDaVila() {
-        val casa = mapa.inicio
-        val alcance = Rotas.alcancaveis(campo, casa)
         for (m in missoes) {
+            // O lugar fica no mapa da luta: o de fora (a partir da casa) ou a Toca (a partir da entrada).
+            val noMapa = m.encontro.mapa
+            val campoDoMapa = if (noMapa === mapa) campo else Campo.de(noMapa)
+            val alcance = Rotas.alcancaveis(campoDoMapa, noMapa.inicio)
             val c = m.coluna.toInt()
             val l = m.linha.toInt()
-            assertTrue(campo.livre(c, l), "${m.id}: começa num tile ocupado ($c, $l)")
-            assertTrue(l * campo.colunas + c in alcance, "${m.id}: ($c, $l) não se alcança a pé da casa")
-            val zona = mapa.zonaDe(c, l)
+            assertTrue(campoDoMapa.livre(c, l), "${m.id}: começa num tile ocupado ($c, $l) de ${noMapa.nome}")
+            assertTrue(l * campoDoMapa.colunas + c in alcance, "${m.id}: ($c, $l) não se alcança a pé do início de ${noMapa.nome}")
+            val zona = noMapa.zonaDe(c, l)
             assertTrue(zona == null || zona.niveis != null, "${m.id}: ($c, $l) fica dentro de ${zona?.nome}, onde não há luta")
         }
-        // Dois lugares não ficam colados: senão, uma chegada passa por cima da outra.
+        // A do Fagulho é dentro da Toca, na câmara do ninho.
+        assertSame(TocaDasBrasas.mapa, assertNotNull(Missoes.principal(Regiao.VALE_DO_TRIGO)).encontro.mapa)
+        // Dois lugares do mesmo mapa não ficam colados: senão, uma chegada passa por cima da outra.
         for ((i, a) in missoes.withIndex()) for (b in missoes.drop(i + 1)) {
+            if (a.encontro.mapa !== b.encontro.mapa) continue
             assertTrue(distancia(a, b) >= Missoes.RAIO_DA_CHEGADA, "${a.id} e ${b.id} estão a ${distancia(a, b)} tiles")
         }
     }

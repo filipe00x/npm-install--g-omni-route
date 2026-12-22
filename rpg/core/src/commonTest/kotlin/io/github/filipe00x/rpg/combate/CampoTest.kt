@@ -104,9 +104,13 @@ class CampoTest {
         val javali = Empurrao.aplicar(c, meio(2), meio(0), 1f, 0f, Empurrao.DO_FINALIZADOR, Especie.JAVALI)
         assertEquals(TipoDeObjeto.PEDRA, javali.bateuEm)
         assertEquals(3f, javali.tonto)
+        val corvo = Empurrao.aplicar(c, meio(2), meio(0), 1f, 0f, Empurrao.DO_FINALIZADOR, Especie.CORVO)
+        assertNull(corvo.bateuEm, "quem voa alto passa por cima")
+        assertEquals(0f, corvo.tonto)
+        // O diabrete voa baixo: bate na pedra como quem anda.
         val diabrete = Empurrao.aplicar(c, meio(2), meio(0), 1f, 0f, Empurrao.DO_FINALIZADOR, Especie.DIABRETE)
-        assertNull(diabrete.bateuEm, "quem voa passa por cima")
-        assertEquals(0f, diabrete.tonto)
+        assertEquals(TipoDeObjeto.PEDRA, diabrete.bateuEm, "quem voa baixo bate na pedra")
+        assertTrue(diabrete.tonto > 0f)
         // Empurrado para a beira da água, o monstro fica encharcado.
         val molhado = Empurrao.aplicar(c, meio(3), meio(1), 1f, 0f, Empurrao.DO_FINALIZADOR, Especie.ESPANTALHO)
         assertTrue(molhado.encharcado)

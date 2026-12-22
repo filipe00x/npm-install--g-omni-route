@@ -94,8 +94,11 @@ object Progressao {
     fun ouroDaMissao(nivelDaMissao: Int, principal: Boolean = false): Int =
         ((15.0 + 6.0 * nivelDaMissao.toDouble().pow(1.3)) * (if (principal) 2.0 else 1.0) / 5.0).roundToInt() * 5
 
-    /** A vida máxima: cresce 5 por nível, mais a vida do equipamento. No nível 3, sem armadura, 40. */
-    fun vidaMaxima(nivel: Int, eq: Atributos): Int = 25 + 5 * nivel + eq[Atributo.VIDA]
+    /**
+     * A vida máxima: 60, mais 10 por nível, mais metade da vida do equipamento. No nível 3, sem armadura, 90;
+     * com o couro de par, 120. A armadura dá uns 20 a 45% da vida.
+     */
+    fun vidaMaxima(nivel: Int, eq: Atributos): Int = 60 + 10 * nivel + eq[Atributo.VIDA] / 2
 
     /** A magia máxima: cresce 1 por nível, mais a magia do equipamento. */
     fun magiaMaxima(nivel: Int, eq: Atributos): Int = 12 + nivel + eq[Atributo.MAGIA]
@@ -104,22 +107,36 @@ object Progressao {
     fun magico(t: TipoDeArma) = t == TipoDeArma.CAJADO || t == TipoDeArma.CETRO || t == TipoDeArma.GRIMORIO
 
     /**
-     * Quanto o dano do herói é multiplicado: +6% por nível depois do primeiro e +1% por ponto de
-     * ataque (ou de poder mágico, nas armas de magia) do equipamento.
+     * Quanto o dano do herói é multiplicado: 3,5% por nível depois do primeiro, vezes 1 + ataque/60 (ou poder
+     * mágico/60, nas armas de magia). A arma pesa: trocar de tier dá de 7 a 11% de dano.
      */
     fun forca(nivel: Int, tipo: TipoDeArma, eq: Atributos): Float {
         val atributo = if (magico(tipo)) eq[Atributo.PODER_MAGICO] else eq[Atributo.ATAQUE]
-        return 1f + 0.06f * (nivel - 1) + atributo / 100f
+        return (1f + 0.035f * (nivel - 1)) * (1f + atributo.coerceAtLeast(0) / 60f)
     }
 
-    /** A parte do dano que a defesa segura: defesa / (defesa + 80), até 60%. */
-    fun defesa(eq: Atributos): Float {
-        val d = eq[Atributo.DEFESA].coerceAtLeast(0)
-        return (d / (d + 80f)).coerceAtMost(0.6f)
+    /**
+     * A parte do dano dos golpes físicos que a defesa segura: defesa / (defesa + 75 + 2,6 × nível), até 60%.
+     * O divisor cresce com o nível: com o equipamento de par, placas seguram uns 33%, couro 22% e tecido 10%.
+     */
+    fun defesa(eq: Atributos, nivel: Int): Float = reducao(eq[Atributo.DEFESA], nivel)
+
+    /** A parte do dano mágico e de fogo que a resistência segura, na mesma conta da [defesa]. */
+    fun resistencia(eq: Atributos, nivel: Int): Float = reducao(eq[Atributo.RESISTENCIA], nivel)
+
+    private fun reducao(valor: Int, nivel: Int): Float {
+        val v = valor.coerceAtLeast(0)
+        return (v / (v + 75f + 2.6f * nivel)).coerceAtMost(0.6f)
     }
 
     /** A chance de crítico do equipamento, de 0 a 1. */
     fun critico(eq: Atributos): Float = (eq[Atributo.CRITICO] / 100f).coerceIn(0f, 0.6f)
+
+    /** Os segundos para uma carga da esquiva voltar: 3 s, menos a esquiva do equipamento em %, no mínimo 1,8 s. */
+    fun recargaDaEsquiva(eq: Atributos): Float = (3f * (1f - eq[Atributo.ESQUIVA] / 100f)).coerceIn(1.8f, 3f)
+
+    /** Quanto a velocidade do equipamento muda o passo do herói: 1 + velocidade/100, entre 0,85 e 1,2. */
+    fun velocidade(eq: Atributos): Float = (1f + eq[Atributo.VELOCIDADE] / 100f).coerceIn(0.85f, 1.2f)
 
     /**
      * Quantos pontos de uso a arma precisa para a proficiência passar de [proficiencia] para a

@@ -1,5 +1,6 @@
 package io.github.filipe00x.rpg.combate
 
+import io.github.filipe00x.rpg.arte.LinhaDeArmadura
 import io.github.filipe00x.rpg.arte.TILE
 import io.github.filipe00x.rpg.arte.Terreno
 import io.github.filipe00x.rpg.arte.TipoDeArma
@@ -72,7 +73,7 @@ class BatalhaTest {
         passarAte(b) { javali.estado == Estado.PREPARANDO && javali.faltaParaOGolpe <= 0.15f }
         b.passo(Batalha.PASSO, Comando(0f, 1f, esquivar = true))
         passarAte(b) { javali.estado == Estado.TONTO }
-        assertEquals(Especie.JAVALI.vida - 4, javali.vida)
+        assertEquals(Especie.JAVALI.vida - (javali.vidaMax * Batalha.DANO_DA_BATIDA).roundToInt(), javali.vida)
         assertTrue(b.efeitos.any { it is Efeito.Impacto && !it.fogo })
     }
 
@@ -87,6 +88,8 @@ class BatalhaTest {
             Triple(TipoDeObjeto.ARVORE, 5, 1),
         )
         val b = Batalha(mapa, heroi(meio(8), meio(1)), listOf(Inimigo(Especie.DIABRETE, meio(2), meio(1))))
+        // Sem a espera do começo: o diabrete atira de onde está, atrás da árvore.
+        b.tempo = Batalha.INICIO_DOS_ATAQUES
         passarAte(b) { b.tiros.isNotEmpty() }
         assertNull(b.tiros.single().aviso(), "atrás da árvore, a bola nem marca o chão")
         passarAte(b) { b.tiros.isEmpty() }
@@ -127,7 +130,7 @@ class BatalhaTest {
         assertTrue(b.heroi.escondido)
         assertEquals(Estado.DORMINDO, espantalho.estado, "com o herói escondido, o espantalho não acorda")
         b.passo(Batalha.PASSO, Comando(alvo = espantalho))
-        val dano = (b.heroi.ataque.dano * (1f + Emboscada.BONUS)).roundToInt()
+        val dano = (b.heroi.ataque.dano * (1f + Emboscada.BONUS) * (1f - Especie.ESPANTALHO.defesa)).roundToInt()
         assertEquals(Especie.ESPANTALHO.vida - dano, espantalho.vida)
         assertTrue(b.efeitos.any { it is Efeito.Numero && it.texto == "EMBOSCADA!" })
         assertFalse(b.heroi.escondido, "atacar revela onde ele está")
@@ -140,21 +143,28 @@ class BatalhaTest {
         val corvos = listOf(Inimigo(Especie.CORVO, meio(5), meio(1)), Inimigo(Especie.CORVO, meio(7), meio(3)))
         val b = Batalha(mapa(campoAberto), heroi, corvos)
         b.passo(Batalha.PASSO, Comando(ult = true))
-        assertTrue(b.vitoria)
+        // A ult carrega um instante, com o mundo parado, e depois sai.
+        assertTrue(b.ultCarregando > 0f)
+        assertFalse(b.vitoria)
+        passarAte(b, 1f) { b.vitoria }
         assertEquals(0, heroi.energia)
-        assertEquals(2 * (Especie.CORVO.nivel * 3 + 1), b.ouro)
+        assertEquals(2 * ((Especie.CORVO.nivel * 3 + 1) * Papel.LACAIO.peso).roundToInt(), b.ouro)
         assertEquals(2, b.efeitos.count { it is Efeito.Moeda })
     }
 
     @Test
-    fun quemSaiDaZonaFoge() {
+    fun aBordaDaZonaSeguraOHeroi() {
         val b = Batalha(mapa(campoAberto), heroi(meio(2), meio(2)), listOf(Inimigo(Especie.CORVO, meio(10), meio(2))), zonaRaio = 40f)
-        while (!b.acabou) {
-            assertTrue(b.tempo < 3f, "andando para a direita, ele devia ter saído da zona")
+        // Andando para a direita, ele para na borda e fica nela: fugir é só pela pausa.
+        var maisLonge = 0f
+        while (b.tempo < 3f && !b.acabou) {
             b.passo(Batalha.PASSO, Comando(1f, 0f))
+            val longe = b.distanciaNaZona(b.heroi.x, b.heroi.y)
+            assertTrue(longe <= b.zonaRaio, "o herói saiu da zona: $longe")
+            maisLonge = maxOf(maisLonge, longe)
         }
-        assertTrue(b.fugiu)
-        assertFalse(b.vitoria)
+        assertFalse(b.fugiu)
+        assertTrue(maisLonge > b.zonaRaio - 3f, "chegou à borda: $maisLonge")
     }
 
     /**
@@ -163,17 +173,14 @@ class BatalhaTest {
      */
     @Test
     fun oPilotoVenceALutaDoCampoDeTrigo() {
-        val heroi = Lutador(
-            "Teste", 3, TipoDeArma.ESPADA, vidaMax = 40, magiaMax = 15, x = 200f, y = 252f,
-            recargaSimples = 6f, recargaForte = 10f, recargaPeito = 12f,
-        )
+        val heroi = heroiDePar(3, TipoDeArma.ESPADA, LinhaDeArmadura.COURO, x = 200f, y = 252f)
         heroi.energia = 20
         val monstros = listOf(
             Inimigo(Especie.JAVALI, 200f, 200f),
             Inimigo(Especie.DIABRETE, 264f, 312f),
             Inimigo(Especie.ESPANTALHO, 280f, 345.6f, dormindo = true),
         )
-        val b = Batalha(ValeDoTrigo.mapa, heroi, monstros, zonaX = 236f, zonaY = 292f, semente = 7)
+        val b = Batalha(ValeDoTrigo.mapa, heroi, monstros, zonaX = 236f, zonaY = 292f, semente = 7, podeFugir = false)
         val piloto = Piloto(
             listOf(
                 Piloto.Ordem(0f),
@@ -186,15 +193,20 @@ class BatalhaTest {
         )
         var perfeitas = 0
         val vistos = HashSet<Efeito>()
-        while (!b.acabou && b.tempo < 30f) {
+        var queimou = false
+        var atirou = false
+        while (!b.acabou && b.tempo < 120f) {
             b.passo(1f / 30, piloto.comando(b))
+            queimou = queimou || monstros.last().estado == Estado.FUGINDO
+            atirou = atirou || b.tiros.any { it.tipo == TipoDeTiro.BOLA_DE_FOGO }
             perfeitas += b.efeitos.count { it is Efeito.Numero && it.texto == "PERFEITA!" && vistos.add(it) }
         }
         assertTrue(b.vitoria, "o piloto perdeu: vida ${heroi.vida}, fugiu ${b.fugiu}, em ${b.tempo} s")
         assertTrue(perfeitas >= 3, "só $perfeitas esquivas perfeitas")
-        assertTrue(b.inimigos.any { it.especie == Especie.CORVO }, "o espantalho chama os corvos")
-        assertTrue(b.campo.fogo.focos.isNotEmpty() || (0 until b.campo.linhas).any { l ->
-            (0 until b.campo.colunas).any { c -> b.campo.fogo.queimado(c, l) }
-        }, "a bola de fogo do diabrete põe fogo no trigo")
+        // O espantalho acorda e chama os corvos, a não ser que o fogo do trigo o pegue antes, dormindo.
+        val espantalho = monstros.last()
+        assertTrue(b.inimigos.any { it.especie == Especie.CORVO } || espantalho.queimando > 0f || queimou, "o espantalho não fez nada")
+        // O diabrete atira (o fogo no trigo tem o teste dele).
+        assertTrue(atirou, "o diabrete não atirou")
     }
 }

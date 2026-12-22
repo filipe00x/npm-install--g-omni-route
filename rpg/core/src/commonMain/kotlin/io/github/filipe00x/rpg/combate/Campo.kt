@@ -61,6 +61,88 @@ class Campo private constructor(
 
     fun podePisar(x: Float, y: Float, voa: Boolean = false) = livre(tile(x), tile(y), voa)
 
+    /** Quem voa baixo (o diabrete) passa por cima das cercas e da água rasa, mas não de árvores, pedras, casas e água funda. */
+    fun livreVoandoBaixo(x: Float, y: Float): Boolean {
+        val c = tile(x)
+        val l = tile(y)
+        return dentro(c, l) && !aguaFunda(c, l) && objeto(c, l)?.bloqueiaTiro != true
+    }
+
+    /** Se dá para andar em linha reta de ([x0], [y0]) até ([x1], [y1]) sem pisar num tile que segura o passo. */
+    fun linhaLivre(x0: Float, y0: Float, x1: Float, y1: Float, voa: Boolean = false): Boolean {
+        val passos = (distancia(x0, y0, x1, y1) / (TILE / 4f)).toInt() + 1
+        for (i in 1..passos) {
+            val t = i / passos.toFloat()
+            if (!podePisar(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, voa)) return false
+        }
+        return true
+    }
+
+    // A busca do caminho reusa estes vetores: nada é criado a cada busca.
+    private val veioDe = IntArray(colunas * linhas)
+    private val visto = IntArray(colunas * linhas)
+    private val fila = IntArray(colunas * linhas)
+    private var busca = 0
+
+    /**
+     * Para onde andar agora para ir a pé de ([x0], [y0]) até ([x1], [y1]) pelo caminho mais curto, contornando
+     * cercas, pedras, árvores e água funda: o ponto mais adiante do caminho que já se vê em linha reta. Null
+     * se não há caminho perto (a busca para depois de [MAXIMO_DA_BUSCA] tiles).
+     */
+    fun rumo(x0: Float, y0: Float, x1: Float, y1: Float): Pair<Float, Float>? {
+        val c0 = tile(x0)
+        val l0 = tile(y0)
+        val c1 = tile(x1)
+        val l1 = tile(y1)
+        if (!dentro(c0, l0) || !dentro(c1, l1)) return null
+        if (c0 == c1 && l0 == l1) return x1 to y1
+        busca++
+        val inicio = l0 * colunas + c0
+        val fim = l1 * colunas + c1
+        visto[inicio] = busca
+        veioDe[inicio] = inicio
+        fila[0] = inicio
+        var cabeca = 0
+        var cauda = 1
+        var achou = false
+        while (cabeca < cauda && cabeca < MAXIMO_DA_BUSCA) {
+            val t = fila[cabeca++]
+            if (t == fim) {
+                achou = true
+                break
+            }
+            val c = t % colunas
+            val l = t / colunas
+            for (k in 0 until 8) {
+                val vc = c + VIZINHOS_C[k]
+                val vl = l + VIZINHOS_L[k]
+                if (!dentro(vc, vl)) continue
+                val v = vl * colunas + vc
+                if (visto[v] == busca) continue
+                if (v != fim && !livre(vc, vl)) continue
+                // Na diagonal, só se os dois lados estão livres: nada de passar pela quina de uma cerca.
+                if (k >= 4 && (!livre(vc, l) || !livre(c, vl))) continue
+                visto[v] = busca
+                veioDe[v] = t
+                fila[cauda++] = v
+            }
+        }
+        if (!achou) return null
+        // Volta do fim até o começo, guardando o tile mais adiante que já se vê em linha reta.
+        var t = fim
+        var melhor = fim
+        var passos = 0
+        while (t != inicio) {
+            passos++
+            val x = (t % colunas + 0.5f) * TILE
+            val y = (t / colunas + 0.5f) * TILE
+            if (linhaLivre(x0, y0, x, y)) melhor = t
+            t = veioDe[t]
+        }
+        if (melhor == fim) return x1 to y1
+        return (melhor % colunas + 0.5f) * TILE to (melhor / colunas + 0.5f) * TILE
+    }
+
     /** Quanto a velocidade muda no ponto: 1,15 no caminho, 0,6 na água rasa e 1 no resto. */
     fun velocidade(x: Float, y: Float, voa: Boolean = false): Float {
         if (voa) return 1f
@@ -147,6 +229,11 @@ class Campo private constructor(
         const val NA_AGUA = 0.6f
 
         fun tile(v: Float) = floor(v / TILE).toInt()
+
+        /** Quantos tiles a busca do caminho olha antes de desistir: uma zona de luta inteira cabe. */
+        const val MAXIMO_DA_BUSCA = 900
+        private val VIZINHOS_C = intArrayOf(1, -1, 0, 0, 1, 1, -1, -1)
+        private val VIZINHOS_L = intArrayOf(0, 0, 1, -1, 1, -1, 1, -1)
 
         /**
          * O campo de um mapa: o chão de cada tile e a parte sólida de cada objeto. Nas árvores, só a

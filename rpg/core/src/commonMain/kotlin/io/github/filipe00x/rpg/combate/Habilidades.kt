@@ -35,27 +35,32 @@ class Ult(nome: String, descricao: String) : Habilidade(nome, descricao)
 /**
  * A barra de energia da ult. Ela enche quando o herói acerta, desvia e apanha. Cheia, o botão
  * da ult acende, e usar a ult gasta a barra toda. O que sobrar de uma luta fica para a próxima,
- * então dá para guardar a ult para um chefe. São valores de rascunho, para ajustar nos testes: a
- * ideia é uma ult a cada 40 a 50 s de luta.
+ * então dá para guardar a ult para um chefe. A conta dá uma ult por luta comum e 2 ou 3 por chefe.
  */
 object Energia {
     const val MAXIMA = 100
 
-    /** Cada ataque normal que acerta. */
+    /** A cada [GOLPES_POR_PONTO] ataques normais que acertam. */
     const val POR_GOLPE = 1
+    const val GOLPES_POR_PONTO = 2
 
-    /** Cada habilidade que acerta (a da classe ou a do peito), uma vez por uso. */
-    const val POR_HABILIDADE = 4
+    /** Cada monstro que uma habilidade acerta, até [ALVOS_DA_HABILIDADE] por uso. */
+    const val POR_HABILIDADE = 2
+    const val ALVOS_DA_HABILIDADE = 3
 
-    /** Cada ataque marcado no chão de que o herói escapa, saindo da área ou com a esquiva. */
-    const val POR_DESVIO = 6
+    /** Cada esquiva que tira o herói de dentro de uma área marcada (a perfeita dá [Esquiva.ENERGIA_PERFEITA]). */
+    const val POR_DESVIO = 3
 
     /** Ganha 1 de energia a cada tantos % da vida máxima que perde. */
     const val VIDA_POR_PONTO = 2
 
-    /** Quanto a barra ganha com o que aconteceu na luta, sem passar do máximo. */
+    /**
+     * Quanto a barra ganha com o que aconteceu na luta, sem passar do máximo. [habilidades] conta os monstros
+     * acertados pelas habilidades.
+     */
     fun ganho(golpes: Int, habilidades: Int, desvios: Int, vidaPerdidaPorCento: Int): Int =
-        golpes * POR_GOLPE + habilidades * POR_HABILIDADE + desvios * POR_DESVIO + vidaPerdidaPorCento / VIDA_POR_PONTO
+        golpes / GOLPES_POR_PONTO * POR_GOLPE + habilidades * POR_HABILIDADE + desvios * POR_DESVIO +
+            vidaPerdidaPorCento / VIDA_POR_PONTO
 }
 
 /**

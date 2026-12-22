@@ -17,8 +17,9 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
- * Os efeitos de impacto, em pixels, para a luta e para qualquer cena que precise deles: o clarão, a onda de
- * choque, as faíscas, os estilhaços que voam, a poeira, as brasas e os rastros de arma (em arco e em linha).
+ * Os efeitos de impacto da luta, em pixels: o clarão, a onda de choque, as faíscas, os estilhaços que voam, a
+ * poeira, as brasas e os rastros de arma (em arco e em linha). Os anéis, os raios, os brilhos e os escuros vêm do
+ * [Cinema], que é de todas as cenas.
  *
  * Todos recebem a [fracao] do efeito (de 0, no começo, a 1, no fim) ou os tamanhos já calculados, e desenham
  * direto no [Pincel], sem guardar nada: quem chama decide quando cada um aparece. [ACHATAMENTO] é o do chão
@@ -49,36 +50,20 @@ object EfeitosDeGolpe {
     fun ondaDeChoque(p: Pincel, cx: Int, cy: Int, raio: Float, cor: Int, fracao: Float, espessura: Int = 2) {
         val f = fracao.coerceIn(0f, 1f)
         // Abre rápido e freia no fim.
-        val r = raio * (1f - (1f - f) * (1f - f))
+        val r = raio * Cinema.suave(f)
         if (r < 1f) return
         val alfa = (230 * (1f - f * f)).toInt()
         anelGrosso(p, cx, cy, r, r * ACHATAMENTO, espessura, Cor.comAlfa(cor, alfa), Cor.comAlfa(Paleta.BRANCO, alfa))
     }
 
     /**
-     * Um anel elíptico de raios [rx] e [ry], de [espessura] pixels: a borda de fora na [cor] e a de dentro na
-     * [miolo]. Os pontos são postos pelo ângulo, então o anel não tem buracos.
+     * Um anel elíptico de raios [rx] e [ry], de [espessura] pixels: a borda de fora (1 px) na [cor] e o resto na
+     * [miolo]. Desenhado com o [Cinema.anel].
      */
     fun anelGrosso(p: Pincel, cx: Int, cy: Int, rx: Float, ry: Float, espessura: Int, cor: Int, miolo: Int = cor) {
-        if (rx < 0.5f || ry < 0.5f) return
-        val passos = max(12, (DUAS_PI * rx * 1.5f).toInt())
-        for (k in 0 until espessura) {
-            val c = if (k == 0) cor else miolo
-            val kx = rx - k
-            val ky = ry - k * ACHATAMENTO
-            if (kx < 0.5f || ky < 0.5f) break
-            var ultimoX = Int.MIN_VALUE
-            var ultimoY = Int.MIN_VALUE
-            for (i in 0 until passos) {
-                val a = i * DUAS_PI / passos
-                val x = (cx + cos(a) * kx).roundToInt()
-                val y = (cy + sin(a) * ky).roundToInt()
-                if (x == ultimoX && y == ultimoY) continue
-                ultimoX = x
-                ultimoY = y
-                p.ponto(x, y, c)
-            }
-        }
+        if (rx < 0.5f || ry < 0.5f || espessura <= 0) return
+        Cinema.anel(p, cx, cy, rx, ry, 1f, cor)
+        if (espessura > 1 && rx > 1.5f) Cinema.anel(p, cx, cy, rx - 1f, (rx - 1f) * ry / rx, espessura - 1f, miolo)
     }
 
     /**
@@ -299,37 +284,6 @@ object EfeitosDeGolpe {
                 ix.roundToInt(), iy.roundToInt(), (ix + ux * tamanho).roundToInt(), (iy + uy * tamanho).roundToInt(),
                 Cor.comAlfa(cor2, alfa / 2),
             )
-        }
-    }
-
-    /** Um raio em zigue-zague de 1 px de ([x0], [y0]) até ([x1], [y1]), com o miolo branco e a borda na [cor]. */
-    fun raio(p: Pincel, x0: Float, y0: Float, x1: Float, y1: Float, cor: Int, semente: Int) {
-        val vx = x1 - x0
-        val vy = y1 - y0
-        val comp = sqrt(vx * vx + vy * vy)
-        if (comp < 1f) return
-        val partes = max(2, (comp / 6f).toInt())
-        var ax = x0
-        var ay = y0
-        for (i in 1..partes) {
-            val f = i.toFloat() / partes
-            val desvio = if (i == partes) 0f else (ruido(semente, i, 31) % 7 - 3).toFloat()
-            val bx = x0 + vx * f - vy / comp * desvio
-            val by = y0 + vy * f + vx / comp * desvio
-            p.linha(ax.roundToInt(), ay.roundToInt() + 1, bx.roundToInt(), by.roundToInt() + 1, Cor.comAlfa(cor, 160))
-            p.linha(ax.roundToInt(), ay.roundToInt(), bx.roundToInt(), by.roundToInt(), Paleta.BRANCO)
-            ax = bx
-            ay = by
-        }
-    }
-
-    /** A escuridão de um instante (o mundo escurece na carga da ult): um xadrez de preto na área, de [forca] 0 a 1. */
-    fun escurecer(p: Pincel, x: Int, y: Int, largura: Int, altura: Int, forca: Float) {
-        val f = forca.coerceIn(0f, 1f)
-        if (f <= 0f) return
-        p.filtrar(x, y, largura, altura) { cor, xx, yy ->
-            val xadrez = (xx + yy) and 1 == 0
-            Cor.misturar(cor, Paleta.PRETO, if (xadrez) f * 0.85f else f * 0.45f)
         }
     }
 

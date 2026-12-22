@@ -625,7 +625,7 @@ internal class GolpesNaTela(private val batalha: Batalha, private val corpo: () 
                 p.linha(x0.roundToInt(), y0.roundToInt(), e.paraX.roundToInt(), e.paraY.roundToInt(), Paleta.BRANCO)
                 EfeitosDeGolpe.faisca(p, e.paraX.roundToInt(), e.paraY.roundToInt(), e.cor2, mais = true, tamanho = 2)
             }
-            is RaioDoChoque -> EfeitosDeGolpe.raio(p, e.x, e.y, e.paraX, e.paraY, CorDoRastro.AMARELO, x * 7 + y)
+            is RaioDoChoque -> Cinema.relampago(p, x, y, e.paraX.roundToInt(), e.paraY.roundToInt(), x * 7 + y, CorDoRastro.AMARELO)
             is Corda -> {
                 val meioX = (e.x + e.paraX) / 2f
                 val meioY = (e.y + e.paraY) / 2f + 3f * (1f - e.fracao)

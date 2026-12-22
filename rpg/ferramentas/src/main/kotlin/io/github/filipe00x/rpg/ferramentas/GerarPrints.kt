@@ -2,11 +2,13 @@ package io.github.filipe00x.rpg.ferramentas
 
 import io.github.filipe00x.rpg.arte.Aparencia
 import io.github.filipe00x.rpg.arte.Arma
+import io.github.filipe00x.rpg.arte.Casas
 import io.github.filipe00x.rpg.arte.Conjunto
 import io.github.filipe00x.rpg.arte.Construcoes
 import io.github.filipe00x.rpg.arte.CorDoCabelo
 import io.github.filipe00x.rpg.arte.Empunhada
 import io.github.filipe00x.rpg.arte.Equipamento
+import io.github.filipe00x.rpg.arte.Estilo
 import io.github.filipe00x.rpg.arte.Genero
 import io.github.filipe00x.rpg.arte.Heroi
 import io.github.filipe00x.rpg.arte.LinhaDeArmadura
@@ -15,6 +17,7 @@ import io.github.filipe00x.rpg.arte.Paleta
 import io.github.filipe00x.rpg.arte.Passos
 import io.github.filipe00x.rpg.arte.Penteado
 import io.github.filipe00x.rpg.arte.Personagens
+import io.github.filipe00x.rpg.arte.Placa
 import io.github.filipe00x.rpg.arte.Retratos
 import io.github.filipe00x.rpg.arte.RoupaInicial
 import io.github.filipe00x.rpg.arte.TILE
@@ -423,7 +426,19 @@ fun main(args: Array<String>) {
     // Só a folha com os objetos do mapa, um embaixo do outro com o nome: `run --args="objetos pasta"`.
     if (args.firstOrNull() == "objetos") {
         val destino = File(args.getOrNull(1) ?: "docs/prova-visual").apply { mkdirs() }
-        for ((nome, quem) in listOf("natureza" to Natureza, "construcoes" to Construcoes)) salvar(folhaDeObjetos(quem), File(destino, "objetos-$nome.png"))
+        for ((nome, quem) in listOf("natureza" to Natureza, "construcoes" to Construcoes)) {
+            salvar(folhaDeObjetos(spritesDe(quem)), File(destino, "objetos-$nome.png"))
+        }
+        // As casas de cada região: as pequenas, com as variantes, e a loja, a estalagem e o templo.
+        val casas = Estilo.entries.flatMap { e ->
+            (0..3).map { v -> "$e $v" to Casas.casa(e, variante = v) } + listOf(
+                "$e loja" to Casas.casa(e, placa = Placa.LOJA),
+                "$e estalagem" to Casas.casa(e, tiles = 4, placa = Placa.ESTALAGEM),
+                "$e templo" to Casas.casa(e, placa = Placa.TEMPLO, variante = 2),
+                "$e guilda" to Casas.casa(e, tiles = 5, placa = Placa.GUILDA, variante = 1),
+            )
+        }
+        salvar(folhaDeObjetos(casas, colunas = 8, larguraMaxima = 88), File(destino, "objetos-casas.png"))
         return
     }
     // Só algumas amostras, pelo nome, para conferir uma tela: `run --args="so pasta mapa mapa-fala"`.
@@ -645,14 +660,14 @@ private fun mapaInteiro(mapa: MapaRegiao = ValeDoTrigo.mapa): BufferedImage {
 }
 
 /** Todos os sprites sem parâmetros de um catálogo (como [Construcoes]), ampliados e com o nome embaixo. */
-private fun folhaDeObjetos(catalogo: Any): BufferedImage {
-    val sprites = catalogo.javaClass.methods
-        .filter { it.returnType == Sprite::class.java && it.parameterCount == 0 && it.name.startsWith("get") }
-        .map { it.name.removePrefix("get").removeSuffix("_") to it.invoke(catalogo) as Sprite }
-        .sortedWith(compareBy({ it.second.altura / 8 }, { it.first }))
+private fun spritesDe(catalogo: Any): List<Pair<String, Sprite>> = catalogo.javaClass.methods
+    .filter { it.returnType == Sprite::class.java && it.parameterCount == 0 && it.name.startsWith("get") }
+    .map { it.name.removePrefix("get").removeSuffix("_") to it.invoke(catalogo) as Sprite }
+    .sortedWith(compareBy({ it.second.altura / 8 }, { it.first }))
+
+private fun folhaDeObjetos(sprites: List<Pair<String, Sprite>>, colunas: Int = 9, larguraMaxima: Int = 72): BufferedImage {
     val escala = 3
-    val colunas = 9
-    val larguraQuadro = 72 * escala
+    val larguraQuadro = larguraMaxima * escala
     val fileiras = sprites.chunked(colunas)
     val alturas = fileiras.map { f -> f.maxOf { it.second.altura } * escala + 44 }
     val (folha, g) = novaFolha(colunas * larguraQuadro + 20, alturas.sum() + 20)

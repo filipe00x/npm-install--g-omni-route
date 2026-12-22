@@ -12,6 +12,10 @@ import io.github.filipe00x.rpg.mundo.Regiao
  */
 object Falatorio {
     fun falas(quem: Personagem, p: Partida, vez: Int): List<Fala> {
+        if (p.regiao != Regiao.VALE_DO_TRIGO) {
+            val prosa = Contos.da(p.regiao).prosas[quem]?.na(vez, p.regiao.marcoDoChefe in p.marcos)
+            return (prosa ?: listOf("...")).map { Fala(quem, it) }
+        }
         val chefeVencido = Regiao.VALE_DO_TRIGO.marcoDoChefe in p.marcos
         val opcoes: List<List<String>> = when (quem) {
             Personagem.VO_UME -> if (chefeVencido) {

@@ -101,7 +101,7 @@ internal object Vendedores {
                 Equipamento(peito = v(Conjunto.LOBO))
             Regiao.RUINAS_DE_AELORIA -> Aparencia("Elarin", TomDePele.CLARA, CorDoCabelo.GRISALHO, penteado = Penteado.LONGO) to
                 Equipamento(peito = v(Conjunto.ARQUIMAGO))
-            Regiao.TERRAS_DE_CINZA -> Aparencia("Ittetsu", TomDePele.ESCURA, CorDoCabelo.GRISALHO) to
+            Regiao.TERRAS_DE_CINZA, Regiao.CASTELO_DO_ECLIPSE, Regiao.REINO_DOS_MORTOS, Regiao.ALTAR_DOS_CEUS -> Aparencia("Ittetsu", TomDePele.ESCURA, CorDoCabelo.GRISALHO) to
                 Equipamento(peito = v(Conjunto.OBSIDIANA))
         }
     }
@@ -169,7 +169,8 @@ internal class TemaDaLoja(
             Regiao.DESERTO_DE_AMBAR -> TemaDaLoja(ARENITO, false, MADEIRA, CREME, false, CARMIM, SOL_QUENTE, false)
             Regiao.TUNDRA_DE_CRISTAL -> TemaDaLoja(ELFICA, false, MADEIRA_ESCURA, MADEIRA, true, CELESTE, NEVOA, true)
             Regiao.RUINAS_DE_AELORIA -> TemaDaLoja(ELFICA, true, MADEIRA, PEDRA, false, ROXO, DIA, true)
-            Regiao.TERRAS_DE_CINZA -> TemaDaLoja(BASALTO, true, MADEIRA_ESCURA, PEDRA, false, VERMELHO, BRASA, false)
+            Regiao.TERRAS_DE_CINZA, Regiao.CASTELO_DO_ECLIPSE, Regiao.REINO_DOS_MORTOS, Regiao.ALTAR_DOS_CEUS ->
+                TemaDaLoja(BASALTO, true, MADEIRA_ESCURA, PEDRA, false, VERMELHO, BRASA, false)
         }
     }
 }

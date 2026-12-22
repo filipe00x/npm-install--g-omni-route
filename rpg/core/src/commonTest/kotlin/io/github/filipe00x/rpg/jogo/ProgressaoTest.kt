@@ -21,7 +21,9 @@ class ProgressaoTest {
         val tetos = Progressao.ETAPAS.map { it.teto }
         assertEquals(tetos.sorted(), tetos, "O teto só sobe")
         assertEquals(tetos.size, tetos.toSet().size, "Cada etapa tem um teto diferente")
-        assertEquals(Regiao.entries.last().teto, Progressao.NIVEIS_DO_ECLIPSE.first)
+        // As dez regiões com cidade e, depois delas, as três áreas do fim.
+        assertEquals(Regiao.COM_CIDADE.last().teto, Progressao.NIVEIS_DO_ECLIPSE.first)
+        assertEquals(Regiao.entries.take(Regiao.COM_CIDADE.size), Regiao.COM_CIDADE)
         assertEquals(Progressao.NIVEIS_DO_ECLIPSE.last, Progressao.NIVEIS_DO_REINO_DOS_MORTOS.first)
         assertEquals(Progressao.NIVEIS_DO_REINO_DOS_MORTOS.last, Progressao.NIVEIS_DO_ALTAR.first)
         assertEquals(Progressao.NIVEL_MAXIMO, Progressao.NIVEIS_DO_ALTAR.last)
@@ -103,7 +105,7 @@ class ProgressaoTest {
     @Test
     fun asLutasFicamNasFaixasDasEtapas() {
         // Os castelos ficam dentro da faixa de alguma região; o Diabolus, no Castelo do Eclipse.
-        val faixas = Regiao.entries.map { it.niveis } + listOf(Progressao.NIVEIS_DO_ECLIPSE)
+        val faixas = Regiao.COM_CIDADE.map { it.niveis } + listOf(Progressao.NIVEIS_DO_ECLIPSE)
         for (l in LutasDeChefe.todas) {
             assertTrue(faixas.any { l.nivel in it }, "${l.chefe.nome}: nível ${l.nivel} fora das faixas")
         }

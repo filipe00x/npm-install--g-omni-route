@@ -60,6 +60,10 @@ internal val CENAS_DO_POVO: List<Cena> = listOf(
     cena("povo.musgo", Parte.POVO, "Aldeia do Musgo", "Aldeia do Musgo") {
         HISA diz "Couro bom é couro de quem trabalha. Nobre usa veludo e chora quando chove."
         CARVALHA diz "Volte... sempre... que quiser. Eu... não... vou... a lugar... nenhum."
+        KODA diz "Peço licença pra árvore antes de cortar. Aqui, às vezes, ela responde que não."
+        SHIHO diz "Cogumelo azul cura febre. O vermelho cura saudade. O roxo cura tudo, de uma vez só."
+        MIO diz "Vagalume de verdade é verde. Eu sei porque eu contei."
+        RIKU diz "A aranha não deixava a gente ter frio. Eu acho que ela também tava presa lá."
     },
     cena("povo.valcoroa", Parte.POVO, "Valcoroa", "Valcoroa") {
         BIZEN diz "Por decreto real, este machado é excelente. Por decreto real, o preço também."

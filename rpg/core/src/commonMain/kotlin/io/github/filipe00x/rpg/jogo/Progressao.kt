@@ -31,18 +31,15 @@ object Progressao {
     const val PRECO_DA_POCAO = 20
 
     /** Os níveis das áreas do fim, depois das 10 regiões. */
-    val NIVEIS_DO_ECLIPSE = 745..825
-    val NIVEIS_DO_REINO_DOS_MORTOS = 825..910
-    val NIVEIS_DO_ALTAR = 910..1000
+    val NIVEIS_DO_ECLIPSE: IntRange get() = Regiao.CASTELO_DO_ECLIPSE.niveis
+    val NIVEIS_DO_REINO_DOS_MORTOS: IntRange get() = Regiao.REINO_DOS_MORTOS.niveis
+    val NIVEIS_DO_ALTAR: IntRange get() = Regiao.ALTAR_DOS_CEUS.niveis
 
     /**
      * As etapas da jornada, na ordem: as 10 regiões, o Castelo do Eclipse e o Reino dos Mortos. O
      * Altar dos Céus não tem teto: ele vai até o [NIVEL_MAXIMO].
      */
-    val ETAPAS: List<Etapa> = Regiao.entries.map { Etapa(it.nome, it.teto, it.chefe, it.marcoDoChefe) } + listOf(
-        Etapa("Castelo do Eclipse", NIVEIS_DO_ECLIPSE.last, "Diabolus", "chefe.castelo_do_eclipse"),
-        Etapa("Reino dos Mortos", NIVEIS_DO_REINO_DOS_MORTOS.last, "o Rei que Você Seria", "chefe.reino_dos_mortos"),
-    )
+    val ETAPAS: List<Etapa> = Regiao.entries.filter { it != Regiao.ALTAR_DOS_CEUS }.map { Etapa(it.nome, it.teto, it.chefe, it.marcoDoChefe) }
 
     /** A etapa em que o herói está: a primeira cujo chefe ainda não caiu. Depois do Reino dos Mortos, nenhuma. */
     fun etapa(marcos: Set<String>): Etapa? = ETAPAS.firstOrNull { it.marco !in marcos }

@@ -1,30 +1,95 @@
 package io.github.filipe00x.rpg.mundo
 
 /**
- * Todos os mapas por onde o herói anda: o de fora de cada região e os lugares fechados dentro dela (a
- * Toca das Brasas). A partida guarda o id do mapa ([MapaRegiao.id]); sem ele, o herói está no mapa de
+ * Um mapa da jornada: o [id], a [regiao] a que ele pertence e, num lugar fechado, o id do mapa em que fica a
+ * entrada dele ([pai]). O mapa só se monta quando o herói chega: são dezenas, e o relógio tem pouca memória.
+ */
+class RegistroDeMapa(
+    val id: String,
+    val regiao: Regiao,
+    val pai: String? = null,
+    /** O que o herói sente ao entrar, enquanto o chefe da área está de pé e depois que ele cai. */
+    val aoEntrar: String? = null,
+    val depoisDoChefe: String? = null,
+    montar: () -> MapaRegiao,
+) {
+    val mapa: MapaRegiao by lazy(montar)
+
+    /** Um lugar fechado: uma caverna, um castelo. */
+    val interior: Boolean get() = pai != null
+}
+
+/**
+ * Todos os mapas por onde o herói anda: o de fora de cada região e os lugares fechados dentro dela (a Toca das
+ * Brasas, o ninho da Tecelã). A partida guarda o id do mapa ([MapaRegiao.id]); sem ele, o herói está no mapa de
  * fora da região.
  */
 object Mapas {
-    /** O mapa de fora da região [r]. As regiões que ainda não têm mapa usam o do Vale do Trigo. */
-    fun daRegiao(r: Regiao): MapaRegiao = when (r) {
-        Regiao.VALE_DO_TRIGO -> ValeDoTrigo.mapa
-        else -> ValeDoTrigo.mapa
-    }
+    val TODOS: List<RegistroDeMapa> = listOf(
+        RegistroDeMapa(ValeDoTrigo.ID, Regiao.VALE_DO_TRIGO) { ValeDoTrigo.mapa },
+        RegistroDeMapa(
+            TocaDasBrasas.ID, Regiao.VALE_DO_TRIGO, pai = ValeDoTrigo.ID,
+            aoEntrar = "Lá no fundo, alguma coisa grande respira devagar.",
+            depoisDoChefe = "O ninho está quieto. Só ficou o cheiro de feno queimado.",
+        ) { TocaDasBrasas.mapa },
+        RegistroDeMapa(BosqueDosSussurros.ID, Regiao.BOSQUE_DOS_SUSSURROS) { BosqueDosSussurros.mapa },
+        RegistroDeMapa(
+            NinhoDaTecela.ID, Regiao.BOSQUE_DOS_SUSSURROS, pai = BosqueDosSussurros.ID,
+            aoEntrar = "Os fios tremem a cada passo. Alguém já sabe que você chegou.",
+            depoisDoChefe = "As teias secaram. O silêncio agora é só silêncio.",
+        ) { NinhoDaTecela.mapa },
+    )
+
+    private val porId = TODOS.associateBy { it.id }
+    private val deForaPorRegiao = TODOS.filter { !it.interior }.associateBy { it.regiao }
+
+    /** Se a região já tem mapa. */
+    fun tem(r: Regiao): Boolean = r in deForaPorRegiao
+
+    /** O id do mapa de fora da região [r]. */
+    fun idDeFora(r: Regiao): String = (deForaPorRegiao[r] ?: deForaPorRegiao.getValue(Regiao.VALE_DO_TRIGO)).id
+
+    /** O mapa de fora da região [r]. */
+    fun daRegiao(r: Regiao): MapaRegiao = porId.getValue(idDeFora(r)).mapa
 
     /** Os lugares fechados da região [r]. */
-    fun interiores(r: Regiao): List<MapaRegiao> = when (r) {
-        Regiao.VALE_DO_TRIGO -> listOf(TocaDasBrasas.mapa)
-        else -> emptyList()
-    }
+    fun interiores(r: Regiao): List<MapaRegiao> = TODOS.filter { it.interior && it.regiao == r }.map { it.mapa }
+
+    fun existe(id: String): Boolean = id in porId
 
     /** O mapa de id [id], ou null se ele não existe. */
-    fun de(id: String): MapaRegiao? = when (id) {
-        ValeDoTrigo.ID -> ValeDoTrigo.mapa
-        TocaDasBrasas.ID -> TocaDasBrasas.mapa
-        else -> null
-    }
+    fun de(id: String): MapaRegiao? = porId[id]?.mapa
 
     /** Se o mapa de id [id] é o de fora de alguma região. */
-    fun deFora(id: String): Boolean = Regiao.entries.any { daRegiao(it).id == id }
+    fun deFora(id: String): Boolean = porId[id]?.interior == false
+
+    /** A região do mapa de id [id], ou null se ele não existe. */
+    fun regiaoDe(id: String): Regiao? = porId[id]?.regiao
+
+    /** O mapa em que fica a entrada do lugar fechado [id], ou null no mapa de fora. */
+    fun paiDe(id: String): String? = porId[id]?.pai
+
+    /** O que o herói sente ao entrar no mapa [id], para quem tem estes [marcos]; null: nada de especial. */
+    fun aoEntrar(id: String, marcos: Set<String>): String? {
+        val r = porId[id] ?: return null
+        return if (r.regiao.marcoDoChefe in marcos) r.depoisDoChefe else r.aoEntrar
+    }
+
+    /**
+     * Quem está no mapa [de] e quer chegar ao mapa [para]: o id do próximo mapa do caminho. Dentro da mesma
+     * região, o caminho entra e sai pelos lugares fechados; entre regiões, segue a estrada, uma de cada vez.
+     * Null quando já chegou.
+     */
+    fun rumo(de: String, para: String): String? {
+        if (de == para) return null
+        val daqui = porId[de] ?: return null
+        val alvo = porId[para] ?: return null
+        // Do alvo para fora: o próprio, o lugar em que ele fica, o mapa de fora.
+        val cadeia = generateSequence(alvo) { r -> r.pai?.let { porId[it] } }.toList()
+        val i = cadeia.indexOfFirst { it.id == de }
+        if (i > 0) return cadeia[i - 1].id
+        daqui.pai?.let { return it }
+        val passo = if (alvo.regiao.ordinal > daqui.regiao.ordinal) 1 else -1
+        return Regiao.entries.getOrNull(daqui.regiao.ordinal + passo)?.let { deForaPorRegiao[it]?.id }
+    }
 }

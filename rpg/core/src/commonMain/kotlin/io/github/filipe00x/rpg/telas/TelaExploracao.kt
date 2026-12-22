@@ -16,6 +16,7 @@ import io.github.filipe00x.rpg.gfx.Imagem
 import io.github.filipe00x.rpg.gfx.Pincel
 import io.github.filipe00x.rpg.gfx.Sprite
 import io.github.filipe00x.rpg.historia.Personagem
+import io.github.filipe00x.rpg.mundo.Lume
 import io.github.filipe00x.rpg.jogo.BandoNoMapa
 import io.github.filipe00x.rpg.jogo.Direcao
 import io.github.filipe00x.rpg.jogo.Exploracao
@@ -178,10 +179,24 @@ class TelaExploracao(
             p, ex.mapa, 0, 0, v.largura, v.altura, v.camera, heroi = null,
             noChao = { q -> noChao(q, v) }, atores = atores(p, v), porCima = { q -> porCima(q, v) },
             trocar = { o -> if (o.sprite === Construcoes.BAU && (o.coluna to o.linha) in baus) Construcoes.BAU_ABERTO else null },
+            passageiros = ex.passageiros.map { it.objeto },
         )
+        val amb = ex.mapa.ambientacao
+        Ambiente.clima(p, amb.clima, t, v.largura, v.altura, v.camera)
+        if (amb.penumbra > 0) Ambiente.penumbra(p, amb.penumbra, corDaPenumbra(), luzes(), t, v.largura, v.altura, v.camera)
         if (emboscada >= 0f) clarao(p, v)
         if (escuro > 0f) p.retangulo(0, 0, v.largura, v.altura, Cor.comAlfa(Paleta.PRETO, (255 * escuro).roundToInt().coerceIn(0, 255)))
     }
+
+    /** A cor do escuro: a da rocha, num lugar fechado; a da mata, lá fora; ou a que o mapa pedir (a névoa). */
+    private fun corDaPenumbra(): Int {
+        val b = ex.mapa.terreno.bioma
+        return ex.mapa.ambientacao.corDaPenumbra ?: if (ex.mapa.interior) b.topoDaParede else Cor.misturar(b.beira.chao[0], Paleta.PRETO, 0.35f)
+    }
+
+    /** As luzes do mapa e a do herói: no escuro, ele sempre enxerga em volta. */
+    private fun luzes(): List<Lume> =
+        ex.mapa.ambientacao.lumes + Lume(ex.heroi.x.roundToInt(), ex.heroi.y.roundToInt() - CENTRO_DO_CORPO, 0, RAIO_DA_LUZ_DO_HEROI)
 
     /** Os tiles que aparecem na câmera (com um de folga), dentro do mapa. */
     private fun visiveis(v: Vista): Pair<IntRange, IntRange> {
@@ -223,12 +238,13 @@ class TelaExploracao(
         if (fase >= 0.45f) return
         val x = c * TILE + 3 + h.mod(10)
         val y = l * TILE + 3 + (h / 10).mod(10)
-        p.ponto(x, y, Paleta.AGUA4)
+        val agua = ex.mapa.terreno.bioma.agua
+        p.ponto(x, y, agua[4])
         if (fase in 0.1f..0.3f) {
-            p.ponto(x - 1, y, Paleta.AGUA3)
-            p.ponto(x + 1, y, Paleta.AGUA3)
-            p.ponto(x, y - 1, Paleta.AGUA3)
-            p.ponto(x, y + 1, Paleta.AGUA3)
+            p.ponto(x - 1, y, agua[3])
+            p.ponto(x + 1, y, agua[3])
+            p.ponto(x, y - 1, agua[3])
+            p.ponto(x, y + 1, agua[3])
         }
     }
 
@@ -241,8 +257,9 @@ class TelaExploracao(
             val onda = sin(t * 2.2f - x * 0.07f + l * 0.35f)
             if (onda < 0.6f) continue
             val y = l * TILE + hy
-            p.ponto(x, y, Paleta.TRIGO3)
-            p.ponto(x + 1, y - 1, Paleta.TRIGO3)
+            val ponta = ex.mapa.terreno.bioma.mato[3]
+            p.ponto(x, y, ponta)
+            p.ponto(x + 1, y - 1, ponta)
         }
     }
 
@@ -513,6 +530,19 @@ class TelaExploracao(
      */
     private fun baloes(p: Pincel, ap: Aparelho, v: Vista, foco: Interesse?, acimaDaSeta: Int) {
         if (baloes.isEmpty()) return
+        // Quem não anda (a Vovó Carvalha) também pede e espera: o balão fica em cima do ponto dele.
+        val pontoFocado = (foco as? Interesse.DePonto)?.ponto
+        for (pt in ex.mapa.pontos) {
+            val b = when (pt.quem?.let { baloes[it] }) {
+                '!' -> Interface.PEDIDO
+                '?' -> Interface.ENTREGA
+                else -> continue
+            }
+            val sobe = if ((t * 2f + pt.coluna * 0.37f).toInt() % 2 == 0) 0 else 1
+            val x = ap.xNaTela(v.xNoMundo((pt.coluna + pt.largura / 2f) * TILE)) - b.largura / 2
+            val y = ap.yNaTela(v.yNoMundo(pt.linha * TILE - TILE / 2f)) - b.altura - 1 - sobe - if (pt === pontoFocado) acimaDaSeta else 0
+            p.sprite(b, x, y)
+        }
         val focado = (foco as? Interesse.DeMorador)?.morador
         for (m in ex.moradores) {
             if (m.oculto) continue
@@ -795,6 +825,9 @@ class TelaExploracao(
 
         /** Pixels do mapa entre os pés e o meio do corpo de quem anda (a câmera mira no meio do corpo). */
         private const val CENTRO_DO_CORPO = 9
+
+        /** Até onde o herói enxerga num lugar escuro, em pixels. */
+        private const val RAIO_DA_LUZ_DO_HEROI = 46
 
         /** A altura de quem anda, em pixels do mapa: a seta do foco fica por cima. */
         private const val ALTURA_DE_QUEM_ANDA = 24f

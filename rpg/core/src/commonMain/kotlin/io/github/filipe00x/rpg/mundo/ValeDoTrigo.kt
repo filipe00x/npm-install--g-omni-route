@@ -128,6 +128,9 @@ object ValeDoTrigo {
         // As pedras em volta da toca.
         50 to 32, 56 to 32, 58 to 34, 58 to 37, 53 to 42, 55 to 41, 49 to 34,
     )
+    /** Onde aparece quem volta do Bosque dos Sussurros: um passo para dentro da estrada do leste. */
+    val DO_BOSQUE = 57 to 12
+
     /** Onde o herói acorda quando cai na luta com o Fagulho: na entrada da arena, a oeste da clareira. */
     val ENTRADA_DA_TOCA = 45 to 34
 
@@ -217,8 +220,8 @@ object ValeDoTrigo {
                 ),
                 Lugar("Quadro de missões", "As missões do vale", TipoLugar.MISSOES, 12, 7),
                 Lugar(
-                    "Bosque dos Sussurros", "Região 2 · nível 10 ou mais", TipoLugar.SAIDA, 59, 12,
-                    resumo = "Nível 10 ou mais",
+                    "Bosque dos Sussurros", "Região 2 · nível 30 ou mais", TipoLugar.SAIDA, 59, 12,
+                    resumo = "Nível 30 ou mais",
                 ),
             ),
             pontos = PONTOS + PLACAS + BAUS.map { (id, t, piso) -> Ponto(id, "Baú", TipoDePonto.BAU, t.first, t.second, piso.first, piso.second) },
@@ -261,7 +264,12 @@ object ValeDoTrigo {
             "toca", "Toca das Brasas", TipoDePonto.TOCA, 53, 33, 54, 35, largura = 3, altura = 2,
             destino = TocaDasBrasas.ID, destinoColuna = TocaDasBrasas.ENTRADA.first, destinoLinha = TocaDasBrasas.ENTRADA.second,
         ),
-        Ponto("saida", "Bosque dos Sussurros", TipoDePonto.SAIDA, 59, 11, 59, 12, altura = 3),
+        Ponto(
+            "saida", "Bosque dos Sussurros", TipoDePonto.SAIDA, 59, 11, 59, 12, altura = 3,
+            destino = BosqueDosSussurros.ID, destinoColuna = BosqueDosSussurros.DO_VALE.first, destinoLinha = BosqueDosSussurros.DO_VALE.second,
+            exige = Regiao.VALE_DO_TRIGO.marcoDoChefe,
+            fechado = "Troncos queimados fecham a estrada. Só passa quem vencer a coisa que se esconde na Toca das Brasas.",
+        ),
     )
 
     private val PLACAS = listOf(

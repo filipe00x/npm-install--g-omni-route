@@ -32,7 +32,7 @@ class Loja(val regiao: Regiao) {
 
     companion object {
         /** As lojas na ordem da jornada. */
-        val TODAS: List<Loja> by lazy { Regiao.entries.map { Loja(it) } }
+        val TODAS: List<Loja> by lazy { Regiao.COM_CIDADE.map { Loja(it) } }
 
         /** O tier que a cidade vende. Os Montes de Ferro e a Tundra de Cristal repetem o tier anterior. */
         fun tierDa(r: Regiao): Tier = when (r) {
@@ -43,7 +43,8 @@ class Loja(val regiao: Regiao) {
             Regiao.COSTA_DAS_GAIVOTAS -> Tier.T5
             Regiao.DESERTO_DE_AMBAR, Regiao.TUNDRA_DE_CRISTAL -> Tier.T6
             Regiao.RUINAS_DE_AELORIA -> Tier.T7
-            Regiao.TERRAS_DE_CINZA -> Tier.T8
+            // Nas áreas do fim não há loja: o equipamento é o do último ferreiro.
+            Regiao.TERRAS_DE_CINZA, Regiao.CASTELO_DO_ECLIPSE, Regiao.REINO_DOS_MORTOS, Regiao.ALTAR_DOS_CEUS -> Tier.T8
         }
 
         private fun vendedorDa(r: Regiao): Pair<String, String> = when (r) {
@@ -56,7 +57,8 @@ class Loja(val regiao: Regiao) {
             Regiao.DESERTO_DE_AMBAR -> "Zahir" to "mercador de caravana"
             Regiao.TUNDRA_DE_CRISTAL -> "Shimo" to "peleira"
             Regiao.RUINAS_DE_AELORIA -> "Elarin" to "armeiro élfico"
-            Regiao.TERRAS_DE_CINZA -> "Ittetsu" to "o último ferreiro"
+            Regiao.TERRAS_DE_CINZA, Regiao.CASTELO_DO_ECLIPSE, Regiao.REINO_DOS_MORTOS, Regiao.ALTAR_DOS_CEUS ->
+                "Ittetsu" to "o último ferreiro"
         }
     }
 }

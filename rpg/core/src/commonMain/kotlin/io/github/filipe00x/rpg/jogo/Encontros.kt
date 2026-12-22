@@ -1,6 +1,7 @@
 package io.github.filipe00x.rpg.jogo
 
 import io.github.filipe00x.rpg.arte.TILE
+import io.github.filipe00x.rpg.combate.Campo
 import io.github.filipe00x.rpg.combate.Especie
 import io.github.filipe00x.rpg.combate.Inimigo
 import io.github.filipe00x.rpg.mundo.MapaRegiao
@@ -32,8 +33,32 @@ class Encontro(
 ) {
     val mapa: MapaRegiao get() = noMapa?.let { Mapas.de(it) } ?: Encontros.mapaDa(regiao)
 
+    /**
+     * Onde cada monstro começa de verdade: quem cairia dentro de uma árvore ou de uma parede vem na direção do
+     * meio da zona até achar chão livre. Assim, mexer no mapa não prende ninguém.
+     */
+    val postos: List<MonstroNoEncontro> by lazy {
+        val campo = Campo.de(mapa)
+        fun livre(c: Float, l: Float) = campo.livre(c.toInt(), l.toInt())
+        monstros.map { m ->
+            var c = m.coluna
+            var l = m.linha
+            var passos = 0
+            while (!livre(c, l) && passos++ < 12) {
+                c += (zonaColuna - c) * 0.18f
+                l += (zonaLinha - l) * 0.18f
+            }
+            if (!livre(c, l)) {
+                val (pc, pl) = Caminhos.perto(campo, m.coluna.toInt(), m.linha.toInt())
+                c = pc + 0.5f
+                l = pl + 0.5f
+            }
+            if (c == m.coluna && l == m.linha) m else MonstroNoEncontro(m.especie, c, l, m.dormindo)
+        }
+    }
+
     /** Os monstros prontos para a luta. */
-    fun inimigos(): List<Inimigo> = monstros.map {
+    fun inimigos(): List<Inimigo> = postos.map {
         Inimigo(it.especie, it.coluna * TILE, it.linha * TILE, it.dormindo, nivel ?: it.especie.nivel)
     }
 }

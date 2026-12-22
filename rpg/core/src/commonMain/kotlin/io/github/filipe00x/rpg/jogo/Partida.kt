@@ -80,11 +80,15 @@ class Partida(var aparencia: Aparencia) {
         linha = l
     }
 
-    /** Leva o herói para o tile ([c], [l]) do mapa [id] (null ou o id do mapa de fora: o de fora). */
+    /** Leva o herói para o tile ([c], [l]) do mapa [id], na região dele (null: o mapa de fora da região de agora). */
     fun levarPara(id: String?, c: Int, l: Int) {
+        id?.let { Mapas.regiaoDe(it) }?.let { regiao = it }
         mapa = id?.takeUnless { Mapas.deFora(it) }
         posicionar(c, l)
     }
+
+    /** O id do mapa em que o herói está. */
+    val idDoMapa: String get() = mapa ?: Mapas.idDeFora(regiao)
 
     /** O passo da história em que o jogador está (veja [Enredo]). */
     var passo: String = Enredo.PRIMEIRO
@@ -92,7 +96,10 @@ class Partida(var aparencia: Aparencia) {
     /** O que já aconteceu: missões feitas, chefes derrotados, cenas vistas. */
     val marcos = mutableSetOf<String>()
 
-    /** A missão que o jogador escolheu seguir com a seta (o id), ou null para a seta escolher sozinha. */
+    /**
+     * A missão que o jogador escolheu seguir com a seta (o id), [Missoes.HISTORIA] para a história ou null para
+     * a seta escolher sozinha.
+     */
     var seguida: String? = null
     val companheiros = mutableListOf<Companheiro>()
     var vibracao = true
@@ -392,10 +399,12 @@ class Partida(var aparencia: Aparencia) {
                 val l = partes.getOrNull(1)?.toIntOrNull()
                 if (c != null && l != null && c >= 0 && l >= 0) p.posicionar(c, l)
             }
-            p.mapa = v["mapa"]?.takeIf { Mapas.de(it) != null && !Mapas.deFora(it) }
+            p.mapa = v["mapa"]?.takeIf { Mapas.existe(it) && !Mapas.deFora(it) }
+            // O lugar fechado manda na região: os dois nunca discordam.
+            p.mapa?.let { id -> Mapas.regiaoDe(id)?.let { p.regiao = it } }
             v["marcos"]?.split(',')?.filter { it.isNotBlank() }?.let { p.marcos += it }
-            p.passo = v["passo"]?.takeIf { Enredo.existe(it) }?.let { Enredo.ajustar(it, p.marcos) } ?: Enredo.PRIMEIRO
-            p.seguida = v["seguida"]?.takeIf { Missoes.missao(it) != null }
+            p.passo = v["passo"]?.let { Enredo.ajustar(it, p.marcos) } ?: Enredo.PRIMEIRO
+            p.seguida = v["seguida"]?.takeIf { it == Missoes.HISTORIA || Missoes.missao(it) != null }
             v["companheiros"]?.split(',')?.forEach { n -> Companheiro.entries.firstOrNull { it.name == n }?.let { p.companheiros += it } }
             p.vibracao = int("vibracao", 1) != 0
             if (int("escala", 100) < ESCALA_DOS_NIVEIS) {

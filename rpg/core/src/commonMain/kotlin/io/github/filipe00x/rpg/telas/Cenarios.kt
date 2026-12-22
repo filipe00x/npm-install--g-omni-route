@@ -68,7 +68,10 @@ object VistaDoMapa {
         porCima: (Pincel) -> Unit = {},
         /** Troca o desenho de um objeto (o baú aberto); null mantém o dele. */
         trocar: ((ObjetoNoMapa) -> Sprite?)? = null,
+        /** Os objetos que a história pôs no mapa ([io.github.filipe00x.rpg.mundo.Passageiro]). */
+        passageiros: List<ObjetoNoMapa> = emptyList(),
     ) {
+        val objetos = if (passageiros.isEmpty()) mapa.objetos else mapa.objetos + passageiros
         // Só os objetos que aparecem na câmera: o mapa grande tem centenas deles.
         val x0 = camera.esquerda
         val y0 = camera.topo
@@ -81,14 +84,14 @@ object VistaDoMapa {
         p.recortado(x, y, largura, altura) {
             p.deslocado(x - camera.esquerda, y - camera.topo) {
                 p.imagem(mapa.chao, 0, 0)
-                for (o in mapa.objetos) {
+                for (o in objetos) {
                     if (!o.noChao) continue
                     val s = desenhoDe(o)
                     if (aparece(o, s)) p.sprite(s, o.coluna * TILE + (o.larguraTiles * TILE - s.largura) / 2, o.baseY - s.altura)
                 }
                 noChao(p)
                 val itens = mutableListOf<Triple<Int, Int, () -> Unit>>()
-                for (o in mapa.objetos) {
+                for (o in objetos) {
                     if (o.noChao) continue
                     val s = desenhoDe(o)
                     if (!aparece(o, s)) continue

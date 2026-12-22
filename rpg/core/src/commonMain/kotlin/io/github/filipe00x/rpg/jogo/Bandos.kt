@@ -84,9 +84,9 @@ object Bandos {
         ),
     )
 
-    /** Os bandos da região (as outras ainda não têm mapa). */
+    /** Os bandos da região. */
     fun da(r: Regiao): List<Bando> = when (r) {
         Regiao.VALE_DO_TRIGO -> DO_VALE
-        else -> emptyList()
+        else -> Contos.da(r).bandos
     }
 }

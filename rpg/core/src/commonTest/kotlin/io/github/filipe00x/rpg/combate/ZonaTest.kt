@@ -189,6 +189,36 @@ class ZonaTest {
     }
 
     /**
+     * O herói esquiva na borda da zona, para fora e pelos lados, em volta de todas as lutas do Vale: a borda o segura,
+     * mas nunca dentro de uma casa, de uma cerca ou da água, de onde ele não sairia andando.
+     */
+    @Test
+    fun aEsquivaNaBordaNaoPrendeOHeroi() {
+        var esquivas = 0
+        for ((encontro, nivel) in encontros()) for (g in 0 until 360 step 20) {
+            val a = g * PI.toFloat() / 180f
+            for (giro in floatArrayOf(0f, 1.2f, -1.2f)) {
+                val heroi = heroiDePar(nivel, TipoDeArma.ESPADA, LinhaDeArmadura.COURO, x = encontro.heroiColuna * TILE, y = encontro.heroiLinha * TILE)
+                val b = Batalha(encontro.mapa, heroi, encontro.inimigos(), encontro.zonaColuna * TILE, encontro.zonaLinha * TILE)
+                while (b.pulinho > 0f) b.passo(Batalha.PASSO)
+                val x = b.zonaX + cos(a) * (b.zonaRaio - 6f)
+                val y = b.zonaY + sin(a) * (b.zonaRaio - 6f) * Aviso.ACHATAMENTO
+                if (!b.campo.podePisar(x, y)) continue
+                heroi.x = x
+                heroi.y = y
+                esquivas++
+                b.passo(Batalha.PASSO, Comando(cos(a + giro), sin(a + giro), esquivar = true))
+                repeat(20) {
+                    b.passo(Batalha.PASSO)
+                    assertTrue(b.distanciaNaZona(heroi.x, heroi.y) <= b.zonaRaio, "${encontro.id}: a $g°, o herói saiu da zona")
+                    assertTrue(b.campo.podePisar(heroi.x, heroi.y), "${encontro.id}: a $g°, a esquiva prendeu o herói em (${heroi.x}, ${heroi.y})")
+                }
+            }
+        }
+        assertTrue(esquivas > 400, "só $esquivas esquivas")
+    }
+
+    /**
      * 200 lutas do Piloto, com todos os perfis: a cada passo, o herói fica na zona, e os monstros (depois de
      * entrar), os tiros e as marcas ficam dentro dela, com até [Batalha.ALEM_DA_BORDA] pixels de folga. As marcas
      * redondas contam pelo centro; as linhas, pelas duas pontas.
@@ -224,6 +254,7 @@ class ZonaTest {
                 b.passo(Batalha.PASSO, piloto.comando(b))
                 passos++
                 assertTrue(b.distanciaNaZona(heroi.x, heroi.y) <= b.zonaRaio, "${encontro.id}: o herói saiu da zona")
+                assertTrue(b.campo.podePisar(heroi.x, heroi.y), "${encontro.id} ($perfil, $tipo, semente $semente): o herói ficou preso em (${heroi.x}, ${heroi.y})")
                 for (m in b.inimigos) if (m.vivo && m.entrando <= 0f) dentro(m.x, m.y, m.especie.name)
                 for (t in b.tiros) dentro(t.x, t.y, "tiro ${t.tipo}")
                 for (a in b.avisos) {

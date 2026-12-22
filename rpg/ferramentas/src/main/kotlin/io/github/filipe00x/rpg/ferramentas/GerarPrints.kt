@@ -3,6 +3,7 @@ package io.github.filipe00x.rpg.ferramentas
 import io.github.filipe00x.rpg.arte.Aparencia
 import io.github.filipe00x.rpg.arte.Arma
 import io.github.filipe00x.rpg.arte.Casas
+import io.github.filipe00x.rpg.arte.Cidades
 import io.github.filipe00x.rpg.arte.Conjunto
 import io.github.filipe00x.rpg.arte.Construcoes
 import io.github.filipe00x.rpg.arte.CorDoCabelo
@@ -21,6 +22,7 @@ import io.github.filipe00x.rpg.arte.Personagens
 import io.github.filipe00x.rpg.arte.Placa
 import io.github.filipe00x.rpg.arte.Retratos
 import io.github.filipe00x.rpg.arte.RoupaInicial
+import io.github.filipe00x.rpg.arte.Salas
 import io.github.filipe00x.rpg.arte.TILE
 import io.github.filipe00x.rpg.arte.Tier
 import io.github.filipe00x.rpg.arte.TipoDeArma
@@ -281,6 +283,14 @@ private fun jogo(nome: String, ap: Aparelho, partida: () -> Partida, levar: Jogo
         Jogo(ap, partida().salvar()).apply(levar).also { it.andar(0.5f) }
     }
 
+/** A cena da escolha da classe com o anel na arma [i], parada nela há [segundos]. */
+private fun escolhaDaClasse(ap: Aparelho, i: Int, segundos: Float) = FilmeDoDespertar(ap, APARENCIA).apply {
+    cena.pular()
+    andar(0.5f)
+    cena.irPara(i)
+    andar(segundos)
+}
+
 /** O quadro do jogo, copiado para a imagem da amostra. */
 private fun Pincel.doJogo(j: Jogo) = imagem(j.quadro().tela, 0, 0)
 
@@ -289,8 +299,13 @@ private val AMOSTRAS = listOf(
     Amostra("criacao", "Criação do herói") { p, ap ->
         TelaCriacao(APARENCIA, CampoDaCriacao.CABELO).desenhar(p, ap)
     },
-    Amostra("classe", "O baú do Piaro: a classe") { p, ap ->
-        p.doJogo(jogo("classe", ap, { partidaDeExemplo("classe", classe = false) }) { escolher("Continuar") })
+    Amostra("classe-bau", "O baú do Piaro se abre") { p, ap ->
+        p.imagem(FilmeDoDespertar(ap, APARENCIA).apply { andar(2.75f) }.quadro(), 0, 0)
+    },
+    Amostra("classe", "O sol de armas: a classe") { p, ap -> p.imagem(escolhaDaClasse(ap, 0, 1.4f).quadro(), 0, 0) },
+    Amostra("classe-mago", "Cada arma mostra a sua lenda") { p, ap -> p.imagem(escolhaDaClasse(ap, 9, 3.6f).quadro(), 0, 0) },
+    Amostra("classe-despertar", "A arma escolhida desperta") { p, ap ->
+        p.imagem(escolhaDaClasse(ap, 0, 1f).apply { cena.escolher(); andar(4.1f) }.quadro(), 0, 0)
     },
     Amostra("mapa", "Andando pela vila", comMundo = { ap -> noMapa(ap, "mapa", 13, 8) }),
     Amostra("mapa-fala", "A Vó Ume, na rua", comMundo = { ap ->
@@ -463,6 +478,18 @@ fun main(args: Array<String>) {
             salvar(folhaDeObjetos(spritesDe(quem)), File(destino, "objetos-$nome.png"))
         }
         salvar(folhaDeObjetos(spritesDe(Marcos), colunas = 6, larguraMaxima = 132), File(destino, "objetos-marcos.png"))
+        // As cidades, as salas e as peças que vêm em várias cores.
+        val soltas = (0..3).map { "banca $it" to Cidades.banca(it) } + (0..5).map { "mastro $it" to Cidades.mastro(it) } +
+            (0..2).flatMap { listOf("muralha $it" to Cidades.muralha(it), "muralha em pe $it" to Cidades.muralhaEmPe(it)) }
+        salvar(folhaDeObjetos(spritesDe(Cidades) + soltas, colunas = 6, larguraMaxima = 176), File(destino, "objetos-cidades.png"))
+        val porCastelo = Salas.Cores.entries.flatMap { c ->
+            listOf(
+                "coluna $c" to Salas.coluna(c), "coluna quebrada $c" to Salas.coluna(c, quebrada = true), "trono $c" to Salas.trono(c),
+                "arcada $c" to Salas.arcada(c), "pano $c" to Salas.pano(c),
+            )
+        }
+        val estantes = listOf("estante" to Salas.estante(), "estante 1" to Salas.estante(variante = 1), "estante velha" to Salas.estante(velha = true))
+        salvar(folhaDeObjetos(spritesDe(Salas) + estantes + porCastelo, colunas = 10, larguraMaxima = 52), File(destino, "objetos-salas.png"))
         // As casas de cada região: as pequenas, com as variantes, e a loja, a estalagem e o templo.
         val casas = Estilo.entries.flatMap { e ->
             (0..3).map { v -> "$e $v" to Casas.casa(e, variante = v) } + listOf(
@@ -473,6 +500,12 @@ fun main(args: Array<String>) {
             )
         }
         salvar(folhaDeObjetos(casas, colunas = 8, larguraMaxima = 88), File(destino, "objetos-casas.png"))
+        return
+    }
+    // A cena da escolha da classe, quadro a quadro: `run --args="despertar pasta [classe de 0 a 9] [relogio] [celular] [filme]"`.
+    if (args.firstOrNull() == "despertar") {
+        val destino = File(args.getOrNull(1) ?: "docs/prova-visual").apply { mkdirs() }
+        gerarODespertar(destino, APARENCIA, args.drop(2)) { img, arquivo -> salvar(img, arquivo) }
         return
     }
     // Só algumas amostras, pelo nome, para conferir uma tela: `run --args="so pasta mapa mapa-fala"`.
@@ -505,6 +538,7 @@ fun main(args: Array<String>) {
     salvar(folhaDosRelogios(AMOSTRAS, relogio44), File(pasta, "resumo-relogio.png"))
     salvar(folhaDosCelulares(doCelular, celular), File(pasta, "resumo-celular.png"))
     gifDaLuta(relogio44, File(pasta, "luta-relogio.gif"))
+    gravarFilme(filmeDoDespertar(relogio44.aparelho, APARENCIA, porSegundo = 12, curto = true), 2, redondo = true, porSegundo = 12, File(pasta, "despertar-relogio.gif"))
     gifDoChefe(Chefe.DIABOLUS, relogio44, File(pasta, "chefe-relogio.gif"))
     gifDoChefe(Chefe.LEONEL, relogio44, File(pasta, "chefe-leonel.gif"))
     salvar(folhaDosChefes(relogio44), File(pasta, "catalogo-chefes.png"))

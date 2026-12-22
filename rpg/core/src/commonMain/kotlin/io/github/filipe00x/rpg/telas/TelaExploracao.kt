@@ -16,12 +16,12 @@ import io.github.filipe00x.rpg.gfx.Imagem
 import io.github.filipe00x.rpg.gfx.Pincel
 import io.github.filipe00x.rpg.gfx.Sprite
 import io.github.filipe00x.rpg.historia.Personagem
-import io.github.filipe00x.rpg.mundo.Lume
 import io.github.filipe00x.rpg.jogo.BandoNoMapa
 import io.github.filipe00x.rpg.jogo.Direcao
 import io.github.filipe00x.rpg.jogo.Exploracao
 import io.github.filipe00x.rpg.jogo.Interesse
 import io.github.filipe00x.rpg.jogo.MoradorNoMapa
+import io.github.filipe00x.rpg.mundo.Lume
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos

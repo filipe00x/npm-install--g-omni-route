@@ -86,13 +86,21 @@ class JogoTest {
     private fun Jogo.lutar(maximo: Float = 240f) {
         assertTrue(emLuta, "Não está numa luta: $nomeDoModo")
         autoLuta = piloto()
+        val qual = nomeDoModo
         var t = 0f
         while (emLuta && t < maximo) {
             andar(1f)
             t += 1f
         }
         autoLuta = null
-        assertFalse(emLuta, "A luta não acabou em $maximo s (${ap.nome})")
+        assertFalse(emLuta, "A $qual não acabou em $maximo s (${ap.nome}): ${lutaAtual?.let { comoEsta(it) }}")
+    }
+
+    /** Como a luta está, para o teste dizer onde ela parou. */
+    private fun comoEsta(b: Batalha): String {
+        val h = b.heroi
+        val monstros = b.inimigos.filter { it.vivo }.joinToString { "${it.especie.nome} ${it.vida}/${it.vidaMax} em (${it.x.toInt()}, ${it.y.toInt()})" }
+        return "o herói com ${h.vida}/${h.vidaMax} em (${h.x.toInt()}, ${h.y.toInt()}); vivos: $monstros"
     }
 
     private fun Jogo.salvo(): String? = tirarEventos().filterIsInstance<Evento.Salvar>().lastOrNull()?.texto
@@ -108,6 +116,31 @@ class JogoTest {
         girar(1)
         toque(Toque.Valor(CampoDaCriacao.PELE.ordinal, 2))
         toque(Toque.Confirmar)
+    }
+
+    /**
+     * A escolha da classe, como um jogador faria: espera o baú abrir, gira o anel até a arma, confirma e vê a
+     * cena até o fim. Na metade das vezes o anel vai pelo toque na arma vizinha em vez da coroa.
+     */
+    private fun Jogo.despertar(classe: TipoDeArma) {
+        assertTrue(opcoes.contains(classe.classe), "Sem ${classe.classe} no baú: $opcoes")
+        andar(4f)
+        // Toques seguidos na seta, com o anel ainda girando, andam uma arma cada um.
+        val primeira = marcada
+        repeat(3) { toque(Toque.Girar(1)) }
+        assertEquals((primeira + 3) % opcoes.size, marcada, "Três toques na seta andam três armas (${ap.nome})")
+        var voltas = 0
+        while (opcoes[marcada] != classe.classe) {
+            if (voltas++ > opcoes.size) fail("O anel não chega em ${classe.classe}: parou em ${opcoes[marcada]} (${ap.nome})")
+            andar(0.6f)
+            if (marcada % 2 == 0) toque(Toque.Girar(1)) else toque(Toque.Opcao((marcada + 1) % opcoes.size))
+        }
+        toque(Toque.Confirmar)
+        assertEquals("classe", nomeDoModo)
+        assertTrue(opcoes.isEmpty(), "A arma já desce para a mão do herói: não dá mais para trocar")
+        andar(4.2f)
+        toque(Toque.Confirmar)
+        assertTrue(nomeDoModo.startsWith("conversa"), "O Piaro comenta a escolha depois da cena: $nomeDoModo")
     }
 
     /** Joga a história até o vale livre. [recusar]: recusa a bênção uma vez antes de aceitar. */
@@ -133,7 +166,7 @@ class JogoTest {
                     assertEquals("vitoria", nomeDoModo, textoDoMenu)
                     escolher("Continuar")
                 }
-                nomeDoModo == "classe" -> escolher(classe.classe)
+                nomeDoModo == "classe" -> despertar(classe)
                 else -> fail("Tela fora do prólogo: $nomeDoModo")
             }
         }

@@ -729,6 +729,8 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
             chanceDeCritico = Progressao.critico(p.atributos),
             velocidade = Progressao.velocidade(p.atributos),
             recargaDaEsquiva = Progressao.recargaDaEsquiva(p.atributos),
+            // Sem arma, ele luta com o forcado do começo.
+            arma = p.equipamento.arma?.arma ?: Arma.FORCADO,
         ).also {
             it.vida = p.vida.coerceIn(1, it.vidaMax)
             // A magia enche batendo; toda luta começa com pelo menos metade dela.

@@ -7,6 +7,7 @@ import io.github.filipe00x.rpg.arte.Heroi
 import io.github.filipe00x.rpg.arte.Interface
 import io.github.filipe00x.rpg.arte.Paleta
 import io.github.filipe00x.rpg.arte.Personagens
+import io.github.filipe00x.rpg.arte.PosesDoGolpe
 import io.github.filipe00x.rpg.arte.Solo
 import io.github.filipe00x.rpg.arte.TILE
 import io.github.filipe00x.rpg.arte.limiarBayer
@@ -206,6 +207,10 @@ class TelaLuta(
     private val h get() = batalha.heroi
     private val guarda: Figura by lazy { Heroi.naLuta(aparencia, equipamento, golpe = false) }
     private val golpe: Figura by lazy { Heroi.naLuta(aparencia, equipamento, golpe = true) }
+    private val corpoSemArma: Figura by lazy { PosesDoGolpe.corpo(aparencia, equipamento) }
+
+    /** O golpe normal quadro a quadro: as poses de cada família, os rastros, os tiros e os efeitos das armas. */
+    private val golpesNaTela = GolpesNaTela(batalha, { corpoSemArma }, PosesDoGolpe.armaNaMao(equipamento))
     private val t get() = batalha.tempo
 
     // ---- A vista: onde o mapa aparece e a câmera ------------------------------------------------
@@ -335,6 +340,7 @@ class TelaLuta(
         }
         foraDaArena(p)
         zona(p)
+        golpesNaTela.chao(p)
         for (a in batalha.avisos) aviso(p, a)
         batalha.alvo?.let { m -> if (m.estado != Estado.DORMINDO) anelDoAlvo(p, m) }
         sombras(p)
@@ -707,7 +713,16 @@ class TelaLuta(
         var y = (hy - altura).roundToInt()
         // Com menos de 10% da vida, ele ofega: sobe e desce 1 pixel.
         if (h.vivo && h.vida < h.vidaMax * OFEGA && sin(batalha.relogio * 9f) > 0f) y -= 1
-        val figura = if (h.golpe > 0f) golpe else guarda
+        // O golpe normal, quadro a quadro (as habilidades usam a pose de golpe de sempre).
+        val g = batalha.golpeDoHeroi
+        val quadro = if (h.golpe <= 0f && g != null) golpesNaTela.quadroDoHeroi(g) else null
+        val figura = when {
+            h.golpe > 0f -> golpe
+            quadro != null -> quadro.figura
+            else -> guarda
+        }
+        val esquerda = if (quadro?.vira == true) !h.esquerda else h.esquerda
+        y -= quadro?.corpo ?: 0
         val esconderijo = escondido()
         // Apanhando, 1 quadro branco e depois pisca de vermelho; bebendo a poção, 2 quadros verdes. Escondido,
         // fica apagado, só com o contorno claro.
@@ -718,10 +733,11 @@ class TelaLuta(
             else -> null
         }
         if (esconderijo != null) {
-            furtivo(p, figura, x, y, h.esquerda)
+            furtivo(p, figura, x, y, esquerda)
         } else {
-            figura.desenhar(p, x, y, h.esquerda, tinta)
+            figura.desenhar(p, x, y, esquerda, tinta)
         }
+        if (g != null && quadro != null) golpesNaTela.naMao(p, g, quadro, x, y + quadro.corpo, esquerda)
         when (esconderijo) {
             Solo.TRIGO -> trigoNaFrente(p, x, y)
             null -> Unit
@@ -811,7 +827,8 @@ class TelaLuta(
     private fun monstro(p: Pincel, m: Inimigo) {
         val f = figuraDo(m)
         var x = m.x.roundToInt()
-        var y = (m.y - m.altura).roundToInt()
+        // A revirada do forcado joga o monstro para cima (a sombra fica no chão).
+        var y = (m.y - m.altura - GolpesNaTela.revirada(m)).roundToInt()
         if (m.especie.voa) y += (sin(t * 6f + m.x * 0.1f) * 1.2f).roundToInt()
         val frente = if (m.esquerda) -1 else 1
         val g = m.golpe
@@ -845,6 +862,9 @@ class TelaLuta(
             m.quebrou > 0f -> FOGO[1]
             m.piscando > 0f && m.piscadaCritica && m.piscando <= QUADRO -> Paleta.DESTAQUE
             m.piscando > 0f -> Paleta.BRANCO
+            // O frio pisca de azul; congelado, ele fica azul-gelo.
+            m.esfriou > 0f -> GELO
+            m.congelado > 0f && (t * 10f).toInt() % 4 != 0 -> Cor.comAlfa(GELO, 200)
             else -> null
         }
         f.desenhar(p, x, y, m.esquerda, tinta)
@@ -864,7 +884,9 @@ class TelaLuta(
             p.ponto(bx, by, FOGO[3])
         }
         if (m.queimando > 0f) labaredas(p, x, y - f.pesY / 2, 3)
+        if (m.queimaDaArma > 0f && m.queimando <= 0f) labaredas(p, x, y - f.pesY / 2, 2)
         if (m.encharcado > 0f) gotas(p, x, y - f.pesY - 2)
+        golpesNaTela.estados(p, m, f, x, y)
         // No começo da luta, um "!" em cima de cada monstro acordado.
         if (t < EXCLAMACAO && m.estado != Estado.DORMINDO) exclamacao(p, x, y - f.pesY - 5)
     }
@@ -943,6 +965,12 @@ class TelaLuta(
     /** Tiros, golpes, ondas, impactos, moedas e as estrelas de quem está tonto, por cima de tudo. */
     private fun porCima(p: Pincel) {
         for (tiro in batalha.tiros) tiro(p, tiro)
+        val g = batalha.golpeDoHeroi
+        if (g != null && h.golpe <= 0f) {
+            val (hx, hy, altura) = ondeEstaOHeroi()
+            val corpo = golpesNaTela.quadroDoHeroi(g)?.corpo ?: 0
+            golpesNaTela.rastro(p, g, hx.roundToInt(), (hy - altura).roundToInt(), corpo, h.esquerda)
+        }
         for (e in batalha.efeitos) {
             when (e) {
                 is Efeito.Corte -> corte(p, e)
@@ -955,9 +983,23 @@ class TelaLuta(
                 is Efeito.Puf -> puf(p, e)
                 is Efeito.Morte -> morte(p, e)
                 is Efeito.Numero -> Unit
+                else -> golpesNaTela.efeito(p, e)
             }
         }
         for (m in batalha.inimigos) if (m.vivo && m.estado == Estado.TONTO) estrelas(p, m)
+        // As marcas de perigo ficam sempre à vista: a borda delas vai por cima dos efeitos.
+        for (a in batalha.avisos) bordaDoAviso(p, a)
+    }
+
+    /** Só a borda da marca, por cima dos efeitos (a marca inteira fica no chão, embaixo de todos). */
+    private fun bordaDoAviso(p: Pincel, a: Aviso) {
+        val vivo = if (a.soEfeito) ROXO_VIVO else VERMELHO_VIVO
+        val borda = if (a.falta <= Esquiva.JANELA_PERFEITA && (t * 30f).toInt() % 2 == 0) Paleta.BRANCO else vivo
+        if (a is Aviso.Circulo) {
+            anel(p, a.cx.roundToInt(), a.cy.roundToInt(), a.raio.roundToInt(), a.raioY.roundToInt(), borda)
+        } else {
+            area(p, a, null, borda) { _, _ -> false }
+        }
     }
 
     /**
@@ -1006,15 +1048,7 @@ class TelaLuta(
     private fun tiro(p: Pincel, tiro: Tiro) {
         when (tiro.tipo) {
             TipoDeTiro.BOLA_DE_FOGO -> bolaDeFogo(p, tiro.x, tiro.y - 10f, tiro.dx, tiro.dy)
-            TipoDeTiro.FLECHA -> {
-                val x = tiro.x.roundToInt()
-                val y = (tiro.y - 9f).roundToInt()
-                val cx = (tiro.dx * 6f).roundToInt()
-                val cy = (tiro.dy * 6f).roundToInt()
-                p.linha(x - cx, y - cy, x, y, Paleta.MADEIRA2)
-                p.ponto(x, y, Paleta.PEDRA3)
-                p.ponto(x - cx, y - cy, Paleta.BRANCO)
-            }
+            // A bola de fogo que o pavês lunar devolveu, virada magia.
             TipoDeTiro.MAGIA -> {
                 val x = tiro.x.roundToInt()
                 val y = (tiro.y - 9f).roundToInt()
@@ -1022,6 +1056,7 @@ class TelaLuta(
                 p.circuloCheio(x, y, 2, Paleta.MAGIA)
                 p.ponto(x, y, Paleta.BRANCO)
             }
+            else -> golpesNaTela.tiro(p, tiro)
         }
     }
 
@@ -1365,6 +1400,8 @@ class TelaLuta(
             TipoDeNumero.AVISO -> Paleta.OURO3
             TipoDeNumero.QUEBROU -> FOGO[1]
             TipoDeNumero.PERFEITA -> CIANO
+            TipoDeNumero.SANGRAMENTO -> SANGUE
+            TipoDeNumero.VENENO -> VENENO
         }
         // No fim, o número some.
         val alfa = if (e.fracao < 0.7f) 255 else (255 * (1f - (e.fracao - 0.7f) / 0.3f)).toInt()
@@ -1834,6 +1871,9 @@ class TelaLuta(
         private val ROXO = Cor.rgb(0xA070E0)
         private val ROXO_VIVO = Cor.rgb(0xD0A8FF)
         private val CIANO = Cor.rgb(0x6EF0F8)
+        private val SANGUE = Cor.rgb(0xD83848)
+        private val VENENO = Cor.rgb(0x78D858)
+        private val GELO = Cor.rgb(0xB4ECFA)
         private val FUMACA_CLARA = Cor.rgb(0x8A8490)
         private val BRILHO_DA_MARCA = Cor.rgb(0xFFF4E0)
 

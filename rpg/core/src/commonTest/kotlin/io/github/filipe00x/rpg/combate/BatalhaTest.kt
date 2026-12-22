@@ -129,7 +129,7 @@ class BatalhaTest {
         b.passo(2f)
         assertTrue(b.heroi.escondido)
         assertEquals(Estado.DORMINDO, espantalho.estado, "com o herói escondido, o espantalho não acorda")
-        b.passo(Batalha.PASSO, Comando(alvo = espantalho))
+        b.golpear(Comando(alvo = espantalho))
         val dano = (b.heroi.ataque.dano * (1f + Emboscada.BONUS) * (1f - Especie.ESPANTALHO.defesa)).roundToInt()
         assertEquals(Especie.ESPANTALHO.vida - dano, espantalho.vida)
         assertTrue(b.efeitos.any { it is Efeito.Numero && it.texto == "EMBOSCADA!" })

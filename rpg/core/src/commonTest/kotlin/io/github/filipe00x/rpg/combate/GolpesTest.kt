@@ -111,8 +111,11 @@ class GolpesTest {
     fun noDescansoOMonstroLevaMais() {
         val javali = Inimigo(Especie.JAVALI, meio(5), meio(2))
         val b = Batalha(campoAberto, heroi(meio(4), meio(2)), listOf(javali))
+        // O javali descansa do golpe dele enquanto a espada sobe e desce.
+        javali.golpe = Especie.JAVALI.golpes.first()
         javali.estado = Estado.DESCANSANDO
-        b.passo(Batalha.PASSO, Comando(alvo = javali))
+        b.golpear(Comando(alvo = javali))
+        assertEquals(Estado.DESCANSANDO, javali.estado)
         val base = b.heroi.ataque.dano * (1f - javali.defesa) * Paridade.danoDoHeroi(Paridade.diferenca(javali.nivel, b.heroi.nivel))
         assertEquals(javali.vidaMax - (base * Batalha.DESCANSO).roundToInt(), javali.vida)
     }

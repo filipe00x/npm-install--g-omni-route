@@ -53,14 +53,12 @@ class SensacaoTest {
         while (b.congelado > 0f || b.ultCarregando > 0f) b.passo(Batalha.PASSO)
     }
 
-    /** Um golpe do herói colado no [alvo]; depois ele fica sem bater. */
+    /** Um golpe do herói colado no [alvo], até o contato; depois ele fica sem bater. */
     private fun bater(b: Batalha, alvo: Inimigo) {
         esperarOCongelamento(b)
         b.heroi.x = alvo.x - 12f
         b.heroi.y = alvo.y
-        b.heroi.faltaAtaque = 0f
-        b.passo(Batalha.PASSO)
-        b.heroi.faltaAtaque = 99f
+        b.golpear()
     }
 
     @Test

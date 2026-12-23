@@ -744,7 +744,8 @@ sealed class Efeito(val x: Float, val y: Float, val duracao: Float) {
         tipo: TipoDeNumero,
         internal val dono: Any? = null,
         internal var valor: Int = 0,
-    ) : Efeito(x, y, DURACAO) {
+        duracao: Float = DURACAO,
+    ) : Efeito(x, y, duracao) {
         var texto = texto
             internal set
         var tipo = tipo
@@ -764,6 +765,9 @@ sealed class Efeito(val x: Float, val y: Float, val duracao: Float) {
             const val DURACAO = 0.75f
             const val SUBIDA = 0.6f
             const val SOBE = 10f
+
+            /** O número do dano que pinga dura mais: ele soma no lugar enquanto pinga (veja [Batalha.numeroQuePinga]). */
+            const val DURACAO_DO_QUE_PINGA = 1.2f
         }
     }
 
@@ -1795,7 +1799,8 @@ class Batalha(
         ults.depoisDeApanhar(resto, quem)
         estatisticas.danoRecebido += resto
         if (!deFogo) estatisticas.golpesLevados++
-        h.apanhou = PISCADA_DO_HEROI
+        // O fogo que pinga não pisca: o corpo e a arma continuam à vista, com as labaredas por cima.
+        if (!deFogo) h.apanhou = PISCADA_DO_HEROI
         if (!deFogo) {
             h.combo.levouDano()
             golpes.apanhou()
@@ -1819,7 +1824,11 @@ class Batalha(
             energiaDaVida -= e
             ganharEnergia(e)
         }
-        numero(h.x + (h.x - deX).coerceIn(-4f, 4f), h.y - 24f, "-${Paridade.milhar(resto)}", if (deFogo) TipoDeNumero.FOGO else TipoDeNumero.NO_HEROI)
+        if (deFogo) {
+            numeroQuePinga(h, h.x, h.y - 24f, resto, TipoDeNumero.FOGO, sinal = "-")
+        } else {
+            numero(h.x + (h.x - deX).coerceIn(-4f, 4f), h.y - 24f, "-${Paridade.milhar(resto)}", TipoDeNumero.NO_HEROI)
+        }
         return true
     }
 
@@ -1865,7 +1874,9 @@ class Batalha(
             it is Efeito.Numero && it.dono === m && it.idade < JUNTA_NUMEROS &&
                 (it.tipo == TipoDeNumero.DANO || it.tipo == TipoDeNumero.CRITICO)
         } as Efeito.Numero?
-        if (junto != null) {
+        if (semPiscar) {
+            numeroQuePinga(m, m.x, m.y - 22f - m.altura, dano, tipo)
+        } else if (junto != null) {
             junto.valor += dano
             // O número que já estava cresce e volta para perto de onde nasceu, em vez de outro empilhar em cima.
             junto.cresceu = relogio
@@ -2794,7 +2805,15 @@ class Batalha(
     }
 
     /** Um número que sobe. Na tela cabem [MAXIMO_DE_NUMEROS]: o mais velho sai. */
-    internal fun numero(x: Float, y: Float, texto: String, tipo: TipoDeNumero, dono: Any? = null, valor: Int = 0) {
+    internal fun numero(
+        x: Float,
+        y: Float,
+        texto: String,
+        tipo: TipoDeNumero,
+        dono: Any? = null,
+        valor: Int = 0,
+        duracao: Float = Efeito.Numero.DURACAO,
+    ) {
         var quantos = 0
         var velho: Efeito? = null
         for (e in efeitos) {
@@ -2803,7 +2822,23 @@ class Batalha(
             if (velho == null || e.idade > velho.idade) velho = e
         }
         if (quantos >= MAXIMO_DE_NUMEROS && velho != null) efeitos.remove(velho)
-        efeitos += Efeito.Numero(x, y, texto, tipo, dono, valor)
+        efeitos += Efeito.Numero(x, y, texto, tipo, dono, valor, duracao)
+    }
+
+    /**
+     * O dano que pinga (o fogo, o veneno, o sangramento) de um [dono] vira um número pequeno só, que soma e muda
+     * no lugar enquanto pinga, em vez de uma fila de "-1 -2 -1" subindo. [sinal] vai na frente ("-" no herói).
+     */
+    private fun numeroQuePinga(dono: Any, x: Float, y: Float, dano: Int, tipo: TipoDeNumero, sinal: String = "") {
+        val junto = efeitos.lastOrNull { it is Efeito.Numero && it.dono === dono && it.tipo == tipo } as Efeito.Numero?
+        if (junto != null) {
+            junto.valor += dano
+            junto.texto = sinal + Paridade.milhar(junto.valor)
+            // Fica no alto da subida, sem voltar a subir, enquanto pinga.
+            junto.idade = min(junto.idade, Efeito.Numero.SUBIDA)
+        } else {
+            numero(x, y, sinal + Paridade.milhar(dano), tipo, dono, dano, Efeito.Numero.DURACAO_DO_QUE_PINGA)
+        }
     }
 
     // Depois de todas as propriedades: o herói e os monstros entram na zona.

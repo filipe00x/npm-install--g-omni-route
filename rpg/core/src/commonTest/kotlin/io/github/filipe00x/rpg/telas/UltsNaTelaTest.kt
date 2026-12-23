@@ -9,6 +9,7 @@ import io.github.filipe00x.rpg.combate.Comando
 import io.github.filipe00x.rpg.combate.Energia
 import io.github.filipe00x.rpg.combate.Especie
 import io.github.filipe00x.rpg.combate.Habilidades
+import io.github.filipe00x.rpg.combate.ImpactoDaUlt
 import io.github.filipe00x.rpg.combate.Inimigo
 import io.github.filipe00x.rpg.combate.Lutador
 import io.github.filipe00x.rpg.gfx.Imagem
@@ -65,6 +66,7 @@ class UltsNaTelaTest {
     @Test
     fun todaUltSeDesenhaDaCargaAteOFim() {
         val img = Imagem(260, 200)
+        val semImpacto = mutableListOf<Arma>()
         for (arma in Arma.entries) {
             val b = luta(arma)
             val t = UltsNaTela(b) { 14 }
@@ -84,18 +86,23 @@ class UltsNaTelaTest {
             desenhar(t, b, img)
             assertFalse(img.pixels.contentEquals(escuro.pixels), "$arma: na carga, nada apareceu por cima do escuro")
             assertTrue(t.nomeAparece(), "$arma: o nome não apareceu na carga")
-            // Até 3 s depois de sair, um quadro a cada 3.
+            // Até 3 s depois de sair, um quadro a cada 3. Toda ult tem a hora do impacto (a forma se enche de luz),
+            // menos a que some com o herói na fumaça.
             var n = 0
             var depois = 0f
+            var impactou = false
             while (depois < 3f && n < 600) {
                 quietos(b)
                 b.passo(Batalha.PASSO)
                 if (!b.ults.carregando) depois += Batalha.PASSO
+                if (b.efeitos.any { it is ImpactoDaUlt }) impactou = true
                 if (n++ % 3 == 0) desenhar(t, b, img)
             }
             assertFalse(b.ults.carregando, "$arma: a carga não acabou")
+            if (!impactou) semImpacto += arma
             assertFalse(t.nomeAparece(), "$arma: o nome ficou na tela")
         }
+        assertEquals(emptyList(), semImpacto, "Ults sem a hora do impacto")
     }
 
     @Test

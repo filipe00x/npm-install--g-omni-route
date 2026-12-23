@@ -1,22 +1,13 @@
 package io.github.filipe00x.rpg.mundo
 
-import io.github.filipe00x.rpg.arte.Aparencia
 import io.github.filipe00x.rpg.arte.Bioma
 import io.github.filipe00x.rpg.arte.Casas
-import io.github.filipe00x.rpg.arte.Conjunto
-import io.github.filipe00x.rpg.arte.CorDoCabelo
-import io.github.filipe00x.rpg.arte.Equipamento
-import io.github.filipe00x.rpg.arte.Estilo
 import io.github.filipe00x.rpg.arte.Construcoes
-import io.github.filipe00x.rpg.arte.Genero
+import io.github.filipe00x.rpg.arte.Estilo
 import io.github.filipe00x.rpg.arte.Marcos
 import io.github.filipe00x.rpg.arte.Natureza
-import io.github.filipe00x.rpg.arte.Penteado
 import io.github.filipe00x.rpg.arte.Placa
-import io.github.filipe00x.rpg.arte.RoupaInicial
 import io.github.filipe00x.rpg.arte.Solo
-import io.github.filipe00x.rpg.arte.TomDePele
-import io.github.filipe00x.rpg.arte.Vestido
 import io.github.filipe00x.rpg.gfx.Cor
 import io.github.filipe00x.rpg.historia.Personagem
 
@@ -157,23 +148,11 @@ object BosqueDosSussurros {
             )
 
             // ---- A gente da aldeia.
-            morador(
-                Personagem.HISA, Aparencia("Hisa", TomDePele.CLARA, CorDoCabelo.RUIVO, RoupaInicial.ANDARILHO, Genero.HEROINA, Penteado.TRANCA),
-                28, 14, equipamento = Equipamento(peito = Vestido(Conjunto.RASTREADOR)),
-            )
-            morador(Personagem.KODA, Aparencia("Koda", TomDePele.MORENA, CorDoCabelo.CASTANHO, RoupaInicial.LENHADOR), 39, 18)
-            morador(
-                Personagem.SHIHO, Aparencia("Shiho", TomDePele.DOURADA, CorDoCabelo.GRISALHO, RoupaInicial.LAVRADOR, Genero.HEROINA, Penteado.COQUE),
-                27, 19, velocidade = 1f,
-            )
-            morador(
-                Personagem.MIO, Aparencia("Mio", TomDePele.CLARA, CorDoCabelo.PRETO, RoupaInicial.LAVRADOR, Genero.HEROINA, Penteado.CHANEL),
-                36, 18, crianca = true,
-            )
-            morador(
-                Personagem.RIKU, Aparencia("Riku", TomDePele.CLARA, CorDoCabelo.PRETO, RoupaInicial.ANDARILHO, Genero.HEROI, Penteado.ESPETADO),
-                36, 19, raio = 3, crianca = true, desde = Regiao.BOSQUE_DOS_SUSSURROS.marcoDoChefe,
-            )
+            morador(Personagem.HISA, 28, 14)
+            morador(Personagem.KODA, 39, 18)
+            morador(Personagem.SHIHO, 27, 19, velocidade = 1f)
+            morador(Personagem.MIO, 36, 18)
+            morador(Personagem.RIKU, 36, 19, raio = 3, desde = Regiao.BOSQUE_DOS_SUSSURROS.marcoDoChefe)
 
             // ---- As áreas com nome.
             zona("Aldeia do Musgo", 22, 8, 20, 17)

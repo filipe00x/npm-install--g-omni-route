@@ -1,9 +1,22 @@
 package io.github.filipe00x.rpg.historia
 
 import io.github.filipe00x.rpg.arte.Aparencia
+import io.github.filipe00x.rpg.arte.Arma
+import io.github.filipe00x.rpg.arte.Boca
+import io.github.filipe00x.rpg.arte.Conjunto
+import io.github.filipe00x.rpg.arte.CorDoCabelo
+import io.github.filipe00x.rpg.arte.Elenco
+import io.github.filipe00x.rpg.arte.Equipamento
+import io.github.filipe00x.rpg.arte.Expressao
 import io.github.filipe00x.rpg.arte.Genero
+import io.github.filipe00x.rpg.arte.Penteado
 import io.github.filipe00x.rpg.arte.Retratos
+import io.github.filipe00x.rpg.arte.RoupaInicial
+import io.github.filipe00x.rpg.arte.Tier
+import io.github.filipe00x.rpg.arte.TomDePele
 import io.github.filipe00x.rpg.gfx.Fontes
+import io.github.filipe00x.rpg.gfx.Sprite
+import io.github.filipe00x.rpg.mundo.Regiao
 import io.github.filipe00x.rpg.telas.Aparelho
 import io.github.filipe00x.rpg.telas.TelaDialogo
 import kotlin.test.Test
@@ -12,6 +25,9 @@ import kotlin.test.assertTrue
 
 /** Confere que todas as falas da história cabem na tela e que o texto só usa o que a fonte desenha. */
 class HistoriaTest {
+    /** Os seis rostos de cada retrato: a boca fechada, no meio e aberta, com os olhos abertos e fechados. */
+    private val EXPRESSOES = listOf(false, true).flatMap { olhos -> Boca.entries.map { Expressao(olhos, it) } }
+
     private val relogio44 = Aparelho.relogio(480)
     private val relogio40 = Aparelho.relogio(438)
     private val relogioPequeno = Aparelho.relogio(396)
@@ -133,15 +149,43 @@ class HistoriaTest {
         val falas = Historia.falas.groupingBy { it.quem }.eachCount()
         val semRetrato = falas.filter { (quem, n) -> n >= 8 && quem != Personagem.HEROI && quem != Personagem.NARRADOR && Retratos.de(quem) == null }
         assertTrue(semRetrato.isEmpty(), "Falam muito e não têm retrato: ${semRetrato.keys}")
-        assertTrue(Retratos.de(Personagem.HEROI) == null, "O herói fala sem retrato: ele é o jogador")
+        assertTrue(Retratos.de(Personagem.HEROI) == null, "O retrato do herói depende da criação e do equipamento: é o doHeroi")
+        // Quem mora numa cidade ou anda com o herói também mostra o rosto.
+        val semRosto = Elenco.todos.filter { Retratos.de(it) == null }
+        assertTrue(semRosto.isEmpty(), "Aparecem no jogo e não têm retrato: $semRosto")
+        for (quem in Retratos.comRetrato) for (e in EXPRESSOES) conferir(Retratos.de(quem, e)!!, "$quem")
+    }
+
+    /** O rosto de quem fala se mexe: a boca abre (a dos demônios de elmo não se vê: os olhos é que acendem), e os olhos piscam. */
+    @Test
+    fun osRetratosPiscamEFalam() {
         for (quem in Retratos.comRetrato) {
-            val r = Retratos.de(quem)!!
-            assertEquals(Retratos.LADO, r.largura, "largura do retrato de $quem")
-            assertEquals(Retratos.LADO, r.altura, "altura do retrato de $quem")
-            // O retrato tem fundo: nenhum ponto transparente.
-            assertTrue(r.pixels.all { it ushr 24 == 0xFF }, "o retrato de $quem tem buracos")
+            val parado = Retratos.de(quem)!!.pixels
+            fun mudou(e: Expressao) = Retratos.de(quem, e)!!.pixels.indices.count { Retratos.de(quem, e)!!.pixels[it] != parado[it] }
+            assertTrue(mudou(Expressao(boca = Boca.ABERTA)) in 2..220, "a boca de $quem: ${mudou(Expressao(boca = Boca.ABERTA))} pontos")
+            // A Berta ri de olhos fechados: ela já pisca parada.
+            if (quem != Personagem.BERTA) assertTrue(mudou(Expressao(fechados = true)) in 2..220, "os olhos de $quem: ${mudou(Expressao(fechados = true))} pontos")
         }
-        assertEquals(12, Retratos.comRetrato.size)
+    }
+
+    /** O retrato do herói vale para qualquer criação e qualquer equipamento. */
+    @Test
+    fun oHeroiTemRetratoDeQualquerJeito() {
+        for (g in Genero.entries) for (penteado in Penteado.entries) for (roupa in RoupaInicial.entries) {
+            val a = Aparencia("Caio", TomDePele.MORENA, CorDoCabelo.RUIVO, roupa, g, penteado)
+            for (e in EXPRESSOES) conferir(Retratos.doHeroi(a, Equipamento.INICIAL, Regiao.VALE_DO_TRIGO, e), "$g $penteado $roupa")
+        }
+        for (g in Genero.entries) for (c in Conjunto.entries) for (tier in listOf(Tier.T1, Tier.T8)) {
+            val a = Aparencia("Lia", TomDePele.CLARA, CorDoCabelo.LOIRO, RoupaInicial.ANDARILHO, g, Penteado.LONGO)
+            conferir(Retratos.doHeroi(a, Equipamento.completo(c, tier, Arma.LANCA_DE_GUERRA), Regiao.VALE_DO_TRIGO), "$g com $c $tier")
+        }
+    }
+
+    private fun conferir(r: Sprite, quem: String) {
+        assertEquals(Retratos.LADO, r.largura, "largura do retrato de $quem")
+        assertEquals(Retratos.LADO, r.altura, "altura do retrato de $quem")
+        // O retrato tem fundo: nenhum ponto transparente.
+        assertTrue(r.pixels.all { it ushr 24 == 0xFF }, "o retrato de $quem tem buracos")
     }
 
     @Test

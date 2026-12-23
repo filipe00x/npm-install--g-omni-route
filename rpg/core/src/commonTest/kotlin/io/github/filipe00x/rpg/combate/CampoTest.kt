@@ -33,8 +33,9 @@ class CampoTest {
         for (col in 24..26) assertTrue(c.livre(col, 12), "a ponte em $col")
         assertTrue(c.aguaFunda(26, 5))
         assertFalse(c.livre(26, 5))
-        assertTrue(c.aguaRasa(25, 5))
-        assertTrue(c.livre(25, 5))
+        // Embaixo do barranco do morro, a margem do rio está livre.
+        assertTrue(c.aguaRasa(25, 9))
+        assertTrue(c.livre(25, 9))
         // A árvore do canto bloqueia só a linha do tronco; a copa fica por cima.
         assertTrue(c.livre(0, 0))
         assertFalse(c.livre(0, 1))
@@ -46,7 +47,7 @@ class CampoTest {
         // O trigal esconde, e o caminho é mais rápido.
         assertTrue(c.esconde(meio(16), meio(20)))
         assertEquals(Campo.NO_CAMINHO, c.velocidade(meio(11), meio(20)))
-        assertEquals(Campo.NA_AGUA, c.velocidade(meio(25), meio(5)))
+        assertEquals(Campo.NA_AGUA, c.velocidade(meio(25), meio(9)))
     }
 
     @Test

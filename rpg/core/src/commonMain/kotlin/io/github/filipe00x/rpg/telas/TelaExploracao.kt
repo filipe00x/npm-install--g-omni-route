@@ -6,9 +6,7 @@ import io.github.filipe00x.rpg.arte.Interface
 import io.github.filipe00x.rpg.arte.Paleta
 import io.github.filipe00x.rpg.arte.Passos
 import io.github.filipe00x.rpg.arte.Personagens
-import io.github.filipe00x.rpg.arte.Solo
 import io.github.filipe00x.rpg.arte.TILE
-import io.github.filipe00x.rpg.arte.ruido
 import io.github.filipe00x.rpg.combate.Especie
 import io.github.filipe00x.rpg.gfx.Cor
 import io.github.filipe00x.rpg.gfx.Fontes
@@ -38,12 +36,12 @@ import kotlin.math.sqrt
  */
 class Andar(val frente: List<Sprite>, val costas: List<Sprite>, val pesX: Int, val pesY: Int) {
     /** Desenha o [quadro] do andar virado para a [direcao], com os pés em ([x], [y]). */
-    fun desenhar(p: Pincel, x: Int, y: Int, direcao: Direcao, quadro: Int) {
+    fun desenhar(p: Pincel, x: Int, y: Int, direcao: Direcao, quadro: Int, tinta: Int? = null) {
         val lista = if (direcao == Direcao.CIMA) costas else frente
         val s = lista[quadro.mod(lista.size)]
         val espelhar = direcao == Direcao.ESQUERDA
         val px = if (espelhar) s.largura - 1 - pesX else pesX
-        p.sprite(s, x - px, y - pesY, espelhar)
+        p.sprite(s, x - px, y - pesY, espelhar, tinta)
     }
 
     companion object {
@@ -115,6 +113,10 @@ class TelaExploracao(
     /** Falando com alguém: a caixa da fala cobre a interface (no celular, a câmera sobe). */
     var conversando = false
 
+    /** Na conversa: quem fala agora e o ritmo da fala. Quem começa a falar dá um pulinho, e a seta fica em cima dele. */
+    var falante: Personagem? = null
+    var ritmoDaFala: RitmoDaFala? = null
+
     /** Quem tem missão para o herói: o balão em cima da cabeça ('!' para pedir, '?' para entregar). */
     var baloes: Map<Personagem, Char> = emptyMap()
 
@@ -122,6 +124,9 @@ class TelaExploracao(
     var alvo: AlvoDaMissao? = null
 
     private val t get() = ex.tempo
+
+    /** O que se mexe no mapa sozinho: a água, o trigo, o moinho, as galinhas, a fumaça e as brasas. */
+    private val vida = VidaDoMapa(ex.mapa)
 
     // ---- A vista: a câmera ------------------------------------------------------------------------
 
@@ -135,7 +140,7 @@ class TelaExploracao(
     private fun faixaLivre(ap: Aparelho): Pair<Int, Int> = if (ap.redondo) {
         ap.yNoMundo(10) to ap.yNoMundo(ap.altura - 30)
     } else {
-        val baixo = if (conversando) ap.margemTopo + ap.alturaDaCenaNoCelular else yDosBotoes(ap) - ALTURA_DO_BOTAO - 4
+        val baixo = if (conversando) TelaDialogo.yDoPainel(ap) else yDosBotoes(ap) - ALTURA_DO_BOTAO - 4
         ap.yNoMundo(ap.margemTopo + ALTURA_DA_FICHA + 6) to ap.yNoMundo(baixo)
     }
 
@@ -188,7 +193,7 @@ class TelaExploracao(
         val baus = ex.mapa.pontos.filter { it.id in abertos }.map { it.coluna to it.linha }.toSet()
         VistaDoMapa.desenhar(
             p, ex.mapa, 0, 0, v.largura, v.altura, v.camera, heroi = null,
-            noChao = { q -> noChao(q, v) }, atores = atores(p, v), porCima = { q -> porCima(q, v) },
+            noChao = { q -> noChao(q, v) }, atores = atores(p, v), porCima = { q -> vida.porCima(q, t, v.largura, v.altura, v.camera) },
             trocar = { o -> if (o.sprite === Construcoes.BAU && (o.coluna to o.linha) in baus) Construcoes.BAU_ABERTO else null },
             passageiros = ex.passageiros.map { it.objeto },
         )
@@ -217,28 +222,9 @@ class TelaExploracao(
     private fun luzes(): List<Lume> =
         ex.mapa.ambientacao.lumes + Lume(ex.heroi.x.roundToInt(), ex.heroi.y.roundToInt() - CENTRO_DO_CORPO, 0, RAIO_DA_LUZ_DO_HEROI)
 
-    /** Os tiles que aparecem na câmera (com um de folga), dentro do mapa. */
-    private fun visiveis(v: Vista): Pair<IntRange, IntRange> {
-        val c0 = (v.camera.esquerda.floorDiv(TILE) - 1).coerceAtLeast(0)
-        val c1 = ((v.camera.esquerda + v.largura).floorDiv(TILE) + 1).coerceAtMost(ex.campo.colunas - 1)
-        val l0 = (v.camera.topo.floorDiv(TILE) - 1).coerceAtLeast(0)
-        val l1 = ((v.camera.topo + v.altura).floorDiv(TILE) + 1).coerceAtMost(ex.campo.linhas - 1)
-        return (c0..c1) to (l0..l1)
-    }
-
     /** O que fica rente ao chão: o brilho da água, o vento no trigo, as sombras e a marca do toque. */
     private fun noChao(p: Pincel, v: Vista) {
-        val (colunas, linhas) = visiveis(v)
-        val terreno = ex.mapa.terreno
-        // Dentro da caverna não venta: a palha fica parada.
-        val vento = !ex.mapa.interior
-        for (l in linhas) for (c in colunas) {
-            when (terreno[c, l]) {
-                Solo.AGUA -> brilhoNaAgua(p, c, l)
-                Solo.TRIGO -> if (vento) ventoNoTrigo(p, c, l)
-                else -> Unit
-            }
-        }
+        vida.noChao(p, t, v.largura, v.altura, v.camera)
         marca(p)
         // As sombras de quem anda: embaixo de tudo o que fica em pé.
         sombra(p, ex.heroi.x, ex.heroi.y, 5)
@@ -247,39 +233,6 @@ class TelaExploracao(
 
     private fun sombra(p: Pincel, x: Float, y: Float, raio: Int) {
         p.elipseCheia(x.roundToInt(), y.roundToInt() + 1, raio, 2, SOMBRA)
-    }
-
-    /** Um brilho que pisca na água, num lugar e numa hora diferentes em cada tile. */
-    private fun brilhoNaAgua(p: Pincel, c: Int, l: Int) {
-        val h = ruido(c, l, 77)
-        val periodo = 1.8f + h.mod(7) * 0.35f
-        val fase = (t + h.mod(100) / 37f) % periodo
-        if (fase >= 0.45f) return
-        val x = c * TILE + 3 + h.mod(10)
-        val y = l * TILE + 3 + (h / 10).mod(10)
-        val agua = ex.mapa.terreno.bioma.agua
-        p.ponto(x, y, agua[4])
-        if (fase in 0.1f..0.3f) {
-            p.ponto(x - 1, y, agua[3])
-            p.ponto(x + 1, y, agua[3])
-            p.ponto(x, y - 1, agua[3])
-            p.ponto(x, y + 1, agua[3])
-        }
-    }
-
-    /** O vento passando pelo trigo: uma onda de pontas claras que atravessa o campo. */
-    private fun ventoNoTrigo(p: Pincel, c: Int, l: Int) {
-        for (k in 0 until 3) {
-            val hx = ruido(c, l, 90 + k).mod(14) + 1
-            val hy = ruido(c, l, 95 + k).mod(11) + 2
-            val x = c * TILE + hx
-            val onda = sin(t * 2.2f - x * 0.07f + l * 0.35f)
-            if (onda < 0.6f) continue
-            val y = l * TILE + hy
-            val ponta = ex.mapa.terreno.bioma.mato[3]
-            p.ponto(x, y, ponta)
-            p.ponto(x + 1, y - 1, ponta)
-        }
     }
 
     /** O lugar tocado: um anel que fecha e, depois, um losango pulsando até o herói chegar. */
@@ -317,54 +270,24 @@ class TelaExploracao(
         for (m in ex.moradores) {
             val a = m.andarilho
             if (m.oculto || !aparece(a.x, a.y)) continue
-            lista += Ator((a.y + 3f).toInt()) { andarDo(m).desenhar(p, a.x.roundToInt(), a.y.roundToInt(), a.direcao, a.quadro) }
+            val sobe = if (m.morador.quem == falante) pulinhoDaFala() else 0
+            lista += Ator((a.y + 3f).toInt()) { andarDo(m).desenhar(p, a.x.roundToInt(), a.y.roundToInt() - sobe, a.direcao, a.quadro) }
         }
         for (b in ex.bandos) {
             val a = b.andarilho
             if (!aparece(a.x, a.y)) continue
             lista += Ator((a.y + 3f).toInt()) { bando(p, b) }
         }
-        val amb = ex.mapa.ambientacao
-        for ((mx, my) in amb.moinhos) {
-            if (!aparece(mx.toFloat(), my.toFloat(), 60)) continue
-            val base = my - Construcoes.EIXO_Y + ALTURA_DO_MOINHO
-            lista += Ator(base) {
-                val pas = Construcoes.pas((t * 5f).toInt())
-                p.sprite(pas, mx - pas.largura / 2, my - pas.altura / 2)
-            }
-        }
-        for ((zi, z) in amb.galinhas.withIndex()) {
-            val quantas = if (z.largura * z.altura >= 6) 3 else 1
-            for (k in 0 until quantas) {
-                val g = galinha(zi * 10 + k, z.coluna, z.linha, z.largura, z.altura)
-                if (!aparece(g.x, g.y)) continue
-                lista += Ator(g.y.toInt() + 1) {
-                    val s = if (g.ciscando) GALINHA_CISCANDO else GALINHA
-                    p.sprite(s, g.x.roundToInt() - s.largura / 2, g.y.roundToInt() - s.altura + 1, espelhar = g.esquerda)
-                }
-            }
-        }
+        lista += vida.atores(p, t, v.largura, v.altura, v.camera)
         return lista
     }
 
-    private class Galinha(val x: Float, val y: Float, val esquerda: Boolean, val ciscando: Boolean)
-
-    /** Onde está a galinha [semente] agora: a cada tanto ela corre para outro ponto do terreiro e cisca. */
-    private fun galinha(semente: Int, coluna: Int, linha: Int, largura: Int, altura: Int): Galinha {
-        val ciclo = 2.6f + semente.mod(5) * 0.3f
-        val tt = t + semente * 0.77f
-        val i = floor(tt / ciclo).toInt()
-        val f = tt / ciclo - i
-        fun ponto(k: Int): Pair<Float, Float> {
-            val x = coluna * TILE + 3 + ruido(semente, k, 3).mod((largura * TILE - 6).coerceAtLeast(1))
-            val y = linha * TILE + 6 + ruido(semente, k, 4).mod((altura * TILE - 8).coerceAtLeast(1))
-            return x.toFloat() to y.toFloat()
-        }
-        val (x0, y0) = ponto(i - 1)
-        val (x1, y1) = ponto(i)
-        val anda = (f / 0.35f).coerceAtMost(1f)
-        val ciscando = anda >= 1f && (tt * 3f).toInt() % 3 == 0
-        return Galinha(x0 + (x1 - x0) * anda, y0 + (y1 - y0) * anda, x1 < x0, ciscando)
+    /** Quanto quem fala sobe do chão: um pulo quando a vez dele começa e um balanço leve enquanto as letras saem. */
+    private fun pulinhoDaFala(): Int {
+        val r = ritmoDaFala ?: return 0
+        val pulo = Cinema.fase(r.doFalante, 0f, 0.26f)
+        if (pulo < 1f) return (4f * 4f * pulo * (1f - pulo)).roundToInt()
+        return if (r.falando && (r.t * 7f).toInt() % 2 == 0) 1 else 0
     }
 
     /** Um bando: até três dos monstros dele, juntos; quem voa, voa por cima, com a sombra no chão. */
@@ -415,63 +338,6 @@ class TelaExploracao(
         else -> Personagens.BONECO
     }
 
-    /** O que fica por cima de tudo: a fumaça das chaminés, as brasas da toca e as borboletas das flores. */
-    private fun porCima(p: Pincel, v: Vista) {
-        val amb = ex.mapa.ambientacao
-        for ((i, f) in amb.fumacas.withIndex()) {
-            val (sx, sy) = f
-            for (k in 0 until 4) {
-                val fase = (t * 0.32f + k / 4f + i * 0.13f) % 1f
-                val x = sx + (sin(fase * 5f + i) * 2.5f + fase * 7f).roundToInt()
-                val y = sy - (fase * 26f).roundToInt()
-                val r = 1 + (fase * 3f).toInt()
-                p.circuloCheio(x, y, r, Cor.comAlfa(FUMACA, (140 * (1f - fase)).toInt()))
-            }
-        }
-        for ((zi, z) in amb.brasas.withIndex()) {
-            for (k in 0 until 10) {
-                val s = zi * 31 + k
-                val periodo = 2.4f + ruido(s, 1, 9).mod(10) * 0.15f
-                val fase = ((t + ruido(s, 2, 9).mod(100) / 40f) % periodo) / periodo
-                val x0 = z.coluna * TILE + ruido(s, 3, 9).mod(z.largura * TILE)
-                val y0 = (z.linha + z.altura) * TILE - ruido(s, 4, 9).mod(z.altura * TILE / 2 + 1)
-                val x = x0 + (sin(fase * 9f + k) * 3f).roundToInt()
-                val y = y0 - (fase * 30f).roundToInt()
-                val cor = when {
-                    fase < 0.3f -> BRASA_CLARA
-                    fase < 0.7f -> BRASA
-                    else -> Cor.comAlfa(BRASA, (255 * (1f - fase) * 2.5f).toInt().coerceIn(0, 255))
-                }
-                p.ponto(x, y, cor)
-            }
-        }
-        borboletas(p, v)
-    }
-
-    /** Algumas borboletas sobre os tiles de flores à vista, batendo as asas. */
-    private fun borboletas(p: Pincel, v: Vista) {
-        val (colunas, linhas) = visiveis(v)
-        val terreno = ex.mapa.terreno
-        for (l in linhas) for (c in colunas) {
-            if (terreno[c, l] != Solo.FLORES) continue
-            val h = ruido(c, l, 41)
-            if (h.mod(7) != 0) continue
-            val x = c * TILE + TILE / 2 + (sin(t * 1.3f + h) * 7f).roundToInt()
-            val y = l * TILE + 2 + (cos(t * 2.1f + h) * 4f).roundToInt()
-            val cor = BORBOLETAS[h.mod(BORBOLETAS.size)]
-            val aberta = (t * 9f + h).toInt() % 2 == 0
-            p.ponto(x, y, Paleta.PRETO)
-            if (aberta) {
-                p.ponto(x - 1, y - 1, cor)
-                p.ponto(x + 1, y - 1, cor)
-                p.ponto(x - 1, y, cor)
-                p.ponto(x + 1, y, cor)
-            } else {
-                p.ponto(x, y - 1, cor)
-            }
-        }
-    }
-
     /** O clarão da emboscada: a tela pisca branca duas vezes, as linhas de ação correm para o herói, e o golpe corta a tela. */
     private fun clarao(p: Pincel, v: Vista) {
         val e = emboscada
@@ -518,6 +384,7 @@ class TelaExploracao(
             NivelNaTela(n.nivel, Paleta.PRETO, n.caveira).desenhar(p, x0 + 1, topo - 6, Fontes.mini, "NV", 0)
             n.desenhar(p, x0, topo - 7, Fontes.mini, "NV", 0)
         }
+        if (conversando) quemFala(p, ap, v)
         if (conversando || emboscada >= 0f) return
         val foco = ex.emFoco()
         val seta = Interface.SETA_BAIXO
@@ -538,6 +405,13 @@ class TelaExploracao(
         val sx = ap.xNaTela(v.xNoMundo(fx)) - seta.largura / 2
         val sy = ap.yNaTela(v.yNoMundo(fy)) - seta.altura - 1 + pula
         p.sprite(seta, sx, sy)
+    }
+
+    /** Na conversa, a seta dourada em cima de quem fala. */
+    private fun quemFala(p: Pincel, ap: Aparelho, v: Vista) {
+        val m = ex.moradores.firstOrNull { it.morador.quem == falante && !it.oculto } ?: return
+        val a = m.andarilho
+        Palco.setaDeQuemFala(p, ap.xNaTela(v.xNoMundo(a.x)), ap.yNaTela(v.yNoMundo(a.y - ALTURA_DE_QUEM_ANDA)) - 3 - pulinhoDaFala(), t)
     }
 
     /**
@@ -853,14 +727,7 @@ class TelaExploracao(
         /** A altura de quem anda, em pixels do mapa: a seta do foco fica por cima. */
         private const val ALTURA_DE_QUEM_ANDA = 24f
 
-        /** Do eixo das pás até o chão do moinho, em pixels do mapa. */
-        private const val ALTURA_DO_MOINHO = 64
-
         private val SOMBRA = Cor.comAlfa(Paleta.PRETO, 70)
-        private val FUMACA = Cor.rgb(0xB8B4BC)
-        private val BRASA = Cor.rgb(0xE8601C)
-        private val BRASA_CLARA = Cor.rgb(0xFFC048)
-        private val BORBOLETAS = listOf(Cor.rgb(0xF8F8F8), Cor.rgb(0xF8D848), Cor.rgb(0x88C8F8), Cor.rgb(0xF89090))
 
         /** O espantalho fingindo ser um espantalho qualquer: com os olhos apagados. */
         private val ESPANTALHO_DORMINDO: Figura by lazy {
@@ -870,41 +737,6 @@ class TelaExploracao(
                 Cor.rgb(0xF0D8FF) to Cor.rgb(0x3A2A22),
             )
             Figura(f.sprite.recolorir(apagar), f.pesX, f.pesY, f.olhaParaEsquerda)
-        }
-
-        private val CORES_DA_GALINHA = mapOf(
-            'w' to Cor.rgb(0xF4F0E8), 'g' to Cor.rgb(0xC8C0B4), 'r' to Cor.rgb(0xD83828),
-            'y' to Cor.rgb(0xF0A830), 'k' to Cor.rgb(0x201818), 'o' to Cor.rgb(0xD88828),
-        )
-
-        /** A galinha, virada para a direita. */
-        private val GALINHA: Sprite by lazy {
-            Sprite.de(
-                """
-                ....r..
-                ...wky.
-                w..ww..
-                wwwwg..
-                .wggg..
-                ..o.o..
-                """.trimIndent(),
-                CORES_DA_GALINHA,
-            )
-        }
-
-        /** A galinha ciscando: o bico no chão. */
-        private val GALINHA_CISCANDO: Sprite by lazy {
-            Sprite.de(
-                """
-                .......
-                w......
-                ww.....
-                wwwwr..
-                .wggwky
-                ..o.o..
-                """.trimIndent(),
-                CORES_DA_GALINHA,
-            )
         }
     }
 }

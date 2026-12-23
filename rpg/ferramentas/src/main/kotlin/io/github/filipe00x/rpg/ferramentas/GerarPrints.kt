@@ -243,6 +243,9 @@ private fun Jogo.lerAtePergunta() {
     }
     var voltas = 0
     while (falaNoMapa != null && !perguntaNoMapa && voltas++ < 40) {
+        esperarAPagina()
+        if (perguntaNoMapa) break
+        quadro()
         tocarEm(Toque.Confirmar)
         andar(0.15f)
     }
@@ -322,6 +325,7 @@ private val AMOSTRAS = listOf(
                 andar(0.2f)
                 t += 0.2f
             }
+            esperarAPagina()
         }
     }),
     Amostra("mapa-bando", "Um bando viu o herói", comMundo = { ap ->
@@ -516,6 +520,15 @@ fun main(args: Array<String>) {
         return
     }
     // As cenas animadas do jogo de verdade, quadro a quadro: `run --args="cena pasta titulo relogio filme"`.
+    if (args.firstOrNull() == "elenco") {
+        gerarElenco(File(args.getOrNull(1) ?: "build/elenco").apply { mkdirs() }) { img, arquivo -> salvar(img, arquivo) }
+        return
+    }
+    if (args.firstOrNull() == "conversas") {
+        val destino = File(args.getOrNull(1) ?: "docs/prova-visual").apply { mkdirs() }
+        gerarConversas(destino, { partidaDeExemplo() }, args.drop(2)) { img, arquivo -> salvar(img, arquivo) }
+        return
+    }
     if (args.firstOrNull() == "cena") {
         val destino = File(args.getOrNull(1) ?: "docs/prova-visual").apply { mkdirs() }
         gerarCenas(destino, { partidaDeExemplo() }, args.drop(2)) { img, arquivo -> salvar(img, arquivo) }

@@ -3,6 +3,7 @@ package io.github.filipe00x.rpg.arte
 import io.github.filipe00x.rpg.gfx.Cor
 import io.github.filipe00x.rpg.gfx.Imagem
 import io.github.filipe00x.rpg.gfx.Pincel
+import io.github.filipe00x.rpg.gfx.Sprite
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.sqrt
@@ -125,4 +126,50 @@ fun Pincel.poligono(vertices: List<Pair<Float, Float>>, cor: (x: Int, y: Int) ->
             for (x in ceil(cortes[k] - 0.5f).toInt()..floor(cortes[k + 1] - 0.5f).toInt()) ponto(x, y, cor(x, y))
         }
     }
+}
+
+/**
+ * O desenho grande [s] em tamanho de mapa: cada pixel novo resume um quadrado de [fator] pixels do velho. O que tem luz
+ * própria (os olhos, uma rachadura acesa) vence o resto do quadrado, para não se perder.
+ */
+fun reduzido(s: Sprite, fator: Float, contorno: Int = Paleta.CONTORNO): Sprite {
+    val w = (s.largura / fator).toInt() + 3
+    val h = (s.altura / fator).toInt() + 3
+    val img = Imagem(w, h)
+    val lado = fator.toInt().coerceAtLeast(1)
+    for (y in 1 until h - 1) for (x in 1 until w - 1) {
+        val x0 = ((x - 1) * fator).toInt()
+        val y0 = ((y - 1) * fator).toInt()
+        var cheios = 0
+        var r = 0
+        var g = 0
+        var b = 0
+        var acesos = 0
+        var ar = 0
+        var ag = 0
+        var ab = 0
+        for (sy in y0..minOf(s.altura - 1, y0 + lado)) for (sx in x0..minOf(s.largura - 1, x0 + lado)) {
+            val c = s[sx, sy]
+            if (c ushr 24 < 128) continue
+            val cr = Cor.vermelho(c)
+            val cg = Cor.verde(c)
+            val cb = Cor.azul(c)
+            cheios++
+            r += cr
+            g += cg
+            b += cb
+            if (maxOf(cr, cg, cb) > 200 && maxOf(cr, cg, cb) - minOf(cr, cg, cb) > 60) {
+                acesos++
+                ar += cr
+                ag += cg
+                ab += cb
+            }
+        }
+        val todos = (lado + 1) * (lado + 1)
+        if (cheios * 100 < todos * 42) continue
+        img[x, y] = if (acesos * 4 >= cheios) Cor.rgb(((ar / acesos) shl 16) or ((ag / acesos) shl 8) or (ab / acesos))
+        else Cor.rgb(((r / cheios) shl 16) or ((g / cheios) shl 8) or (b / cheios))
+    }
+    contornar(img, contorno)
+    return Sprite.de(img)
 }

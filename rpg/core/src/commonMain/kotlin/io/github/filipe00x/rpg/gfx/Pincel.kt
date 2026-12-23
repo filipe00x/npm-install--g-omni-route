@@ -160,7 +160,8 @@ class Pincel(val alvo: Imagem, val camada: Boolean = false) {
 
     fun elipseCheia(cx: Int, cy: Int, raioX: Int, raioY: Int, cor: Int) {
         for (yy in -raioY..raioY) {
-            val t = 1f - (yy * yy).toFloat() / (raioY * raioY).toFloat()
+            // Uma elipse achatada até virar linha tem a largura inteira.
+            val t = if (raioY == 0) 1f else 1f - (yy * yy).toFloat() / (raioY * raioY).toFloat()
             val meia = (raioX * sqrt(t.coerceAtLeast(0f))).roundToInt()
             linhaH(cx - meia, cy + yy, 2 * meia + 1, cor)
         }

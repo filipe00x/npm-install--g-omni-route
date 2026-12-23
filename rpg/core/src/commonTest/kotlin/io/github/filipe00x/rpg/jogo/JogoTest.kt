@@ -159,6 +159,7 @@ class JogoTest {
         while (nomeDoModo != "mapa") {
             if (voltas++ > 600) fail("Preso em $nomeDoModo (${ap.nome})")
             if (vistas.lastOrNull() != nomeDoModo) vistas += nomeDoModo
+            lerAPagina()
             when {
                 nomeDoModo.startsWith("conversa") -> when {
                     !esperandoEscolha -> toque(Toque.Confirmar)
@@ -207,6 +208,7 @@ class JogoTest {
             val f = falaNoMapa ?: break
             if (voltas++ > 40) fail("A fala não acaba: $f")
             if (textos.lastOrNull() != f) textos += f
+            lerAPagina()
             toque(Toque.Confirmar)
         }
         return textos
@@ -229,6 +231,7 @@ class JogoTest {
         while (true) {
             val f = falaNoMapa ?: fail("A conversa acabou sem pergunta: $textos")
             if (textos.lastOrNull() != f) textos += f
+            lerAPagina()
             if (perguntaNoMapa) return textos
             if (voltas++ > 40) fail("A fala não chega na pergunta: $f")
             toque(Toque.Confirmar)
@@ -297,6 +300,7 @@ class JogoTest {
         while (nomeDoModo.startsWith("conversa")) {
             if (voltas++ > 80) fail("Preso em $nomeDoModo")
             if (telas.lastOrNull() != nomeDoModo) telas += nomeDoModo
+            lerAPagina()
             toque(Toque.Confirmar)
         }
         return telas

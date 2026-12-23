@@ -1,6 +1,7 @@
 package io.github.filipe00x.rpg.mundo
 
 import io.github.filipe00x.rpg.arte.Aparencia
+import io.github.filipe00x.rpg.arte.Elenco
 import io.github.filipe00x.rpg.arte.Equipamento
 import io.github.filipe00x.rpg.arte.TILE
 import io.github.filipe00x.rpg.arte.Terreno
@@ -196,6 +197,19 @@ class Morador(
 ) {
     /** Se ele está no mapa para quem tem estes [marcos]. */
     fun presente(marcos: Set<String>): Boolean = (desde == null || desde in marcos) && (ate == null || ate !in marcos)
+
+    companion object {
+        /** Alguém da história, com a cara e a roupa que ele tem no [Elenco]. */
+        fun doElenco(
+            quem: Personagem, coluna: Int, linha: Int, raio: Int = 2, velocidade: Float? = null, desde: String? = null, ate: String? = null,
+        ): Morador {
+            val f = requireNotNull(Elenco.de(quem)) { "$quem não tem figurino" }
+            return Morador(
+                quem, f.aparencia, f.equipamento, coluna, linha, raio, f.peleDoHeroi, f.cabeloDoHeroi, f.crianca,
+                velocidade ?: if (f.crianca) 2.4f else 1.3f, desde, ate,
+            )
+        }
+    }
 }
 
 /** O tempo que faz no mapa: o que cai, voa ou passa por cima dele o dia inteiro. */

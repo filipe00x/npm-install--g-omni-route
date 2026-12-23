@@ -80,6 +80,7 @@ class JornadaTest {
         var voltas = 0
         while (nomeDoModo == "mapa" && falaNoMapa != null) {
             if (voltas++ > 60) fail("A fala não acaba: $falaNoMapa")
+            lerAPagina()
             if (perguntaNoMapa) toque(Toque.Opcao(0)) else toque(Toque.Confirmar)
         }
     }
@@ -119,6 +120,7 @@ class JornadaTest {
                 voltas = 0
             }
             if (voltas++ > 400) fail("Preso: ${onde()}")
+            lerAPagina()
             when {
                 nomeDoModo.startsWith("conversa") -> if (esperandoEscolha) toque(Toque.Opcao(0)) else toque(Toque.Confirmar)
                 nomeDoModo.startsWith("apresentacao") -> {

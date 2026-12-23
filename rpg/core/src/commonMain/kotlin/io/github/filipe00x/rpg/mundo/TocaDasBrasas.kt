@@ -3,7 +3,9 @@ package io.github.filipe00x.rpg.mundo
 import io.github.filipe00x.rpg.arte.Construcoes
 import io.github.filipe00x.rpg.arte.Objetos
 import io.github.filipe00x.rpg.arte.Solo
+import io.github.filipe00x.rpg.arte.TILE
 import io.github.filipe00x.rpg.arte.Terreno
+import io.github.filipe00x.rpg.gfx.Cor
 
 /**
  * O interior da Toca das Brasas, no sudeste do Vale do Trigo: 32×28 tiles. Da boca, um túnel quente
@@ -114,7 +116,17 @@ object TocaDasBrasas {
                 Zona("Ninho do Fagulho", 3, 2, 26, 13, niveis = 30..30),
                 Zona("Túnel da Toca", 12, 15, 18, 13, niveis = 27..30),
             ),
-            ambientacao = Ambientacao(brasas = listOf(Zona("Ninho", 8, 3, 16, 10), Zona("Túnel", 19, 18, 6, 4))),
+            ambientacao = Ambientacao(
+                brasas = listOf(Zona("Ninho", 8, 3, 16, 10), Zona("Túnel", 19, 18, 6, 4)),
+                lumes = BRASEIROS.map { (c, l) -> Lume(c * TILE + 8, l * TILE + 8, Cor.rgb(0xF07028), 46) } + listOf(
+                    // A fenda do covil, a luz do dia na boca do túnel e o clarão do ninho.
+                    Lume(15 * TILE + 8, 2 * TILE, Cor.rgb(0xF05820), 92),
+                    Lume(16 * TILE, 27 * TILE, 0, 70),
+                    Lume(12 * TILE, 9 * TILE, Cor.rgb(0xD85020), 40),
+                    Lume(20 * TILE, 9 * TILE, Cor.rgb(0xD85020), 40),
+                ),
+                clima = Clima.POEIRA, penumbra = 104, corDaPenumbra = Cor.rgb(0x1A0A10),
+            ),
             inicio = ENTRADA,
             interior = true,
             id = ID,

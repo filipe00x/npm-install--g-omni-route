@@ -4,6 +4,8 @@ import io.github.filipe00x.rpg.arte.Aparencia
 import io.github.filipe00x.rpg.arte.Arma
 import io.github.filipe00x.rpg.arte.Conjunto
 import io.github.filipe00x.rpg.arte.CorDoCabelo
+import io.github.filipe00x.rpg.arte.Elenco
+import io.github.filipe00x.rpg.arte.Expressao
 import io.github.filipe00x.rpg.arte.Genero
 import io.github.filipe00x.rpg.arte.Heroi
 import io.github.filipe00x.rpg.arte.Interface
@@ -62,20 +64,26 @@ import io.github.filipe00x.rpg.telas.BotaoDaLuta
 import io.github.filipe00x.rpg.telas.CampoDaCriacao
 import io.github.filipe00x.rpg.telas.Carimbo
 import io.github.filipe00x.rpg.telas.CenaDeMenu
+import io.github.filipe00x.rpg.telas.CenaViva
 import io.github.filipe00x.rpg.telas.Chegada
 import io.github.filipe00x.rpg.telas.Cinema
 import io.github.filipe00x.rpg.telas.CoresDoLugar
 import io.github.filipe00x.rpg.telas.Despertar
 import io.github.filipe00x.rpg.telas.EspacoDaMontagem
 import io.github.filipe00x.rpg.telas.Ficha
+import io.github.filipe00x.rpg.telas.Fogo
 import io.github.filipe00x.rpg.telas.HabilidadeNoBotao
 import io.github.filipe00x.rpg.telas.HeroiNoMapa
 import io.github.filipe00x.rpg.telas.IconesDasHabilidades
 import io.github.filipe00x.rpg.telas.ItemDaLista
 import io.github.filipe00x.rpg.telas.Lendas
+import io.github.filipe00x.rpg.telas.Luz
+import io.github.filipe00x.rpg.telas.Marcacoes
 import io.github.filipe00x.rpg.telas.NivelNaTela
+import io.github.filipe00x.rpg.telas.Palco
 import io.github.filipe00x.rpg.telas.Passagem
 import io.github.filipe00x.rpg.telas.Resultado
+import io.github.filipe00x.rpg.telas.RitmoDaFala
 import io.github.filipe00x.rpg.telas.SecaoDaLoja
 import io.github.filipe00x.rpg.telas.TelaCriacao
 import io.github.filipe00x.rpg.telas.TelaDaDerrota
@@ -408,6 +416,15 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
         val p = partida ?: return HEROI_DO_TITULO
         conferirDesenhos(p)
         return desenhoGrande ?: Heroi.grande(p.aparencia, p.equipamento).also { desenhoGrande = it }
+    }
+
+    /** O rosto de [quem] na fala: pisca e, enquanto as letras saem ([falando]), mexe a boca. O herói tem o rosto que o jogador fez. */
+    private fun retratoDe(quem: Personagem?, falando: Boolean, onde: MapaRegiao, emChamas: Boolean = false): Sprite? {
+        if (quem == null) return null
+        val p = partida
+        val expressao = Expressao.em(tempo, falando)
+        if (quem == Personagem.HEROI) return p?.let { Retratos.doHeroi(it.aparencia, it.equipamento, onde, emChamas, expressao) }
+        return Retratos.de(quem, expressao, p?.aparencia)
     }
 
     private fun ficha(p: Partida) = Ficha(
@@ -771,32 +788,90 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
         private val heroi = HeroiNoMapa(passo.coluna, passo.linha, spriteNoMapa())
         private val mapa = passo.mapa?.let { Mapas.de(it) } ?: Mapas.daRegiao(partida?.regiao ?: Regiao.VALE_DO_TRIGO)
 
+        /** As letras que se escrevem. */
+        private val ritmo = RitmoDaFala()
+
+        /** O palco, com quem está em cena, a luz e a câmera. */
+        val viva: CenaViva = run {
+            val p = partida!!
+            val palco = Palco(mapa, passo.coluna, passo.linha, Palco.de(andarDoHeroi()), Marcacoes.de(passo.id), cena.falas, passo.de, passo.ate) { quem ->
+                Palco.deQuem(quem) ?: Elenco.de(quem)?.let { Palco.de(it, p.aparencia) }
+            }
+            palco.aoVibrar = ::vibrar
+            // O nome da cena e o lugar abrem só a primeira parte dela: depois da luta, a conversa continua direto.
+            val cores = if (passo.luz == Luz.CHAMAS || passo.luz == Luz.FEIXE) Fogo.CORES else CoresDoLugar.de(p.regiao)
+            val titulo = if (passo.de == 0) Chegada(cena.titulo, cena.lugar, "", cores, CenaViva.ABERTURA) else null
+            CenaViva(ap, palco, passo.luz, Enredo.capituloQueAbre(passo), titulo)
+        }
+
+        /** Se a primeira fala já começou (antes dela vêm o cartão do capítulo e a abertura). */
+        var comecou = false
+            private set
+
+        val noDesvio: Boolean get() = retorno >= 0
+
         private fun tela(): TelaDialogo = TelaDialogo.daFala(
             mapa, heroi, cena.falas[indice], partida!!.aparencia, cena.parte.titulo,
+            retrato = if (viva.palco.mostraRetrato(ap)) retratoDe(cena.falas[indice].quem, ritmo.falando, mapa, passo.luz == Luz.CHAMAS) else null,
             pagina = pagina, haMaisFalas = true, escolhida = escolhida, luz = passo.luz, quadro = (tempo * 6f).toInt(),
+            semCena = true, ritmo = ritmo, abre = viva.abre,
         )
 
+        /** Uma página nova: as letras recomeçam. Na primeira de uma fala, o palco também sabe quem fala. */
+        private fun escrever(falaNova: Boolean) {
+            val tela = tela()
+            ritmo.pagina(cena.falas[indice].quem.name, tela.paginas(ap).getOrElse(pagina) { emptyList() }.filter { it.opcao < 0 }.map { it.texto })
+            if (ritmo.grito) vibrar(40)
+            if (falaNova) viva.palco.fala(indice + if (retorno >= 0) Palco.DESVIO else 0, cena.falas[indice], ritmo.grito)
+        }
+
+        override fun atualizar(segundos: Float) {
+            viva.atualizar(segundos, escrevendo = comecou && !ritmo.completa)
+            if (comecou) {
+                ritmo.andar(segundos)
+            } else if (viva.falando) {
+                comecou = true
+                escrever(falaNova = true)
+            }
+        }
+
         /** Se um toque agora acaba a conversa. */
-        fun naUltimaFala(): Boolean = retorno < 0 && indice >= ate && pagina >= tela().paginas(ap).lastIndex
+        fun naUltimaFala(): Boolean =
+            comecou && ritmo.completa && retorno < 0 && indice >= ate && pagina >= tela().paginas(ap).lastIndex
+
+        /** Se um toque agora já passa da página. */
+        fun pronta(): Boolean = comecou && ritmo.completa && (!naPaginaDasEscolhas() || naPergunta())
 
         /** A fala de agora e a cena dela. */
         val falaAtual: Fala get() = cena.falas[indice]
         val cenaAtual: String get() = cena.id
 
-        /** Se a página de agora é a das escolhas. */
-        fun naPergunta(): Boolean {
-            if (cena.falas[indice].escolhas.isEmpty()) return false
-            return pagina >= tela().paginas(ap).lastIndex
+        /** Se a página de agora é a das escolhas, já na tela. */
+        fun naPergunta(): Boolean = naPaginaDasEscolhas() && ritmo.depoisDoFim >= ESPERA_DAS_ESCOLHAS
+
+        private fun naPaginaDasEscolhas(): Boolean =
+            comecou && ritmo.completa && cena.falas[indice].escolhas.isNotEmpty() && pagina >= tela().paginas(ap).lastIndex
+
+        override fun desenhar(p: Pincel) {
+            viva.desenhar(p)
+            tela().desenhar(p, ap)
         }
 
-        override fun desenhar(p: Pincel) = tela().desenhar(p, ap)
-
         override fun tocar(chave: Any?) {
-            if (naPergunta()) {
-                responder(if (chave is Toque.Opcao) chave.indice else escolhida)
-                return
+            when {
+                // Antes das falas, o toque pula o cartão do capítulo ou a abertura.
+                viva.pular() -> Unit
+                !comecou -> Unit
+                // O primeiro toque escreve o resto da página; o seguinte passa dela.
+                !ritmo.completa -> ritmo.completar()
+                naPergunta() -> responder(if (chave is Toque.Opcao) chave.indice else escolhida)
+                naPaginaDasEscolhas() -> Unit
+                pagina < tela().paginas(ap).lastIndex -> {
+                    pagina++
+                    escrever(falaNova = false)
+                }
+                else -> proxima()
             }
-            if (pagina < tela().paginas(ap).lastIndex) pagina++ else proxima()
         }
 
         override fun girar(passos: Int) {
@@ -829,15 +904,20 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
                     return
                 }
             }
+            outraFala()
+        }
+
+        /** A fala [indice] começa do começo. */
+        private fun outraFala() {
             pagina = 0
             escolhida = 0
+            escrever(falaNova = true)
         }
 
         private fun proxima() {
             if (indice < ate) {
                 indice++
-                pagina = 0
-                escolhida = 0
+                outraFala()
                 return
             }
             if (retorno >= 0) {
@@ -846,8 +926,7 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
                 indice = retorno - 1
                 ate = passo.ate
                 retorno = -1
-                pagina = 0
-                escolhida = 0
+                outraFala()
                 return
             }
             val p = partida ?: return
@@ -1586,13 +1665,13 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
     }
 
     /**
-     * Uma fala no mapa: quem fala (com o retrato, se houver) e o texto, já com o nome do herói. Na última
+     * Uma fala no mapa: quem fala (com o [rosto], ou só o nome) e o texto, já com o nome do herói. Na última
      * fala de um pedido ou de uma chegada vêm as [escolhas] (Aceitar e Agora não, Lutar e Agora não).
      */
     private class FalaNoMapa(
         val quem: Personagem?,
         val falante: String,
-        val retrato: Sprite?,
+        val rosto: Boolean,
         val texto: String,
         val escolhas: List<String> = emptyList(),
     )
@@ -1624,6 +1703,10 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
         private var com: Interesse? = null
         private var aoTerminar: ((Int) -> Unit)? = null
         val conversando: Boolean get() = falas.isNotEmpty()
+
+        /** As letras da fala de agora, que saem uma a uma; e o quanto a caixa já abriu (0 a 1). */
+        private var ritmo = RitmoDaFala()
+        private var caixa = 0f
 
         /** O clarão antes de uma luta (a emboscada de um bando, ou o "Lutar" de uma missão) e o que vem depois. */
         private var aoFimDoClarao: (() -> Unit)? = null
@@ -1708,13 +1791,28 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
         private fun telaDaFala(): TelaDialogo {
             val f = falas[fala]
             return TelaDialogo(
-                ex.mapa, HeroiNoMapa(0, 0), f.falante, f.retrato, f.texto, "", pagina,
+                ex.mapa, HeroiNoMapa(0, 0), f.falante, if (f.rosto) retratoDe(f.quem, ritmo.falando, ex.mapa) else null, f.texto, "", pagina,
                 haMaisFalas = fala < falas.lastIndex, escolhas = f.escolhas, escolhida = escolhida, semCena = true,
+                ritmo = ritmo, abre = caixa,
             )
         }
 
-        /** Se a página de agora é a das escolhas. */
-        fun naPergunta(): Boolean = conversando && falas[fala].escolhas.isNotEmpty() && pagina >= telaDaFala().paginas(ap).lastIndex
+        /** Uma página nova: as letras recomeçam. */
+        private fun escrever() {
+            val f = falas[fala]
+            ritmo.pagina(f.falante, telaDaFala().paginas(ap).getOrElse(pagina) { emptyList() }.filter { it.opcao < 0 }.map { it.texto })
+            if (ritmo.grito) vibrar(40)
+        }
+
+        /** Se a página de agora é a das escolhas, mesmo que elas ainda não valham. */
+        private fun naPaginaDasEscolhas(): Boolean =
+            conversando && ritmo.completa && falas[fala].escolhas.isNotEmpty() && pagina >= telaDaFala().paginas(ap).lastIndex
+
+        /** Se as escolhas já estão na tela, valendo. */
+        fun naPergunta(): Boolean = naPaginaDasEscolhas() && ritmo.depoisDoFim >= ESPERA_DAS_ESCOLHAS
+
+        /** Se um toque agora já passa da página. */
+        fun pronta(): Boolean = !conversando || (ritmo.completa && (!naPaginaDasEscolhas() || naPergunta()))
 
         private fun preparar() {
             conferirMissoes()
@@ -1723,6 +1821,8 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
             tela.emboscada = if (noClarao) tempoDoClarao else -1f
             tela.escuro = escuro()
             tela.conversando = conversando
+            tela.falante = if (conversando) falas[fala].quem else null
+            tela.ritmoDaFala = ritmo
             tela.baloes = baloes
             tela.alvo = alvoDaMissao()
             tela.chegada = anuncio?.takeIf { tempoDoAnuncio < it.duracao && !conversando }?.let { it to tempoDoAnuncio }
@@ -1770,9 +1870,12 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
             if (conversando) {
                 when {
                     chave is Toque.Girar -> girar(chave.passos)
-                    naPergunta() && chave is Toque.Opcao -> terminarConversa(chave.indice)
-                    naPergunta() && chave == Toque.Confirmar -> terminarConversa(escolhida)
-                    chave == Toque.Confirmar || chave is Toque.Opcao -> avancar()
+                    chave != Toque.Confirmar && chave !is Toque.Opcao -> Unit
+                    // O primeiro toque escreve o resto da página; o seguinte passa dela.
+                    !ritmo.completa -> ritmo.completar()
+                    naPergunta() -> terminarConversa(if (chave is Toque.Opcao) chave.indice else escolhida)
+                    naPaginaDasEscolhas() -> Unit
+                    else -> avancar()
                 }
                 return
             }
@@ -1803,6 +1906,10 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
         }
 
         override fun atualizar(segundos: Float) {
+            if (conversando) {
+                caixa = (caixa + segundos / ABRE_A_CAIXA).coerceAtMost(1f)
+                if (caixa >= 1f) ritmo.andar(segundos)
+            }
             // O anúncio espera a tela clarear.
             if (tempoDaEntrada >= DURACAO_DA_PASSAGEM * 0.6f) tempoDoAnuncio += segundos
             val depois = aoFimDoClarao
@@ -1940,7 +2047,7 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
 
         /** A fala da história no mapa; com [titulo], sem retrato e com o título no lugar do nome (o aviso). */
         private fun falaNoMapa(f: Fala, escolhas: List<String> = emptyList(), titulo: String? = null) = FalaNoMapa(
-            f.quem, titulo ?: montar(f.quem.nome), if (titulo != null) null else Retratos.de(f.quem), montar(f.texto),
+            f.quem, titulo ?: montar(f.quem.nome), rosto = titulo == null, montar(f.texto),
             escolhas.map { montar(it) },
         )
 
@@ -1950,7 +2057,7 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
 
         /** Uma placa, o memorial, um baú: o texto, sem retrato. */
         private fun ler(i: Interesse, titulo: String, texto: String) {
-            abrirConversa(i, listOf(FalaNoMapa(null, titulo, null, montar(texto))))
+            abrirConversa(i, listOf(FalaNoMapa(null, titulo, rosto = false, montar(texto))))
         }
 
         private fun abrirConversa(i: Interesse?, lista: List<FalaNoMapa>, aoTerminar: ((Int) -> Unit)? = null) {
@@ -1965,6 +2072,9 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
             escolhida = 0
             com = i
             this.aoTerminar = aoTerminar
+            ritmo = RitmoDaFala()
+            caixa = 0f
+            escrever()
             ex.pausado = true
             if (i is Interesse.DeMorador) i.morador.parado = true
         }
@@ -1972,12 +2082,14 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
         private fun avancar() {
             if (pagina < telaDaFala().paginas(ap).lastIndex) {
                 pagina++
+                escrever()
                 return
             }
             if (fala < falas.lastIndex) {
                 fala++
                 pagina = 0
                 escolhida = 0
+                escrever()
                 return
             }
             terminarConversa()
@@ -2106,7 +2218,7 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
             p.posicionar(ex.heroi.coluna, ex.heroi.linha)
             vibrar(40)
             val texto = "${o.aviso} Nível recomendado: ${o.nivel}.".trim()
-            abrirConversa(null, listOf(FalaNoMapa(Personagem.NARRADOR, Personagem.NARRADOR.nome, null, montar(texto), ESCOLHAS_DA_HISTORIA))) { escolha ->
+            abrirConversa(null, listOf(FalaNoMapa(Personagem.NARRADOR, Personagem.NARRADOR.nome, rosto = false, montar(texto), ESCOLHAS_DA_HISTORIA))) { escolha ->
                 if (escolha == 0) escurecer { avancarHistoria() } else desarmadas += Missoes.HISTORIA
             }
         }
@@ -2807,6 +2919,18 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
     internal val falaAgora: Fala? get() = (modo as? Conversa)?.falaAtual
     internal val esperandoEscolha: Boolean get() = (modo as? Conversa)?.naPergunta() == true
 
+    /** Na conversa (na história ou no mapa): a página de agora já se escreveu inteira, com as escolhas; o próximo toque passa dela. */
+    val paginaPronta: Boolean get() = (modo as? Conversa)?.pronta() ?: (modo as? Explorando)?.pronta() ?: true
+
+    /** Na conversa da história: a cena, com o palco e a câmera. */
+    internal val cenaViva: CenaViva? get() = (modo as? Conversa)?.viva
+
+    /** Na conversa: ainda no cartão do capítulo ou na abertura, antes da primeira letra. */
+    val falaPorEscrever: Boolean get() = (modo as? Conversa)?.comecou == false
+
+    /** Na conversa: na resposta de quem recusou, fora da cena principal. */
+    val falaDoDesvio: Boolean get() = (modo as? Conversa)?.noDesvio == true
+
     /** Na conversa: se um toque agora acaba a cena (para os filmes da passagem de tela). */
     val naUltimaFala: Boolean get() = (modo as? Conversa)?.naUltimaFala() == true
 
@@ -2832,6 +2956,12 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
 
         /** As escolhas na porta de um lugar perigoso da história. */
         val ESCOLHAS_DA_HISTORIA = listOf("Entrar", "Agora não")
+
+        /** Segundos entre a última letra e a hora em que as escolhas valem: um toque apressado não responde sem querer. */
+        const val ESPERA_DAS_ESCOLHAS = 0.25f
+
+        /** Segundos em que a caixa de uma conversa no mapa abre, antes da primeira letra. */
+        const val ABRE_A_CAIXA = 0.16f
 
         /** Segundos entre um salvamento e outro, enquanto o herói anda pelo mapa. */
         const val INTERVALO_DE_SALVAR = 8f

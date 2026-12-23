@@ -198,7 +198,8 @@ class PosturaTest {
 
     @Test
     fun oBrutoSoEEmpurradoQuandoQuebra() {
-        val javali = Inimigo(Especie.JAVALI, meio(5), meio(2))
+        // Fora do corpo do herói (22 px no bruto): ali, só o golpe o tira do lugar.
+        val javali = Inimigo(Especie.JAVALI, meio(5) + 7f, meio(2))
         val b = Batalha(mapa(campoAberto), heroi(meio(4), meio(2)), listOf(javali))
         b.heroi.faltaAtaque = 99f
 

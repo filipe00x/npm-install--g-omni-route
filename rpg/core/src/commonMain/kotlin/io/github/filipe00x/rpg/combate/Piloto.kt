@@ -91,6 +91,13 @@ class Piloto(
             dx = it.first
             dy = it.second
         }
+        // Com arma de longe, quem já sabe jogar não deixa os de perto colarem: dá uns passos para trás.
+        if (dx == 0f && dy == 0f && perfil != PerfilDoPiloto.INICIANTE) {
+            afastar(b)?.let {
+                dx = it.first
+                dy = it.second
+            }
+        }
         if (perfil != PerfilDoPiloto.PERFEITO && entraEmGolpe(b, golpes, dx, dy, alvo)) {
             // Espera o golpe sair dando um passo para trás (parado, a Batalha o levaria até o alvo).
             val m = alvo ?: b.alvo
@@ -234,6 +241,39 @@ class Piloto(
         return golpes.any { g -> viu(b, g) && !g.aviso.dentro(h.x, h.y) && g.aviso.dentro(x, y) }
     }
 
+    /**
+     * Com arma de longe (o arco, a besta, os cajados), a direção para longe dos monstros de perto que estão a
+     * menos de [PERTO_DEMAIS] px, se ali dá para pisar e ainda é a zona; senão, os lados. Null se ninguém está
+     * perto ou se não há para onde ir.
+     */
+    private fun afastar(b: Batalha): Pair<Float, Float>? {
+        val h = b.heroi
+        if (h.ataque.alcance < DE_LONGE) return null
+        var fx = 0f
+        var fy = 0f
+        for (m in b.inimigos) {
+            if (!m.vivo || m.estado == Estado.DORMINDO || deLonge(m.especie)) continue
+            val d = distancia(h.x, h.y, m.x, m.y)
+            if (d >= PERTO_DEMAIS || d < 0.01f) continue
+            val peso = (PERTO_DEMAIS - d) / PERTO_DEMAIS
+            fx += (h.x - m.x) / d * peso
+            fy += (h.y - m.y) / d * peso
+        }
+        val n = sqrt(fx * fx + fy * fy)
+        if (n < 0.01f) return null
+        for (giro in GIROS) {
+            val c = cos(giro)
+            val s = sin(giro)
+            val dx = (fx * c - fy * s) / n
+            val dy = (fx * s + fy * c) / n
+            val x = h.x + dx * PASSO_PARA_TRAS
+            val y = h.y + dy * PASSO_PARA_TRAS
+            if (!b.campo.podePisar(x, y) || b.distanciaNaZona(x, y) > b.zonaRaio - PASSO_PARA_TRAS) continue
+            return dx to dy
+        }
+        return null
+    }
+
     /** Pisando no fogo: a direção do tile vizinho mais perto que não queima. */
     private fun saidaDoFogo(b: Batalha): Pair<Float, Float>? {
         val h = b.heroi
@@ -300,6 +340,15 @@ class Piloto(
 
         /** Segundos que quem hesita leva para pensar de novo numa habilidade. */
         const val HESITACAO = 1f
+
+        /** A partir deste alcance, a arma é de longe: o piloto não deixa os de perto colarem (veja [afastar]). */
+        private const val DE_LONGE = 60f
+
+        /** Os monstros de perto a menos que isto fazem quem tem arma de longe recuar. */
+        private const val PERTO_DEMAIS = 40f
+
+        /** Quanto ele olha para trás antes de recuar: ali tem de dar para pisar, dentro da zona. */
+        private const val PASSO_PARA_TRAS = 12f
 
         /** Quantos pixels à frente ele olha antes de andar para dentro de uma área marcada. */
         private const val OLHA_A_FRENTE = 6f

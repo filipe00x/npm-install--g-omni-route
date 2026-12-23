@@ -666,8 +666,26 @@ class TelaLuta(
             if (abs(e.idade - idade) > QUADRO) continue
             add(Ator(e.y.roundToInt() - 1) { eco(p, e.x, e.y, e.esquerda, quadros) })
         }
-        add(Ator(h.y.roundToInt()) { heroi(p) })
+        // O herói vai por cima de quem está colado na frente dele (um pouco abaixo na tela), com um contorno claro:
+        // ele e o golpe da arma nunca somem atrás de um monstro.
+        var frente = h.y.roundToInt()
+        heroiCoberto = false
+        for (m in batalha.inimigos) {
+            if (!m.vivo || !cobreOHeroi(m)) continue
+            heroiCoberto = true
+            frente = maxOf(frente, m.y.roundToInt() + 1)
+        }
+        add(Ator(frente) { heroi(p) })
         for (m in batalha.inimigos) if (m.vivo) add(Ator(m.y.roundToInt()) { monstro(p, m) })
+    }
+
+    /** Algum monstro está colado no herói: o herói vai por cima dele, com o contorno claro. */
+    private var heroiCoberto = false
+
+    /** Se o desenho de [m] passa por cima do herói: ele está na frente (mais abaixo) e colado nele. */
+    private fun cobreOHeroi(m: Inimigo): Boolean {
+        val dy = m.y - h.y
+        return dy >= -2f && dy < COBRE_ABAIXO && abs(m.x - h.x) < COBRE_AO_LADO
     }
 
     /** As chamas de um tile: três línguas de fogo que tremem, crescem no começo e baixam no fim. */
@@ -765,17 +783,21 @@ class TelaLuta(
         val esquerda = if (quadro?.vira == true) !h.esquerda else h.esquerda
         y -= quadro?.corpo ?: 0
         val esconderijo = escondido()
-        // Apanhando, 1 quadro branco e depois pisca de vermelho; bebendo a poção, 2 quadros verdes. Escondido,
-        // fica apagado, só com o contorno claro.
+        // Apanhando, 1 quadro branco e depois o contorno pisca de vermelho (o corpo e a arma continuam à vista);
+        // bebendo a poção, 2 quadros verdes. Escondido, fica apagado, só com o contorno claro.
         val tinta = when {
             h.apanhou > Batalha.PISCADA_DO_HEROI - QUADRO -> Paleta.BRANCO
-            h.apanhou > 0f && (t * 30f).toInt() % 2 == 0 -> Cor.comAlfa(APANHOU, 200)
             h.curou > 0f -> Paleta.VIDA
             else -> null
         }
+        val vermelho = h.apanhou > 0f && tinta == null && (t * 30f).toInt() % 2 == 0
         if (esconderijo != null || batalha.ults.sumido) {
             furtivo(p, figura, x, y, esquerda)
         } else {
+            when {
+                vermelho -> contorno(p, figura, x, y, esquerda, APANHOU)
+                heroiCoberto -> contorno(p, figura, x, y, esquerda, CONTORNO_DO_HEROI)
+            }
             figura.desenhar(p, x, y, esquerda, tinta)
         }
         if (g != null && quadro != null) golpesNaTela.naMao(p, g, quadro, x, y + quadro.corpo, esquerda)
@@ -897,10 +919,16 @@ class TelaLuta(
         if (m.estado == Estado.DESCANSANDO && g?.execucao == Execucao.SALTO && m.tempo < 2 * QUADRO) y += 1
         // No congelamento, quem apanhou treme 1 pixel para os lados.
         if (batalha.congelado > 0f && m === batalha.quemTreme) x += if ((batalha.relogio * 30f).toInt() % 2 == 0) 1 else -1
+        // Depois do branco, o tranco: 2 pixels para trás, voltando.
+        if (m.tranco > 0f && m.piscando <= 0f) {
+            val k = m.tranco / Batalha.TRANCO
+            x += (m.trancoX * 2f * k).roundToInt()
+            y += (m.trancoY * k).roundToInt()
+        }
         if (m.especie == Especie.JAVALI && m.estado == Estado.ATACANDO) poeira(p, m, x, y)
         // A quebra de postura pisca de laranja; o golpe, de branco; o crítico, de branco e depois amarelo.
         val tinta = when {
-            m.quebrou > 0f -> FOGO[1]
+            m.quebrou > Batalha.PISCADA_DA_QUEBRA - 2 * QUADRO -> FOGO[1]
             m.piscando > 0f && m.piscadaCritica && m.piscando <= QUADRO -> Paleta.DESTAQUE
             m.piscando > 0f -> Paleta.BRANCO
             // O frio pisca de azul; congelado, ele fica azul-gelo.
@@ -908,6 +936,7 @@ class TelaLuta(
             m.congelado > 0f && (t * 10f).toInt() % 4 != 0 -> Cor.comAlfa(GELO, 200)
             else -> null
         }
+        if (tinta == null && m.quebrou > 0f && (t * 15f).toInt() % 2 == 0) contorno(p, f, x, y, m.esquerda, FOGO[1])
         f.desenhar(p, x, y, m.esquerda, tinta)
         // O brilho de aviso do golpe leve, no olho; a gota de suor do descanso, a hora de punir.
         if (m.brilho) brilho(p, x + frente * 4, y - f.pesY + 3, m.especie.demonio)
@@ -1328,36 +1357,102 @@ class TelaLuta(
         }
         p.recortado(x0, y0, largura, altura) {
             val alvo = batalha.alvo
+            val heroi = caixaDoHeroi(v)
             for (m in batalha.inimigos) {
                 if (!m.vivo || m.estado == Estado.DORMINDO) continue
+                // Só o alvo, quem apanhou há pouco e quem está quebrado têm barra: as dos outros tapavam o herói.
+                if (m !== alvo && batalha.relogio - m.apanhouEm > BARRA_DEPOIS_DO_GOLPE && !m.quebrado) continue
                 val f = figuraDo(m)
                 val x = v.xNaTela(v.xNoMundo(m.x))
-                val topo = v.yNaTela(v.yNoMundo(m.y - m.altura) - f.pesY)
-                barraDoMonstro(p, m, x, topo - 4, m === alvo)
-            }
-            // Os números e as palavras que se encostam não se tapam: o mais novo fica onde nasceu e
-            // empurra os mais velhos para cima.
-            val ocupados = mutableListOf<IntArray>()
-            val numeros = batalha.efeitos.filterIsInstance<Efeito.Numero>().sortedBy { it.idade }
-            for (e in numeros) {
-                val fonte = fonteDo(e)
-                // A caixa do texto, com o contorno e 1 pixel de folga.
-                val largura = fonte.largura(e.texto) + 2
-                val alturaDaCaixa = fonte.alturaMaiuscula + 3
-                val x = v.xNaTela(v.xNoMundo(e.x))
-                val esquerda = x - largura / 2
-                var topo = v.yNaTela(v.yNoMundo(e.y)) - e.subiu.roundToInt() - 1
-                for (tentativa in 0 until 8) {
-                    val bate = ocupados.firstOrNull { o ->
-                        esquerda < o[0] + o[2] && o[0] < esquerda + largura && topo < o[1] + o[3] && o[1] < topo + alturaDaCaixa
-                    } ?: break
-                    topo = bate[1] - alturaDaCaixa
+                var topo = v.yNaTela(v.yNoMundo(m.y - m.altura) - f.pesY) - (if (ap.redondo) 3 else 4)
+                // Colada na cabeça; se ali ela cairia em cima do herói, vai para baixo dos pés do dono.
+                if (x + 8 > heroi[0] && x - 8 < heroi[0] + heroi[2] && topo + 4 > heroi[1] && topo - 1 < heroi[1] + heroi[3]) {
+                    topo = v.yNaTela(v.yNoMundo(m.y)) + 3
                 }
-                ocupados += intArrayOf(esquerda, topo, largura, alturaDaCaixa)
-                numero(p, e, x, topo + 1)
+                if (ap.redondo) barrinhaDoMonstro(p, m, x, topo) else barraDoMonstro(p, m, x, topo, m === alvo)
             }
+            numerosEAvisos(p, ap, v, x0, y0, largura, altura, heroi)
         }
         setasDeFora(p, ap, v, x0, y0, largura, altura)
+    }
+
+    /**
+     * Os números e as palavras. O número nasce acima da cabeça de quem levou e sobe abrindo para fora, para o lado
+     * contrário ao do herói; os golpes seguidos no mesmo monstro viram um número só, que cresce. Nenhum fica em
+     * cima do herói nem da arma (a caixa dele entra primeiro entre os ocupados), e os que se encostam não se
+     * tapam: o mais novo fica onde nasceu e empurra os mais velhos para cima. No relógio, o dano comum vem em
+     * letra pequena; a grande fica para o crítico. As palavras (PERFEITA!, QUEBROU!, TONTO!...) saem uma por
+     * vez, no alto da zona, longe do herói.
+     */
+    private fun numerosEAvisos(p: Pincel, ap: Aparelho, v: Vista, x0: Int, y0: Int, largura: Int, altura: Int, heroi: IntArray) {
+        val hx = ondeEstaOHeroi().first
+        val ocupados = mutableListOf(heroi)
+        val numeros = batalha.efeitos.filterIsInstance<Efeito.Numero>()
+        // Um aviso por vez: entre os que acabaram de sair, o mais importante; senão, o mais novo. Ele vai primeiro,
+        // no alto da zona, e os números desviam dele.
+        val avisos = numeros.filter { ehAviso(it) }
+        val novos = avisos.filter { it.idade < AVISO_NOVO }
+        val aviso = if (novos.isNotEmpty()) {
+            novos.maxWithOrNull(compareBy<Efeito.Numero>({ prioridadeDoAviso(it) }, { -it.idade }))
+        } else {
+            avisos.minByOrNull { it.idade }
+        }
+        if (aviso != null) {
+            val fonte = fonteDo(aviso, ap)
+            val topoDaZona = v.yNaTela(v.yNoMundo(batalha.zonaY - batalha.zonaRaio * Aviso.ACHATAMENTO))
+            val y = (topoDaZona + fonte.alturaMaiuscula + 6).coerceIn(y0 + 24, y0 + altura / 3) - aviso.subiu.roundToInt() / 2
+            val meia = fonte.largura(aviso.texto) / 2 + 2
+            ocupados += intArrayOf(x0 + largura / 2 - meia, y - fonte.alturaMaiuscula - 2, 2 * meia, fonte.alturaMaiuscula + 4)
+            numero(p, aviso, x0 + largura / 2, y, fonte)
+        }
+        for (e in numeros.filter { !ehAviso(it) }.sortedBy { it.idade }) {
+            val fonte = fonteDo(e, ap)
+            // A caixa do texto, com o contorno e 1 pixel de folga.
+            val larguraDaCaixa = fonte.largura(e.texto) + 2
+            val alturaDaCaixa = fonte.alturaMaiuscula + 3
+            // Nasce acima da cabeça do dono (o monstro) ou do herói, e abre para fora.
+            val dono = e.dono as? Inimigo
+            val lado = when {
+                dono != null -> if (dono.x >= hx) 1 else -1
+                else -> if (h.esquerda) 1 else -1
+            }
+            val cabeca = if (dono != null) {
+                v.yNaTela(v.yNoMundo(dono.y - dono.altura) - figuraDo(dono).pesY - 2)
+            } else {
+                v.yNaTela(v.yNoMundo(e.y))
+            }
+            val x = v.xNaTela(v.xNoMundo(e.x)) + lado * (e.subiu * ABRE_O_NUMERO).roundToInt()
+            val esquerda = x - larguraDaCaixa / 2
+            var topo = cabeca - alturaDaCaixa - e.subiu.roundToInt()
+            for (tentativa in 0 until 8) {
+                val bate = ocupados.firstOrNull { o ->
+                    esquerda < o[0] + o[2] && o[0] < esquerda + larguraDaCaixa && topo < o[1] + o[3] && o[1] < topo + alturaDaCaixa
+                } ?: break
+                topo = bate[1] - alturaDaCaixa
+            }
+            ocupados += intArrayOf(esquerda, topo, larguraDaCaixa, alturaDaCaixa)
+            numero(p, e, x, topo + 1, fonte)
+        }
+    }
+
+    /** A caixa do herói na interface (o corpo e o alcance da arma dos dois lados): x, y, largura e altura. */
+    private fun caixaDoHeroi(v: Vista): IntArray {
+        val (hx, hy, ha) = ondeEstaOHeroi()
+        val esquerda = v.xNaTela(v.xNoMundo(hx - ALCANCE_NA_CAIXA))
+        val direita = v.xNaTela(v.xNoMundo(hx + ALCANCE_NA_CAIXA))
+        val topo = v.yNaTela(v.yNoMundo(hy - ha) - guarda.pesY - 3)
+        val pe = v.yNaTela(v.yNoMundo(hy - ha)) + 2
+        return intArrayOf(esquerda, topo, direita - esquerda, pe - topo)
+    }
+
+    /** As palavras que saem uma por vez no alto da zona (o "!" e o "0" ficam em cima do dono). */
+    private fun ehAviso(e: Efeito.Numero) =
+        e.texto.length > 1 && (e.tipo == TipoDeNumero.AVISO || e.tipo == TipoDeNumero.QUEBROU || e.tipo == TipoDeNumero.PERFEITA)
+
+    private fun prioridadeDoAviso(e: Efeito.Numero) = when (e.tipo) {
+        TipoDeNumero.PERFEITA -> 2
+        TipoDeNumero.QUEBROU -> 1
+        else -> 0
     }
 
     /** Quem está fora da tela ganha uma setinha vermelha na borda, apontando para ele. */
@@ -1429,6 +1524,19 @@ class TelaLuta(
         }
     }
 
+    /**
+     * No relógio, a barrinha colada na cabeça: 12 pixels, 1 de vida e 1 de postura, com o contorno escuro (a barra
+     * grande do celular tapava o herói). O alvo já tem o anel no chão.
+     */
+    private fun barrinhaDoMonstro(p: Pincel, m: Inimigo, cx: Int, y: Int) {
+        val largura = 12
+        val x = cx - largura / 2
+        p.retangulo(x - 1, y - 1, largura + 2, 4, Cor.comAlfa(Paleta.PRETO, 210))
+        p.linhaH(x, y, largura, Paleta.BARRA_VAZIA)
+        p.linhaH(x, y, (largura * m.vida.coerceIn(0, m.vidaMax)) / m.vidaMax, Paleta.VIDA_INIMIGO)
+        posturaDoMonstro(p, m, x, y + 1, largura)
+    }
+
     /** A postura, 1 pixel embaixo da vida: amarela; laranja abaixo de 30%; quebrada, pisca. */
     private fun posturaDoMonstro(p: Pincel, m: Inimigo, x: Int, y: Int, largura: Int) {
         p.linhaH(x, y, largura, POSTURA_VAZIA)
@@ -1450,12 +1558,15 @@ class TelaLuta(
         p.ponto(x, y, Paleta.BRANCO)
     }
 
-    private fun fonteDo(e: Efeito.Numero) =
-        if (e.tipo == TipoDeNumero.AVISO || e.tipo == TipoDeNumero.QUEBROU || e.tipo == TipoDeNumero.PERFEITA) Fontes.mini else Fontes.normal
+    /** No relógio, o número comum é pequeno e só o crítico é grande; as palavras são sempre pequenas. */
+    private fun fonteDo(e: Efeito.Numero, ap: Aparelho) = when {
+        e.tipo == TipoDeNumero.AVISO || e.tipo == TipoDeNumero.QUEBROU || e.tipo == TipoDeNumero.PERFEITA -> Fontes.mini
+        ap.redondo && e.tipo != TipoDeNumero.CRITICO -> Fontes.mini
+        else -> Fontes.normal
+    }
 
     /** Um número (ou palavra) com a linha de baixo das maiúsculas em [y]. */
-    private fun numero(p: Pincel, e: Efeito.Numero, x: Int, y: Int) {
-        val fonte = fonteDo(e)
+    private fun numero(p: Pincel, e: Efeito.Numero, x: Int, y: Int, fonte: Fonte) {
         val cor = when (e.tipo) {
             TipoDeNumero.DANO -> Paleta.BRANCO
             TipoDeNumero.CRITICO -> Paleta.DESTAQUE
@@ -1473,8 +1584,9 @@ class TelaLuta(
         val alfa = if (e.fracao < 0.7f) 255 else (255 * (1f - (e.fracao - 0.7f) / 0.3f)).toInt()
         val tx = x - fonte.largura(e.texto) / 2
         val ty = y - fonte.topoMaiuscula
-        // O crítico tem 1 pixel a mais de contorno no 1º quadro.
-        val contorno = if (e.tipo == TipoDeNumero.CRITICO && e.idade < QUADRO) 2 else 1
+        // O crítico tem 1 pixel a mais de contorno no 1º quadro, e o número que cresce (somou mais um golpe), por 2.
+        val cresceu = batalha.relogio - e.cresceu < 2 * QUADRO
+        val contorno = if ((e.tipo == TipoDeNumero.CRITICO && e.idade < QUADRO) || cresceu) 2 else 1
         for (dy in -contorno..contorno) for (dx in -contorno..contorno) {
             if (dx != 0 || dy != 0) p.texto(e.texto, tx + dx, ty + dy, Cor.comAlfa(Paleta.PRETO, alfa), fonte)
         }
@@ -1986,6 +2098,25 @@ class TelaLuta(
 
         /** Um quadro da animação (as piscadas e os esmagamentos contam em quadros de 1/30 s). */
         private const val QUADRO = 1f / 30f
+
+        /** Segundos que a barrinha de vida fica em quem apanhou (o alvo e quem está quebrado têm sempre). */
+        const val BARRA_DEPOIS_DO_GOLPE = 2.5f
+
+        /** A caixa do herói vai até tantos pixels do mapa para cada lado dele: o corpo e o golpe da arma. */
+        private const val ALCANCE_NA_CAIXA = 14f
+
+        /** Quanto o número abre para o lado, por pixel que sobe. */
+        private const val ABRE_O_NUMERO = 0.8f
+
+        /** Segundos em que um aviso ainda é novo: um mais importante que saia junto toma o lugar dele. */
+        private const val AVISO_NOVO = 0.35f
+
+        /** Quem está até tantos pixels abaixo e ao lado do herói passa por cima do desenho dele. */
+        private const val COBRE_ABAIXO = 26f
+        private const val COBRE_AO_LADO = 18f
+
+        /** O contorno claro do herói quando um monstro está colado na frente dele. */
+        private const val CONTORNO_DO_HEROI = 0xFFF4EED8.toInt()
 
         /** A vida perdida fica branca este tempo na barra e depois escorre em [ESCORRE] s. */
         private const val ESPERA_DA_VIDA = 0.2f

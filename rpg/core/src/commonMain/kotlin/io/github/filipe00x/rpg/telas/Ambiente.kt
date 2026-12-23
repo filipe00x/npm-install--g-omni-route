@@ -31,7 +31,8 @@ internal object Ambiente {
 
     fun clima(p: Pincel, clima: Clima, t: Float, largura: Int, altura: Int, camera: Camera) {
         when (clima) {
-            Clima.LIMPO -> Unit
+            // Num dia limpo, uma nuvem sozinha passa de vez em quando.
+            Clima.LIMPO -> cada(1, 31, t, largura, altura, camera, 200, 11f, 3f) { _, x, y -> p.sprite(SOMBRA_DE_NUVEM, x, y) }
             Clima.VAGALUMES -> vagalumes(p, t, largura, altura, camera)
             Clima.NUVENS -> nuvens(p, t, largura, altura, camera)
             Clima.NEVOA -> nevoa(p, t, largura, altura, camera)

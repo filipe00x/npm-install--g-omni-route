@@ -120,7 +120,7 @@ class CenaViva(
                 vida.porCima(q, doFogo, w, h, cam)
                 if (emChamas && palco.fogo.valor > 0.05f) focos.fumacas(q, doFogo, cam, w, h, palco.fogo.valor)
             },
-            trocar = if (palco.trocas.isEmpty()) null else { o -> palco.trocas[o.sprite]?.invoke() },
+            trocar = { o -> palco.trocas[o.sprite]?.invoke() ?: vida.aoVento(o, doFogo) },
         )
         val luzes = if (emChamas) focos.lumes(cam, w, h, palco.fogo.valor) else emptyList()
         LuzViva.desenhar(p, luz, mapa, tempo, doFogo, w, h, cam, luzes + palco.luzes, palco.heroi.x.roundToInt(), palco.heroi.y.roundToInt(), palco.fogo.valor, palco.noite.valor)

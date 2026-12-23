@@ -1,23 +1,28 @@
 package io.github.filipe00x.rpg.telas
 
 import io.github.filipe00x.rpg.arte.Construcoes
+import io.github.filipe00x.rpg.arte.Marcos
 import io.github.filipe00x.rpg.arte.Paleta
 import io.github.filipe00x.rpg.arte.Solo
 import io.github.filipe00x.rpg.arte.TILE
 import io.github.filipe00x.rpg.arte.ruido
 import io.github.filipe00x.rpg.gfx.Cor
+import io.github.filipe00x.rpg.gfx.Imagem
 import io.github.filipe00x.rpg.gfx.Pincel
 import io.github.filipe00x.rpg.gfx.Sprite
 import io.github.filipe00x.rpg.mundo.MapaRegiao
+import io.github.filipe00x.rpg.mundo.ObjetoNoMapa
+import io.github.filipe00x.rpg.mundo.TipoDeObjeto
 import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /**
- * O que vive num mapa sem ninguém mandar: a água que brilha, o vento no trigo, as galinhas, o moinho, a fumaça das
- * chaminés, as brasas e as borboletas. O mesmo mapa vivo serve para andar por ele e para as cenas da história. Nada
- * aqui guarda estado: tudo sai do tempo, então o mapa continua de onde estava.
+ * O que vive num mapa sem ninguém mandar: a água que brilha e os peixes que pulam, o vento no trigo e na copa das
+ * árvores, as folhas que caem, as galinhas, o moinho, a fumaça das chaminés, o fogo das fogueiras, as brasas e as
+ * borboletas. O mesmo mapa vivo serve para andar por ele e para as cenas da história. Nada aqui guarda estado: tudo sai
+ * do tempo, então o mapa continua de onde estava.
  */
 internal class VidaDoMapa(private val mapa: MapaRegiao) {
     /** Os tiles que aparecem na câmera (com um de folga), dentro do mapa. */
@@ -32,6 +37,50 @@ internal class VidaDoMapa(private val mapa: MapaRegiao) {
     private fun aparece(x: Float, y: Float, largura: Int, altura: Int, c: Camera, folga: Int = 40) =
         x > c.esquerda - folga && x < c.esquerda + largura + folga && y > c.topo - folga && y < c.topo + altura + folga + 30
 
+    // ---- O vento nas árvores --------------------------------------------------------------------------------
+
+    /** As árvores e as moitas que o vento balança e que soltam folhas (as grandes demais, como a Carvalha, não). */
+    private val copas = if (mapa.interior) emptyList() else mapa.objetos.filter { !it.noChao && it.sprite.largura <= 48 && (it.tipo == TipoDeObjeto.ARVORE || it.tipo == TipoDeObjeto.ARBUSTO) }
+
+    /**
+     * O desenho da árvore ou da moita [o] agora, se o vento está passando por ela: as rajadas atravessam o mapa da
+     * esquerda para a direita e empurram a copa um ou dois pixels.
+     */
+    fun aoVento(o: ObjetoNoMapa, t: Float): Sprite? {
+        if (mapa.interior || o.noChao || o.sprite.largura > 48) return null
+        if (o.tipo != TipoDeObjeto.ARVORE && o.tipo != TipoDeObjeto.ARBUSTO) return null
+        val onda = sin(t * 0.85f - o.coluna * 0.21f - o.linha * 0.09f) + 0.35f * sin(t * 0.37f - o.coluna * 0.11f)
+        if (onda < 0.62f) return null
+        // Dentro da rajada, a copa treme.
+        val treme = sin(t * 6.5f + o.coluna * 2.1f + o.linha)
+        val forca = if (onda > 0.95f && treme > -0.3f) 2 else if (treme > -0.6f) 1 else 0
+        return if (forca == 0) null else inclinadas.getOrPut(o.sprite) { arrayOf(inclinar(o.sprite, 1), inclinar(o.sprite, 2)) }[forca - 1]
+    }
+
+    /** As folhas que se soltam das copas à vista e descem balançando, da cor da própria árvore. */
+    private fun folhas(p: Pincel, t: Float, largura: Int, altura: Int, c: Camera) {
+        for (o in copas) {
+            if (o.tipo != TipoDeObjeto.ARVORE) continue
+            val h = ruido(o.coluna, o.linha, 511)
+            if (h.mod(3) != 0) continue
+            val meio = o.coluna * TILE + o.larguraTiles * TILE / 2
+            if (!aparece(meio.toFloat(), o.baseY.toFloat(), largura, altura, c, 30)) continue
+            val periodo = 4.2f + h.mod(40) / 10f
+            val tt = t + h.mod(97) / 9f
+            val volta = floor(tt / periodo).toInt()
+            val k = (tt - volta * periodo) / QUEDA_DA_FOLHA
+            if (k > 1f) continue
+            val r = ruido(h, volta, 13)
+            val cores = coresDaCopa(o.sprite)
+            val x = meio + r.mod(19) - 9 + sin(k * 9f + r) * 4f + k * 9f
+            val y0 = o.baseY - o.sprite.altura * 0.6f
+            val y = y0 + (o.baseY + 3f - y0) * k
+            val cor = Cor.comAlfa(cores[r.mod(cores.size)], (255 * (1f - ((k - 0.8f) / 0.2f).coerceIn(0f, 1f))).toInt())
+            p.ponto(x.roundToInt(), y.roundToInt(), cor)
+            if (sin(k * 17f + r) > 0f) p.ponto(x.roundToInt() + 1, y.roundToInt(), cor) else p.ponto(x.roundToInt(), y.roundToInt() + 1, cor)
+        }
+    }
+
     // ---- Rente ao chão --------------------------------------------------------------------------------------
 
     /** O brilho da água e o vento no trigo, logo depois do chão. */
@@ -41,7 +90,10 @@ internal class VidaDoMapa(private val mapa: MapaRegiao) {
         val vento = !mapa.interior
         for (l in linhas) for (col in colunas) {
             when (mapa.terreno[col, l]) {
-                Solo.AGUA -> brilhoNaAgua(p, t, col, l)
+                Solo.AGUA -> {
+                    brilhoNaAgua(p, t, col, l)
+                    peixe(p, t, col, l)
+                }
                 Solo.TRIGO -> if (vento) ventoNoTrigo(p, t, col, l)
                 else -> Unit
             }
@@ -63,6 +115,37 @@ internal class VidaDoMapa(private val mapa: MapaRegiao) {
             p.ponto(x + 1, y, agua[3])
             p.ponto(x, y - 1, agua[3])
             p.ponto(x, y + 1, agua[3])
+        }
+    }
+
+    /** De vez em quando, no fundo, um peixe pula num arco e deixa dois anéis na água. */
+    private fun peixe(p: Pincel, t: Float, c: Int, l: Int) {
+        val h = ruido(c, l, 89)
+        if (h.mod(7) != 0) return
+        for (dl in -1..1) for (dc in -1..1) if (mapa.terreno[c + dc, l + dl] != Solo.AGUA) return
+        val periodo = 6.5f + h.mod(50) / 10f
+        val fase = (t + h.mod(83) / 7f) % periodo
+        if (fase > 1.5f) return
+        val lado = if (h % 2 == 0) 1 else -1
+        val cx = c * TILE + TILE / 2
+        val cy = l * TILE + TILE / 2 + 2
+        val agua = mapa.terreno.bioma.agua
+        fun anel(x: Int, idade: Float) {
+            if (idade !in 0f..0.8f) return
+            val k = idade / 0.8f
+            Cinema.anel(p, x, cy, 1.5f + 6.5f * k, 0.8f + 3f * k, 1f, Cor.comAlfa(agua[4], (230 * (1f - k)).toInt()))
+        }
+        anel(cx - 7 * lado, fase)
+        anel(cx + 7 * lado, fase - PULO_DO_PEIXE)
+        val k = fase / PULO_DO_PEIXE
+        if (k > 1f) return
+        // Sobe de cabeça, vira no alto e desce de cabeça.
+        Cinema.girado(p, if (lado > 0) PEIXE else PEIXE_ESPELHADO, cx + (k - 0.5f) * 14f * lado, cy - 1f - 15f * 4f * k * (1f - k), (k - 0.5f) * 2f * lado, 1f)
+        // A água espirra onde ele sai e onde ele entra.
+        val pingo = if (k < 0.45f) k / 0.45f else (k - 0.8f) / 0.45f
+        if (pingo in 0f..1f) for (i in 0 until 5) {
+            val px = (if (k < 0.5f) cx - 7 * lado else cx + 7 * lado) + ((i - 2) * (1.5f + 2.5f * pingo)).roundToInt()
+            p.ponto(px, cy - 1 - ((5f + ruido(i, h, 3).mod(4)) * 4f * pingo * (1f - pingo)).roundToInt(), agua[4])
         }
     }
 
@@ -132,9 +215,37 @@ internal class VidaDoMapa(private val mapa: MapaRegiao) {
 
     // ---- Por cima de tudo -----------------------------------------------------------------------------------
 
-    /** A fumaça das chaminés, as brasas da toca e as borboletas das flores. */
+    /** Os fogos do mapa: onde cada um queima (o pé da chama) e o tamanho dele. */
+    private val fogos: List<Triple<Int, Int, Float>> = mapa.objetos.mapNotNull { o ->
+        val meio = o.coluna * TILE + o.larguraTiles * TILE / 2
+        when {
+            o.sprite === Marcos.FOGUEIRA -> Triple(meio, o.baseY - 7, 19f)
+            o.sprite === Construcoes.BRASEIRO -> Triple(meio, o.baseY - 5, 12f)
+            else -> null
+        }
+    }
+
+    /** As chamas vivas das fogueiras e dos braseiros, com as fagulhas subindo. */
+    private fun fogo(p: Pincel, t: Float, largura: Int, altura: Int, c: Camera) {
+        for ((i, f) in fogos.withIndex()) {
+            val (x, y, tamanho) = f
+            if (!aparece(x.toFloat(), y.toFloat(), largura, altura, c, 30)) continue
+            Fogo.labareda(p, x - (tamanho * 0.28f).roundToInt(), y, tamanho * 0.62f, t, i * 3 + 1)
+            Fogo.labareda(p, x + (tamanho * 0.28f).roundToInt(), y, tamanho * 0.68f, t, i * 3 + 2)
+            Fogo.labareda(p, x, y + 1, tamanho, t, i * 3)
+            for (k in 0 until 4) {
+                val fase = (t * 0.6f + k / 4f + i * 0.21f) % 1f
+                val fx = x + (sin(fase * 7f + k * 2f + i) * 4f + (k - 1.5f) * 2f).roundToInt()
+                p.ponto(fx, y - (tamanho * 0.7f + fase * 24f).roundToInt(), Cor.comAlfa(if (fase < 0.4f) BRASA_CLARA else BRASA, (255 * (1f - fase)).toInt()))
+            }
+        }
+    }
+
+    /** A fumaça das chaminés, o fogo, as folhas que caem, as brasas da toca e as borboletas das flores. */
     fun porCima(p: Pincel, t: Float, largura: Int, altura: Int, c: Camera) {
         val amb = mapa.ambientacao
+        fogo(p, t, largura, altura, c)
+        folhas(p, t, largura, altura, c)
         for ((i, f) in amb.fumacas.withIndex()) {
             val (sx, sy) = f
             for (k in 0 until 4) {
@@ -188,6 +299,60 @@ internal class VidaDoMapa(private val mapa: MapaRegiao) {
     }
 
     companion object {
+        /** Segundos que uma folha leva da copa ao chão, e um peixe no ar. */
+        private const val QUEDA_DA_FOLHA = 2.6f
+        private const val PULO_DO_PEIXE = 0.62f
+
+        private val PEIXE: Sprite by lazy {
+            Sprite.de(
+                """
+                ...dddd..
+                d.dcccccd
+                ddccccckc
+                d.wwwwwww
+                ...wwww..
+                """.trimIndent(),
+                mapOf('d' to Cor.rgb(0x34506C), 'c' to Cor.rgb(0x9CB8CC), 'w' to Cor.rgb(0xF0F8FC), 'k' to Cor.rgb(0x181824)),
+            )
+        }
+        private val PEIXE_ESPELHADO: Sprite by lazy {
+            val img = Imagem(PEIXE.largura, PEIXE.altura)
+            for (y in 0 until PEIXE.altura) for (x in 0 until PEIXE.largura) img[x, y] = PEIXE[PEIXE.largura - 1 - x, y]
+            Sprite.de(img)
+        }
+
+        /** Cada copa inclinada pelo vento, um e dois pixels: feitas uma vez por desenho. */
+        private val inclinadas = HashMap<Sprite, Array<Sprite>>()
+
+        /** O desenho [s] com a copa empurrada [forca] pixels para a direita; o tronco fica no lugar. */
+        private fun inclinar(s: Sprite, forca: Int): Sprite {
+            val img = Imagem(s.largura, s.altura)
+            for (y in 0 until s.altura) {
+                val f = y / s.altura.toFloat()
+                val dx = if (f < 0.34f) forca else if (f < 0.62f) (forca + 1) / 2 else 0
+                for (x in 0 until s.largura) {
+                    val de = x - dx
+                    if (de in 0 until s.largura) img[x, y] = s[de, y]
+                }
+            }
+            return Sprite.de(img)
+        }
+
+        /** As cores das folhas de uma árvore, tiradas do desenho dela. */
+        private val copasGuardadas = HashMap<Sprite, List<Int>>()
+
+        private fun coresDaCopa(s: Sprite): List<Int> = copasGuardadas.getOrPut(s) {
+            val meio = s.largura / 2
+            val alto = s.altura * 2 / 5
+            val vistas = mutableListOf<Int>()
+            for (y in alto - 6..alto + 4 step 2) for (x in meio - 8..meio + 8 step 3) {
+                val cor = s[x.coerceIn(0, s.largura - 1), y.coerceIn(0, s.altura - 1)]
+                if (cor ushr 24 == 0xFF) vistas += cor
+            }
+            // As mais claras aparecem melhor no ar.
+            vistas.distinct().sortedByDescending { Cor.vermelho(it) + Cor.verde(it) + Cor.azul(it) }.take(3).ifEmpty { listOf(Paleta.FOLHA3) }
+        }
+
         /** Do eixo das pás até o chão do moinho, em pixels do mapa. */
         private const val ALTURA_DO_MOINHO = 64
 

@@ -177,8 +177,9 @@ internal val CENAS_ANIMADAS = listOf(
         if (!j.tocarEm(Toque.Confirmar)) j.tocarEm(Toque.Opcao(0))
         var voltas = 0
         while (voltas++ < 120 && !j.naUltimaFala) {
-            repeat(4) { j.atualizar(PASSO) }
-            j.tocarEm(Toque.Confirmar)
+            j.esperarAPagina(0.5f)
+            j.quadro()
+            if (!j.naUltimaFala) j.tocarEm(Toque.Confirmar)
         }
         FilmeDoJogo(j, 0.05f to { tocarEm(Toque.Confirmar) })
     },
@@ -272,6 +273,9 @@ private fun Jogo.lerTudo() {
     }
     var voltas = 0
     while (falaNoMapa != null && !perguntaNoMapa && voltas++ < 60) {
+        esperarAPagina()
+        if (perguntaNoMapa) break
+        quadro()
         tocarEm(Toque.Confirmar)
         repeat(4) { atualizar(PASSO) }
     }

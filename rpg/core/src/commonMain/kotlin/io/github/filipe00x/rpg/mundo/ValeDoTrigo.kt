@@ -1,20 +1,10 @@
 package io.github.filipe00x.rpg.mundo
 
-import io.github.filipe00x.rpg.arte.Aparencia
-import io.github.filipe00x.rpg.arte.Arma
-import io.github.filipe00x.rpg.arte.Conjunto
 import io.github.filipe00x.rpg.arte.Construcoes
-import io.github.filipe00x.rpg.arte.CorDoCabelo
-import io.github.filipe00x.rpg.arte.Empunhada
-import io.github.filipe00x.rpg.arte.Equipamento
-import io.github.filipe00x.rpg.arte.Genero
+import io.github.filipe00x.rpg.arte.Marcos
 import io.github.filipe00x.rpg.arte.Objetos
-import io.github.filipe00x.rpg.arte.Penteado
-import io.github.filipe00x.rpg.arte.RoupaInicial
 import io.github.filipe00x.rpg.arte.TILE
 import io.github.filipe00x.rpg.arte.Terreno
-import io.github.filipe00x.rpg.arte.TomDePele
-import io.github.filipe00x.rpg.arte.Vestido
 import io.github.filipe00x.rpg.historia.Personagem
 
 /**
@@ -87,11 +77,11 @@ object ValeDoTrigo {
     /** Árvores (2×2 tiles), pelo tile de cima à esquerda. */
     private val ARVORES = listOf(
         // A vila e os arredores.
-        0 to 0, 3 to 0, 7 to 0, 14 to 0, 17 to 0, 20 to 1,
-        0 to 6, 20 to 6, 1 to 9,
+        0 to 0, 3 to 0, 7 to 0, 14 to 0, 17 to 0,
+        0 to 6, 21 to 7, 1 to 9,
         20 to 9, 0 to 13, 3 to 14, 7 to 15, 14 to 15, 17 to 14, 20 to 15,
         // A margem do rio.
-        22 to 3, 23 to 16, 28 to 0, 30 to 2, 28 to 4, 30 to 7, 28 to 9,
+        23 to 16, 28 to 0, 30 to 2, 28 to 4, 30 to 7, 28 to 9,
         28 to 14, 30 to 16, 28 to 18, 30 to 20, 28 to 22, 30 to 24, 28 to 26,
         // Em volta do trigal grande.
         0 to 24, 5 to 26, 9 to 25,
@@ -112,7 +102,7 @@ object ValeDoTrigo {
 
     private val ARBUSTOS = listOf(
         10 to 4, 5 to 5, 16 to 7, 9 to 13, 13 to 13, 19 to 13, 2 to 16,
-        23 to 8, 22 to 14, 29 to 11, 8 to 20, 6 to 18, 12 to 24, 23 to 21, 16 to 26, 24 to 26, 1 to 21,
+        23 to 10, 22 to 14, 29 to 11, 8 to 20, 6 to 18, 12 to 24, 23 to 21, 16 to 26, 24 to 26, 1 to 21,
         // Os novos.
         55 to 11, 57 to 13, 54 to 15, 43 to 14, 50 to 24, 36 to 24, 42 to 28, 32 to 30, 19 to 37, 12 to 38,
         24 to 38, 8 to 38, 46 to 31, 53 to 22,
@@ -159,6 +149,13 @@ object ValeDoTrigo {
             add(ObjetoNoMapa(Objetos.QUADRO, 12, 7, tipo = TipoDeObjeto.QUADRO))
             add(ObjetoNoMapa(Construcoes.POCO, 10, 8, tipo = TipoDeObjeto.PEDRA))
             for (c in 4..9) add(ObjetoNoMapa(Objetos.CERCA, c, 7, tipo = TipoDeObjeto.CERCA))
+            // O Morro do Vigia, entre a estalagem e o rio: os degraus, os barrancos e a torre do sino.
+            add(ObjetoNoMapa(Marcos.barrancoDoOeste(4), 20, 0, 1, 4, TipoDeObjeto.PEDRA, noChao = true))
+            add(ObjetoNoMapa(Marcos.barrancoDoOeste(1), 20, 4, 1, 1, noChao = true))
+            add(ObjetoNoMapa(Marcos.barranco(4), 21, 5, 4, 2, TipoDeObjeto.PEDRA, noChao = true))
+            add(ObjetoNoMapa(Marcos.barrancoNoRio(7), 25, 0, 1, 7, TipoDeObjeto.PEDRA, noChao = true))
+            add(ObjetoNoMapa(Marcos.DEGRAUS, 20, 5, 1, 2, noChao = true))
+            add(ObjetoNoMapa(Marcos.TORRE_DO_VIGIA, 23, 3, 2, 1, TipoDeObjeto.CASA))
             // A cabana do Piaro, ao sul, com o caminho chegando na porta.
             add(ObjetoNoMapa(Objetos.CASA_AZUL, 2, 19, 3, 3, TipoDeObjeto.CASA))
             // A cerca do trigal grande, com uma porteira aberta no meio.
@@ -317,40 +314,12 @@ object ValeDoTrigo {
     // ---- Os moradores -----------------------------------------------------------------------------
 
     private val MORADORES = listOf(
-        Morador(
-            Personagem.VO_UME,
-            Aparencia("Ume", cabelo = CorDoCabelo.GRISALHO, roupa = RoupaInicial.LAVRADOR, genero = Genero.HEROINA, penteado = Penteado.COQUE),
-            Equipamento(), 6, 6, raio = 2, peleDoHeroi = true, velocidade = 1.1f,
-        ),
-        Morador(
-            Personagem.YUTO,
-            Aparencia("Yuto", roupa = RoupaInicial.LENHADOR, penteado = Penteado.ESPETADO),
-            Equipamento(), 14, 7, raio = 3, peleDoHeroi = true, cabeloDoHeroi = true, crianca = true, velocidade = 2.6f,
-        ),
-        Morador(
-            Personagem.AKARI,
-            Aparencia("Akari", TomDePele.ROSADA, CorDoCabelo.RUIVO, RoupaInicial.ANDARILHO, Genero.HEROINA, Penteado.RABO),
-            Equipamento(peito = Vestido(Conjunto.MONGE)), 14, 6, raio = 2,
-        ),
-        Morador(
-            Personagem.AYAME,
-            Aparencia("Ayame", TomDePele.CLARA, CorDoCabelo.PRETO, RoupaInicial.ANDARILHO, Genero.HEROINA, Penteado.LONGO),
-            Equipamento(peito = Vestido(Conjunto.ORACULO)), 12, 4, raio = 1, velocidade = 1f,
-        ),
-        Morador(
-            Personagem.TETSU,
-            Aparencia("Tetsu", TomDePele.ESCURA, CorDoCabelo.PRETO, RoupaInicial.LENHADOR, Genero.HEROI, Penteado.ESPETADO),
-            Equipamento(arma = Empunhada(Arma.MARTELO_E_ESCUDO_PIPA)), 4, 6, raio = 0,
-        ),
-        Morador(
-            Personagem.PIARO,
-            Aparencia("Piaro", TomDePele.MORENA, CorDoCabelo.GRISALHO, RoupaInicial.ANDARILHO, Genero.HEROI, Penteado.RABO),
-            Equipamento(arma = Empunhada(Arma.CAJADO_DE_GALHO_VIVO)), 6, 22, raio = 1, velocidade = 1f,
-        ),
-        Morador(
-            Personagem.INABA,
-            Aparencia("Inaba", TomDePele.BRONZE, CorDoCabelo.GRISALHO, RoupaInicial.LAVRADOR, Genero.HEROI, Penteado.ESPETADO),
-            Equipamento(), 34, 9, raio = 2, velocidade = 1.2f,
-        ),
+        Morador.doElenco(Personagem.VO_UME, 6, 6, raio = 2, velocidade = 1.1f),
+        Morador.doElenco(Personagem.YUTO, 14, 7, raio = 3, velocidade = 2.6f),
+        Morador.doElenco(Personagem.AKARI, 14, 6, raio = 2, velocidade = 1.5f),
+        Morador.doElenco(Personagem.AYAME, 12, 4, raio = 1, velocidade = 1f),
+        Morador.doElenco(Personagem.TETSU, 4, 6, raio = 0),
+        Morador.doElenco(Personagem.PIARO, 6, 22, raio = 1, velocidade = 1f),
+        Morador.doElenco(Personagem.INABA, 34, 9, raio = 2, velocidade = 1.2f),
     )
 }

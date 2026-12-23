@@ -2,6 +2,7 @@ package io.github.filipe00x.rpg.jogo
 
 import io.github.filipe00x.rpg.historia.Chefe
 import io.github.filipe00x.rpg.historia.Historia
+import io.github.filipe00x.rpg.historia.Parte
 import io.github.filipe00x.rpg.mundo.BosqueDosSussurros
 import io.github.filipe00x.rpg.mundo.Mapas
 import io.github.filipe00x.rpg.mundo.NinhoDaTecela
@@ -111,10 +112,10 @@ object Enredo {
         Passo.Luta("javali.luta", Encontros.JAVALI, experiencia = 80),
         Passo.Conversa("javali.depois", "prologo.javali", 1, 3, Luz.DIA, 11, 10),
         Passo.Conversa("festa", "prologo.festa", 0, 5, Luz.ENTARDECER, 11, 6),
-        Passo.Conversa("morro", "prologo.morro", 0, 8, Luz.ENTARDECER, 21, 5),
-        Passo.Conversa("ataque", "prologo.ataque", 0, 3, Luz.NOITE, 21, 12),
+        Passo.Conversa("morro", "prologo.morro", 0, 8, Luz.ENTARDECER, 22, 4),
+        Passo.Conversa("ataque", "prologo.ataque", 0, 3, Luz.CHAMAS, 21, 12),
         Passo.Luta("ataque.luta", Encontros.ATAQUE, experiencia = 110),
-        Passo.Conversa("ataque.depois", "prologo.ataque", 4, 6, Luz.NOITE, 21, 12),
+        Passo.Conversa("ataque.depois", "prologo.ataque", 4, 6, Luz.CHAMAS, 21, 12),
         Passo.Conversa("bencao", "prologo.bencao", 0, 7, Luz.FEIXE, 17, 21, desvio = Desvio(1, "prologo.recusa")),
         Passo.Conversa("manha", "prologo.manha", 0, 7, Luz.DIA, 11, 6),
         ateOChefe("vale", Regiao.VALE_DO_TRIGO),
@@ -147,6 +148,13 @@ object Enredo {
     fun depois(id: String): Passo {
         val i = PASSOS.indexOfFirst { it.id == id }
         return PASSOS.getOrNull(i + 1) ?: PASSOS.last()
+    }
+
+    /** O capítulo que a conversa [c] abre: a primeira da história numa parte que tem frase de abertura. */
+    fun capituloQueAbre(c: Passo.Conversa): Parte? {
+        val parte = Historia.cena(c.cena).parte
+        if (parte.abertura == null) return null
+        return parte.takeIf { PASSOS.first { it is Passo.Conversa && Historia.cena(it.cena).parte == parte } === c }
     }
 
     /** Se a história já chegou ao jogo livre. */

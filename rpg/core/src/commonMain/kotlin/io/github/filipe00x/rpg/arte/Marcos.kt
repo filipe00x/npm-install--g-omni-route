@@ -133,6 +133,29 @@ object Marcos {
         Sprite.de(img)
     }
 
+    private val carvalhas = arrayOfNulls<Sprite>(4)
+
+    /** A Vovó Carvalha no meio de uma fala: com a boca aberta, com os olhos fechados, ou os dois. */
+    fun carvalha(bocaAberta: Boolean, olhosFechados: Boolean): Sprite {
+        if (!bocaAberta && !olhosFechados) return CARVALHA
+        val i = (if (bocaAberta) 1 else 0) + (if (olhosFechados) 2 else 0)
+        carvalhas[i]?.let { return it }
+        val img = Imagem(CARVALHA.largura, CARVALHA.altura)
+        CARVALHA.pixels.copyInto(img.pixels)
+        val p = Pincel(img)
+        if (olhosFechados) for (cx in listOf(46, 66)) {
+            for (y in 74..81) for (x in cx - 5..cx + 5) if (abs(x - cx) * 2 + abs(y - 77) * 2 < 13) p.ponto(x, y, CASCA[if (y < 77) 3 else 2])
+            for (x in cx - 5..cx + 5) p.ponto(x, 79 - (x - cx) * (x - cx) / 14, CASCA[0])
+        }
+        if (bocaAberta) {
+            p.elipseCheia(56, 96, 7, 3, CASCA[0])
+            p.elipseCheia(56, 96, 5, 2, ESCURO)
+            p.linhaH(53, 98, 7, Cor.rgb(0x7C3C30))
+            p.linhaH(52, 100, 9, CASCA[3])
+        }
+        return Sprite.de(img).also { carvalhas[i] = it }
+    }
+
     /**
      * O santuário quebrado, 48×56 (3×2 tiles): a estátua da Senhora da Aurora num nicho de pedra coberto de
      * musgo. Alguém riscou os olhos dela.
@@ -396,6 +419,173 @@ object Marcos {
         p.linhaV(11, 3, 8, Cor.rgb(0x3A3440))
         contornar(img, Paleta.CONTORNO)
         Objetos.sombra(img, 8, 32, 4, 1)
+        Sprite.de(img)
+    }
+
+    // ---- O Morro do Vigia, no Vale do Trigo ---------------------------------------------------------------
+
+    private val TERRA = cores(0x3E2A22, 0x5E4230, 0x866244, 0xAE8860, 0xD0B084)
+    private val RELVA = listOf(Paleta.GRAMA0, Paleta.GRAMA1, Paleta.GRAMA2, Paleta.GRAMA3)
+
+    /** A cor do barranco em (x, y): terra e pedra em camadas tortas, com sulcos de chuva. */
+    private fun terraDoBarranco(x: Int, y: Int, luz: Float): Int {
+        val camada = (y + ruido(x / 5, 3, 611) % 3) / 5
+        val sulco = if ((x * 3 + ruido(x / 2, camada, 612) % 4) % 11 == 0) -0.3f else 0f
+        val pedra = (ruidoF(x / 3, y / 3, 613) - 0.5f) * 0.34f
+        val beira = if ((y + ruido(x / 5, 3, 611) % 3) % 5 == 0) 0.16f else 0f
+        return tomDaRampa(TERRA, luz + sulco + pedra + beira, x, y)
+    }
+
+    /** A cara de um barranco, [tiles] de largura por 2 de altura: a relva que pende da beira e a terra que desce. */
+    fun barranco(tiles: Int): Sprite {
+        val w = tiles * TILE
+        val img = Imagem(w, 30)
+        val p = Pincel(img)
+        for (x in 0 until w) {
+            for (y in 3 until 30) p.ponto(x, y, terraDoBarranco(x, y, 0.74f - y / 30f * 0.5f))
+            val pende = 4 + ruido(x / 2, 5, 614).mod(4) + if (x % 7 == 0) 2 else 0
+            for (y in 0..pende) p.ponto(x, y, RELVA[if (y == 0) 3 else if (y < 3) 2 else if (y < pende) 1 else 0])
+            p.ponto(x, pende + 1, TERRA[0])
+            // O pé: a sombra e uns tufos.
+            p.ponto(x, 29, Cor.misturar(TERRA[0], Paleta.PRETO, 0.35f))
+            if (ruido(x, 9, 615).mod(5) == 0) {
+                p.ponto(x, 28, RELVA[1])
+                p.ponto(x, 29, RELVA[0])
+            }
+        }
+        return Sprite.de(img)
+    }
+
+    /** O lado do morro que cai no rio, 1×[tiles]: a beira de relva, a pedra na sombra e a espuma da água. */
+    fun barrancoNoRio(tiles: Int): Sprite {
+        val h = tiles * TILE
+        val img = Imagem(TILE, h)
+        val p = Pincel(img)
+        for (y in 0 until h) {
+            val beira = 2 + ruido(3, y / 2, 616).mod(3)
+            val fim = 9 + ruido(4, y / 3, 617).mod(3)
+            for (x in 0..fim) p.ponto(x, y, terraDoBarranco(y, x + 4, 0.46f - x / 22f))
+            for (x in 0..beira) p.ponto(x, y, RELVA[if (x < 2) 2 else if (x < beira) 1 else 0])
+            p.ponto(fim, y, Cor.misturar(TERRA[0], Paleta.PRETO, 0.4f))
+            if (ruido(5, y / 2, 618).mod(3) != 0) p.ponto(fim + 1, y, Cor.rgb(0xC8F0F8))
+        }
+        return Sprite.de(img)
+    }
+
+    /**
+     * O lado do morro virado para a vila, 1×[tiles]: visto quase de cima, é só um degrau fino, com a terra que pega a luz
+     * da manhã e a relva que pende da beira.
+     */
+    fun barrancoDoOeste(tiles: Int): Sprite {
+        val h = tiles * TILE
+        val img = Imagem(TILE, h)
+        val p = Pincel(img)
+        for (y in 0 until h) {
+            val pe = 1 + ruido(6, y / 4, 619).mod(2)
+            val beira = 6 + ruido(7, y / 3, 620).mod(2)
+            p.ponto(pe - 1, y, RELVA[0])
+            for (x in pe until beira) p.ponto(x, y, terraDoBarranco(y, 18 - x, 0.9f - (beira - x) * 0.05f))
+            p.ponto(beira, y, RELVA[0])
+            p.ponto(beira + 1, y, RELVA[1])
+            p.ponto(beira + 2, y, RELVA[3])
+            if (ruido(8, y / 2, 621).mod(3) != 0) p.ponto(beira + 3, y, RELVA[3])
+        }
+        return Sprite.de(img)
+    }
+
+    /** Os degraus de tronco que sobem o barranco, 1×2 tiles. */
+    val DEGRAUS: Sprite by lazy {
+        val img = Imagem(TILE, 30)
+        val p = Pincel(img)
+        val tora = cores(0x4A3020, 0x78502E, 0xA87848, 0xD8AC74)
+        for (y in 0 until 30) for (x in 0 until TILE) p.ponto(x, y, terraDoBarranco(x + 40, y, 0.5f - y / 90f))
+        for (d in 0 until 6) {
+            val y = d * 5
+            for (x in 1 until TILE - 1) {
+                p.ponto(x, y, tora[3])
+                p.ponto(x, y + 1, tora[2])
+                p.ponto(x, y + 2, tora[1])
+                p.ponto(x, y + 3, tora[0])
+            }
+            for (x in intArrayOf(1, TILE - 2)) {
+                p.ponto(x, y, tora[1])
+                p.ponto(x, y + 1, tora[1])
+            }
+        }
+        for (y in 0 until 30) {
+            p.ponto(0, y, if (y < 5) RELVA[1] else TERRA[0])
+            p.ponto(TILE - 1, y, if (y < 5) RELVA[1] else TERRA[0])
+        }
+        Sprite.de(img)
+    }
+
+    /**
+     * A torre do vigia, 36×64 numa base de 2×1: quatro pernas de tronco com travessas, a escada, o parapeito, o sino
+     * que ninguém toca há quarenta e cinco anos e o telhadinho de tábuas.
+     */
+    val TORRE_DO_VIGIA: Sprite by lazy {
+        val img = Imagem(40, 64)
+        val p = Pincel(img)
+        val m = cores(0x3C2618, 0x64422A, 0x8E6440, 0xBC9060, 0xE0BC88)
+        val t = cores(0x4A1E1C, 0x74302A, 0xA04A38, 0xC87050)
+        // As pernas de trás, na sombra.
+        for (x in intArrayOf(12, 26)) for (k in 0..1) p.linhaV(x + k, 30, 29, m[0])
+        // As travessas em X.
+        for (y in intArrayOf(36, 47)) {
+            p.linha(8, y, 31, y + 10, m[1])
+            p.linha(8, y + 1, 31, y + 11, m[0])
+            p.linha(31, y, 8, y + 10, m[2])
+            p.linha(31, y + 1, 8, y + 11, m[0])
+        }
+        // A escada no meio.
+        for (x in intArrayOf(17, 22)) p.linhaV(x, 30, 32, m[3])
+        for (y in 33..60 step 4) {
+            p.linhaH(17, y, 6, m[4])
+            p.linhaH(17, y + 1, 6, m[1])
+        }
+        // As pernas da frente, de tronco.
+        for (x in intArrayOf(7, 30)) {
+            p.linhaV(x, 28, 34, m[3])
+            p.linhaV(x + 1, 28, 34, m[2])
+            p.linhaV(x + 2, 28, 34, m[1])
+        }
+        // O piso e o parapeito.
+        for (x in 3..36) {
+            p.ponto(x, 28, m[4])
+            p.ponto(x, 29, m[3])
+            p.ponto(x, 30, if (x % 6 == 0) m[0] else m[2])
+            p.ponto(x, 31, m[0])
+        }
+        for (x in 4..35) {
+            p.ponto(x, 21, m[4])
+            p.ponto(x, 22, m[2])
+        }
+        for (x in 5..35 step 5) p.linhaV(x, 22, 6, m[2])
+        // Os esteios do telhado e o escuro lá dentro.
+        for (y in 13..20) for (x in 8..31) p.ponto(x, y, Cor.rgb(0x20141C))
+        for (x in intArrayOf(7, 31)) {
+            p.linhaV(x, 12, 9, m[3])
+            p.linhaV(x + 1, 12, 9, m[1])
+        }
+        // O sino.
+        p.linhaV(19, 12, 2, m[2])
+        p.elipseCheia(19, 16, 2, 2, Cor.rgb(0xC88C30))
+        p.retangulo(16, 17, 7, 2, Cor.rgb(0xE8B850))
+        p.linhaH(15, 19, 9, Cor.rgb(0x9C6420))
+        p.ponto(18, 15, Cor.rgb(0xFFE8A0))
+        p.ponto(19, 20, Cor.rgb(0x5C3810))
+        // O telhado de tábuas, em duas águas, com a bandeira gasta.
+        for (y in 3..12) {
+            val meia = 4 + (y - 3) * 3 / 2
+            for (x in 19 - meia..20 + meia) {
+                val junta = (x + 40) % 5 == 0
+                p.ponto(x, y, if (y == 12) t[0] else if (junta) t[0] else tomDaRampa(t, 0.95f - (x - 19 + meia) / (2.4f * meia), x, y))
+            }
+        }
+        p.linhaV(19, 0, 4, m[1])
+        for ((x, y) in listOf(20 to 0, 21 to 0, 22 to 1, 23 to 1, 20 to 1, 21 to 1, 20 to 2)) p.ponto(x, y, Cor.rgb(0xE8C050))
+        contornar(img, Paleta.CONTORNO)
+        Objetos.sombra(img, 20, 62, 17, 2)
         Sprite.de(img)
     }
 }

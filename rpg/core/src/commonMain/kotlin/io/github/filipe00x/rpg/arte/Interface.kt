@@ -248,6 +248,20 @@ object Interface {
         )
     }
 
+    /** A seta de "continua" das falas, que fica na borda da caixa. */
+    val SETA_CONTINUA: Sprite by lazy {
+        icone(
+            """
+            kkkkkkkkk
+            kyyooooOk
+            .kyoooOk.
+            ..kooOk..
+            ...kOk...
+            ....k....
+            """,
+        )
+    }
+
     val CADEADO: Sprite by lazy {
         icone(
             """

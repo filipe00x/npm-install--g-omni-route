@@ -1,9 +1,7 @@
 package io.github.filipe00x.rpg.mundo
 
-import io.github.filipe00x.rpg.arte.Aparencia
 import io.github.filipe00x.rpg.arte.Bioma
 import io.github.filipe00x.rpg.arte.Construcoes
-import io.github.filipe00x.rpg.arte.Equipamento
 import io.github.filipe00x.rpg.arte.Objetos
 import io.github.filipe00x.rpg.arte.Solo
 import io.github.filipe00x.rpg.arte.TILE
@@ -261,12 +259,9 @@ internal class Construtor(
 
     // ---- Gente, áreas e vida --------------------------------------------------------------------------------
 
-    fun morador(
-        quem: Personagem, a: Aparencia, c: Int, l: Int, raio: Int = 2, equipamento: Equipamento = Equipamento(),
-        crianca: Boolean = false, velocidade: Float = if (crianca) 2.4f else 1.3f, desde: String? = null, ate: String? = null,
-    ) {
+    fun morador(quem: Personagem, c: Int, l: Int, raio: Int = 2, velocidade: Float? = null, desde: String? = null, ate: String? = null) {
         reservar(c, l)
-        moradores += Morador(quem, a, equipamento, c, l, raio, crianca = crianca, velocidade = velocidade, desde = desde, ate = ate)
+        moradores += Morador.doElenco(quem, c, l, raio, velocidade, desde, ate)
     }
 
     /** Uma área com nome; com [niveis], aparecem monstros nela. A primeira área que contém o tile é a que vale. */

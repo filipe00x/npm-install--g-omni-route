@@ -3,17 +3,12 @@ package io.github.filipe00x.rpg.telas
 import io.github.filipe00x.rpg.arte.Aparencia
 import io.github.filipe00x.rpg.arte.Arma
 import io.github.filipe00x.rpg.arte.Conjunto
-import io.github.filipe00x.rpg.arte.CorDoCabelo
+import io.github.filipe00x.rpg.arte.Elenco
 import io.github.filipe00x.rpg.arte.Equipamento
-import io.github.filipe00x.rpg.arte.Genero
 import io.github.filipe00x.rpg.arte.Heroi
 import io.github.filipe00x.rpg.arte.Paleta
-import io.github.filipe00x.rpg.arte.Penteado
-import io.github.filipe00x.rpg.arte.RoupaInicial
 import io.github.filipe00x.rpg.arte.Tier
 import io.github.filipe00x.rpg.arte.TipoDeArma
-import io.github.filipe00x.rpg.arte.TomDePele
-import io.github.filipe00x.rpg.arte.Vestido
 import io.github.filipe00x.rpg.arte.contornarColorido
 import io.github.filipe00x.rpg.arte.limiarBayer
 import io.github.filipe00x.rpg.arte.ruido
@@ -82,28 +77,8 @@ internal object Gema {
  */
 internal object Vendedores {
     fun aparencia(r: Regiao): Pair<Aparencia, Equipamento> {
-        fun v(c: Conjunto) = Vestido(c)
-        return when (r) {
-            Regiao.VALE_DO_TRIGO -> Aparencia("Tetsu", TomDePele.MORENA, CorDoCabelo.GRISALHO, RoupaInicial.LENHADOR) to Equipamento()
-            Regiao.BOSQUE_DOS_SUSSURROS -> Aparencia("Hisa", TomDePele.CLARA, CorDoCabelo.RUIVO, RoupaInicial.ANDARILHO, Genero.HEROINA, Penteado.TRANCA) to
-                Equipamento(peito = v(Conjunto.RASTREADOR))
-            Regiao.ESTRADA_REAL -> Aparencia("Bizen", TomDePele.ROSADA, CorDoCabelo.GRISALHO, penteado = Penteado.CHANEL) to
-                Equipamento(peito = v(Conjunto.CAVALEIRO))
-            Regiao.LAGOS_DE_NEVOA -> Aparencia("Tsumugi", TomDePele.DOURADA, CorDoCabelo.PRETO, genero = Genero.HEROINA, penteado = Penteado.COQUE) to
-                Equipamento(peito = v(Conjunto.VIAJANTE))
-            Regiao.MONTES_DE_FERRO -> Aparencia("Brom", TomDePele.BRONZE, CorDoCabelo.RUIVO) to
-                Equipamento(peito = v(Conjunto.VANGUARDA))
-            Regiao.COSTA_DAS_GAIVOTAS -> Aparencia("Isana", TomDePele.MORENA, CorDoCabelo.PRETO, genero = Genero.HEROINA, penteado = Penteado.LONGO) to
-                Equipamento(cabeca = v(Conjunto.CORSARIO), peito = v(Conjunto.CORSARIO))
-            Regiao.DESERTO_DE_AMBAR -> Aparencia("Zahir", TomDePele.ESCURA, CorDoCabelo.PRETO) to
-                Equipamento(cabeca = v(Conjunto.NOMADE), peito = v(Conjunto.NOMADE))
-            Regiao.TUNDRA_DE_CRISTAL -> Aparencia("Shimo", TomDePele.CLARA, CorDoCabelo.LOIRO, genero = Genero.HEROINA, penteado = Penteado.TRANCA) to
-                Equipamento(peito = v(Conjunto.LOBO))
-            Regiao.RUINAS_DE_AELORIA -> Aparencia("Elarin", TomDePele.CLARA, CorDoCabelo.GRISALHO, penteado = Penteado.LONGO) to
-                Equipamento(peito = v(Conjunto.ARQUIMAGO))
-            Regiao.TERRAS_DE_CINZA, Regiao.CASTELO_DO_ECLIPSE, Regiao.REINO_DOS_MORTOS, Regiao.ALTAR_DOS_CEUS -> Aparencia("Ittetsu", TomDePele.ESCURA, CorDoCabelo.GRISALHO) to
-                Equipamento(peito = v(Conjunto.OBSIDIANA))
-        }
+        val f = Elenco.de(Elenco.vendedor(r))!!
+        return f.aparencia to f.equipamento
     }
 
     private val grandes = HashMap<Regiao, Sprite>()

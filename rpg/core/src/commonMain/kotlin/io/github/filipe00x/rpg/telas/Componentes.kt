@@ -104,12 +104,18 @@ object Componentes {
         for ((i, linha) in linhas.take(linhasVisiveis).withIndex()) {
             p.texto(linha, x + 6, y + 3 + i * LINHA + (if (nome != null) 2 else 0), Paleta.TEXTO)
         }
-        if (nome != null) etiqueta(p, x + 6, y - 7, nome)
-        if (continua) {
-            val seta = Interface.SETA_BAIXO
-            p.sprite(seta, x + largura - seta.largura - 6, y + altura - seta.altura - 4)
-        }
+        if (nome != null) etiqueta(p, x + 6, y - SOBE_DA_ETIQUETA, nome)
+        if (continua) setaDeContinuar(p, x, y, largura, altura)
         return altura
+    }
+
+    /** O quanto a etiqueta do nome sobe acima da caixa: o bastante para não cobrir os acentos da primeira linha. */
+    const val SOBE_DA_ETIQUETA = 9
+
+    /** A seta de "continua", montada na borda de baixo da caixa: nunca em cima do texto. */
+    fun setaDeContinuar(p: Pincel, x: Int, y: Int, largura: Int, altura: Int, bate: Int = 0) {
+        val seta = Interface.SETA_CONTINUA
+        p.sprite(seta, x + largura - seta.largura - 9, y + altura - 4 + bate)
     }
 
     fun alturaDaCaixa(linhas: Int, comNome: Boolean = true) = linhas * LINHA + 6 + (if (comNome) 2 else 0)
@@ -123,9 +129,10 @@ object Componentes {
 
     /** Retrato numa moldura. */
     fun retrato(p: Pincel, x: Int, y: Int, retrato: Sprite) {
-        val lado = retrato.largura + 6
-        Interface.janela(p, x, y, lado, lado)
-        p.retangulo(x + 2, y + 2, lado - 4, lado - 4, Paleta.JANELA_FUNDO_CLARO)
+        val w = retrato.largura + 6
+        val h = retrato.altura + 6
+        Interface.janela(p, x, y, w, h)
+        p.retangulo(x + 2, y + 2, w - 4, h - 4, Paleta.JANELA_FUNDO_CLARO)
         p.sprite(retrato, x + 3, y + 3)
     }
 

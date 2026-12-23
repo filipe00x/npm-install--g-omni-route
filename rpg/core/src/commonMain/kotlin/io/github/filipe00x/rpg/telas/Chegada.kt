@@ -51,12 +51,16 @@ object CoresDoLugar {
  * mapa. Na primeira vez numa região vem também a [frase] da *Crônica dos Selos*, do Frei Lourenço, que abre o capítulo.
  * O herói já pode andar enquanto isso.
  */
-class Chegada(nome: String, private val detalhe: String, private val frase: String, private val cores: IntArray) {
+class Chegada(
+    nome: String, private val detalhe: String, private val frase: String, private val cores: IntArray,
+    /** Segundos na tela; sem dizer, o bastante para ler o nome (e a frase). */
+    duracao: Float? = null,
+) {
     /** "Bosque dos Sussurros": o começo vai pequeno em cima, e a última palavra, grande. */
     private val antes = nome.substringBeforeLast(' ', "").uppercase()
     private val palavra = nome.substringAfterLast(' ').uppercase()
 
-    val duracao: Float get() = if (frase.isEmpty()) 3.2f else 5.4f
+    val duracao: Float = duracao ?: if (frase.isEmpty()) 3.2f else 5.4f
 
     fun desenhar(p: Pincel, ap: Aparelho, t: Float) {
         if (t >= duracao) return
@@ -64,8 +68,9 @@ class Chegada(nome: String, private val detalhe: String, private val frase: Stri
         val w = ap.largura
         val cx = ap.centroX
         val some = 1f - macio(fase(t, duracao - 0.5f, duracao))
-        val y0 = if (ap.redondo) ap.altura * 12 / 100 else ap.margemTopo + 52
-        val yPalavra = y0 + (if (antes.isEmpty()) 2 else 12)
+        val y0 = yDoNome(ap)
+        val miudas = linhasDeAntes(ap)
+        val yPalavra = y0 + 2 + miudas.size * LINHA_DE_ANTES
         val largura = if (ap.redondo) 2 * ap.meiaLarguraNaFaixa(yPalavra, yPalavra + 14) - 8 else w - 24
         val corte = Cinema.corteQueCabe(palavra, largura, if (ap.redondo) 2 else 4)
         val alto = Cinema.alturaDoLetreiro(corte.fator)
@@ -73,11 +78,13 @@ class Chegada(nome: String, private val detalhe: String, private val frase: Stri
         sombra(p, w, y0 - 8, yLinha + 14, some * suave(fase(t, 0f, 0.3f)))
 
         // As letras aparecem atrás do facho.
-        val meia = maxOf(Cinema.larguraDoLetreiro(palavra, corte), f.largura(antes) + antes.length) / 2 + 3
+        val meia = maxOf(Cinema.larguraDoLetreiro(palavra, corte), miudas.maxOfOrNull { f.largura(it) + it.length } ?: 0) / 2 + 3
         val k = macio(fase(t, 0.15f, 0.8f))
         val facho = cx - meia + (2 * meia * k).toInt()
         p.recortado(0, 0, facho, ap.altura) {
-            if (antes.isNotEmpty()) Cinema.espacadoNoCentro(p, antes, cx, y0 - f.topoMaiuscula, Cor.comAlfa(cores[4], (235 * some).toInt()), f, 1)
+            for ((i, l) in miudas.withIndex()) {
+                Cinema.espacadoNoCentro(p, l, cx, y0 + i * LINHA_DE_ANTES - f.topoMaiuscula, Cor.comAlfa(cores[4], (235 * some).toInt()), f, 1)
+            }
             Cinema.letreiro(p, palavra, cx, yPalavra, corte, cores, fase((t - 1.1f).mod(2.6f), 0f, 0.6f) * (if (t > 1.1f) 1f else 0f), some)
         }
         if (k > 0f && k < 1f) {
@@ -94,8 +101,37 @@ class Chegada(nome: String, private val detalhe: String, private val frase: Stri
         for (dx in -fio..fio) p.ponto(cx + dx, yLinha, Cor.comAlfa(cores[3], (230 * some * (1f - abs(dx) / (fio + 1f))).toInt()))
         if (fio > 0) for (d in 0..2) p.linhaH(cx - 2 + d, yLinha - d, 5 - 2 * d, Cor.comAlfa(cores[4], (255 * some).toInt())).also { p.linhaH(cx - 2 + d, yLinha + d, 5 - 2 * d, Cor.comAlfa(cores[4], (255 * some).toInt())) }
         val chega = fase(t, 0.75f, 1.1f) * some
-        if (chega > 0f) Cinema.espacadoNoCentro(p, detalhe.uppercase(), cx, yLinha + 6, Cor.comAlfa(Paleta.TEXTO, (255 * chega).toInt()), Fontes.mini, 1)
+        if (chega > 0f) for ((i, l) in linhasDoDetalhe(ap, yLinha + 6).withIndex()) {
+            Cinema.espacadoNoCentro(p, l, cx, yLinha + 6 + i * 8, Cor.comAlfa(Paleta.TEXTO, (255 * chega).toInt()), Fontes.mini, 1)
+        }
         if (frase.isNotEmpty()) fraseDoCapitulo(p, ap, t, some)
+    }
+
+    private fun yDoNome(ap: Aparelho) = if (ap.redondo) ap.altura * 12 / 100 else ap.margemTopo + 52
+
+    /** O começo do nome, em duas linhas quando não cabe numa: "Doze selos / e uma", e embaixo a palavra grande. */
+    private fun linhasDeAntes(ap: Aparelho): List<String> {
+        if (antes.isEmpty()) return emptyList()
+        val f = Fontes.normal
+        fun cabe(s: String, linha: Int): Boolean {
+            val y = yDoNome(ap) + linha * LINHA_DE_ANTES
+            return f.largura(s) + s.length <= 2 * ap.meiaLarguraNaFaixa(y, y + LINHA_DE_ANTES - 1)
+        }
+        if (cabe(antes, 0)) return listOf(antes)
+        val cortes = antes.indices.filter { antes[it] == ' ' && cabe(antes.take(it), 0) && cabe(antes.drop(it + 1), 1) }
+        val corte = cortes.minByOrNull { abs(f.largura(antes.take(it)) - f.largura(antes.drop(it + 1))) } ?: return listOf(antes)
+        return listOf(antes.take(corte), antes.drop(corte + 1))
+    }
+
+    /** O detalhe em maiúsculas (a fonte miúda não tem minúsculas), em duas linhas quando não cabe numa: de preferência, na vírgula. */
+    private fun linhasDoDetalhe(ap: Aparelho, y: Int): List<String> {
+        val texto = detalhe.uppercase()
+        val largura = 2 * ap.meiaLarguraNaFaixa(y, y + 13) - 8
+        fun cabe(s: String) = Cinema.larguraEspacada(s, Fontes.mini, 1) <= largura
+        if (cabe(texto)) return listOf(texto)
+        val cortes = texto.indices.filter { texto[it] == ' ' && cabe(texto.take(it).trimEnd(',')) && cabe(texto.drop(it + 1)) }
+        val corte = cortes.filter { texto[it - 1] == ',' }.ifEmpty { cortes }.minByOrNull { abs(texto.length / 2 - it) } ?: return listOf(texto)
+        return listOf(texto.take(corte).trimEnd(','), texto.drop(corte + 1))
     }
 
     /** Onde a frase começa (entre o herói e a etiqueta do que está perto) e as linhas dela, de tamanhos parecidos. */
@@ -130,12 +166,24 @@ class Chegada(nome: String, private val detalhe: String, private val frase: Stri
 
     /** O que não cabe no aparelho, para os testes. */
     fun problemas(ap: Aparelho): List<String> = buildList {
-        val y0 = if (ap.redondo) ap.altura * 12 / 100 else ap.margemTopo + 52
-        val largura = 2 * ap.meiaLarguraNaFaixa(y0, y0 + 9)
-        if (Fontes.normal.largura(antes) + antes.length > largura) add("\"$antes\" não cabe no alto")
+        val y0 = yDoNome(ap)
+        val miudas = linhasDeAntes(ap)
+        for ((i, l) in miudas.withIndex()) {
+            val y = y0 + i * LINHA_DE_ANTES
+            if (Fontes.normal.largura(l) + l.length > 2 * ap.meiaLarguraNaFaixa(y, y + LINHA_DE_ANTES - 1)) add("\"$l\" não cabe no alto")
+        }
+        val yDetalhe = y0 + 2 + miudas.size * LINHA_DE_ANTES + 25
+        for (l in linhasDoDetalhe(ap, yDetalhe)) {
+            if (Cinema.larguraEspacada(l, Fontes.mini, 1) > 2 * ap.meiaLarguraNaFaixa(yDetalhe, yDetalhe + 13) - 4) add("\"$l\" não cabe embaixo do nome")
+        }
         val (y, linhas) = linhasDaFrase(ap)
         val espaco = 2 * ap.meiaLarguraNaFaixa(y, y + linhas.size * 11 - 1)
         if (linhas.size > 2) add("\"$frase\" ocupa ${linhas.size} linhas")
         for (l in linhas) if (Fontes.normal.largura(l) > espaco) add("\"$l\" sai da tela")
+    }
+
+    private companion object {
+        /** A altura de cada linha miúda do nome. */
+        const val LINHA_DE_ANTES = 10
     }
 }

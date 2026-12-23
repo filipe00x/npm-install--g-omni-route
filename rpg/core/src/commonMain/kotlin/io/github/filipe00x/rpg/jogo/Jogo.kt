@@ -1762,6 +1762,12 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
         private var objetivo: Objetivo? = null
         private var baloes: Map<Personagem, Char> = emptyMap()
 
+        /** Os balões de quem está dentro de um prédio, em cima da porta dele (pelo id do ponto). */
+        private var baloesDasPortas: Map<String, Char> = emptyMap()
+
+        /** O mapa em que está quem pediu a missão seguida: o de fora ou um prédio da cidade. */
+        private var ondeEstaQuemPediu: String? = null
+
         private fun conferirMissoes() {
             val chave = listOf(p.marcos.size, p.nivel, p.seguida, p.passo)
             if (chave == chaveDasMissoes) return
@@ -1772,6 +1778,13 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
             objetivo = Enredo.objetivo(p.passo)
             val gente = ex.moradores.filter { !it.oculto }.map { it.morador.quem } + ex.mapa.pontos.mapNotNull { it.quem }
             baloes = gente.mapNotNull { quem -> Missoes.balao(quem, p)?.let { quem to it } }.toMap()
+            val grupo = p.companheiros.map { it.personagem }
+            baloesDasPortas = ex.mapa.pontos.mapNotNull { pt ->
+                val dentro = pt.destino?.takeIf { Mapas.paiDe(it) == ex.mapa.id && pt.aberta(p.marcos) } ?: return@mapNotNull null
+                val sinais = Mapas.gente(dentro, p.marcos).filter { it !in grupo }.mapNotNull { Missoes.balao(it, p) }
+                (if ('?' in sinais) '?' else sinais.firstOrNull())?.let { pt.id to it }
+            }.toMap()
+            ondeEstaQuemPediu = seguida?.quemPede?.let { Mapas.ondeEsta(it, p.regiao, p.marcos) }
         }
 
         /**
@@ -1804,11 +1817,12 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
                 e == EstadoDaMissao.VENCIDA -> "Volte e conte para ${quem.nome}."
                 else -> "Fale com ${quem.nome}."
             }
-            if (fora != ex.mapa.id) return alvoEm(fora, 0f, 0f, m.nome, dica)
+            val onde = if (quem == null) fora else ondeEstaQuemPediu ?: fora
+            if (onde != ex.mapa.id) return alvoEm(onde, 0f, 0f, m.nome, dica)
             val mo = ex.moradores.firstOrNull { it.morador.quem == quem && !it.oculto }
             if (mo != null) return AlvoDaMissao(mo.andarilho.x, mo.andarilho.y, m.nome, dica, lugar = false)
             val pt = (if (quem == null) ex.mapa.ponto("quadro") else ex.mapa.pontos.firstOrNull { it.quem == quem }) ?: return null
-            return alvoEm(fora, pt.pisoColuna + 0.5f, pt.pisoLinha + 0.5f, m.nome, dica)
+            return alvoEm(onde, pt.pisoColuna + 0.5f, pt.pisoLinha + 0.5f, m.nome, dica)
         }
 
         private fun telaDaFala(): TelaDialogo {
@@ -1849,6 +1863,7 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
             tela.falante = if (conversando) falas[fala].quem else null
             tela.ritmoDaFala = ritmo
             tela.baloes = baloes
+            tela.baloesDasPortas = baloesDasPortas
             tela.alvo = alvoDaMissao()
             tela.chegada = anuncio?.takeIf { tempoDoAnuncio < it.duracao && !conversando }?.let { it to tempoDoAnuncio }
             tela.etiquetaEscondida = avisando || achado != null

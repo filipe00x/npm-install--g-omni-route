@@ -1,5 +1,7 @@
 package io.github.filipe00x.rpg.mundo
 
+import io.github.filipe00x.rpg.historia.Personagem
+
 /**
  * Um mapa da jornada: o [id], a [regiao] a que ele pertence e, num lugar fechado, o id do mapa em que fica a
  * entrada dele ([pai]). O mapa só se monta quando o herói chega: são dezenas, e o relógio tem pouca memória.
@@ -68,6 +70,19 @@ object Mapas {
 
     /** O mapa em que fica a entrada do lugar fechado [id], ou null no mapa de fora. */
     fun paiDe(id: String): String? = porId[id]?.pai
+
+    /** Quem está agora no mapa de id [id], para quem tem estes [marcos]: os moradores que a história já trouxe e quem não anda. */
+    fun gente(id: String, marcos: Set<String>): List<Personagem> {
+        val m = de(id) ?: return emptyList()
+        return m.moradores.filter { it.presente(marcos) }.map { it.quem } + m.pontos.mapNotNull { it.quem }
+    }
+
+    /**
+     * O id do mapa da região [r] em que [quem] está agora, para quem tem estes [marcos]: o de fora ou um lugar
+     * fechado (a guilda, o templo). Null se ninguém o encontra na região.
+     */
+    fun ondeEsta(quem: Personagem, r: Regiao, marcos: Set<String>): String? =
+        TODOS.filter { it.regiao == r }.sortedBy { it.interior }.firstOrNull { quem in gente(it.id, marcos) }?.id
 
     /** O que o herói sente ao entrar no mapa [id], para quem tem estes [marcos]; null: nada de especial. */
     fun aoEntrar(id: String, marcos: Set<String>): String? {

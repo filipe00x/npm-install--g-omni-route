@@ -155,6 +155,9 @@ class TelaExploracao(
     /** Quem tem missão para o herói: o balão em cima da cabeça ('!' para pedir, '?' para entregar). */
     var baloes: Map<Personagem, Char> = emptyMap()
 
+    /** O sinal de quem tem missão dentro de um prédio, em cima da porta dele: pelo id do ponto. */
+    var baloesDasPortas: Map<String, Char> = emptyMap()
+
     /** A missão seguida: a seta aponta para ela quando está fora da tela; null, sem missão. */
     var alvo: AlvoDaMissao? = null
 
@@ -540,11 +543,12 @@ class TelaExploracao(
      * [acimaDaSeta] para dar lugar à seta do foco.
      */
     private fun baloes(p: Pincel, ap: Aparelho, v: Vista, foco: Interesse?, acimaDaSeta: Int) {
-        if (baloes.isEmpty()) return
+        if (baloes.isEmpty() && baloesDasPortas.isEmpty()) return
         // Quem não anda (a Vovó Carvalha) também pede e espera: o balão fica em cima do ponto dele.
         val pontoFocado = (foco as? Interesse.DePonto)?.ponto
         for (pt in ex.mapa.pontos) {
-            val b = when (pt.quem?.let { baloes[it] }) {
+            val porta = pt.quem == null
+            val b = when (if (porta) baloesDasPortas[pt.id] else baloes[pt.quem]) {
                 '!' -> Interface.PEDIDO
                 '?' -> Interface.ENTREGA
                 else -> continue

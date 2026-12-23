@@ -751,11 +751,14 @@ sealed class Efeito(val x: Float, val y: Float, val duracao: Float) {
     /** O rastro da arma: um crescente na frente do herói. */
     class Corte(x: Float, y: Float, val esquerda: Boolean, val forte: Boolean) : Efeito(x, y, 0.22f)
 
-    /** Um tiro que bateu numa árvore ou pedra, uma explosão de fogo ou um monstro que bateu em alguma coisa. */
-    class Impacto(x: Float, y: Float, val fogo: Boolean) : Efeito(x, y, 0.4f)
+    /**
+     * Um tiro que bateu numa árvore ou pedra, uma explosão de fogo ou um monstro que bateu em alguma coisa. Do
+     * [demonio] não sai luz santa: as faíscas são de brasa.
+     */
+    class Impacto(x: Float, y: Float, val fogo: Boolean, val demonio: Boolean = false) : Efeito(x, y, 0.4f)
 
-    /** A onda de uma habilidade de área. */
-    class Onda(x: Float, y: Float, val raio: Float, val ult: Boolean) : Efeito(x, y, if (ult) 0.6f else 0.4f)
+    /** A onda de uma habilidade de área (a de um [demonio] é de brasa e fumaça, nunca dourada). */
+    class Onda(x: Float, y: Float, val raio: Float, val ult: Boolean, val demonio: Boolean = false) : Efeito(x, y, if (ult) 0.6f else 0.4f)
 
     /** Moedas que caem do monstro e voam até o herói. */
     class Moeda(x: Float, y: Float, val valor: Int) : Efeito(x, y, 1f)
@@ -763,8 +766,8 @@ sealed class Efeito(val x: Float, val y: Float, val duracao: Float) {
     /** Penas: os corvos chegando ou caindo. */
     class Penas(x: Float, y: Float) : Efeito(x, y, 0.6f)
 
-    /** A marca de um golpe que acabou de sair: brilha um instante, para o jogador ver o que aconteceu. */
-    class Marca(val aviso: Aviso) : Efeito(0f, 0f, 0.12f)
+    /** A marca de um golpe que acabou de sair: brilha um instante, para o jogador ver o que aconteceu (a do [demonio], em brasa). */
+    class Marca(val aviso: Aviso, val demonio: Boolean = false) : Efeito(0f, 0f, 0.12f)
 
     /** Uma nuvem de fumaça preta: o diabrete sumindo ou aparecendo. */
     class Fumaca(x: Float, y: Float) : Efeito(x, y, 0.45f)
@@ -841,6 +844,13 @@ class Batalha(
 
     /** Segundos de câmera lenta que ainda faltam (a esquiva perfeita e a ult). */
     var lento = 0f
+        private set
+
+    /**
+     * Segundos que ainda faltam do filtro azul da esquiva perfeita (só dela: a câmera lenta da ult não tinge a tela,
+     * para o impacto não ficar leitoso).
+     */
+    var azul = 0f
         private set
 
     /** Segundos de tremor da tela que ainda faltam (veja [forcaDoTremor]). */
@@ -1019,6 +1029,7 @@ class Batalha(
         // Na câmera lenta da esquiva perfeita, só o herói anda no tempo normal.
         val dtMundo = if (lento > 0f) dt * LENTIDAO else dt
         lento = max(0f, lento - dt)
+        azul = max(0f, azul - dt)
         heroiPasso(dt, c)
         // O que a ult deixou (as ondas, as quedas, as zonas, os reforços) anda no tempo do herói.
         ults.passo(dt)
@@ -1410,6 +1421,7 @@ class Batalha(
                 ganharEnergia(Esquiva.ENERGIA_PERFEITA)
                 h.critico = true
                 lento = DURACAO_DA_LENTIDAO
+                azul = DURACAO_DA_LENTIDAO
                 numero(h.x, h.y - 26f, "PERFEITA!", TipoDeNumero.PERFEITA)
                 fila.pedir(Vibracao.PERFEITA, relogio)
             }
@@ -1857,7 +1869,7 @@ class Batalha(
         m.y += (r.y - m.y) * k
         if (r.bateuEm != null && k >= 1f) {
             val impacto = max(1, (danoDoGolpe * Empurrao.IMPACTO).roundToInt())
-            efeitos += Efeito.Impacto(m.x + (m.x - deX).coerceIn(-6f, 6f), m.y - 6f, fogo = false)
+            efeitos += Efeito.Impacto(m.x + (m.x - deX).coerceIn(-6f, 6f), m.y - 6f, fogo = false, demonio = m.especie.demonio)
             tremer(2f, 0.25f)
             ferir(m, impacto, critico = false)
             if (m.vivo) baterNoObstaculo(m, r.tonto)
@@ -2173,9 +2185,9 @@ class Batalha(
                 ) {
                     empurrarHeroi(heroi.x - m.x, heroi.y - m.y, g.empurraOHeroi)
                 }
-                if (!g.leve) efeitos += Efeito.Marca(a)
+                if (!g.leve) efeitos += Efeito.Marca(a, demonio = m.especie.demonio)
                 if (g.forma == FormaDoGolpe.RODA || g.forma == FormaDoGolpe.CIRCULO) {
-                    if (!g.leve) efeitos += Efeito.Onda(m.x, m.y, g.tamanho, ult = false)
+                    if (!g.leve) efeitos += Efeito.Onda(m.x, m.y, g.tamanho, ult = false, demonio = m.especie.demonio)
                 }
             }
             Execucao.TIRO -> atirar(m, g)
@@ -2221,7 +2233,7 @@ class Batalha(
         if (falta - passo > 0.5f) return
         if (m.bate) {
             // Bateu numa árvore, pedra, cerca ou casa: fica tonto. É a hora de bater nele.
-            efeitos += Efeito.Impacto(m.x + (if (m.esquerda) -9f else 9f), m.y - 5f, fogo = false)
+            efeitos += Efeito.Impacto(m.x + (if (m.esquerda) -9f else 9f), m.y - 5f, fogo = false, demonio = m.especie.demonio)
             tremer(2f, 0.25f)
             ferir(m, max(1, (m.vidaMax * DANO_DA_BATIDA).roundToInt()), critico = false)
             // É a janela principal: ele perde metade da postura e fica tonto, sempre (é culpa dele).
@@ -2638,9 +2650,10 @@ class Batalha(
     }
 
     private fun explodir(t: Tiro) {
-        efeitos += Efeito.Impacto(t.x, t.y - 4f, fogo = true)
+        val demonio = t.dono?.especie?.demonio == true
+        efeitos += Efeito.Impacto(t.x, t.y - 4f, fogo = true, demonio = demonio)
         val area = Aviso.Circulo(t.x, t.y, t.raio, 1f)
-        efeitos += Efeito.Marca(area)
+        efeitos += Efeito.Marca(area, demonio)
         if (area.dentro(heroi.x, heroi.y)) {
             if (ferirHeroi(t.dano, t.x, t.y, magico = t.magico, quem = t.dono, tiro = true) && heroi.escudo == 0) heroi.queimando = Incendio.QUEIMADURA
         }

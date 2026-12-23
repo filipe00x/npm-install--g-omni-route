@@ -9,11 +9,14 @@ import io.github.filipe00x.rpg.combate.CadeiaDaUlt
 import io.github.filipe00x.rpg.combate.CanalDaUlt
 import io.github.filipe00x.rpg.combate.ClaraoDaUlt
 import io.github.filipe00x.rpg.combate.CorridaDaUlt
+import io.github.filipe00x.rpg.combate.DEPOIS_DO_IMPACTO
 import io.github.filipe00x.rpg.combate.Efeito
 import io.github.filipe00x.rpg.combate.Elemento
 import io.github.filipe00x.rpg.combate.FaixaDaUlt
 import io.github.filipe00x.rpg.combate.FormaDaUlt
 import io.github.filipe00x.rpg.combate.GolpesDaUlt
+import io.github.filipe00x.rpg.combate.IMPACTO
+import io.github.filipe00x.rpg.combate.ImpactoDaUlt
 import io.github.filipe00x.rpg.combate.Inimigo
 import io.github.filipe00x.rpg.combate.MarcaNoMonstro
 import io.github.filipe00x.rpg.combate.OndaDaUlt
@@ -391,20 +394,11 @@ internal class UltsNaTela(private val batalha: Batalha, private val alturaDo: (I
 
     // ---- O clarão e os efeitos --------------------------------------------------------------------------
 
-    /** O clarão da ult: a vista inteira pisca na cor dela ([suave]: mais fraco, para quem desligou o tremor). */
-    fun clarao(p: Pincel, x: Int, y: Int, largura: Int, altura: Int, suave: Boolean) {
-        for (e in batalha.efeitos) {
-            if (e !is ClaraoDaUlt) continue
-            val k = 1f - e.fracao
-            val forca = (if (e.forte) 0.42f else 0.25f) * k * k * (if (suave) 0.5f else 1f)
-            p.retangulo(x, y, largura, altura, Cor.comAlfa(tons(e.elemento)[4], (255 * forca).toInt()))
-        }
-    }
-
     /** Desenha um efeito da ult por cima de todos (o clarão em volta do herói e o acerto). Devolve false se não é dela. */
     fun efeito(p: Pincel, e: Efeito): Boolean {
         when (e) {
             is AcertoDaUlt -> acerto(p, e)
+            is ImpactoDaUlt -> impactoPorCima(p, e)
             is ClaraoDaUlt -> {
                 val cs = tons(e.elemento)
                 val x = e.x.roundToInt()
@@ -414,7 +408,9 @@ internal class UltsNaTela(private val batalha: Batalha, private val alturaDo: (I
                 Cinema.onda(p, e.idade, 0.03f, e.duracao, x, y, 40f, ACH, 2f, Paleta.BRANCO)
                 Cinema.faiscas(p, e.idade, x, y - 10, 16, 34f, cs, x * 3 + y)
             }
-            is RestoDaUlt -> Unit
+            is RestoDaUlt -> if (e.visual == Visual.INVERNO && u.pecas.none { it is ZonaDaUlt && it.visual == Visual.CHAO_GELADO && abs(it.x - e.x) < 1f && abs(it.y - e.y) < 1f }) {
+                cristais(p, e.x, e.y, e.raio, e.idade, e.duracao, tons(e.elemento), (e.x * 3f).toInt())
+            }
             else -> return false
         }
         return true
@@ -432,6 +428,320 @@ internal class UltsNaTela(private val batalha: Batalha, private val alturaDo: (I
         Cinema.faiscas(p, e.idade, x, y, if (e.grande) 12 else 6, if (e.grande) 20f else 12f, cs, semente)
         if (e.grande && f < 0.5f) Cinema.estrela(p, x, y, 2 + ((1f - f * 2f) * 4f).toInt(), cs[4])
     }
+
+    // ---- O impacto ------------------------------------------------------------------------------------
+
+    /** Quando a vista inteira piscou pela última vez (no relógio da luta): um quadro só por impacto. */
+    private var piscouEm = -9f
+
+    /**
+     * O clarão da ult na vista inteira: um quadro só, fraco, no impacto principal ([suave]: mais fraco ainda, para
+     * quem desligou o tremor). A luz forte fica dentro da forma (veja [impactoPorCima]).
+     */
+    fun clarao(p: Pincel, x: Int, y: Int, largura: Int, altura: Int, suave: Boolean) {
+        if (relogio - piscouEm < PISCA_DE_NOVO) return
+        var e: ImpactoDaUlt? = null
+        for (f in batalha.efeitos) if (f is ImpactoDaUlt && f.forte && f.idade < CLARAO_NA_TELA) e = f
+        if (e == null) return
+        piscouEm = relogio
+        p.retangulo(x, y, largura, altura, Cor.comAlfa(tons(e.elemento)[4], if (suave) 16 else 34))
+    }
+
+    /** O chão do impacto: a forma inteira cheia de luz, embaixo de quem está nela. */
+    private fun impactoNoChao(p: Pincel, e: ImpactoDaUlt) {
+        val cs = tons(e.elemento)
+        if (e.comprimento > 0f) {
+            faixaDeImpacto(p, e, cs)
+            return
+        }
+        val k = e.idade / IMPACTO
+        if (k >= 1f || e.raio < 2f) return
+        val furo = if (e.visual == Visual.AURA) 0.45f else 0f
+        formaCheia(p, e.x, e.y, e.raio, e.angulo, e.abertura, k, cs, furo, e.elemento == Elemento.TREVAS)
+    }
+
+    /**
+     * Por cima de todos: o clarão dentro da forma (os primeiros instantes, que lavam quem está nela), a onda de
+     * choque e o que voa.
+     */
+    private fun impactoPorCima(p: Pincel, e: ImpactoDaUlt) {
+        val cs = tons(e.elemento)
+        if (e.comprimento > 0f) {
+            faixaPorCima(p, e, cs)
+            return
+        }
+        if (e.idade < CLARAO_NA_FORMA && e.raio >= 8f && e.visual != Visual.AURA) {
+            val f = 1f - e.idade / CLARAO_NA_FORMA
+            val claro = Cor.misturar(cs[4], Paleta.BRANCO, 0.5f)
+            val cheio = e.abertura >= Cinema.VOLTA - 0.01f
+            preencher(p, e.x, e.y, e.raio, e.angulo, e.abertura, Cor.comAlfa(claro, (170 * f).toInt()), 0)
+            // A luz sobe da forma e lava o corpo de quem está nela.
+            val meio = if (cheio) 0f else e.raio * 0.5f
+            Cinema.brilho(
+                p, e.x + cos(e.angulo) * meio, e.y + sin(e.angulo) * meio * ACH - 8f, e.raio * (if (cheio) 0.9f else 0.6f), claro, 0.85f * f,
+            )
+        }
+        choque(p, e, cs)
+        destrocos(p, e, cs)
+    }
+
+    /**
+     * Um círculo (ou leque) cheio de luz no instante [k] (de 0 a 1) do impacto: enche de uma vez, com o miolo quase
+     * branco, a borda de 2 px na cor forte e o contorno escuro (para aparecer em qualquer chão). A partir de 1/4, o
+     * meio se apaga em xadrez até sobrar a borda, que some no fim. [furo]: a parte do meio que já começa apagada
+     * (a aura deixa o herói à vista). Nas [trevas], o miolo é um poço preto.
+     */
+    private fun formaCheia(
+        p: Pincel, cx: Float, cy: Float, raio: Float, angulo: Float, abertura: Float, k: Float, cs: IntArray, furo: Float, trevas: Boolean,
+    ) {
+        val alfa = (235 * (1f - Cinema.fase(k, 0.6f, 1f))).toInt()
+        if (alfa <= 0) return
+        val cheio = abertura >= Cinema.VOLTA - 0.01f
+        val meia = abertura / 2f
+        val buraco = max(furo, 1.05f * Cinema.suave(Cinema.fase(k, 0.25f, 1f)))
+        val contorno = Cor.comAlfa(cs[1], alfa)
+        val borda = Cor.comAlfa(cs[2], alfa)
+        val claro = Cor.comAlfa(cs[3], alfa)
+        val mais = Cor.comAlfa(cs[4], alfa)
+        val miolo = Cor.comAlfa(Cor.misturar(cs[4], Paleta.BRANCO, 0.55f), alfa)
+        val poco = Cor.comAlfa(Paleta.PRETO, alfa)
+        // As beiras retas do leque: o seno e o cosseno de cada uma.
+        val s1 = sin(angulo - meia)
+        val c1 = cos(angulo - meia)
+        val s2 = sin(angulo + meia)
+        val c2 = cos(angulo + meia)
+        val ry = raio * ACH
+        for (y in floor(cy - ry).toInt()..ceil(cy + ry).toInt()) {
+            val gy = (y + 0.5f - cy) / ACH
+            if (gy * gy >= raio * raio) continue
+            val largura = sqrt(raio * raio - gy * gy)
+            for (x in floor(cx - largura).toInt()..ceil(cx + largura).toInt()) {
+                val dx = x + 0.5f - cx
+                val d = sqrt(dx * dx + gy * gy)
+                if (d > raio) continue
+                var ate = raio - d
+                if (!cheio) {
+                    if (d > 1.5f && abs(diferencaDeAngulo(atan2(gy, dx), angulo)) > meia) continue
+                    ate = min(ate, min(abs(-s1 * dx + c1 * gy), abs(-s2 * dx + c2 * gy)))
+                }
+                val q = d / raio
+                if (q < buraco - 0.15f) continue
+                if (q < buraco && Cinema.limiar(x, y) > (q - buraco + 0.15f) / 0.15f) continue
+                val cor = when {
+                    ate < 1f -> contorno
+                    ate < 3f -> borda
+                    trevas && q < 0.24f -> poco
+                    q < 0.4f -> miolo
+                    q < 0.62f -> mais
+                    q < 0.8f -> claro
+                    Cinema.limiar(x, y) < (q - 0.8f) / 0.2f -> borda
+                    else -> claro
+                }
+                p.ponto(x, y, cor)
+            }
+        }
+    }
+
+    /** A onda de choque: sai da borda da forma, de 3 px (2 nos impactos miúdos), com a sombra embaixo, e some. */
+    private fun choque(p: Pincel, e: ImpactoDaUlt, cs: IntArray) {
+        val k = e.idade / CHOQUE
+        if (k >= 1f || e.raio < 2f) return
+        val r = e.raio * (if (e.forte) 1f + 0.5f * Cinema.suave(k) else 0.6f + 0.8f * Cinema.suave(k))
+        val grossura = if (e.forte && k < 0.45f) 3 else 2
+        val a = (255 * (1f - k * k)).toInt()
+        val claro = Cor.comAlfa(Paleta.BRANCO, a)
+        val forte = Cor.comAlfa(cs[3], a)
+        val sombra = Cor.comAlfa(cs[0], a * 2 / 3)
+        if (e.abertura >= Cinema.VOLTA - 0.01f) {
+            val x = e.x.roundToInt()
+            val y = e.y.roundToInt()
+            Cinema.anel(p, x, y + 1, r, r * ACH, 1f, sombra)
+            EfeitosDeGolpe.anelGrosso(p, x, y, r, r * ACH, grossura, claro, forte)
+        } else {
+            val de = e.angulo - e.abertura / 2f
+            val ate = e.angulo + e.abertura / 2f
+            arco(p, e.x, e.y + 1f, r, de, ate, 1, sombra)
+            arco(p, e.x, e.y, r, de, ate, grossura, claro, forte)
+        }
+    }
+
+    /** O que o impacto arranca do chão: sai de dentro da forma, sobe e cai (ou sobe, a brasa e a luz) com o peso de cada um. */
+    private fun destrocos(p: Pincel, e: ImpactoDaUlt, cs: IntArray) {
+        val t = e.idade
+        val vida = DEPOIS_DO_IMPACTO
+        if (t >= vida) return
+        val n = if (e.forte) (8f + e.raio * 0.3f).toInt().coerceAtMost(26) else 5
+        val semente = (e.x * 7f + e.y * 13f).toInt()
+        val cheio = e.abertura >= Cinema.VOLTA - 0.01f
+        val some = 1f - Cinema.fase(t, vida * 0.55f, vida)
+        for (i in 0 until n) {
+            val a = if (cheio) Cinema.sorte(i, semente) * Cinema.VOLTA else e.angulo + (Cinema.sorte(i, semente) - 0.5f) * e.abertura
+            val d0 = e.raio * (0.1f + 0.55f * Cinema.sorte(i, semente + 1))
+            val v = (e.raio * 1.2f + 30f) * (0.5f + Cinema.sorte(i, semente + 2))
+            val sobe = 40f + 70f * Cinema.sorte(i, semente + 3)
+            val tipo = pedacoDe(e, i)
+            val d = d0 + v * t * (1f - 0.35f * t / vida)
+            val x = e.x + cos(a) * d
+            val chao = e.y + sin(a) * d * ACH
+            val altura = max(0f, sobe * t - 0.5f * tipo.peso * t * t)
+            pedaco(p, x, chao - altura, tipo, i, t, cs, some, cos(a), sin(a) * ACH)
+        }
+    }
+
+    /** A faixa do impacto no chão: enche atrás da ponta, com o miolo quase branco e a beira na cor forte, e some de trás para a frente. */
+    private fun faixaDeImpacto(p: Pincel, e: ImpactoDaUlt, cs: IntArray) {
+        val t = e.idade
+        val v = e.velocidade
+        val frente = if (v > 0f) min(e.comprimento, v * t) else e.comprimento
+        if (frente < 1f) return
+        val ux = cos(e.angulo)
+        val uy = sin(e.angulo)
+        val meia = e.largura / 2f
+        val bx = e.x + ux * frente
+        val by = e.y + uy * frente * ACH
+        val miolo = Cor.misturar(cs[4], Paleta.BRANCO, 0.55f)
+        for (y in floor(min(e.y, by) - meia - 1f).toInt()..ceil(max(e.y, by) + meia + 1f).toInt()) {
+            for (x in floor(min(e.x, bx) - meia - 1f).toInt()..ceil(max(e.x, bx) + meia + 1f).toInt()) {
+                val dx = x + 0.5f - e.x
+                val dy = (y + 0.5f - e.y) / ACH
+                val ao = dx * ux + dy * uy
+                if (ao < 0f || ao > frente) continue
+                val lado = abs(-dx * uy + dy * ux)
+                if (lado > meia) continue
+                val k = (if (v > 0f) t - ao / v else t) / IMPACTO
+                if (k >= 1f || Cinema.limiar(x, y) < Cinema.fase(k, 0.35f, 1f)) continue
+                val q = lado / meia
+                val ate = meia - lado
+                val cor = when {
+                    ate < 1f -> cs[1]
+                    ate < 2.5f -> cs[2]
+                    q < 0.4f -> miolo
+                    q < 0.7f -> cs[4]
+                    else -> cs[3]
+                }
+                p.ponto(x, y, Cor.comAlfa(cor, (235 * (1f - Cinema.fase(k, 0.7f, 1f))).toInt()))
+            }
+        }
+    }
+
+    /** Por cima da faixa: o risco branco atrás da ponta, as duas linhas de choque que se abrem e o que voa dos lados. */
+    private fun faixaPorCima(p: Pincel, e: ImpactoDaUlt, cs: IntArray) {
+        val t = e.idade
+        val v = e.velocidade
+        val frente = if (v > 0f) min(e.comprimento, v * t) else e.comprimento
+        val ux = cos(e.angulo)
+        val uy = sin(e.angulo)
+        val meia = e.largura / 2f
+        var d = 0f
+        while (d <= frente) {
+            val desde = if (v > 0f) t - d / v else t
+            val k = desde / CHOQUE
+            if (k in 0f..1f) {
+                val a = (255 * (1f - k * k)).toInt()
+                val abre = meia + 1f + 5f * Cinema.suave(k)
+                val cor = Cor.comAlfa(if (k < 0.4f) Paleta.BRANCO else cs[4], a)
+                for (lado in intArrayOf(-1, 1)) {
+                    for (g in 0..1) {
+                        val o = (abre + g) * lado
+                        val px = e.x + ux * d - uy * o
+                        val py = e.y + (uy * d + ux * o) * ACH
+                        if (g == 1) p.pt(px, py + 1f, Cor.comAlfa(cs[0], a / 2))
+                        p.pt(px, py, if (g == 0) cor else Cor.comAlfa(cs[3], a))
+                    }
+                }
+                if (desde < CLARAO_NA_FORMA) p.pt(e.x + ux * d, e.y + uy * d * ACH - 1f, Cor.comAlfa(Paleta.BRANCO, 230))
+            }
+            d += 0.7f
+        }
+        val n = (e.comprimento / 7f).toInt().coerceIn(4, 22)
+        val semente = (e.x * 5f + e.y * 11f).toInt()
+        for (i in 0 until n) {
+            val ao = e.comprimento * Cinema.sorte(i, semente)
+            if (ao > frente) continue
+            val desde = if (v > 0f) t - ao / v else t
+            if (desde >= DEPOIS_DO_IMPACTO * 0.8f) continue
+            val lado = if (Cinema.sorte(i, semente + 1) < 0.5f) -1f else 1f
+            val sai = meia * 0.5f + (30f + 50f * Cinema.sorte(i, semente + 2)) * desde
+            val sobe = 40f + 60f * Cinema.sorte(i, semente + 3)
+            val tipo = pedacoDe(e, i)
+            val x = e.x + ux * ao - uy * sai * lado
+            val chao = e.y + (uy * ao + ux * sai * lado) * ACH
+            val altura = max(0f, sobe * desde - 0.5f * tipo.peso * desde * desde)
+            val some = 1f - Cinema.fase(desde, DEPOIS_DO_IMPACTO * 0.45f, DEPOIS_DO_IMPACTO * 0.8f)
+            pedaco(p, x, chao - altura, tipo, i, desde, cs, some, -uy * lado, ux * lado * ACH)
+        }
+    }
+
+    /** O que voa de cada impacto, pelo elemento (a aura solta luz, seja qual for). */
+    private fun pedacoDe(e: ImpactoDaUlt, i: Int): Pedaco {
+        if (e.visual == Visual.AURA) return Pedaco.LUZ
+        val explode = e.visual == Visual.EXPLOSAO || e.visual == Visual.ESTOURO || e.visual == Visual.LAVA || e.visual == Visual.BASTIAO
+        return when (e.elemento) {
+            Elemento.FISICO -> if (e.visual == Visual.CORTE || e.visual == Visual.GIRO || e.visual == Visual.CEIFA) {
+                if (i % 2 == 0) Pedaco.FAISCA else Pedaco.TERRA
+            } else {
+                Pedaco.TERRA
+            }
+            Elemento.FOGO -> if (explode && i % 3 == 0) Pedaco.PEDRA else Pedaco.BRASA
+            Elemento.GELO -> Pedaco.GELO
+            Elemento.RAIO -> Pedaco.FAISCA
+            Elemento.LUZ -> if (i % 3 == 0) Pedaco.FAISCA else Pedaco.LUZ
+            Elemento.TREVAS -> Pedaco.SOMBRA
+            Elemento.NATUREZA -> if (i % 2 == 0) Pedaco.FOLHA else Pedaco.TERRA
+            Elemento.AGUA, Elemento.SANGUE, Elemento.VENENO -> Pedaco.GOTA
+            Elemento.LUA -> if (i % 2 == 0) Pedaco.GELO else Pedaco.LUZ
+            Elemento.AREIA -> Pedaco.AREIA
+        }
+    }
+
+    /** Um pedaço que voa, em ([x], [y]), andando na direção ([dx], [dy]) da tela. */
+    private fun pedaco(p: Pincel, x: Float, y: Float, tipo: Pedaco, i: Int, t: Float, cs: IntArray, some: Float, dx: Float, dy: Float) {
+        val a = (255 * some).toInt()
+        if (a <= 0) return
+        val xi = x.roundToInt()
+        val yi = y.roundToInt()
+        when (tipo) {
+            Pedaco.TERRA -> {
+                p.retangulo(xi, yi, 2, 2, Cor.comAlfa(Paleta.TERRA0, a))
+                p.ponto(xi, yi, Cor.comAlfa(Paleta.TERRA2, a))
+            }
+            Pedaco.PEDRA -> {
+                p.retangulo(xi, yi, 2, 2, Cor.comAlfa(Paleta.PEDRA0, a))
+                p.ponto(xi + 1, yi, Cor.comAlfa(cs[3], a))
+            }
+            Pedaco.BRASA -> {
+                p.ponto(xi, yi, Cor.comAlfa(if ((i + (t * 20f).toInt()) % 2 == 0) cs[4] else cs[3], a))
+                p.ponto(xi, yi + 1, Cor.comAlfa(cs[2], a / 2))
+            }
+            Pedaco.GELO -> {
+                val deitado = ((t * 16f).toInt() + i) % 2 == 0
+                p.retangulo(xi, yi, if (deitado) 2 else 1, if (deitado) 1 else 2, Cor.comAlfa(cs[3], a))
+                p.ponto(xi, yi, Cor.comAlfa(Paleta.BRANCO, a))
+            }
+            Pedaco.FAISCA -> {
+                p.reta(x - dx * 3f, y - dy * 3f + 1f, x, y, Cor.comAlfa(cs[3], a))
+                p.ponto(xi, yi, Cor.comAlfa(Paleta.BRANCO, a))
+            }
+            Pedaco.LUZ -> if ((i + (t * 14f).toInt()) % 3 != 0) Cinema.estrela(p, xi, yi, 1, Cor.comAlfa(cs[4], a), Cor.comAlfa(Paleta.BRANCO, a))
+            Pedaco.SOMBRA -> {
+                p.retangulo(xi, yi, 2, 2, Cor.comAlfa(cs[1], a))
+                p.ponto(xi, yi, Cor.comAlfa(cs[3], a))
+            }
+            Pedaco.GOTA -> {
+                p.retangulo(xi, yi, 1, 2, Cor.comAlfa(cs[3], a))
+                p.ponto(xi, yi, Cor.comAlfa(cs[4], a))
+            }
+            Pedaco.FOLHA -> {
+                val balanca = (sin(t * 18f + i) * 1.5f).roundToInt()
+                p.retangulo(xi + balanca, yi, 2, 1, Cor.comAlfa(cs[3], a))
+                p.ponto(xi + balanca, yi, Cor.comAlfa(cs[4], a))
+            }
+            Pedaco.AREIA -> p.ponto(xi, yi, Cor.comAlfa(if (i % 2 == 0) cs[3] else cs[4], a))
+        }
+    }
+
+    /** O que voa do impacto e o quanto pesa (px/s²; negativo sobe, como a brasa e a luz). */
+    private enum class Pedaco(val peso: Float) { TERRA(520f), PEDRA(480f), BRASA(-60f), GELO(460f), FAISCA(200f), LUZ(-90f), SOMBRA(0f), GOTA(520f), FOLHA(160f), AREIA(380f) }
 
     // ---- O chão e o que vai por cima ------------------------------------------------------------------
 
@@ -451,6 +761,7 @@ internal class UltsNaTela(private val batalha: Batalha, private val alturaDo: (I
             }
         }
         reforcosNoChao(p)
+        for (e in batalha.efeitos) if (e is ImpactoDaUlt) impactoNoChao(p, e)
     }
 
     /** As partes da ult por cima de todos: ondas, faixas, quedas, tiros, golpes, saltos, correntes, canais, marcas e reforços. */
@@ -513,8 +824,10 @@ internal class UltsNaTela(private val batalha: Batalha, private val alturaDo: (I
                 Cinema.faiscas(p, o.idade, (o.x + cos(o.angulo) * o.raio * 0.7f).roundToInt(), cy - 6, 10, 22f, cs, semente)
             }
             Visual.COLUNA -> {
-                Cinema.coluna(p, cx, cy - 96, cy + 2, 4f + 10f * (1f - Cinema.suave(f)), relogio, cs, 1f - f)
-                Cinema.brilho(p, o.x, o.y - 4f, r, cs[3], 0.45f * (1f - f))
+                // A coluna de luz da largura do círculo: cai inteira no golpe, afina e some.
+                val meia = o.raio * (0.2f + 0.5f * (1f - Cinema.suave(f)))
+                Cinema.coluna(p, cx, cy - 160, cy + 2, meia, relogio, cs, 1f - f * f)
+                Cinema.brilho(p, o.x, o.y - 4f, o.raio, cs[3], 0.5f * (1f - f))
             }
             Visual.LAVA -> {
                 for (i in 0 until 12) {
@@ -535,7 +848,7 @@ internal class UltsNaTela(private val batalha: Batalha, private val alturaDo: (I
                 for (k in 0 until 3) preencher(p, o.x, o.y, r, gira + k * Cinema.VOLTA / 3, 0.45f, Cor.comAlfa(cs[4], (140 * (1f - f)).toInt()), 1)
                 Cinema.brilho(p, o.x, o.y - 12f, 12f, Paleta.BRANCO, 0.8f * (1f - f))
             }
-            Visual.INVERNO -> estacas(p, o.x, o.y, o.raio, r, f, cs, semente, gelo = true)
+            Visual.INVERNO -> Cinema.faiscas(p, o.idade, cx, cy - 4, 14, o.raio, cs, semente, peso = 60f)
             Visual.ESPINHOS -> estacas(p, o.x, o.y, o.raio, r, f, cs, semente, gelo = false)
             Visual.PAGINAS -> {
                 for (i in 0 until 10) {
@@ -641,6 +954,78 @@ internal class UltsNaTela(private val batalha: Batalha, private val alturaDo: (I
                 p.pt(x + tomba, y - alto, cs[4])
             }
         }
+    }
+
+
+    /**
+     * Os cristais de gelo em volta de ([cx], [cy]): brotam do chão quando a onda passa por eles (ela leva
+     * [ONDA_DO_GELO] s até a borda), ficam em pé e, nos últimos instantes antes de [fim], se quebram em cacos.
+     */
+    private fun cristais(p: Pincel, cx: Float, cy: Float, raio: Float, idade: Float, fim: Float, cs: IntArray, semente: Int) {
+        val n = (raio * 0.26f).toInt().coerceIn(5, 16)
+        val quebra = Cinema.fase(idade, fim - 0.3f, fim)
+        val xs = FloatArray(n)
+        val ys = FloatArray(n)
+        val ds = FloatArray(n)
+        for (i in 0 until n) {
+            val a = Cinema.sorte(i, semente) * Cinema.VOLTA
+            val d = raio * (0.22f + 0.78f * sqrt(Cinema.sorte(i, semente + 1)))
+            xs[i] = cx + cos(a) * d
+            ys[i] = cy + sin(a) * d * ACH
+            ds[i] = d
+        }
+        // De trás para a frente, para o de baixo cobrir o de cima.
+        for (i in (0 until n).sortedBy { ys[it] }) {
+            val brota = Cinema.suave(Cinema.fase(idade, ds[i] / raio * ONDA_DO_GELO, ds[i] / raio * ONDA_DO_GELO + 0.1f))
+            if (brota <= 0f) continue
+            val x = xs[i].roundToInt()
+            val y = ys[i].roundToInt()
+            val alto = (7f + 9f * Cinema.sorte(i, semente + 2)) * brota * (1f - quebra)
+            val largura = if (Cinema.sorte(i, semente + 3) > 0.5f) 5 else 4
+            val tomba = (Cinema.sorte(i, semente + 4) - 0.5f) * 5f
+            val alfa = (235 * (1f - quebra * quebra)).toInt()
+            if (alto >= 2f) {
+                // O pequeno do lado, tombado para fora, e o grande na frente dele.
+                val lado = if (tomba >= 0f) 1 else -1
+                cristal(p, x + lado * 3, y, (alto * 0.55f).roundToInt(), 3, lado * 2.5f, cs, alfa)
+                cristal(p, x, y + 1, alto.roundToInt(), largura, tomba, cs, alfa)
+            }
+            if (quebra > 0f) {
+                EfeitosDeGolpe.estilhacos(p, x, y - 6, 5, 12f, cs[4], quebra, semente + i * 7, gravidade = 10f)
+                EfeitosDeGolpe.estilhacos(p, x, y - 3, 3, 9f, Paleta.BRANCO, quebra, semente + i * 11, gravidade = 8f)
+            }
+        }
+    }
+
+    /**
+     * Um cristal de gelo em pé em ([x], [y]): [alto] px, [largura] na base e a ponta torta [tomba] px; a face da
+     * esquerda clara, a da direita na cor, o contorno escuro e o brilho branco perto da ponta.
+     */
+    private fun cristal(p: Pincel, x: Int, y: Int, alto: Int, largura: Int, tomba: Float, cs: IntArray, alfa: Int) {
+        if (alto < 2) return
+        val contorno = Cor.comAlfa(cs[1], alfa)
+        val clara = Cor.comAlfa(cs[4], alfa)
+        val escura = Cor.comAlfa(cs[3], alfa)
+        val ponta = Cor.comAlfa(Paleta.BRANCO, alfa)
+        for (j in 0 until alto) {
+            val f = j / alto.toFloat()
+            val meio = x + tomba * f
+            val meia = largura / 2f * (1f - f)
+            val x0 = (meio - meia).roundToInt()
+            val x1 = (meio + meia).roundToInt()
+            val yy = y - j
+            if (x1 - x0 < 2) {
+                p.ponto(x0, yy, if (j >= alto - 2) ponta else contorno)
+                if (x1 > x0) p.ponto(x1, yy, contorno)
+                continue
+            }
+            p.ponto(x0, yy, contorno)
+            p.ponto(x1, yy, contorno)
+            val mx = meio.roundToInt()
+            for (xx in x0 + 1 until x1) p.ponto(xx, yy, if (xx < mx) clara else escura)
+        }
+        p.linhaH(x - largura / 2, y + 1, largura, Cor.comAlfa(cs[2], alfa / 2))
+        p.ponto((x + tomba * 0.6f).roundToInt() - 1, y - (alto * 0.6f).roundToInt(), ponta)
     }
 
     /** As raízes que correm pelo chão de ([cx], [cy]) para fora, até [raio] × [k], com folhas. */
@@ -796,20 +1181,52 @@ internal class UltsNaTela(private val batalha: Batalha, private val alturaDo: (I
         fenda(p, fx.x, fx.y, fx.angulo, fx.frente, cs, forca, fx.x.toInt())
     }
 
-    /** Uma rachadura de lava de ([x0], [y0]) no [angulo], até [comprimento]: a linha escura com o fundo em brasa. */
+    /**
+     * Uma rachadura de lava de ([x0], [y0]) no [angulo], até [comprimento]: 3 px de largura (a beira escura e o
+     * miolo de lava aceso, que corre e pulsa), com um nó mais largo a cada tanto, que brilha.
+     */
     private fun fenda(p: Pincel, x0: Float, y0: Float, angulo: Float, comprimento: Float, cs: IntArray, forca: Float, semente: Int) {
+        if (comprimento < 1f) return
         val ux = cos(angulo)
         val uy = sin(angulo)
+        // A direção da rachadura na tela e a perpendicular a ela, para a beira.
+        val tx = ux
+        val ty = uy * ACH
+        val n = sqrt(tx * tx + ty * ty)
+        val nx = -ty / n
+        val ny = tx / n
         val alfa = (255 * forca).toInt()
-        var i = 0
+        val beira = Cor.comAlfa(Cor.misturar(cs[0], Paleta.PRETO, 0.4f), alfa)
+        val brasa = Cor.comAlfa(cs[2], alfa)
+        val lava = Cor.comAlfa(cs[3], alfa)
+        val viva = Cor.comAlfa(cs[4], alfa)
+        val corre = (relogio * 26f).toInt()
+        var i = 0f
         while (i <= comprimento) {
-            val zig = (Cinema.sorte(i / 3, semente + 5) - 0.5f) * 3f
+            val passo = (i / 4f).toInt()
+            val zig = (Cinema.sorte(passo, semente + 5) - 0.5f) * 4f + (Cinema.sorte(passo + 1, semente + 5) - Cinema.sorte(passo, semente + 5)) * 4f * (i / 4f - passo)
             val x = x0 + ux * i - uy * zig
             val y = y0 + (uy * i + ux * zig) * ACH
-            p.pt(x, y, Cor.comAlfa(Paleta.PRETO, alfa))
-            val brilho = (i + (relogio * 20f).toInt()) % 4 == 0
-            p.pt(x, y - 1f, Cor.comAlfa(if (brilho) cs[4] else cs[3], alfa))
-            i++
+            val no = (passo % 5 == 2)
+            val largo = if (no) 2f else 1f
+            p.pt(x + nx * (largo + 0.6f), y + ny * (largo + 0.6f), beira)
+            p.pt(x - nx * (largo + 0.6f), y - ny * (largo + 0.6f), beira)
+            if (no) {
+                p.pt(x + nx, y + ny, brasa)
+                p.pt(x - nx, y - ny, brasa)
+            }
+            val k = i.toInt() + corre
+            p.pt(x, y, if (k % 7 == 0 || (no && k % 3 == 0)) viva else lava)
+            i += 0.5f
+        }
+        // O brilho dos nós, que pulsa.
+        var d = 10f
+        var j = 0
+        while (d < comprimento) {
+            val pulsa = 0.55f + 0.45f * sin(relogio * 9f + j * 1.7f)
+            Cinema.brilho(p, x0 + ux * d, y0 + uy * d * ACH, 5f, cs[3], 0.5f * pulsa * forca)
+            d += 20f
+            j++
         }
     }
 
@@ -827,7 +1244,10 @@ internal class UltsNaTela(private val batalha: Batalha, private val alturaDo: (I
         val fecha = q.raio * (1f + 0.7f * (1f - k))
         if (k < 1f) Cinema.anel(p, q.x.roundToInt(), q.y.roundToInt(), fecha, fecha * ACH, 1f, Cor.comAlfa(cs[4], (220 * k).toInt()))
         mira(p, q.x, q.y, 4f, principal = true)
-        if (q.visual == Visual.METEORO) elipse(p, q.x.roundToInt(), q.y.roundToInt(), 2f + 9f * k, Cor.comAlfa(Paleta.PRETO, (60 + 90 * k).toInt()), 0.5f)
+        if (q.visual == Visual.METEORO) {
+            elipse(p, q.x.roundToInt(), q.y.roundToInt(), 2f + 12f * k * k, Cor.comAlfa(Paleta.PRETO, (60 + 110 * k).toInt()), 0.5f)
+            if (k > 0.6f) Cinema.brilho(p, q.x, q.y, q.raio * 0.7f, cs[2], 0.5f * (k - 0.6f) / 0.4f)
+        }
         if (q.visual == Visual.ESPINHOS) raizes(p, q.x, q.y, q.raio, k, 0.6f, cs, q.x.toInt())
     }
 
@@ -847,17 +1267,7 @@ internal class UltsNaTela(private val batalha: Batalha, private val alturaDo: (I
                     EfeitosDeGolpe.rastroEmLinha(p, sx + 14f, sy - 22f, sx, sy, 3, cs[3], cs[4], 220)
                     Cinema.estrela(p, sx.roundToInt(), sy.roundToInt(), 3 + (k * 2f).toInt(), cs[4])
                 }
-                Visual.METEORO -> {
-                    val c = Cinema.acelera(k)
-                    val mx = x + 70f * (1f - c)
-                    val my = y - 6f - 120f * (1f - c)
-                    val r = 3f + 6f * k
-                    EfeitosDeGolpe.rastroEmLinha(p, mx + 26f, my - 44f, mx, my, (r * 1.4f).roundToInt(), cs[2], cs[3], 210, riscos = 2)
-                    Cinema.brilho(p, mx, my, r * 2.2f, cs[3], 0.7f)
-                    p.circuloCheio(mx.roundToInt(), my.roundToInt(), r.roundToInt(), cs[3])
-                    p.circuloCheio(mx.roundToInt() - 1, my.roundToInt() - 1, (r * 0.5f).roundToInt(), cs[4])
-                    Cinema.faiscas(p, q.idade % 0.5f, mx.roundToInt(), my.roundToInt(), 6, 10f, cs, semente + (q.idade * 2f).toInt())
-                }
+                Visual.METEORO -> meteoro(p, q, k, cs, semente)
                 Visual.SOL_A_PINO -> {
                     val sy = y - 58f
                     Cinema.brilho(p, x, sy, 6f + 12f * k, cs[4], 0.8f)
@@ -896,8 +1306,16 @@ internal class UltsNaTela(private val batalha: Batalha, private val alturaDo: (I
                 Cinema.brilho(p, x, y - 6f, 18f * (1f - k), cs[4], 0.8f * (1f - k))
             }
             Visual.METEORO -> {
-                Cinema.brilho(p, x, y - 6f, 30f * (1f - k * 0.5f), cs[4], 0.9f * (1f - k))
-                Cinema.coluna(p, xi, yi - 40, yi + 1, 9f * (1f - k), relogio, cs, 1f - k)
+                // A labareda que sobe do buraco e a fumaça que vem atrás.
+                Cinema.brilho(p, x, y - 8f, 30f * (1f - k * 0.5f), cs[4], 0.9f * (1f - k))
+                Cinema.coluna(p, xi, yi - 56, yi + 1, 14f * (1f - Cinema.suave(k)), relogio, cs, 1f - k)
+                for (i in 0 until 7) {
+                    val sobe = k * (18f + 10f * Cinema.sorte(i, semente))
+                    val fx = x + (Cinema.sorte(i, semente + 1) - 0.5f) * 22f * (0.4f + k)
+                    val fy = y - 6f - sobe - i * 2f
+                    val r = (2f + 3f * k + Cinema.sorte(i, semente + 2) * 2f).roundToInt()
+                    p.circuloCheio(fx.roundToInt(), fy.roundToInt(), r, Cor.comAlfa(if (i % 2 == 0) FUMACA else Cor.misturar(FUMACA, cs[1], 0.5f), (200 * k * (1f - k) * 2.5f).toInt().coerceAtMost(200)))
+                }
             }
             Visual.SOL_A_PINO -> Cinema.coluna(p, xi, yi - 110, yi + 2, q.raio * 0.45f * (1f - Cinema.suave(k)), relogio, cs, 1f - k)
             Visual.BARRIL -> EfeitosDeGolpe.estilhacos(p, xi, yi - 4, 10, 26f, MADEIRA, k, semente, gravidade = 10f, tamanho = 2)
@@ -906,6 +1324,95 @@ internal class UltsNaTela(private val batalha: Batalha, private val alturaDo: (I
                 if (q.visual == Visual.TRIADE_RAIO && k < 0.4f) Cinema.relampago(p, xi, yi - 60, xi, yi - 2, semente, cs[3])
             }
             else -> Unit
+        }
+    }
+
+
+    /**
+     * O meteoro caindo: aparece alto na vista, pequeno e em brasa, e cai em diagonal cada vez mais rápido, com a pedra
+     * escura de beira acesa, o rastro de fogo e a fumaça que fica para trás. A sombra e o brilho no chão crescem.
+     */
+    private fun meteoro(p: Pincel, q: QuedaDaUlt, k: Float, cs: IntArray, semente: Int) {
+        // Do alto da vista (o topo fica uns 100 px acima do meio da zona) até o ponto, vindo do lado do meio da
+        // zona, para a queda inteira caber na tela.
+        val alto = (q.y - (batalha.zonaY - 96f)).coerceIn(50f, 118f)
+        val lado = if (q.x > batalha.zonaX) -1f else 1f
+        fun xEm(c: Float) = q.x + lado * alto * 0.6f * (1f - c)
+        fun yEm(c: Float) = q.y - 6f - alto * (1f - c)
+        val c = k * k
+        val mx = xEm(c)
+        val my = yEm(c)
+        val r = 2f + 6f * k
+        // A fumaça que ficou para trás no caminho.
+        for (j in 1..6) {
+            val kj = k - j * 0.07f
+            if (kj <= 0f) break
+            val cj = kj * kj
+            val rj = (1.5f + j * 0.7f + 2f * kj).roundToInt()
+            val a = (170 * (1f - j / 7f)).toInt()
+            p.circuloCheio(xEm(cj).roundToInt() + j % 2, yEm(cj).roundToInt() - 1, rj, Cor.comAlfa(if (j < 3) cs[1] else FUMACA, a))
+        }
+        // O rastro de fogo: largo atrás da pedra, afinando.
+        val rastro = 12f + 46f * k
+        val ux = lado * 0.6f / sqrt(1.36f)
+        val uy = -1f / sqrt(1.36f)
+        EfeitosDeGolpe.rastroEmLinha(
+            p, mx + ux * rastro, my + uy * rastro, mx, my, (r * 1.6f).roundToInt().coerceAtLeast(2), cs[2], cs[3], 225, riscos = 2,
+        )
+        EfeitosDeGolpe.rastroEmLinha(p, mx + ux * rastro * 0.55f, my + uy * rastro * 0.55f, mx, my, (r * 0.8f).roundToInt().coerceAtLeast(1), cs[4], Paleta.BRANCO, 230)
+        Cinema.brilho(p, mx, my, r * 2.6f, cs[3], 0.75f)
+        // A pedra: escura, com a beira da frente em brasa e o brilho branco.
+        val xi = mx.roundToInt()
+        val yi = my.roundToInt()
+        val ri = r.roundToInt()
+        val atras = lado.roundToInt() * (ri + 2) / 3
+        p.circuloCheio(xi, yi, ri, cs[2])
+        p.circuloCheio(xi + atras, yi - (ri + 2) / 3, (r * 0.75f).roundToInt(), Paleta.PEDRA0)
+        p.circuloCheio(xi + atras, yi - (ri + 2) / 3, (r * 0.4f).roundToInt(), Paleta.PEDRA1)
+        val frente = -lado.roundToInt()
+        p.ponto(xi + frente * (ri - 1), yi + ri - 1, cs[4])
+        p.ponto(xi + frente * (ri - 2), yi + ri - 1, Paleta.BRANCO)
+        Cinema.faiscas(p, q.idade % 0.4f, xi, yi, 8, 12f + 6f * k, cs, semente + (q.idade * 2.5f).toInt())
+    }
+
+    /** A cratera do meteoro: a terra queimada, a beira levantada, o fundo escuro com a lava que pulsa e a fumaça que sobe. */
+    private fun cratera(p: Pincel, e: RestoDaUlt, cs: IntArray) {
+        val some = ((1f - e.fracao) / 0.3f).coerceIn(0f, 1f)
+        val a = (255 * some).toInt()
+        val x = e.x
+        val y = e.y
+        val r = e.raio * 0.5f
+        val semente = (x * 5f + y).toInt()
+        preencher(p, x, y, e.raio * 0.85f, 0f, Cinema.VOLTA, Cor.comAlfa(Paleta.PRETO, 70 * a / 255), 1)
+        // A beira de terra levantada (clara em cima, escura embaixo), o fundo e a lava.
+        elipse(p, x.roundToInt(), y.roundToInt() + 1, r + 2f, Cor.comAlfa(Paleta.TERRA0, a))
+        elipse(p, x.roundToInt(), y.roundToInt(), r + 1f, Cor.comAlfa(Paleta.TERRA1, a))
+        elipse(p, x.roundToInt(), y.roundToInt() + 1, r, Cor.comAlfa(Cor.misturar(Paleta.PEDRA0, Paleta.PRETO, 0.5f), a))
+        val pulsa = 0.6f + 0.4f * sin(relogio * 7f)
+        elipse(p, x.roundToInt(), y.roundToInt() + 2, r * 0.5f, Cor.comAlfa(cs[2], (a * pulsa).toInt()))
+        elipse(p, x.roundToInt(), y.roundToInt() + 2, r * 0.25f, Cor.comAlfa(cs[4], (a * pulsa).toInt()))
+        // As rachaduras acesas que saem da beira.
+        for (i in 0 until 6) {
+            val ang = i * Cinema.VOLTA / 6 + Cinema.sorte(i, semente)
+            var px = x + cos(ang) * (r + 1f)
+            var py = y + sin(ang) * (r + 1f) * ACH
+            for (sg in 1..3) {
+                val d = r + 1f + sg * e.raio * 0.12f
+                val nx = x + cos(ang + (Cinema.sorte(i * 5 + sg, semente) - 0.5f) * 0.5f) * d
+                val ny = y + sin(ang) * d * ACH
+                p.reta(px, py, nx, ny, Cor.comAlfa(Paleta.PRETO, 200 * a / 255))
+                if ((sg + (relogio * 6f).toInt()) % 3 == 0) p.pt(nx, ny - 1f, Cor.comAlfa(cs[3], a))
+                px = nx
+                py = ny
+            }
+        }
+        // A fumaça que sobe do buraco, cada fiapo no seu tempo.
+        for (i in 0 until 5) {
+            val vida = 1.3f
+            val k = ((e.idade + vida * Cinema.sorte(i, semente + 3)) / vida) % 1f
+            val fx = x + (Cinema.sorte(i, semente + 4) - 0.5f) * r + sin(k * 5f + i) * 2f
+            val fy = y - 2f - k * 22f
+            p.circuloCheio(fx.roundToInt(), fy.roundToInt(), 1 + (k * 3f).toInt(), Cor.comAlfa(FUMACA, (150 * (1f - k) * some).toInt()))
         }
     }
 
@@ -1000,10 +1507,16 @@ internal class UltsNaTela(private val batalha: Batalha, private val alturaDo: (I
             }
             Visual.AREIA -> Cinema.anel(p, z.x.roundToInt(), z.y.roundToInt(), z.raio, z.raio * ACH, 2f, Cor.comAlfa(cs[2], (120 * k).toInt()))
             Visual.SUPERNOVA -> {
-                val ritmo = 6f + 18f * z.fracao
-                val pisca = 0.6f + 0.4f * sin(relogio * ritmo)
-                Cinema.anel(p, z.x.roundToInt(), z.y.roundToInt(), z.raio, z.raio * ACH, 1.5f, Cor.comAlfa(cs[4], (230 * pisca).toInt()))
-                preencher(p, z.x, z.y, z.raio * z.fracao, 0f, Cinema.VOLTA, Cor.comAlfa(cs[3], 110), 2)
+                // A hora marcada: o círculo enche de fogo, a borda pisca cada vez mais rápido e o ponteiro branco
+                // dá a volta inteira até a explosão. No fim, o miolo acende.
+                val f = z.fracao
+                val pisca = 0.6f + 0.4f * sin(relogio * (6f + 22f * f))
+                preencher(p, z.x, z.y, z.raio * (0.3f + 0.7f * f), 0f, Cinema.VOLTA, Cor.comAlfa(cs[2], (70 + 90 * f).toInt()), 1)
+                if (f > 0.75f) preencher(p, z.x, z.y, z.raio * 0.6f * (f - 0.75f) / 0.25f, 0f, Cinema.VOLTA, Cor.comAlfa(cs[4], 170), 1)
+                anelForte(p, z.x, z.y, z.raio, cs, pisca)
+                anelForte(p, z.x, z.y, z.raio - 1f, cs, pisca * 0.8f)
+                val topo = -PI.toFloat() / 2f
+                arco(p, z.x, z.y, z.raio + 1f, topo, topo + Cinema.VOLTA * f, 3, Paleta.BRANCO, cs[4])
             }
             Visual.FENDA_ACESA -> fenda(p, z.x, z.y, z.angulo, z.comprimento, cs, k, semente)
             Visual.RODA_DA_LUA -> Cinema.anel(p, z.x.roundToInt(), z.y.roundToInt(), z.raio, z.raio * ACH, 1f, Cor.comAlfa(cs[4], (150 * k).toInt()))
@@ -1061,19 +1574,32 @@ internal class UltsNaTela(private val batalha: Batalha, private val alturaDo: (I
                     p.pt(z.x + cos(a) * d, z.y - 8f + sin(a) * d * 0.8f, if (k > 0.7f) Paleta.BRANCO else cs[4])
                 }
             }
+            Visual.CHAO_GELADO -> cristais(p, z.x, z.y, z.raio, z.idade, z.duracao, cs, semente)
             Visual.FENDA_ACESA -> {
+                // As fagulhas que sobem da lava, cada uma no seu tempo, e as linguinhas de fogo nos nós.
                 val ux = cos(z.angulo)
                 val uy = sin(z.angulo)
-                var d = 4f
+                var d = 3f
+                var i = 0
                 while (d < z.comprimento) {
-                    val alto = ((3f + 2f * sin(relogio * 14f + d)) * sai).roundToInt()
                     val fx = z.x + ux * d
                     val fy = z.y + uy * d * ACH
-                    if (alto > 0) {
-                        p.reta(fx, fy, fx + sin(relogio * 9f + d) * 0.8f, fy - alto, cs[3])
-                        p.pt(fx, fy - alto, cs[4])
+                    val vida = 0.7f + 0.4f * Cinema.sorte(i, semente)
+                    val k = ((z.idade + vida * Cinema.sorte(i, semente + 1)) / vida) % 1f
+                    val sx = fx + sin(k * 7f + i) * 1.5f
+                    val sy = fy - 2f - k * (12f + 8f * Cinema.sorte(i, semente + 2))
+                    val a = (255 * (1f - k) * sai).toInt()
+                    p.pt(sx, sy, Cor.comAlfa(if (k < 0.4f) cs[4] else cs[3], a))
+                    if (k < 0.25f) p.pt(sx, sy + 1f, Cor.comAlfa(cs[2], a / 2))
+                    if (i % 3 == 0) {
+                        val alto = ((2f + 2f * sin(relogio * 16f + d)) * sai).roundToInt()
+                        if (alto > 0) {
+                            p.reta(fx, fy - 1f, fx + sin(relogio * 11f + d) * 0.8f, fy - 1f - alto, Cor.comAlfa(cs[3], (220 * sai).toInt()))
+                            p.pt(fx, fy - 1f - alto, Cor.comAlfa(cs[4], (220 * sai).toInt()))
+                        }
                     }
-                    d += 9f
+                    d += 5f
+                    i++
                 }
             }
             Visual.RODA_DA_LUA -> {
@@ -1666,6 +2192,7 @@ internal class UltsNaTela(private val batalha: Batalha, private val alturaDo: (I
         val semente = cx * 5 + cy
         val raio = e.raio
         when (e.visual) {
+            Visual.METEORO -> cratera(p, e, cs)
             Visual.LAVA, Visual.EXPLOSAO, Visual.COLUNA, Visual.SOL, Visual.TROVAO, Visual.ESTOURO, Visual.BASTIAO -> {
                 // A terra queimada (ou rachada), com brasas que se apagam e as rachaduras.
                 val fogo = e.elemento == Elemento.FOGO || e.visual == Visual.LAVA || e.visual == Visual.EXPLOSAO
@@ -1829,6 +2356,18 @@ internal class UltsNaTela(private val batalha: Batalha, private val alturaDo: (I
 
         /** O nome da ult fica na tela até tanto depois do disparo. */
         const val NOME = 0.55f
+
+        /**
+         * No impacto: a vista inteira pisca um quadro (até [CLARAO_NA_TELA] s depois dele, e não de novo antes de
+         * [PISCA_DE_NOVO] s); a forma fica branca por [CLARAO_NA_FORMA] s; a onda de choque dura [CHOQUE] s.
+         */
+        private const val CLARAO_NA_TELA = 0.06f
+        private const val PISCA_DE_NOVO = 0.2f
+        private const val CLARAO_NA_FORMA = 0.05f
+        private const val CHOQUE = 0.32f
+
+        /** Segundos que a onda do inverno leva do meio até a borda (os cristais brotam quando ela passa). */
+        private const val ONDA_DO_GELO = 0.18f
 
         private val PAPEL = Cor.rgb(0xF0E6D0)
         private val RAIZ = Cor.rgb(0x6A4424)

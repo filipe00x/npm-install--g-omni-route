@@ -106,6 +106,38 @@ class GolpesTest {
         assertEquals(1, c.estatisticas.perfeitas)
     }
 
+    /**
+     * Demônio não recebe luz santa, nem nos golpes: a explosão da bola de fogo, a marca e a onda do diabrete saem
+     * marcadas como de demônio (a tela as pinta de brasa e fumaça, nunca de branco e dourado).
+     */
+    @Test
+    fun oGolpeDoDemonioNaoTemLuzSanta() {
+        assertTrue(Especie.DIABRETE.demonio)
+        assertFalse(Efeito.Marca(Aviso.Circulo(0f, 0f, 9f, 1f)).demonio, "o que não é de demônio continua de luz")
+        run {
+            val especie = Especie.DIABRETE
+            val m = Inimigo(especie, meio(4), meio(2))
+            val h = Lutador("Teste", 5, TipoDeArma.ESPADA, vidaMax = 99999, magiaMax = 15, x = meio(4) + 40f, y = meio(2))
+            val b = Batalha(campoAberto, h, listOf(m), podeFugir = false)
+            val vistos = HashSet<Efeito>()
+            while (b.tempo < 20f && vistos.size < 3) {
+                b.passo(Batalha.PASSO)
+                for (e in b.efeitos) {
+                    if (e in vistos) continue
+                    val doDemonio = when (e) {
+                        is Efeito.Marca -> e.demonio
+                        is Efeito.Onda -> e.demonio
+                        is Efeito.Impacto -> e.demonio
+                        else -> continue
+                    }
+                    vistos += e
+                    assertTrue(doDemonio, "$especie: ${e::class.simpleName}")
+                }
+            }
+            assertTrue(vistos.isNotEmpty(), "$especie não golpeou")
+        }
+    }
+
     /** No descanso depois do golpe (a gota de suor), o monstro leva 25% a mais. */
     @Test
     fun noDescansoOMonstroLevaMais() {

@@ -322,8 +322,8 @@ class TelaLuta(
             noChao = { q -> chao(q) }, atores = atores(p), porCima = { q -> porCima(q) },
         )
         // A câmera lenta da esquiva perfeita deixa o mundo azulado.
-        if (batalha.lento > 0f) {
-            val forca = (batalha.lento / Batalha.DURACAO_DA_LENTIDAO).coerceIn(0f, 1f) * 0.3f
+        if (batalha.azul > 0f) {
+            val forca = (batalha.azul / Batalha.DURACAO_DA_LENTIDAO).coerceIn(0f, 1f) * 0.3f
             p.recortado(v.x, v.y, v.largura, v.altura) {
                 p.filtrar(v.x, v.y, v.largura, v.altura) { cor, _, _ -> Cor.misturar(cor, LENTO, forca) }
             }
@@ -562,7 +562,7 @@ class TelaLuta(
 
     /** A marca do golpe que acabou de sair: a borda brilha clara um instante e some. */
     private fun marcaDoGolpe(p: Pincel, e: Efeito.Marca) {
-        val cor = Cor.comAlfa(BRILHO_DA_MARCA, (255 * (1f - e.fracao)).toInt().coerceIn(0, 255))
+        val cor = Cor.comAlfa(if (e.demonio) BRASA else BRILHO_DA_MARCA, (255 * (1f - e.fracao)).toInt().coerceIn(0, 255))
         val a = e.aviso
         if (a is Aviso.Circulo) {
             anel(p, a.cx.roundToInt(), a.cy.roundToInt(), a.raio.roundToInt(), a.raioY.roundToInt(), cor)
@@ -910,7 +910,7 @@ class TelaLuta(
         }
         f.desenhar(p, x, y, m.esquerda, tinta)
         // O brilho de aviso do golpe leve, no olho; a gota de suor do descanso, a hora de punir.
-        if (m.brilho) brilho(p, x + frente * 4, y - f.pesY + 3)
+        if (m.brilho) brilho(p, x + frente * 4, y - f.pesY + 3, m.especie.demonio)
         if (m.estado == Estado.DESCANSANDO) suor(p, x - frente * 5, y - f.pesY - 2)
         // O grito de quem chama ajuda.
         if (m.estado == Estado.PREPARANDO && g?.execucao == Execucao.OUTRA && g.ficha == null && g.alcance > 100f) grito(p, x, y - f.pesY - 4)
@@ -948,13 +948,14 @@ class TelaLuta(
         p.ponto(x, y - 1, Paleta.PRETO)
     }
 
-    /** A estrelinha branca de 3×3 pixels: o golpe leve vai sair. */
-    private fun brilho(p: Pincel, x: Int, y: Int) {
-        p.ponto(x, y - 1, BRILHO_DA_MARCA)
-        p.ponto(x - 1, y, BRILHO_DA_MARCA)
-        p.ponto(x + 1, y, BRILHO_DA_MARCA)
-        p.ponto(x, y + 1, BRILHO_DA_MARCA)
-        p.ponto(x, y, Paleta.BRANCO)
+    /** A estrelinha de 3×3 pixels: o golpe leve vai sair. Branca; no [demonio], de brasa (nada de luz santa nele). */
+    private fun brilho(p: Pincel, x: Int, y: Int, demonio: Boolean = false) {
+        val borda = if (demonio) BRASA else BRILHO_DA_MARCA
+        p.ponto(x, y - 1, borda)
+        p.ponto(x - 1, y, borda)
+        p.ponto(x + 1, y, borda)
+        p.ponto(x, y + 1, borda)
+        p.ponto(x, y, if (demonio) BRASA_CLARA else Paleta.BRANCO)
     }
 
     /** A gota de suor de 3×3 pixels de quem descansa depois do golpe. */
@@ -1116,7 +1117,6 @@ class TelaLuta(
         p.circuloCheio(x, y, 3, FOGO[0])
         p.circuloCheio(x, y, 2, FOGO[2])
         p.retangulo(x - 1, y - 1, 2, 2, FOGO[3])
-        p.ponto(x - 1, y - 1, Paleta.BRANCO)
         p.ponto((bx - dx * 9 + dy * 4).roundToInt(), (by - dy * 9 - dx * 4).roundToInt(), FOGO[2])
         p.ponto((bx - dx * 12 - dy * 3).roundToInt(), (by - dy * 12 + dx * 3).roundToInt(), FOGO[1])
     }
@@ -1159,11 +1159,20 @@ class TelaLuta(
         val r = (e.raio * (0.3f + 0.7f * f)).roundToInt()
         val ry = (r * Aviso.ACHATAMENTO).roundToInt()
         val alfa = (230 * (1f - f)).toInt()
-        val cor = if (e.ult) Paleta.ENERGIA_CLARA else Paleta.OURO3
+        val cor = when {
+            e.demonio -> BRASA
+            e.ult -> Paleta.ENERGIA_CLARA
+            else -> Paleta.OURO3
+        }
         val x = e.x.roundToInt()
         val y = e.y.roundToInt()
         anel(p, x, y, r, ry, Cor.comAlfa(cor, alfa))
-        if (r > 3) anel(p, x, y, r - 1, ry - 1, Cor.comAlfa(if (e.ult) Paleta.ENERGIA else Paleta.OURO2, alfa / 2))
+        val dentro = when {
+            e.demonio -> FUMACA_VERMELHA
+            e.ult -> Paleta.ENERGIA
+            else -> Paleta.OURO2
+        }
+        if (r > 3) anel(p, x, y, r - 1, ry - 1, Cor.comAlfa(dentro, alfa / 2))
         if (e.ult && f < 0.5f) {
             p.elipseCheia(x, y, r, ry, Cor.comAlfa(Paleta.ENERGIA, (90 * (1f - f * 2f)).toInt()))
         }
@@ -1180,15 +1189,20 @@ class TelaLuta(
             p.circuloCheio(x, y, raio, Cor.comAlfa(FOGO[0], alfa / 2))
             p.circuloCheio(x, y, (raio * 0.6f).roundToInt(), Cor.comAlfa(FOGO[2], alfa))
         }
-        // Faíscas em estrela.
+        // Faíscas em estrela (as do demônio são de brasa e fumaça: nada de luz santa nele).
         for (i in 0 until 8) {
             val a = i * PI.toFloat() / 4f + 0.3f
             val d = 2f + f * 8f
-            val cor = if (e.fogo) FOGO[if (i % 2 == 0) 2 else 3] else if (i % 2 == 0) Paleta.BRANCO else Paleta.OURO3
+            val cor = when {
+                e.demonio -> if (i % 2 == 0) BRASA else FUMACA_VERMELHA
+                e.fogo -> FOGO[if (i % 2 == 0) 2 else 3]
+                i % 2 == 0 -> Paleta.BRANCO
+                else -> Paleta.OURO3
+            }
             p.ponto((x + cos(a) * d).roundToInt(), (y + sin(a) * d * 0.8f).roundToInt(), Cor.comAlfa(cor, alfa))
         }
         if (!e.fogo && f < 0.4f) {
-            p.retangulo(x - 1, y - 1, 3, 3, Paleta.BRANCO)
+            p.retangulo(x - 1, y - 1, 3, 3, if (e.demonio) BRASA_CLARA else Paleta.BRANCO)
         }
     }
 
@@ -1249,21 +1263,30 @@ class TelaLuta(
         p.ponto(x, y + d, cor)
     }
 
-    /** Três estrelinhas girando em volta da cabeça de quem está tonto. */
+    /**
+     * Três estrelinhas girando em volta da cabeça de quem está tonto. No demônio são brasas: estrelas douradas em
+     * volta da cabeça dele seriam uma auréola.
+     */
     private fun estrelas(p: Pincel, m: Inimigo) {
         val f = figuraDo(m)
         val cx = m.x.roundToInt()
         val cy = (m.y - m.altura).roundToInt() - f.pesY - 3
+        val demonio = m.especie.demonio
         for (i in 0 until 3) {
             val a = t * 5f + i * 2f * PI.toFloat() / 3f
             val x = (cx + cos(a) * 7f).roundToInt()
             val y = (cy + sin(a) * 2.5f).roundToInt()
-            val cor = if (i == 0) Paleta.BRANCO else Paleta.OURO2
+            val cor = when {
+                demonio -> if (i == 0) BRASA_CLARA else BRASA
+                i == 0 -> Paleta.BRANCO
+                else -> Paleta.OURO2
+            }
+            val braco = if (demonio) FUMACA_VERMELHA else Paleta.OURO3
             p.ponto(x, y, cor)
-            p.ponto(x - 1, y, Paleta.OURO3)
-            p.ponto(x + 1, y, Paleta.OURO3)
-            p.ponto(x, y - 1, Paleta.OURO3)
-            p.ponto(x, y + 1, Paleta.OURO3)
+            p.ponto(x - 1, y, braco)
+            p.ponto(x + 1, y, braco)
+            p.ponto(x, y - 1, braco)
+            p.ponto(x, y + 1, braco)
         }
     }
 

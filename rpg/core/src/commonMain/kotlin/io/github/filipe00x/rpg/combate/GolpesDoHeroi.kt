@@ -281,7 +281,7 @@ internal class GolpesDoHeroi(private val b: Batalha) {
         when (g.ataque.terceiro) {
             Terceiro.ESTOCADA_LONGA -> while (g.extras < 2 && g.quadro >= 1 + g.extras) {
                 g.extras++
-                val falta = if (m.vivo) distancia(h.x, h.y, m.x, m.y) - m.raio - 8f else 6f
+                val falta = if (m.vivo) distancia(h.x, h.y, m.x, m.y) - b.corpo(m) - 1f else 6f
                 val d = min(6f, max(0f, falta))
                 if (d > 0f) {
                     h.rastro += Eco(h.x, h.y, h.esquerda)
@@ -454,7 +454,7 @@ internal class GolpesDoHeroi(private val b: Batalha) {
     fun noArco(angulo: Float, raio: Float, abertura: Float): List<Inimigo> = b.inimigos.filter { m ->
         if (!m.vivo) return@filter false
         val d = distancia(h.x, h.y, m.x, m.y)
-        if (d > raio + m.raio) return@filter false
+        if (d > raio + m.raio && !b.encostado(m)) return@filter false
         abertura >= 360f || d < m.raio + 2f ||
             abs(diferencaDeAngulo(atan2(m.y - h.y, m.x - h.x), angulo)) <= abertura / 2f * GRAU
     }
@@ -469,7 +469,9 @@ internal class GolpesDoHeroi(private val b: Batalha) {
             val dy = m.y - deY
             val ao = dx * ux + dy * uy
             val lado = abs(-dx * uy + dy * ux)
-            if (ao >= -m.raio && ao <= comprimento + m.raio && lado <= largura / 2f + m.raio) m to ao else null
+            // Do herói, quem está encostado no corpo dele está ao alcance de qualquer estocada.
+            val chega = ao <= comprimento + m.raio || (deX == h.x && deY == h.y && b.encostado(m))
+            if (ao >= -m.raio && chega && lado <= largura / 2f + m.raio) m to ao else null
         }.sortedBy { it.second }.map { it.first }
     }
 
@@ -482,7 +484,8 @@ internal class GolpesDoHeroi(private val b: Batalha) {
         if (px == 0f) return
         val m = g.alvo
         var d = px
-        if (px > 0f && m.vivo) d = min(px, max(0f, distancia(h.x, h.y, m.x, m.y) - m.raio - 8f))
+        // O passo para no corpo do alvo (veja [Batalha.corpo]): o herói não empurra quem é firme andando.
+        if (px > 0f && m.vivo) d = min(px, max(0f, distancia(h.x, h.y, m.x, m.y) - b.corpo(m) - 1f))
         if (abs(d) < 0.01f) return
         b.moverNaZona(cos(g.angulo) * d, sin(g.angulo) * d)
     }

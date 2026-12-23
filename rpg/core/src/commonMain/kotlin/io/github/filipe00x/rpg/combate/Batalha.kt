@@ -383,10 +383,25 @@ class Inimigo(
     var encharcado = 0f
         internal set
 
-    /** Segundos piscando de branco, depois de levar um golpe (o crítico pisca de amarelo no fim). */
+    /**
+     * Segundos piscando de branco, depois de levar um golpe (o crítico pisca de amarelo no fim). Conta no relógio
+     * de verdade: nem a parada do golpe nem a câmera lenta esticam o branco, que tapava o rastro da arma.
+     */
     var piscando = 0f
         internal set
     var piscadaCritica = false
+        internal set
+
+    /** O tranco depois do branco: segundos que faltam e a direção (de quem bateu para ele), no relógio de verdade. */
+    var tranco = 0f
+        internal set
+    var trancoX = 0f
+        internal set
+    var trancoY = 0f
+        internal set
+
+    /** Quando ele levou o último golpe, no relógio da luta: a barra de vida só fica no alvo e em quem apanhou há pouco. */
+    var apanhouEm = -99f
         internal set
 
     /**
@@ -735,6 +750,10 @@ sealed class Efeito(val x: Float, val y: Float, val duracao: Float) {
         var tipo = tipo
             internal set
 
+        /** Quando ele somou o último golpe, no relógio da luta (o número cresce: pulsa 2 quadros). */
+        var cresceu = -1f
+            internal set
+
         /** Quantos pixels ele já subiu. */
         val subiu: Float get() {
             val f = (idade / SUBIDA).coerceIn(0f, 1f)
@@ -1005,6 +1024,11 @@ class Batalha(
         if (!vitoria) estatisticas.tempoReal += dtReal
         relogio += dtReal
         tremor = max(0f, tremor - dtReal)
+        for (m in inimigos) {
+            m.piscando = baixar(m.piscando, dtReal)
+            m.tranco = baixar(m.tranco, dtReal)
+            m.quebrou = baixar(m.quebrou, dtReal)
+        }
         chute = max(0f, chute - dtReal)
         guardarBotoes(c, dtReal)
         // O congelamento e a ult carregando param a luta: só os efeitos andam.
@@ -1042,6 +1066,9 @@ class Batalha(
         // A borda da zona segura o herói: fugir é só pela pausa.
         segurarNaZona(zonaRaio, zonaRaio - 0.5f)
     }
+
+    /** Desconta [dt] de um tempo que corre para zero; a sobra do arredondamento acaba nele (não vira mais um quadro). */
+    private fun baixar(t: Float, dt: Float): Float = if (t - dt <= SOBRA) 0f else t - dt
 
     /**
      * Se o herói passou de [ate] do centro da zona, volta para [limite], e nunca para cima do que bloqueia: uma
@@ -1534,7 +1561,13 @@ class Batalha(
 
     /** Se o monstro está ao alcance do ataque normal do herói (mais [extra] pixels). */
     fun aoAlcance(m: Inimigo, extra: Float = 0f) =
-        distancia(heroi.x, heroi.y, m.x, m.y) <= heroi.ataque.alcance + m.raio + extra
+        distancia(heroi.x, heroi.y, m.x, m.y) <= heroi.ataque.alcance + m.raio + extra || encostado(m)
+
+    /**
+     * O monstro [m] está encostado no corpo do herói (veja [corpo]): qualquer arma o alcança, mesmo a curta
+     * contra quem voa em cima (o corpo o deixa mais longe de cima para baixo).
+     */
+    internal fun encostado(m: Inimigo) = m.vivo && noCorpo(m, m.x, m.y) <= corpo(m) + ENCOSTADO
 
     internal fun virarPara(m: Inimigo) {
         if (abs(m.x - heroi.x) > 1f) heroi.esquerda = m.x < heroi.x
@@ -1810,9 +1843,17 @@ class Batalha(
         estatisticas.danoCausado += min(dano, m.vida)
         if (!semPiscar) estatisticas.maiorGolpe = max(estatisticas.maiorGolpe, dano)
         m.vida = max(0, m.vida - dano)
+        m.apanhouEm = relogio
         if (!semPiscar) {
             m.piscando = if (critico) PISCADA_DO_CRITICO else PISCADA_DO_GOLPE
             m.piscadaCritica = critico
+            // Depois do branco, o tranco: ele vai 2 pixels para trás e volta.
+            val dx = m.x - heroi.x
+            val dy = m.y - heroi.y
+            val d = sqrt(dx * dx + dy * dy)
+            m.tranco = TRANCO
+            m.trancoX = if (d < 0.01f) (if (m.esquerda) 1f else -1f) else dx / d
+            m.trancoY = if (d < 0.01f) 0f else dy / d
         }
         val tipo = when {
             porTempo != null -> porTempo
@@ -1826,6 +1867,9 @@ class Batalha(
         } as Efeito.Numero?
         if (junto != null) {
             junto.valor += dano
+            // O número que já estava cresce e volta para perto de onde nasceu, em vez de outro empilhar em cima.
+            junto.cresceu = relogio
+            junto.idade = min(junto.idade, JUNTA_NUMEROS / 3f)
             if (critico) junto.tipo = TipoDeNumero.CRITICO
             junto.texto = Paridade.milhar(junto.valor) + if (junto.tipo == TipoDeNumero.CRITICO) "!" else ""
         } else {
@@ -1961,14 +2005,12 @@ class Batalha(
 
     private fun inimigoPasso(m: Inimigo, dt: Float) {
         m.tempo += dt
-        m.piscando = max(0f, m.piscando - dt)
         m.encharcado = max(0f, m.encharcado - dt)
         if (!m.vivo) return
         if (m.entrando > 0f) return entrar(m, dt)
         if (!golpes.estados(m, dt)) return
         if (!ults.estados(m, dt)) return
         for (i in m.recargas.indices) m.recargas[i] = max(0f, m.recargas[i] - dt)
-        m.quebrou = max(0f, m.quebrou - dt)
         m.semTonto = max(0f, m.semTonto - dt)
         m.imuneAControle = max(0f, m.imuneAControle - dt)
         // A postura volta sozinha depois de um tempo sem apanhar.
@@ -2356,17 +2398,78 @@ class Batalha(
                 val dx = b.x - a.x
                 val dy = b.y - a.y
                 val d2 = dx * dx + dy * dy
-                if (d2 >= SEPARACAO * SEPARACAO) continue
+                val minima = separacao(a, b)
+                if (d2 >= minima * minima) continue
                 val d = sqrt(d2)
                 val ux = if (d < 0.01f) 1f else dx / d
                 val uy = if (d < 0.01f) 0f else dy / d
-                val meio = (SEPARACAO - d) / 2f
+                val meio = (minima - d) / 2f
                 passoDoMonstro(a, -ux * meio, -uy * meio)
                 passoDoMonstro(b, ux * meio, uy * meio)
             }
         }
-        // E ninguém fica fora da zona: quem passou da borda volta um pouco a cada passo.
+        // Ninguém sobe em cima do herói: quem chegou mais perto que o corpo dele volta para fora, e o herói e o
+        // golpe da arma ficam à vista. Só os monstros cedem; o herói nunca fica preso (e a esquiva atravessa).
+        val h = heroi
         val limite = zonaRaio - BORDA_DOS_MONSTROS
+        if (h.vivo) for (m in inimigos) {
+            if (!separavel(m)) continue
+            val k = corpo(m)
+            val d = noCorpo(m, m.x, m.y)
+            if (d >= k) continue
+            val achata = achatamentoDoCorpo(m, m.y)
+            val dx = m.x - h.x
+            val dy = (m.y - h.y) / achata
+            val ux = if (d < 0.01f) (if (m.esquerda) 1f else -1f) else dx / d
+            val uy = if (d < 0.01f) 0f else dy / d
+            var tx = m.x + ux * (k - d)
+            var ty = m.y + uy * (k - d) * achata
+            // Para fora, sem passar da borda da zona (que o herói pode passar e os monstros não): ali, ele volta
+            // para a borda e contorna o herói por ela, para o lado em que já está.
+            val fora = distanciaNaZona(tx, ty)
+            if (fora > limite) {
+                tx = zonaX + (tx - zonaX) * limite / fora
+                ty = zonaY + (ty - zonaY) * limite / fora
+                val falta = k - noCorpo(m, tx, ty)
+                if (falta > 0f) {
+                    val a2 = Aviso.ACHATAMENTO * Aviso.ACHATAMENTO
+                    var vx = -(ty - zonaY) / a2
+                    var vy = tx - zonaX
+                    val n = max(0.01f, sqrt(vx * vx + vy * vy))
+                    val lado = if (vx * (tx - h.x) + vy * (ty - h.y) >= 0f) 1f else -1f
+                    vx = vx / n * lado
+                    vy = vy / n * lado
+                    tx += vx * falta
+                    ty += vy * falta
+                    val depois = distanciaNaZona(tx, ty)
+                    if (depois > limite) {
+                        tx = zonaX + (tx - zonaX) * limite / depois
+                        ty = zonaY + (ty - zonaY) * limite / depois
+                    }
+                }
+            }
+            if (!pisavel(m, tx, ty) && pisavel(m, m.x, m.y)) {
+                // Preso entre o herói e o que bloqueia (uma árvore, a água, a borda): escorrega em volta do herói,
+                // pelo primeiro lado livre, aos poucos (sem pular de um lado para o outro dele).
+                val angulo = atan2(dy, dx)
+                for (giro in GIROS_DO_CORPO) {
+                    val a = angulo + giro
+                    val cx = h.x + cos(a) * k
+                    var cy = h.y + sin(a) * k
+                    cy = h.y + (cy - h.y) * achatamentoDoCorpo(m, cy)
+                    if (!pisavel(m, cx, cy) || distanciaNaZona(cx, cy) > limite) continue
+                    val ix = cx - m.x
+                    val iy = cy - m.y
+                    val falta = sqrt(ix * ix + iy * iy)
+                    val passo = min(falta, DESLIZE_NO_CORPO)
+                    tx = m.x + ix / max(falta, 0.01f) * passo
+                    ty = m.y + iy / max(falta, 0.01f) * passo
+                    break
+                }
+            }
+            passoDoMonstro(m, tx - m.x, ty - m.y)
+        }
+        // E ninguém fica fora da zona: quem passou da borda volta um pouco a cada passo.
         for (m in inimigos) {
             if (!separavel(m)) continue
             val longe = distanciaNaZona(m.x, m.y)
@@ -2374,6 +2477,36 @@ class Batalha(
             val k = min(1f, (longe - limite) / longe)
             passoDoMonstro(m, (zonaX - m.x) * k, (zonaY - m.y) * k)
         }
+    }
+
+    /**
+     * O corpo do monstro [m]: a distância do centro dele ao do herói abaixo da qual ele não chega (16 a 18 px nos
+     * pequenos, mais nos grandes). No chão achatado, conta menos de cima para baixo; quem voa fica do lado do
+     * herói, não em cima dele (veja [separar]).
+     */
+    internal fun corpo(m: Inimigo): Float = when (m.especie.papel) {
+        Papel.LACAIO -> CORPO_DO_LACAIO
+        Papel.BRUTO -> CORPO_DO_BRUTO
+        Papel.ELITE -> CORPO_DA_ELITE
+        Papel.CHEFE -> CORPO_DO_CHEFE
+        else -> CORPO
+    }
+
+    /** A distância mínima entre dois monstros: 14 px entre os pequenos, mais entre os grandes (sem empilhar). */
+    private fun separacao(a: Inimigo, b: Inimigo): Float = max(SEPARACAO, (corpo(a) + corpo(b)) / 2f - 4f)
+
+    /** A distância de ([x], [y]) ao herói na conta do corpo do monstro [m] (veja [achatamentoDoCorpo]). */
+    private fun noCorpo(m: Inimigo, x: Float, y: Float): Float {
+        val dx = x - heroi.x
+        val dy = (y - heroi.y) / achatamentoDoCorpo(m, y)
+        return sqrt(dx * dx + dy * dy)
+    }
+
+    /** Quanto o corpo conta de cima para baixo para [m] na altura [y] (veja [CORPO_NA_FRENTE]). */
+    internal fun achatamentoDoCorpo(m: Inimigo, y: Float): Float = when {
+        m.especie.voa -> CORPO_NO_AR
+        y > heroi.y -> CORPO_NA_FRENTE
+        else -> CORPO_ATRAS
     }
 
     /** Quem dorme, quem está entrando na zona e quem está correndo ou saltando num golpe não é afastado. */
@@ -2408,7 +2541,7 @@ class Batalha(
         }
         if (esperando) {
             rodear(m, dt, VELOCIDADE_DO_JAVALI)
-        } else if (d > 18f) {
+        } else if (d > corpo(m) + 1f) {
             // Sem espaço para investir, chega mais perto ou contorna o que está no meio.
             perseguir(m, h.x, h.y, VELOCIDADE_DO_JAVALI, dt)
         }
@@ -2444,7 +2577,7 @@ class Batalha(
             Tentativa.NAO -> Unit
         }
         // Anda aos pulinhos, apoiado no pau.
-        if (d > 16f && (m.tempo * 3f).toInt() % 2 == 0) perseguir(m, h.x, h.y, 30f, dt)
+        if (d > corpo(m) + 1f && (m.tempo * 3f).toInt() % 2 == 0) perseguir(m, h.x, h.y, 30f, dt)
     }
 
     /**
@@ -2877,7 +3010,10 @@ class Batalha(
         const val EMPURRAO_NO_COMUM = 4f
 
         /** Os golpes no mesmo monstro a menos disto viram um número só; e cabem tantos números na tela. */
-        const val JUNTA_NUMEROS = 0.2f
+        const val JUNTA_NUMEROS = 0.5f
+
+        /** Segundos do tranco de quem apanhou, depois do branco. */
+        const val TRANCO = 0.12f
         const val MAXIMO_DE_NUMEROS = 6
 
         /** Os monstros só atacam depois disto, no começo da luta. */
@@ -2889,8 +3025,31 @@ class Batalha(
         /** Com duas fichas pesadas, a segunda só sai tantos segundos depois da primeira. */
         const val ESPACO_DAS_PESADAS = 0.6f
 
-        /** Os monstros ficam pelo menos a esta distância um do outro. */
+        /** Os monstros pequenos ficam pelo menos a esta distância um do outro; os grandes, mais (veja [separacao]). */
         const val SEPARACAO = 14f
+
+        /** Os giros (em volta do herói) que o monstro preso tenta para sair do corpo dele, e quanto anda por passo. */
+        private val GIROS_DO_CORPO = floatArrayOf(0.7f, -0.7f, 1.4f, -1.4f, 2.1f, -2.1f)
+        const val DESLIZE_NO_CORPO = 2f
+
+        /** Até quantos pixels além do corpo do herói um monstro conta como encostado nele. */
+        const val ENCOSTADO = 3f
+
+        /** O corpo dos monstros, em pixels do centro deles ao do herói (veja [corpo]). */
+        const val CORPO = 18f
+        const val CORPO_DO_LACAIO = 16f
+        const val CORPO_DO_BRUTO = 22f
+        const val CORPO_DA_ELITE = 24f
+        const val CORPO_DO_CHEFE = 28f
+
+        /**
+         * De cima para baixo, o corpo conta diferente: quem está na frente do herói (mais abaixo na tela) fica a
+         * um corpo inteiro, para o desenho dele não subir nas pernas do herói; quem está atrás pode chegar mais
+         * (o herói é desenhado por cima); e quem voa fica do lado, não em cima.
+         */
+        const val CORPO_NA_FRENTE = 1f
+        const val CORPO_ATRAS = 0.6f
+        const val CORPO_NO_AR = 1.5f
 
         /** Quem espera a vez fica entre estas distâncias do herói. */
         const val ESPERA_PERTO = 40f

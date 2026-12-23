@@ -155,11 +155,11 @@ object GolpesDosMonstros {
         alcance = 90f, tamanho = 10f, velocidade = 150f, alem = 18f,
     )
 
-    /** Colado no herói, joga a cabeça para trás e bica. */
+    /** Do lado do herói (no corpo dele, sem subir em cima), joga a cabeça para trás e bica. */
     val BICADA = GolpeDoMonstro(
         "Bicada", Execucao.AREA, FormaDoGolpe.RODA, FichaDeAtaque.LEVE,
         preparo = 0.35f, ativo = 0.1f, descanso = 0.4f, dano = 3f, recarga = 2.5f,
-        alcance = 14f, tamanho = 15f, leve = true, nivelMinimo = 5,
+        alcance = 22f, tamanho = 22f, leve = true, nivelMinimo = 5,
     )
 
     // ---- Javali Corrompido (bruto) -----------------------------------------------------------------
@@ -175,7 +175,7 @@ object GolpesDosMonstros {
     val CHIFRADA = GolpeDoMonstro(
         "Chifrada", Execucao.AREA, FormaDoGolpe.LEQUE, FichaDeAtaque.LEVE,
         preparo = 0.45f, ativo = 0.1f, descanso = 0.5f, dano = 5f, recarga = 2f,
-        alcance = 24f, tamanho = 28f, abertura = 100f, leve = true, empurra = 8f,
+        alcance = 27f, tamanho = 30f, abertura = 100f, leve = true, empurra = 8f,
     )
 
     // ---- Espantalho Possuído (comum) ---------------------------------------------------------------
@@ -191,7 +191,7 @@ object GolpesDosMonstros {
     val VARRIDA = GolpeDoMonstro(
         "Varrida de palha", Execucao.AREA, FormaDoGolpe.LEQUE, FichaDeAtaque.LEVE,
         preparo = 0.4f, ativo = 0.1f, descanso = 0.5f, dano = 4f, recarga = 2f,
-        alcance = 20f, tamanho = 26f, abertura = 90f, leve = true,
+        alcance = 23f, tamanho = 28f, abertura = 90f, leve = true,
     )
 
     /** Levanta os braços e grita: chegam 2 corvos pela borda da zona (que não valem nada). */

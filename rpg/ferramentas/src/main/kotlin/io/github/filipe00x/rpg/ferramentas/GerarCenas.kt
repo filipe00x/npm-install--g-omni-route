@@ -63,7 +63,7 @@ internal class FilmeDoJogo(private val j: Jogo, private vararg val roteiro: Pair
 }
 
 /** O jogo já no mapa, com o herói em ([coluna], [linha]) do mapa [id], sem bandos por perto. */
-private fun noMapa(ap: Aparelho, p: Partida, id: String, coluna: Int, linha: Int, espera: Float = 4f): Jogo {
+internal fun noMapa(ap: Aparelho, p: Partida, id: String, coluna: Int, linha: Int, espera: Float = 4f): Jogo {
     val j = Jogo(ap, p.apply { levarPara(id, coluna, linha) }.salvar())
     var t = 0f
     while (j.nomeDoModo != "mapa" && t < 6f) {
@@ -221,7 +221,9 @@ internal fun gerarCenas(destino: File, partida: () -> Partida, pedidos: List<Str
         "relogio-pequeno" to Aparelho.relogio(396), "celular-baixo" to Aparelho.celular(1080, 1920, barraDeStatusPx = 63),
     )
     val escolhidos = aparelhos.filter { it.first in pedidos }.ifEmpty { aparelhos.take(2) }
-    val cenas = CENAS_ANIMADAS.filter { it.nome in pedidos }.ifEmpty { CENAS_ANIMADAS }
+    // `arma:ESPADA_LONGA`: uma luta com ela, dos golpes à ult.
+    val armas = pedidos.filter { it.startsWith("arma:") }.map { lutaCom(Arma.valueOf(it.substringAfter(':'))) }
+    val cenas = (CENAS_ANIMADAS.filter { it.nome in pedidos } + armas).ifEmpty { CENAS_ANIMADAS }
     for (cena in cenas) for ((aparelho, ap) in escolhidos) {
         val nome = "${cena.nome}-$aparelho"
         var f = cena.preparar(ap, partida)

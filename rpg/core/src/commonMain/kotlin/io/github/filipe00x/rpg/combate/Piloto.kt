@@ -98,8 +98,7 @@ class Piloto(
             dy = if (m != null) h.y - m.y else -dy
         }
 
-        val vivos = b.inimigos.count { it.vivo }
-        val ult = h.ultPronta && perto(b, Batalha.RAIO_DA_ULT) >= minOf(2, vivos) && decide(b, Botao.ULT)
+        val ult = h.ultPronta && b.ults.valeAPena() && decide(b, Botao.ULT)
         val forte = !ult && h.faltaForte <= 0f && h.magia >= Batalha.CUSTO_FORTE && perto(b, Batalha.RAIO_DA_FORTE) >= 2 &&
             decide(b, Botao.FORTE)
         val m = b.alvo

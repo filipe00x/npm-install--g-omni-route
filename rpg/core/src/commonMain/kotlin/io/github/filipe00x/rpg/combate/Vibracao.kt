@@ -8,6 +8,19 @@ import kotlin.math.max
  * segundos um do outro. O golpe leve no herói não vibra; a vitória e o nível novo vibram no jogo, depois da luta.
  */
 enum class Vibracao(vararg val toques: Int) {
+    /**
+     * O 3º golpe da sequência (só ele vibra), um por família: a espada, a lança e o forcado, 15 ms; o arco e o
+     * cetro, 10; o cajado, 12; a besta, 20 (no disparo); o machado, 25; o martelo, 35; as adagas e o grimório,
+     * dois toques. O pulso também diz que a arma mudou.
+     */
+    TERCEIRO_LEVE(10),
+    TERCEIRO_CAJADO(12),
+    TERCEIRO(15),
+    TERCEIRO_BESTA(20),
+    TERCEIRO_MACHADO(25),
+    TERCEIRO_MARTELO(35),
+    TERCEIRO_ADAGAS(8, 8),
+    TERCEIRO_GRIMORIO(10, 10),
     COMECO(20),
 
     /** O herói levou um golpe de 8% da vida ou mais. */

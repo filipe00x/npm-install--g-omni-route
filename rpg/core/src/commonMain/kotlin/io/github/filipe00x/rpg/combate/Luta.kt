@@ -90,16 +90,43 @@ class Combo {
     /** Conta um golpe que acertou no instante [tempo], em segundos. Devolve true se foi o finalizador. */
     fun acertou(tempo: Float): Boolean {
         val intervalo = tempo - ultimo
-        if (intervalo > ESFRIA) golpes = 0
-        naSequencia = if (intervalo > JANELA || naSequencia == 3) 1 else naSequencia + 1
+        return acertou(tempo, if (intervalo > JANELA || naSequencia == 3) 1 else naSequencia + 1)
+    }
+
+    /**
+     * Conta um golpe que acertou no instante [tempo], na [posicao] (de 1 a 3) que o golpe tem na sequência: a
+     * arma conta a sequência desde o começo do golpe (um tiro pode chegar depois do golpe seguinte sair).
+     * Devolve true se foi o finalizador.
+     */
+    fun acertou(tempo: Float, posicao: Int): Boolean {
+        if (tempo - ultimo > ESFRIA) golpes = 0
+        naSequencia = posicao
         golpes++
         ultimo = tempo
         return naSequencia == 3
     }
 
+    /** A posição do último golpe que começou e quando ele começou: a arma conta a sequência desde o começo. */
+    private var comecado = 0
+    private var inicio = Float.NEGATIVE_INFINITY
+
+    /** Um golpe começa no instante [tempo]: devolve a posição dele na sequência de 3. */
+    fun comecou(tempo: Float): Int {
+        val posicao = if (tempo - inicio > JANELA || comecado >= 3) 1 else comecado + 1
+        comecado = posicao
+        inicio = tempo
+        return posicao
+    }
+
+    /** O golpe na [posicao] errou ou foi largado antes de sair: a sequência volta um passo. */
+    fun voltar(posicao: Int) {
+        if (comecado == posicao) comecado = posicao - 1
+    }
+
     fun levouDano() {
         golpes = 0
         naSequencia = 0
+        comecado = 0
     }
 
     /** Quanto o dano sobe: 5% a cada 10 golpes, até 25%. */
@@ -291,6 +318,10 @@ enum class Especie(
     val defesa: Float = papel.defesa,
     /** Quanto ela aguenta de golpes antes de cambalear. */
     val postura: Int = papel.postura,
+    /** Demônio (a luz das armas bate mais nele). */
+    val demonio: Boolean = false,
+    /** Morto-vivo (a luz também bate mais). */
+    val mortoVivo: Boolean = false,
 ) {
     JAVALI(
         "Javali Corrompido", nivel = 3, papel = Papel.BRUTO, voa = false,
@@ -314,6 +345,7 @@ enum class Especie(
         ataque = "Fica longe, anda de lado e atira bolas de fogo.",
         terreno = "As bolas de fogo param em árvores, pedras e casas, e põem fogo no trigo e nos arbustos.",
         voaBaixo = true,
+        demonio = true,
     ),
 
     /** O boneco de palha do treino do Piaro: só existe no tutorial. */

@@ -78,9 +78,7 @@ class PosturaTest {
             b.heroi.y = alvo.y
         }
         b.heroi.combo.levouDano()
-        b.heroi.faltaAtaque = 0f
-        b.passo(Batalha.PASSO)
-        b.heroi.faltaAtaque = 99f
+        b.golpear()
     }
 
     @Test
@@ -151,11 +149,11 @@ class PosturaTest {
         val b = Batalha(mapa(campoAberto), heroi(meio(4), meio(2), TipoDeArma.ADAGAS), listOf(corvo))
         b.heroi.faltaAtaque = 99f
         passarAte(b) { corvo.estado == Estado.PREPARANDO }
-        // O herói chega colado e bate uma vez: as adagas gastam 6 dos 10 de postura do corvo.
+        // O herói chega colado e bate uma vez: as adagas gastam 6 dos 10 de postura do corvo (a pura, 10% a mais).
         b.heroi.x = corvo.x - 8f
         b.heroi.y = corvo.y
         bater(b)
-        assertEquals(4f, corvo.postura)
+        assertEquals(10f - 6f * b.heroi.ataque.fatorDePostura, corvo.postura, 1e-3f)
         assertFalse(corvo.quebrado)
         assertTrue(corvo.estado != Estado.PREPARANDO && corvo.golpe == null, "perdeu o golpe")
         assertTrue(corvo.encolhido > 0f, "e encolheu")
@@ -172,7 +170,7 @@ class PosturaTest {
         passarAte(b) { boneco.estado == Estado.PREPARANDO }
         // Com a postura acima da metade, o golpe não para o giro do cajado.
         bater(b, boneco)
-        assertEquals(50f, boneco.postura)
+        assertEquals(60f - 10f * b.heroi.ataque.fatorDePostura, boneco.postura, 1e-3f)
         assertEquals(Estado.PREPARANDO, boneco.estado)
         // Abaixo da metade, para.
         boneco.postura = 35f
@@ -209,21 +207,18 @@ class PosturaTest {
             b.heroi.combo.levouDano()
             repeat(2) {
                 esperarOCongelamento(b)
-                b.heroi.faltaAtaque = 0f
-                b.passo(Batalha.PASSO)
+                b.golpear()
             }
             esperarOCongelamento(b)
             val x = javali.x
             val y = javali.y
-            b.heroi.faltaAtaque = 0f
-            b.passo(Batalha.PASSO)
-            b.heroi.faltaAtaque = 99f
+            b.golpear()
             esperarOCongelamento(b)
             return distancia(x, y, javali.x, javali.y)
         }
-        // Firme: o 3º golpe não o tira do lugar (a postura cai 10 + 10 + 20).
+        // Firme: o 3º golpe não o tira do lugar (a postura cai 10 + 10 + 20, 10% a mais com a arma pura).
         assertTrue(combo() < 4f)
-        assertEquals(80f, javali.postura)
+        assertEquals(120f - 40f * b.heroi.ataque.fatorDePostura, javali.postura, 1e-3f)
         // Quebrado pelo 3º golpe, ele vai 16 px.
         javali.postura = 35f
         val andou = combo()

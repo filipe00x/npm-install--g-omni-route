@@ -18,6 +18,10 @@ class Estatisticas {
         internal set
     var ults = 0
         internal set
+
+    /** Vida que as ults tiraram dos monstros. */
+    var danoDaUlt = 0
+        internal set
     var esquivas = 0
         internal set
     var perfeitas = 0

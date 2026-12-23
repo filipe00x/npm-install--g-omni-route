@@ -498,7 +498,7 @@ class Exploracao(
     fun livreParaOHeroi(c: Int, l: Int): Boolean = campo.livre(c, l) && moradorEm(c, l) == null && !barrado(c, l)
 
     private fun livreParaOMorador(m: MoradorNoMapa): (Int, Int) -> Boolean = { c, l ->
-        campo.livre(c, l) && !ehDoHeroi(c, l) && !barrado(c, l) && (l * campo.colunas + c) !in pisos &&
+        campo.livre(c, l) && !campo.aguaRasa(c, l) && !ehDoHeroi(c, l) && !barrado(c, l) && (l * campo.colunas + c) !in pisos &&
             moradores.none { it !== m && !it.oculto && it.coluna == c && it.linha == l }
     }
 

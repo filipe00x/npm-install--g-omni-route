@@ -19,6 +19,7 @@ import io.github.filipe00x.rpg.historia.Personagem
 import io.github.filipe00x.rpg.jogo.Bando
 import io.github.filipe00x.rpg.jogo.BandoNoMapa
 import io.github.filipe00x.rpg.jogo.Bandos
+import io.github.filipe00x.rpg.jogo.Companheiro
 import io.github.filipe00x.rpg.jogo.Enredo
 import io.github.filipe00x.rpg.jogo.Jogo
 import io.github.filipe00x.rpg.jogo.Missoes
@@ -106,6 +107,9 @@ internal class FilmeDaCena(private val ap: Aparelho, private val lista: TelaList
  */
 internal class CenaAnimada(val nome: String, val segundos: Float, val instantes: List<Float>, val preparar: (Aparelho, () -> Partida) -> Filme)
 
+/** Segundos até o nome do lugar sair da tela. */
+private const val SEM_LETREIRO = 7f
+
 private val HEROINA = Aparencia("Lia", TomDePele.MORENA, CorDoCabelo.PRETO, genero = Genero.HEROINA, penteado = Penteado.LONGO)
 
 private fun vitoria(ap: Aparelho, aparencia: Aparencia, eq: Equipamento, tipo: TipoDeArma, r: Resultado) =
@@ -160,6 +164,32 @@ internal val CENAS_ANIMADAS = listOf(
         val saida = ValeDoTrigo.mapa.pontos.first { it.destino == TocaDasBrasas.ID }
         val j = noMapa(ap, p, ValeDoTrigo.ID, saida.pisoColuna, saida.pisoLinha + 1)
         FilmeDoJogo(j, 0.05f to { irAoPonto(saida.id) })
+    },
+    CenaAnimada("bau", 6f, listOf(0.5f, 0.75f, 0.95f, 1.0f, 1.06f, 1.14f, 1.24f, 1.36f, 1.5f, 1.66f, 1.8f, 2.0f, 2.4f, 3.4f, 4.6f, 4.75f)) { ap, partida ->
+        // O baú do celeiro: treme, salta, e o achado fica na mão do herói.
+        val j = noMapa(ap, partida(), ValeDoTrigo.ID, 39, 4, espera = SEM_LETREIRO)
+        FilmeDoJogo(j, 0.05f to { irAoPonto("bau.celeiro") }, 4.0f to { lerTudo() })
+    },
+    CenaAnimada("bau-toca", 5f, listOf(0.3f, 0.6f, 0.8f, 0.86f, 0.94f, 1.04f, 1.2f, 1.4f, 1.6f, 2.0f)) { ap, partida ->
+        val j = noMapa(ap, partida(), TocaDasBrasas.ID, 24, 20)
+        FilmeDoJogo(j, 0.05f to { irAoPonto("bau.toca") })
+    },
+    CenaAnimada("passeio", 14f, listOf(0.3f, 0.9f, 1.5f, 2.1f, 2.7f, 3.3f, 3.9f, 4.5f, 5.1f, 5.7f, 6.3f, 7.0f, 8.0f, 9.0f, 11.0f)) { ap, partida ->
+        // Com os quatro companheiros atrás, pela estrada e para dentro do trigal.
+        val j = noMapa(ap, partida().apply { companheiros += Companheiro.entries }, ValeDoTrigo.ID, 11, 13, espera = SEM_LETREIRO)
+        FilmeDoJogo(j, 0.3f to { exploracaoAgora!!.andarAte(16, 16) }, 3.2f to { exploracaoAgora!!.andarAte(17, 21) }, 6.0f to { exploracaoAgora!!.andarAte(20, 20) })
+    },
+    CenaAnimada("lagoa", 12f, List(15) { 0.8f * (it + 1) }) { ap, partida ->
+        FilmeDoJogo(noMapa(ap, partida(), ValeDoTrigo.ID, 17, 12, espera = SEM_LETREIRO))
+    },
+    CenaAnimada("vau", 7f, List(10) { 0.45f * (it + 1) }) { ap, partida ->
+        // O herói atravessa a beira da lagoa, com a Akari atrás.
+        val j = noMapa(ap, partida().apply { companheiros += Companheiro.AKARI }, ValeDoTrigo.ID, 13, 9, espera = SEM_LETREIRO)
+        FilmeDoJogo(j, 0.1f to { exploracaoAgora!!.andarAte(14, 9) }, 0.6f to { exploracaoAgora!!.andarAte(15, 8) }, 1.4f to { exploracaoAgora!!.andarAte(18, 8) })
+    },
+    CenaAnimada("fogueira", 8f, List(10) { 0.5f * (it + 1) }) { ap, partida ->
+        val p = partida().apply { passo = "fim"; nivel = 40; companheiros += Companheiro.AKARI }
+        FilmeDoJogo(noMapa(ap, p, BosqueDosSussurros.ID, 33, 20, espera = SEM_LETREIRO))
     },
     CenaAnimada("chefe", 6f, listOf(0.1f, 0.3f, 0.5f, 0.54f, 0.6f, 0.7f, 0.8f, 0.9f, 1.0f, 1.15f, 1.3f, 1.38f, 1.44f, 1.5f, 1.6f, 1.8f, 2.3f, 2.9f, 3.1f, 3.6f)) { ap, partida ->
         // O Fagulho, na câmara dele: "Lutar", o clarão, os cacos e o nome.

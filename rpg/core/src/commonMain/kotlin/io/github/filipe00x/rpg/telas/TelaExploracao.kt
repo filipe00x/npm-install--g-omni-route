@@ -19,6 +19,7 @@ import io.github.filipe00x.rpg.jogo.Direcao
 import io.github.filipe00x.rpg.jogo.Exploracao
 import io.github.filipe00x.rpg.jogo.Interesse
 import io.github.filipe00x.rpg.jogo.MoradorNoMapa
+import io.github.filipe00x.rpg.mundo.Clima
 import io.github.filipe00x.rpg.mundo.Lume
 import io.github.filipe00x.rpg.mundo.Regiao
 import kotlin.math.PI
@@ -34,18 +35,49 @@ import kotlin.math.sqrt
  * Os quadros de alguém andando no mapa, de frente e de costas (4 de cada: parado, um passo, parado, o
  * outro passo), com os pés em ([pesX], [pesY]). De lado, usa os de frente, espelhados para a esquerda.
  */
-class Andar(val frente: List<Sprite>, val costas: List<Sprite>, val pesX: Int, val pesY: Int) {
-    /** Desenha o [quadro] do andar virado para a [direcao], com os pés em ([x], [y]). */
+class Andar(
+    val frente: List<Sprite>,
+    val costas: List<Sprite>,
+    val pesX: Int,
+    val pesY: Int,
+    /** A primeira linha das pernas: daí para cima, o corpo desce um pixel quando solta o ar. */
+    private val cintura: Int = pesY - 4,
+) {
+    private val soltandoOAr by lazy { ombrosBaixos(frente[0]) to ombrosBaixos(costas[0]) }
+
+    private fun ombrosBaixos(s: Sprite): Sprite {
+        val img = Imagem(s.largura, s.altura)
+        for (y in 0 until s.altura) for (x in 0 until s.largura) img[x, y] = if (y > cintura) s[x, y] else if (y > 0) s[x, y - 1] else 0
+        return Sprite.de(img)
+    }
+
+    /** Desenha o [quadro] do andar (ou [SOLTANDO_O_AR]) virado para a [direcao], com os pés em ([x], [y]). */
     fun desenhar(p: Pincel, x: Int, y: Int, direcao: Direcao, quadro: Int, tinta: Int? = null) {
         val lista = if (direcao == Direcao.CIMA) costas else frente
-        val s = lista[quadro.mod(lista.size)]
+        val s = when {
+            quadro != SOLTANDO_O_AR -> lista[quadro.mod(lista.size)]
+            direcao == Direcao.CIMA -> soltandoOAr.second
+            else -> soltandoOAr.first
+        }
         val espelhar = direcao == Direcao.ESQUERDA
         val px = if (espelhar) s.largura - 1 - pesX else pesX
         p.sprite(s, x - px, y - pesY, espelhar, tinta)
     }
 
     companion object {
-        fun de(passos: Passos) = Andar(passos.frente, passos.costas, Passos.PES_X, Passos.PES_Y)
+        /** O quadro de quem está parado, com os ombros um pixel mais baixos. */
+        const val SOLTANDO_O_AR = -1
+
+        /** O quadro de quem está parado no segundo [t]: ele respira. Cada um no seu ritmo, pela [semente]. */
+        fun parado(t: Float, semente: Int): Int {
+            val folego = 1.9f + (semente * 7).mod(6) * 0.13f
+            return if ((t + semente * 0.37f) % folego < folego * 0.42f) SOLTANDO_O_AR else 0
+        }
+
+        fun de(passos: Passos) = Andar(passos.frente, passos.costas, Passos.PES_X, Passos.PES_Y, CINTURA)
+
+        /** A cintura nos quadros do mapa, que têm duas linhas livres em cima do desenho. */
+        private const val CINTURA = 2 + Passos.CINTURA
 
         /**
          * A criança: a mesma cabeça (criança tem a cabeça grande para o corpo), com o tronco e as pernas
@@ -59,7 +91,10 @@ class Andar(val frente: List<Sprite>, val costas: List<Sprite>, val pesX: Int, v
                 return Sprite.de(img)
             }
             val tirados = LINHAS_DA_CRIANCA.count { it < Passos.PES_Y }
-            return Andar(passos.frente.map(::encurtar), passos.costas.map(::encurtar), Passos.PES_X, Passos.PES_Y - tirados)
+            return Andar(
+                passos.frente.map(::encurtar), passos.costas.map(::encurtar), Passos.PES_X, Passos.PES_Y - tirados,
+                CINTURA - LINHAS_DA_CRIANCA.count { it < CINTURA },
+            )
         }
 
         /** As linhas que a criança perde: duas do tronco e uma das pernas (nos quadros de 25 linhas). */
@@ -101,7 +136,7 @@ class TelaExploracao(
     /** O quanto a tela está escura (0 a 1): a passagem por uma boca de caverna escurece e clareia. */
     var escuro = 0f
 
-    /** Um aviso está por cima da etiqueta do que está perto: ela não aparece, mas o toque nela continua valendo. */
+    /** Um aviso (ou o baú que se abre) está por cima da etiqueta do que está perto: ela não aparece, mas o toque nela continua valendo. */
     var etiquetaEscondida = false
 
     /** O anúncio do lugar em que o herói acabou de chegar, com os segundos desde a chegada. */
@@ -123,10 +158,47 @@ class TelaExploracao(
     /** A missão seguida: a seta aponta para ela quando está fora da tela; null, sem missão. */
     var alvo: AlvoDaMissao? = null
 
+    /** Os companheiros, em fila atrás do herói. */
+    internal var comitiva: Comitiva? = null
+
+    /** O baú que está se abrindo agora. */
+    internal var achado: Achado? = null
+
     private val t get() = ex.tempo
 
-    /** O que se mexe no mapa sozinho: a água, o trigo, o moinho, as galinhas, a fumaça e as brasas. */
+    /** O que se mexe no mapa sozinho: a água, o trigo, as árvores, o moinho, as galinhas, a fumaça e o fogo. */
     private val vida = VidaDoMapa(ex.mapa)
+    private val passos = PassosNoChao(ex.mapa)
+    private val passarinhos = Passarinhos(ex.mapa)
+
+    /** Segundos que o herói está parado sem fazer nada: ele começa a olhar em volta. */
+    private var parado = 0f
+
+    /** Passam [segundos]: os passos marcam o chão, os companheiros vão atrás do herói e os passarinhos se assustam. */
+    fun atualizar(segundos: Float) {
+        val h = ex.heroi
+        parado = if (h.andando || conversando || achado != null) 0f else parado + segundos
+        passos.andou(h, h.x, h.y, h.direcao, t)
+        comitiva?.let { fila ->
+            fila.acompanhar(h.x, h.y, h.direcao, segundos)
+            for (s in fila.gente) passos.andou(s, s.x, s.y, s.direcao, t)
+        }
+        fun perto(x: Float, y: Float) = abs(x - h.x) < LONGE_DA_TELA && abs(y - h.y) < 2 * LONGE_DA_TELA
+        for (m in ex.moradores) if (!m.oculto && perto(m.andarilho.x, m.andarilho.y)) passos.andou(m, m.andarilho.x, m.andarilho.y, m.andarilho.direcao, t)
+        for (b in ex.bandos) if (perto(b.andarilho.x, b.andarilho.y)) passos.andou(b, b.andarilho.x, b.andarilho.y, b.andarilho.direcao, t)
+        passarinhos.atualizar(t, h.x, h.y)
+    }
+
+    /** Para onde o herói olha: com o achado na mão, para quem joga; parado faz tempo, para um lado e para o outro. */
+    private fun direcaoDoHeroi(): Direcao {
+        if (achado?.mostrando == true) return Direcao.BAIXO
+        if (parado > ESPERA_DE_OLHAR) {
+            val k = (parado - ESPERA_DE_OLHAR) % VOLTA_DE_OLHAR
+            if (k < 0.9f) return Direcao.ESQUERDA
+            if (k < 1.8f) return Direcao.DIREITA
+        }
+        return ex.heroi.direcao
+    }
 
     // ---- A vista: a câmera ------------------------------------------------------------------------
 
@@ -193,13 +265,30 @@ class TelaExploracao(
         val baus = ex.mapa.pontos.filter { it.id in abertos }.map { it.coluna to it.linha }.toSet()
         VistaDoMapa.desenhar(
             p, ex.mapa, 0, 0, v.largura, v.altura, v.camera, heroi = null,
-            noChao = { q -> noChao(q, v) }, atores = atores(p, v), porCima = { q -> vida.porCima(q, t, v.largura, v.altura, v.camera) },
-            trocar = { o -> if (o.sprite === Construcoes.BAU && (o.coluna to o.linha) in baus) Construcoes.BAU_ABERTO else null },
+            noChao = { q -> noChao(q, v) }, atores = atores(p, v),
+            porCima = { q ->
+                passos.porCima(q, t)
+                vida.porCima(q, t, v.largura, v.altura, v.camera)
+                passarinhos.porCima(q, t, v.largura, v.altura, v.camera)
+            },
+            trocar = { o ->
+                if (o.sprite === Construcoes.BAU) {
+                    if ((o.coluna to o.linha) in baus) Construcoes.BAU_ABERTO
+                    else if (achado?.let { it.bau.coluna == o.coluna && it.bau.linha == o.linha && it.tremor() != 0 } == true) BAU_TREMENDO
+                    else null
+                } else {
+                    vida.aoVento(o, t)
+                }
+            },
             passageiros = ex.passageiros.map { it.objeto },
         )
         val amb = ex.mapa.ambientacao
-        Ambiente.clima(p, amb.clima, t, v.largura, v.altura, v.camera)
+        if (amb.clima != Clima.LIMPO || !ex.mapa.interior) Ambiente.clima(p, amb.clima, t, v.largura, v.altura, v.camera)
         if (amb.penumbra > 0) Ambiente.penumbra(p, amb.penumbra, corDaPenumbra(), luzes(), t, v.largura, v.altura, v.camera)
+        achado?.let { a ->
+            val (hx, hy) = pesDoHeroi()
+            p.deslocado(-v.camera.esquerda, -v.camera.topo) { a.porCima(p, hx, hy - a.pulo()) }
+        }
         if (emboscada >= 0f) clarao(p, v)
         // Na passagem, a tela se fecha em volta do herói como um eclipse, e se abre do outro lado.
         if (escuro > 0f) {
@@ -218,20 +307,35 @@ class TelaExploracao(
         return ex.mapa.ambientacao.corDaPenumbra ?: if (ex.mapa.interior) b.topoDaParede else Cor.misturar(b.beira.chao[0], Paleta.PRETO, 0.35f)
     }
 
-    /** As luzes do mapa e a do herói: no escuro, ele sempre enxerga em volta. */
-    private fun luzes(): List<Lume> =
-        ex.mapa.ambientacao.lumes + Lume(ex.heroi.x.roundToInt(), ex.heroi.y.roundToInt() - CENTRO_DO_CORPO, 0, RAIO_DA_LUZ_DO_HEROI)
+    /** As luzes do mapa, a do baú que se abre e a do herói: no escuro, ele sempre enxerga em volta. */
+    private fun luzes(): List<Lume> = buildList {
+        addAll(ex.mapa.ambientacao.lumes)
+        add(Lume(ex.heroi.x.roundToInt(), ex.heroi.y.roundToInt() - CENTRO_DO_CORPO, 0, RAIO_DA_LUZ_DO_HEROI))
+        achado?.let { a -> add(Lume(a.luzX, a.luzY, LUZ_DO_BAU, (74 * a.clareia()).roundToInt().coerceAtLeast(4))) }
+    }
+
+    /** Onde os pés do herói aparecem: no lugar dele, ou um passo para trás, com o susto do baú que se abriu. */
+    private fun pesDoHeroi(): Pair<Float, Float> {
+        val (dx, dy) = achado?.recuo() ?: (0f to 0f)
+        return ex.heroi.x + dx to ex.heroi.y + dy
+    }
 
     /** O que fica rente ao chão: o brilho da água, o vento no trigo, as sombras e a marca do toque. */
     private fun noChao(p: Pincel, v: Vista) {
         vida.noChao(p, t, v.largura, v.altura, v.camera)
+        passos.noChao(p, t)
         marca(p)
+        achado?.noChao(p)
         // As sombras de quem anda: embaixo de tudo o que fica em pé.
-        sombra(p, ex.heroi.x, ex.heroi.y, 5)
+        val (hx, hy) = pesDoHeroi()
+        sombra(p, hx, hy, 5)
+        comitiva?.let { fila -> for (s in fila.gente) sombra(p, s.x, s.y, 5) }
         for (m in ex.moradores) if (!m.oculto) sombra(p, m.andarilho.x, m.andarilho.y, if (m.morador.crianca) 4 else 5)
     }
 
     private fun sombra(p: Pincel, x: Float, y: Float, raio: Int) {
+        // No mato alto e dentro da água, o chão não se vê.
+        if (passos.noMato(x, y) || passos.naAgua(x, y)) return
         p.elipseCheia(x.roundToInt(), y.roundToInt() + 1, raio, 2, SOMBRA)
     }
 
@@ -265,20 +369,35 @@ class TelaExploracao(
             x > v.camera.esquerda - folga && x < v.camera.esquerda + v.largura + folga &&
                 y > v.camera.topo - folga && y < v.camera.topo + v.altura + folga + 30
 
+        /** Alguém com os pés em ([x], [y]), [sobe] pixels no ar; no mato alto, as pernas somem nele. */
+        fun gente(andar: Andar, x: Float, y: Float, sobe: Int, direcao: Direcao, quadro: Int) {
+            lista += Ator((y + 3f).toInt()) {
+                andar.desenhar(p, x.roundToInt(), y.roundToInt() - sobe, direcao, quadro)
+                if (passos.noMato(x, y)) passos.matoNaFrente(p, x.roundToInt(), y.roundToInt(), t)
+                if (passos.naAgua(x, y)) passos.aguaNaFrente(p, x.roundToInt(), y.roundToInt(), t)
+            }
+        }
+
         val h = ex.heroi
-        lista += Ator((h.y + 3f).toInt()) { andarDoHeroi.desenhar(p, h.x.roundToInt(), h.y.roundToInt(), h.direcao, h.quadro) }
-        for (m in ex.moradores) {
+        val (hx, hy) = pesDoHeroi()
+        gente(andarDoHeroi, hx, hy, achado?.pulo() ?: 0, direcaoDoHeroi(), if (h.andando) h.quadro else Andar.parado(t, 0))
+        comitiva?.let { fila ->
+            for ((i, s) in fila.gente.withIndex()) gente(s.andar, s.x, s.y, 0, s.direcao, if (s.andando) s.quadro else Andar.parado(t, i + 1))
+        }
+        for ((i, m) in ex.moradores.withIndex()) {
             val a = m.andarilho
             if (m.oculto || !aparece(a.x, a.y)) continue
             val sobe = if (m.morador.quem == falante) pulinhoDaFala() else 0
-            lista += Ator((a.y + 3f).toInt()) { andarDo(m).desenhar(p, a.x.roundToInt(), a.y.roundToInt() - sobe, a.direcao, a.quadro) }
+            gente(andarDo(m), a.x, a.y, sobe, a.direcao, if (a.andando) a.quadro else Andar.parado(t, i + 5))
         }
+        achado?.let { a -> lista += Ator(a.chaoDoBau) { a.luz(p) } }
         for (b in ex.bandos) {
             val a = b.andarilho
             if (!aparece(a.x, a.y)) continue
             lista += Ator((a.y + 3f).toInt()) { bando(p, b) }
         }
         lista += vida.atores(p, t, v.largura, v.altura, v.camera)
+        lista += passarinhos.atores(p, t, v.largura, v.altura, v.camera)
         return lista
     }
 
@@ -319,6 +438,8 @@ class TelaExploracao(
                 p.elipseCheia(x, y + 1, 6, 2, SOMBRA)
                 val dormindo = m.dormindo && b.disfarcado
                 figuraDa(m.especie, dormindo).desenhar(p, x, y - if (dormindo) 0 else passo, esquerda)
+                if (passos.noMato(x.toFloat(), y.toFloat())) passos.matoNaFrente(p, x, y, t, meia = 10)
+                if (passos.naAgua(x.toFloat(), y.toFloat())) passos.aguaNaFrente(p, x, y, t, meia = 9)
             }
         }
     }
@@ -385,7 +506,7 @@ class TelaExploracao(
             n.desenhar(p, x0, topo - 7, Fontes.mini, "NV", 0)
         }
         if (conversando) quemFala(p, ap, v)
-        if (conversando || emboscada >= 0f) return
+        if (conversando || emboscada >= 0f || achado != null) return
         val foco = ex.emFoco()
         val seta = Interface.SETA_BAIXO
         baloes(p, ap, v, foco, seta.altura + 2)
@@ -728,6 +849,23 @@ class TelaExploracao(
         private const val ALTURA_DE_QUEM_ANDA = 24f
 
         private val SOMBRA = Cor.comAlfa(Paleta.PRETO, 70)
+
+        /** Quem está a mais do que isto do herói, em pixels, não aparece na tela: não marca o chão. */
+        private const val LONGE_DA_TELA = 170f
+
+        /** Parado por tantos segundos, o herói olha em volta; e de novo a cada tantos. */
+        private const val ESPERA_DE_OLHAR = 4f
+        private const val VOLTA_DE_OLHAR = 6.5f
+
+        private val LUZ_DO_BAU = Cor.rgb(0xFFD868)
+
+        /** O baú um pixel para o lado: ele treme antes de abrir. */
+        private val BAU_TREMENDO: Sprite by lazy {
+            val s = Construcoes.BAU
+            val img = Imagem(s.largura + 2, s.altura)
+            for (y in 0 until s.altura) for (x in 0 until s.largura) img[x + 2, y] = s[x, y]
+            Sprite.de(img)
+        }
 
         /** O espantalho fingindo ser um espantalho qualquer: com os olhos apagados. */
         private val ESPANTALHO_DORMINDO: Figura by lazy {

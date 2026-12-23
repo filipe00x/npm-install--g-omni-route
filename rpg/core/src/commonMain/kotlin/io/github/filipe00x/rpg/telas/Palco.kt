@@ -171,7 +171,7 @@ class EmCena internal constructor(val quem: Personagem?, private val desenho: De
         altura + if (pulos > 0) sin((tempoDoPulo % TEMPO_DO_PULO) / TEMPO_DO_PULO * PI.toFloat()) * alturaDoPulo else 0f
 
     internal fun desenhar(p: Pincel, t: Float, tremor: Int = 0, tinta: Int? = null) {
-        val quadro = if (velocidade > 0f) (tempoAndando * velocidade / TILE * 2.2f).toInt() else 0
+        val quadro = if (velocidade > 0f) (tempoAndando * velocidade / TILE * 2.2f).toInt() else if (caido) 0 else Andar.parado(t, quem?.ordinal ?: 3)
         val flutua = if (voa && !caido) sin(t * 5f + lugarX) * 1.6f else 0f
         // Quem caiu ofega: o corpo sobe e desce um pixel.
         val ofega = if (caido && !voa && sin(t * 4.5f) > 0.3f) 1 else 0

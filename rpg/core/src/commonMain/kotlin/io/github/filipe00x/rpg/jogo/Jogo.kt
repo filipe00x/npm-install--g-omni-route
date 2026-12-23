@@ -57,6 +57,7 @@ import io.github.filipe00x.rpg.mundo.Morador
 import io.github.filipe00x.rpg.mundo.Ponto
 import io.github.filipe00x.rpg.mundo.Regiao
 import io.github.filipe00x.rpg.mundo.TipoDePonto
+import io.github.filipe00x.rpg.telas.Achado
 import io.github.filipe00x.rpg.telas.AlvoDaMissao
 import io.github.filipe00x.rpg.telas.Andar
 import io.github.filipe00x.rpg.telas.Aparelho
@@ -67,6 +68,7 @@ import io.github.filipe00x.rpg.telas.CenaDeMenu
 import io.github.filipe00x.rpg.telas.CenaViva
 import io.github.filipe00x.rpg.telas.Chegada
 import io.github.filipe00x.rpg.telas.Cinema
+import io.github.filipe00x.rpg.telas.Comitiva
 import io.github.filipe00x.rpg.telas.CoresDoLugar
 import io.github.filipe00x.rpg.telas.Despertar
 import io.github.filipe00x.rpg.telas.EspacoDaMontagem
@@ -85,6 +87,7 @@ import io.github.filipe00x.rpg.telas.Passagem
 import io.github.filipe00x.rpg.telas.Resultado
 import io.github.filipe00x.rpg.telas.RitmoDaFala
 import io.github.filipe00x.rpg.telas.SecaoDaLoja
+import io.github.filipe00x.rpg.telas.Seguidor
 import io.github.filipe00x.rpg.telas.TelaCriacao
 import io.github.filipe00x.rpg.telas.TelaDaDerrota
 import io.github.filipe00x.rpg.telas.TelaDaVitoria
@@ -403,6 +406,7 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
             desenhoGrande = null
             andarGuardado = null
             andarDosMoradores.clear()
+            andarDosCompanheiros.clear()
         }
     }
 
@@ -1639,11 +1643,23 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
     // Os desenhos de quem anda no mapa, guardados até o equipamento (ou a aparência) mudar.
     private var andarGuardado: Andar? = null
     private val andarDosMoradores = mutableMapOf<Morador, Andar>()
+    private val andarDosCompanheiros = mutableMapOf<Companheiro, Andar>()
 
     private fun andarDoHeroi(): Andar {
         val p = partida ?: return Andar.de(Heroi.andandoNoMapa(Aparencia()))
         conferirDesenhos(p)
         return andarGuardado ?: Andar.de(Heroi.andandoNoMapa(p.aparencia, p.equipamento)).also { andarGuardado = it }
+    }
+
+    /** Os companheiros da partida, em fila atrás do herói no mapa [ex]. */
+    private fun comitiva(p: Partida, ex: Exploracao): Comitiva? {
+        if (p.companheiros.isEmpty()) return null
+        val gente = p.companheiros.mapNotNull { c ->
+            val f = Elenco.de(c.personagem) ?: return@mapNotNull null
+            val andar = andarDosCompanheiros.getOrPut(c) { Andar.de(Heroi.andandoNoMapa(f.aoLadoDe(p.aparencia), f.equipamento)) }
+            Seguidor(c.personagem, andar)
+        }
+        return Comitiva(gente) { c, l -> ex.campo.livre(c, l) }
     }
 
     /** O desenho de um morador; os da família puxam a pele e o cabelo do herói. */
@@ -1689,7 +1705,10 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
     private inner class Explorando(val ex: Exploracao, entrando: Boolean, private val anuncio: Chegada?) : Modo("mapa") {
         override val temMundo = true
         private val p = partida!!
-        val tela = TelaExploracao(ex, andarDoHeroi(), ::andarDo).also { it.coresDoLugar = CoresDoLugar.de(p.regiao) }
+        val tela = TelaExploracao(ex, andarDoHeroi(), ::andarDo).also {
+            it.coresDoLugar = CoresDoLugar.de(p.regiao)
+            it.comitiva = comitiva(p, ex)
+        }
 
         /** Segundos desde que o nome do lugar começou a aparecer. */
         private var tempoDoAnuncio = 0f
@@ -1723,8 +1742,12 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
         /** Segundos desde que o herói chegou por uma passagem: a tela clareia. */
         private var tempoDaEntrada = if (entrando) 0f else DURACAO_DA_PASSAGEM
 
-        /** No clarão ou na passagem, o herói não anda e os toques não valem. */
-        private val travado: Boolean get() = noClarao || aoEscurecer != null
+        /** O baú que se abre, e o que dizer quando o que havia nele chegar na mão do herói. */
+        private var achado: Achado? = null
+        private var aoChegarOAchado: (() -> Unit)? = null
+
+        /** No clarão, na passagem ou com um baú se abrindo, o herói não anda e os toques não valem. */
+        private val travado: Boolean get() = noClarao || aoEscurecer != null || aoChegarOAchado != null
 
         private var dedoNoMapa = -1
         private var andava = ex.heroi.andando
@@ -1817,7 +1840,9 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
         private fun preparar() {
             conferirMissoes()
             tela.ficha = ficha(p)
-            tela.abertos = abertos(p)
+            // O baú que está se abrindo já conta como aberto na partida, mas a tampa ainda não saltou.
+            tela.abertos = achado?.takeIf { !it.aberto }?.let { abertos(p) - it.bau.id } ?: abertos(p)
+            tela.achado = achado
             tela.emboscada = if (noClarao) tempoDoClarao else -1f
             tela.escuro = escuro()
             tela.conversando = conversando
@@ -1826,7 +1851,7 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
             tela.baloes = baloes
             tela.alvo = alvoDaMissao()
             tela.chegada = anuncio?.takeIf { tempoDoAnuncio < it.duracao && !conversando }?.let { it to tempoDoAnuncio }
-            tela.etiquetaEscondida = avisando
+            tela.etiquetaEscondida = avisando || achado != null
         }
 
         /** O quanto a tela está escura (0 a 1): escurece na passagem e clareia na chegada. */
@@ -1848,6 +1873,8 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
         }
 
         override fun apertar(dedo: Int, x: Int, y: Int, xMundo: Float, yMundo: Float, chave: Any?) {
+            // Um toque enquanto o baú se abre vai direto para o achado.
+            if (aoChegarOAchado != null) achado?.apressar()
             // Os botões valem quando o dedo sai (em tocar); o chão, já no toque.
             if (conversando || travado || chave != null) return
             dedoNoMapa = dedo
@@ -1909,6 +1936,16 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
             if (conversando) {
                 caixa = (caixa + segundos / ABRE_A_CAIXA).coerceAtMost(1f)
                 if (caixa >= 1f) ritmo.andar(segundos)
+            }
+            tela.atualizar(segundos)
+            achado?.let { a ->
+                a.atualizar(segundos)
+                if (a.acabouDeAbrir()) vibrar(60)
+                if (a.pronto) aoChegarOAchado?.let { diz ->
+                    aoChegarOAchado = null
+                    diz()
+                }
+                if (a.acabou) achado = null
             }
             // O anúncio espera a tela clarear.
             if (tempoDaEntrada >= DURACAO_DA_PASSAGEM * 0.6f) tempoDoAnuncio += segundos
@@ -2165,7 +2202,7 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
 
         /** Se o herói chegou perto do lugar de uma missão aceita: a fala da chegada abre ali mesmo. */
         private fun conferirChegada() {
-            if (conversando) return
+            if (conversando || travado) return
             conferirMissoes()
             objetivo?.let { o ->
                 if (o.mapa == ex.mapa.id && chegou(Missoes.HISTORIA, o.coluna + 0.5f, o.linha + 0.5f, o.raio)) {
@@ -2289,11 +2326,25 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
             val ganhou = min(pocoes, cabem)
             p.pocoes += ganhou
             salvar()
-            vibrar(40)
+            vibrar(25)
             val partes = mutableListOf("$ouro de ouro")
             if (ganhou > 0) partes += if (ganhou == 1) "uma poção" else "$ganhou poções"
             val sobra = if (pocoes > ganhou) " A mochila não tem lugar para mais poções." else ""
-            ler(i, "Baú", "Dentro do baú: ${partes.joinToString(" e ")}.$sobra")
+            // A tampa treme, salta, e o texto só vem quando o achado está na mão do herói.
+            achado = Achado(i.ponto, ouro, ganhou)
+            ex.pausado = true
+            aoChegarOAchado = {
+                ler(i, "Baú", "Dentro do baú: ${partes.joinToString(" e ")}.$sobra")
+                aoFecharOBau()
+            }
+        }
+
+        /** Lido o texto, o achado entra na mochila, e o herói continua virado para quem joga. */
+        private fun aoFecharOBau() {
+            aoTerminar = {
+                achado?.guardar()
+                ex.heroi.direcao = Direcao.BAIXO
+            }
         }
 
         /** O que há num baú das outras regiões: o ouro segue o nível dos monstros da área, com uma poção em cada dois. */

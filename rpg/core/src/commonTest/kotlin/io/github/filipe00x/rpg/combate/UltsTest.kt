@@ -119,7 +119,7 @@ class UltsTest {
             val dentro = c.dentro.map { boneco(it.first, it.second) }
             val fora = c.fora.map { boneco(it.first, it.second) }
             // Um boneco com o corpo a 155 px, bem na frente: nenhuma ult chega nele.
-            val longe = boneco(155f + Inimigo.RAIO.getValue(Especie.BONECO), 0f)
+            val longe = boneco(155f + Especie.BONECO.raio, 0f)
             val b = Batalha(campo, heroi(arma), dentro + fora + longe, zonaRaio = 200f)
             if (!comecar(b, dentro.firstOrNull())) {
                 erros += "${arma.name}: a ult não começou"

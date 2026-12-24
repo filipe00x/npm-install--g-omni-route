@@ -253,7 +253,10 @@ internal fun gerarCenas(destino: File, partida: () -> Partida, pedidos: List<Str
     val escolhidos = aparelhos.filter { it.first in pedidos }.ifEmpty { aparelhos.take(2) }
     // `arma:ESPADA_LONGA`: uma luta com ela, dos golpes à ult.
     val armas = pedidos.filter { it.startsWith("arma:") }.map { lutaCom(Arma.valueOf(it.substringAfter(':'))) }
-    val cenas = (CENAS_ANIMADAS.filter { it.nome in pedidos } + armas).ifEmpty { CENAS_ANIMADAS }
+    // `missao:bosque.lobos`: a chegada ao lugar da missão e a luta dela; `bando:bosque.lobos`: um bando do mapa.
+    val missoes = pedidos.filter { it.startsWith("missao:") }.map { chegadaDaMissao(it.substringAfter(':')) }
+    val bandos = pedidos.filter { it.startsWith("bando:") }.map { encontroComBando(it.substringAfter(':')) }
+    val cenas = (CENAS_ANIMADAS.filter { it.nome in pedidos } + armas + missoes + bandos).ifEmpty { CENAS_ANIMADAS }
     for (cena in cenas) for ((aparelho, ap) in escolhidos) {
         val nome = "${cena.nome}-$aparelho"
         var f = cena.preparar(ap, partida)

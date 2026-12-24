@@ -295,9 +295,24 @@ enum class Papel(val vidaEmG: Float, val defesa: Float, val postura: Int, val pe
     CHEFE(152f, 0.20f, 450, 15f),
 }
 
+/** O que um monstro que ataca de longe atira: o desenho do tiro, e se ele põe fogo onde cai. */
+enum class Municao(val queima: Boolean = false) {
+    FOGO(true),
+    VIROTE,
+    SEMENTE,
+    AGUA,
+
+    /** A chama pálida do fátuo: gelada, não queima nada. */
+    CHAMA_FRIA,
+
+    /** O caldo do caldeirão da Bruxa do Brejo. */
+    CALDO,
+}
+
 /**
- * Os monstros e o que cada um faz com o terreno. Por enquanto, os do Vale do Trigo: os animais e os
- * espantalhos que a corrupção dos demônios tomou, e os diabretes que vieram com ela.
+ * Os monstros e o que cada um faz com o terreno, por região. No Vale do Trigo, os animais e os espantalhos que a
+ * corrupção dos demônios tomou, e os diabretes que vieram com ela. As espécies das outras regiões têm corpo, tamanho
+ * e tiro próprios, mas por enquanto lutam como uma das primeiras (veja [como]), até ganharem o kit delas.
  */
 enum class Especie(
     val nome: String,
@@ -326,23 +341,33 @@ enum class Especie(
     val demonio: Boolean = false,
     /** Morto-vivo (a luz também bate mais). */
     val mortoVivo: Boolean = false,
+    /** A espécie que empresta os golpes e o jeito de andar entre eles; null para quem tem os seus. */
+    val como: Especie? = null,
+    /** O raio do corpo, em pixels: até onde os golpes do herói contam que ele vai. */
+    val raio: Float = 7f,
+    /** O tamanho: a área, o alcance e a corrida dos golpes crescem com ele (os chefes de área são maiores). */
+    val porte: Float = 1f,
+    val municao: Municao = Municao.FOGO,
 ) {
     JAVALI(
         "Javali Corrompido", nivel = 3, papel = Papel.BRUTO, voa = false,
         ataque = "Raspa o casco e investe em linha reta, com a linha marcada no chão.",
         terreno = "Se a investida bater numa árvore, pedra, cerca ou casa, ele fica tonto por 3 s.",
         tontoAoBater = 3f,
+        raio = 10f,
     ),
     ESPANTALHO(
         "Espantalho Possuído", nivel = 5, papel = Papel.COMUM, voa = false,
         ataque = "Espera parado no trigo, como um espantalho qualquer, e pula em quem passa perto. Chama corvos.",
         terreno = "O fogo dobra o dano nele, mas, queimando, ele põe fogo no trigo em volta.",
         contraFogo = 2f,
+        raio = 8f,
     ),
     CORVO(
         "Corvo Agourento", nivel = 1, papel = Papel.LACAIO, voa = true,
         ataque = "Voa em bando e mergulha em linha reta.",
         terreno = "Voa por cima de tudo: nem a água nem as árvores o param, mas também não se esconde.",
+        raio = 6f,
     ),
     DIABRETE(
         "Diabrete", nivel = 3, papel = Papel.CONJURADOR, voa = true,
@@ -361,7 +386,167 @@ enum class Especie(
         ajuste = 0.8f,
         faixa = 1..5,
     ),
+
+    /** O chefe da Toca das Brasas: o dobro de um diabrete, de barriga cheia. */
+    FAGULHO(
+        "Fagulho", nivel = 30, papel = Papel.ELITE, voa = true,
+        ataque = "Atira fogo três vezes seguidas, some na fumaça quando o herói encosta e ri dos dois.",
+        terreno = "Voa baixo: as pilastras da toca param as bolas de fogo, mas não param o Fagulho.",
+        voaBaixo = true, faixa = 25..35, demonio = true, como = DIABRETE, raio = 12f, porte = 1.3f,
+    ),
+
+    // ---- Bosque dos Sussurros ----------------------------------------------------------------------
+
+    ARANHICO(
+        "Aranhiço da Copa", nivel = 30, papel = Papel.LACAIO, voa = false,
+        ataque = "Corre em volta do herói e dá o bote em linha reta.",
+        terreno = "Se o bote bater numa árvore, fica tonto. O fogo machuca mais.",
+        contraFogo = 1.5f, faixa = 30..75, como = CORVO, raio = 7f,
+    ),
+    LOBO_SOMBRIO(
+        "Lobo Sombrio", nivel = 34, papel = Papel.BRUTO, voa = false,
+        ataque = "Agacha, põe as orelhas para trás e dá o bote. A matilha espera a vez em volta.",
+        terreno = "O bote que acaba numa árvore deixa o lobo tonto.",
+        tontoAoBater = 3f, contraFogo = 1.5f, faixa = 30..75, como = JAVALI, raio = 9f,
+    ),
+    TOCO_RAIVOSO(
+        "Toco Raivoso", nivel = 38, papel = Papel.COMUM, voa = false,
+        ataque = "Parece um toco qualquer até alguém passar. Pula de raiz, varre com os galhos e acorda os aranhiços que moram nele.",
+        terreno = "O fogo dobra o dano nele, mas, queimando, ele corre e espalha o fogo no mato.",
+        contraFogo = 2f, faixa = 30..75, como = ESPANTALHO, raio = 9f,
+    ),
+    VAGEM_CUSPIDEIRA(
+        "Vagem Cuspideira", nivel = 42, papel = Papel.CONJURADOR, voa = false,
+        ataque = "Incha e cospe sementes duras. De perto, some na terra e brota mais longe.",
+        terreno = "As árvores e as pedras param as sementes.",
+        contraFogo = 2f, faixa = 30..75, como = DIABRETE, raio = 8f, municao = Municao.SEMENTE,
+    ),
+    BUFAMOFO(
+        "Bufamofo", nivel = 40, papel = Papel.COMUM, voa = false,
+        ataque = "Dorme feito cogumelo de enfeite. Acordado, pula em cima do herói e bufa mofo em volta.",
+        terreno = "O fogo dobra o dano nele e queima o mofo.",
+        contraFogo = 2f, faixa = 30..75, como = ESPANTALHO, raio = 8f,
+    ),
+    CERVO_NEGRO(
+        "Cervo Negro", nivel = 50, papel = Papel.BRUTO, voa = false,
+        ataque = "Bate o casco, baixa a galhada e investe em linha reta.",
+        terreno = "A galhada prende na árvore: é a hora de bater.",
+        tontoAoBater = 3f, faixa = 44..75, como = JAVALI, raio = 11f,
+    ),
+    TECELA(
+        "Tecelã de Sombras", nivel = 75, papel = Papel.ELITE, voa = false,
+        ataque = "Salta da teia em cima do herói, varre o chão com as patas e chama as filhas.",
+        terreno = "O fogo machuca mais. Os casulos do ninho param o salto dela.",
+        contraFogo = 1.5f, faixa = 70..80, como = ESPANTALHO, raio = 18f, porte = 1.5f,
+    ),
+
+    // ---- Estrada Real ------------------------------------------------------------------------------
+
+    ELMO_SALTADOR(
+        "Elmo Saltador", nivel = 75, papel = Papel.LACAIO, voa = false,
+        ataque = "Anda aos pulos em volta do herói e morde com a viseira.",
+        terreno = "Se o pulo acabar numa pedra, fica tonto, com o som de um sino.",
+        faixa = 75..135, como = CORVO, raio = 7f,
+    ),
+    ARMADURA_ERRANTE(
+        "Armadura Errante", nivel = 85, papel = Papel.COMUM, voa = false,
+        ataque = "Fica parada como sucata, salta com a espada na mão e bate no peito para chamar os elmos.",
+        terreno = "É ferro: o fogo mal esquenta.",
+        contraFogo = 0.5f, faixa = 75..135, como = ESPANTALHO, raio = 8f,
+    ),
+    BESTEIRO_DE_LATA(
+        "Besteiro de Lata", nivel = 90, papel = Papel.ATIRADOR, voa = false,
+        ataque = "Fica longe e atira virotes. De perto, recua levantando poeira.",
+        terreno = "Árvores, pedras e muros seguram os virotes.",
+        contraFogo = 0.5f, faixa = 75..135, como = DIABRETE, raio = 7f, municao = Municao.VIROTE,
+    ),
+    CAO_INFERNAL(
+        "Cão Infernal", nivel = 95, papel = Papel.BRUTO, voa = false,
+        ataque = "Acende a crina e investe em linha reta.",
+        terreno = "O fogo não faz nada nele. A pedra, sim.",
+        tontoAoBater = 3f, contraFogo = 0f, faixa = 75..135, demonio = true, como = JAVALI, raio = 10f,
+    ),
+    GARGULA(
+        "Gárgula", nivel = 100, papel = Papel.COMUM, voa = true,
+        ataque = "Rodeia o herói pelo alto e mergulha com as garras.",
+        terreno = "Voa por cima de tudo. Depois do mergulho, demora a levantar.",
+        faixa = 90..135, demonio = true, como = CORVO, raio = 7f,
+    ),
+    CAVALEIRO_SOMBRIO(
+        "Cavaleiro Sombrio", nivel = 110, papel = Papel.COMUM, voa = false,
+        ataque = "Salta com a alabarda erguida e varre quem estiver perto.",
+        terreno = "O escudo é pesado: ele não pula longe.",
+        faixa = 100..135, demonio = true, como = ESPANTALHO, raio = 9f,
+    ),
+    BARAO(
+        "Barão de Ferrugem", nivel = 135, papel = Papel.ELITE, voa = false,
+        ataque = "Arrasta a espada, salta com ela por cima da cabeça e chama os elmos do pátio.",
+        terreno = "É ferro velho: o fogo mal esquenta.",
+        contraFogo = 0.5f, faixa = 130..140, como = ESPANTALHO, raio = 14f, porte = 1.35f,
+    ),
+
+    // ---- Lagos de Névoa ----------------------------------------------------------------------------
+
+    GOSMA(
+        "Gosma do Lago", nivel = 135, papel = Papel.LACAIO, voa = false,
+        ataque = "Pula em volta do herói e se atira de boca aberta.",
+        terreno = "É quase toda água: o fogo faz pouco.",
+        contraFogo = 0.5f, faixa = 135..200, como = CORVO, raio = 7f,
+    ),
+    CAGADO_MORDEDOR(
+        "Cágado Mordedor", nivel = 145, papel = Papel.BRUTO, voa = false,
+        ataque = "Entra no casco e rola em linha reta.",
+        terreno = "Se bater numa árvore ou numa pedra, vira de barriga para cima.",
+        tontoAoBater = 3f, faixa = 135..200, como = JAVALI, raio = 11f,
+    ),
+    ENGUIA(
+        "Enguia da Névoa", nivel = 150, papel = Papel.ATIRADOR, voa = true,
+        ataque = "Enche as bochechas e cospe água. De perto, mergulha na névoa e sai mais longe.",
+        terreno = "Nada na névoa como se fosse água: nada no chão a segura.",
+        voaBaixo = true, contraFogo = 0.5f, faixa = 135..200, como = DIABRETE, raio = 8f, municao = Municao.AGUA,
+    ),
+    FATUO(
+        "Fátuo do Brejo", nivel = 160, papel = Papel.CONJURADOR, voa = true,
+        ataque = "Chama para perto, atira a chama fria e se apaga para acender em outro lugar.",
+        terreno = "A chama dele é gelada: não queima o junco.",
+        voaBaixo = true, contraFogo = 0f, faixa = 135..200, mortoVivo = true, como = DIABRETE, raio = 7f, municao = Municao.CHAMA_FRIA,
+    ),
+    PESCADOR_AFOGADO(
+        "Pescador Afogado", nivel = 170, papel = Papel.COMUM, voa = false,
+        ataque = "Salta com o arpão na mão, varre com o cabo e chama o que mora na rede.",
+        terreno = "Está encharcado: o fogo faz pouco.",
+        contraFogo = 0.5f, faixa = 135..200, mortoVivo = true, como = ESPANTALHO, raio = 8f,
+    ),
+    BRUXA(
+        "Bruxa do Brejo", nivel = 200, papel = Papel.ELITE, voa = false,
+        ataque = "Atira o caldo da concha, três vezes seguidas, e some no vapor quando alguém chega perto.",
+        terreno = "As vigas da cabana param o caldo.",
+        faixa = 195..205, demonio = true, como = DIABRETE, raio = 14f, porte = 1.3f, municao = Municao.CALDO,
+    ),
     ;
+
+    /** Quem manda no jeito de lutar: ela mesma, ou a espécie de [como]. */
+    val jeito: Especie get() = como ?: this
+
+    /** Quem ela chama quando grita, para quem luta como o espantalho; null não chama ninguém. */
+    val ajuda: Especie?
+        get() = when (this) {
+            ESPANTALHO -> CORVO
+            TOCO_RAIVOSO, TECELA -> ARANHICO
+            ARMADURA_ERRANTE, BARAO -> ELMO_SALTADOR
+            PESCADOR_AFOGADO -> GOSMA
+            else -> null
+        }
+
+    /** O grito de quem chama. */
+    val grito: String
+        get() = when (this) {
+            TOCO_RAIVOSO -> "TOC TOC!"
+            TECELA -> "TSSSS!"
+            ARMADURA_ERRANTE, BARAO -> "CLANC!"
+            PESCADOR_AFOGADO -> "GLUB!"
+            else -> "CROC!"
+        }
 
     /** A vida no nível da própria espécie. */
     val vida: Int get() = NivelDoMonstro.vida(this, nivel)

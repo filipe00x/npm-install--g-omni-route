@@ -1,13 +1,11 @@
 package io.github.filipe00x.rpg.telas
 
 import io.github.filipe00x.rpg.arte.Construcoes
-import io.github.filipe00x.rpg.arte.Figura
+import io.github.filipe00x.rpg.arte.Gesto
 import io.github.filipe00x.rpg.arte.Interface
 import io.github.filipe00x.rpg.arte.Paleta
 import io.github.filipe00x.rpg.arte.Passos
-import io.github.filipe00x.rpg.arte.Personagens
 import io.github.filipe00x.rpg.arte.TILE
-import io.github.filipe00x.rpg.combate.Especie
 import io.github.filipe00x.rpg.gfx.Cor
 import io.github.filipe00x.rpg.gfx.Fontes
 import io.github.filipe00x.rpg.gfx.Imagem
@@ -190,6 +188,7 @@ class TelaExploracao(
         for (m in ex.moradores) if (!m.oculto && perto(m.andarilho.x, m.andarilho.y)) passos.andou(m, m.andarilho.x, m.andarilho.y, m.andarilho.direcao, t)
         for (b in ex.bandos) if (perto(b.andarilho.x, b.andarilho.y)) passos.andou(b, b.andarilho.x, b.andarilho.y, b.andarilho.direcao, t)
         passarinhos.atualizar(t, h.x, h.y)
+        virada = (virada + (if (enquadrar != null) segundos else -segundos) / VIRADA_DA_CAMERA).coerceIn(0f, 1f)
     }
 
     /** Para onde o herói olha: com o achado na mão, para quem joga; parado faz tempo, para um lado e para o outro. */
@@ -238,8 +237,17 @@ class TelaExploracao(
         // Um mapa que cabe inteiro na tela (a Toca, no celular) fica parado no meio dela.
         val esquerda = if (mapaL <= largura) (mapaL - largura) / 2 else (h.x.roundToInt() - largura / 2).coerceIn(minX, maxX)
         val topo = if (mapaA <= baixo - cima) mapaA / 2 - telaY else (h.y.roundToInt() - CENTRO_DO_CORPO - telaY).coerceIn(minY, maxY)
-        return Vista(largura, altura, Camera(esquerda, topo))
+        if (virada <= 0f) return Vista(largura, altura, Camera(esquerda, topo))
+        // Virada para os monstros: eles ficam no meio do que sobra acima da caixa de texto.
+        val k = Cinema.macio(virada)
+        val meio = (cima + ap.yNoMundo(topoDaFala(ap))) / 2
+        val la = enquadrado.first.roundToInt() - largura / 2
+        val lb = enquadrado.second.roundToInt() - meio
+        return Vista(largura, altura, Camera(esquerda + ((la - esquerda) * k).roundToInt(), topo + ((lb - topo) * k).roundToInt()))
     }
+
+    /** Onde começa a caixa de texto de uma fala no mapa, na interface. */
+    private fun topoDaFala(ap: Aparelho): Int = if (ap.redondo) ap.altura * 47 / 100 else TelaDialogo.yDoPainel(ap)
 
     /**
      * O tile do mapa embaixo do ponto ([xMundo], [yMundo]) da camada do mundo (um toque no chão, que a
@@ -400,6 +408,7 @@ class TelaExploracao(
             if (!aparece(a.x, a.y)) continue
             lista += Ator((a.y + 3f).toInt()) { bando(p, b) }
         }
+        for (tocaia in tocaias) lista += tocaia.atores(p, hx, hy, prontos = emboscada >= 0f, penumbra = ex.mapa.ambientacao.penumbra) { x, y -> aparece(x, y, 70) }
         lista += vida.atores(p, t, v.largura, v.altura, v.camera)
         lista += passarinhos.atores(p, t, v.largura, v.altura, v.camera)
         return lista
@@ -413,6 +422,23 @@ class TelaExploracao(
         return if (r.falando && (r.t * 7f).toInt() % 2 == 0) 1 else 0
     }
 
+    /** Os monstros das missões aceitas, no lugar da luta de cada uma (veja [Tocaia]). */
+    internal var tocaias: Collection<Tocaia> = emptyList()
+
+    /**
+     * O ponto do mapa (em pixels) que a câmera mostra em vez do herói, no meio da parte da tela que a caixa de texto não
+     * cobre: na chegada a uma missão, os monstros dela. Null, ela volta para o herói.
+     */
+    internal var enquadrar: Pair<Float, Float>? = null
+        set(valor) {
+            if (valor != null) enquadrado = valor
+            field = valor
+        }
+    private var enquadrado = 0f to 0f
+
+    /** Quanto a câmera já foi até [enquadrado], de 0 a 1. */
+    private var virada = 0f
+
     /** Um bando: até três dos monstros dele, juntos; quem voa, voa por cima, com a sombra no chão. */
     private fun bando(p: Pincel, b: BandoNoMapa) {
         val a = b.andarilho
@@ -423,25 +449,46 @@ class TelaExploracao(
             Direcao.DIREITA -> false
             else -> ex.heroi.x < a.x
         }
-        val passo = if (a.andando && (a.tempoAndando * 8f).toInt() % 2 == 1) 1 else 0
+        val assustado = b.alerta in 0f..TEMPO_DO_ALERTA
         val monstros = b.bando.monstros.take(3).withIndex().sortedBy { it.value.dl }
+        val espaco = espacoDo(b)
         for ((i, m) in monstros) {
-            var x = ax + (m.dc * 6f).roundToInt()
-            var y = ay + (m.dl * 4f).roundToInt()
-            if (m.especie.voa) {
-                if (b.disfarcado) {
-                    // Os corvos rodeiam o espantalho devagar, como em volta de qualquer espantalho.
-                    val ang = t * 1.1f + i * 2.1f
-                    x = ax + (cos(ang) * 12f).roundToInt()
-                    y = ay + (sin(ang) * 5f).roundToInt()
-                }
-                val voo = 10 + (sin(t * 5f + i) * 1.5f).roundToInt()
-                p.elipseCheia(x, y + 1, 3, 1, SOMBRA)
-                figuraDa(m.especie, dormindo = false).desenhar(p, x, y - voo, esquerda)
-            } else {
-                p.elipseCheia(x, y + 1, 6, 2, SOMBRA)
-                val dormindo = m.dormindo && b.disfarcado
-                figuraDa(m.especie, dormindo).desenhar(p, x, y - if (dormindo) 0 else passo, esquerda)
+            val e = m.especie
+            var x = ax + (m.dc * espaco).roundToInt()
+            var y = ay + (m.dl * espaco * 0.6f).roundToInt()
+            val dormindo = m.dormindo && b.disfarcado
+            val jeito = Bichos.jeito(e)
+            if (b.disfarcado && !dormindo) {
+                // Os lacaios rodeiam devagar quem dorme: os corvos no espantalho, os aranhiços no toco.
+                val ang = t * 1.1f + i * 2.1f
+                x = ax + (cos(ang) * 12f).roundToInt()
+                y = ay + (sin(ang) * 5f).roundToInt()
+            }
+            val pe = a.tempoAndando * 8f + i * 0.7f
+            val gesto = when {
+                dormindo -> Gesto.DORMINDO
+                assustado -> Gesto.ARMANDO
+                jeito == Jeito.VOA || jeito == Jeito.BOIA -> Bichos.batendo(e, t, i)
+                a.andando || b.disfarcado -> if ((if (a.andando) pe else t * 6f + i).toInt() % 2 == 1) Gesto.ANDANDO else Gesto.PARADO
+                // Parado, o bicho respira de vez em quando.
+                else -> if ((t + i * 0.6f) % 2.1f < 0.2f) Gesto.ANDANDO else Gesto.PARADO
+            }
+            val sobe = when {
+                jeito == Jeito.VOA -> VOO + (sin(t * 5f + i) * 1.5f).roundToInt()
+                jeito == Jeito.BOIA -> VOO / 2 + (sin(t * 3f + i) * 1.5f).roundToInt()
+                jeito == Jeito.PULA && a.andando -> (Bichos.pulo(a.tempoAndando * 8f + i) * 6f).roundToInt()
+                // O susto: um pulinho, junto com o "!".
+                assustado && b.alerta < 0.2f -> 3
+                else -> 0
+            }
+            val (rx, ry) = Bichos.sombra(e, sobe.toFloat())
+            p.elipseCheia(x, y + 1, rx, ry, SOMBRA)
+            if (!dormindo) Bichos.porBaixo(p, e, x, y, t)
+            val f = Bichos.de(e)[gesto]
+            Bichos.aro(p, f, x, y - sobe, esquerda, ex.mapa.ambientacao.penumbra)
+            f.desenhar(p, x, y - sobe, esquerda)
+            if (!dormindo) Bichos.porCima(p, e, x, y - sobe, esquerda, t, i + 1)
+            if (!e.voa && sobe == 0) {
                 if (passos.noMato(x.toFloat(), y.toFloat())) passos.matoNaFrente(p, x, y, t, meia = 10)
                 if (passos.naAgua(x.toFloat(), y.toFloat())) passos.aguaNaFrente(p, x, y, t, meia = 9)
             }
@@ -450,18 +497,17 @@ class TelaExploracao(
 
     /** Quanto o bando sobe acima do meio dele: o topo do monstro mais alto (quem voa, no alto do voo). */
     private fun alturaDo(b: BandoNoMapa): Int = b.bando.monstros.take(3).maxOf { m ->
-        val f = figuraDa(m.especie, m.dormindo && b.disfarcado)
-        val voo = if (m.especie.voa) 11 else 0
-        f.pesY + voo - (m.dl * 4f).roundToInt()
+        val voo = when (Bichos.jeito(m.especie)) {
+            Jeito.VOA -> VOO + 1
+            Jeito.BOIA -> VOO / 2 + 1
+            else -> 0
+        }
+        Bichos.de(m.especie).altura + voo - (m.dl * espacoDo(b) * 0.6f).roundToInt()
     }
 
-    private fun figuraDa(e: Especie, dormindo: Boolean): Figura = when (e) {
-        Especie.JAVALI -> Personagens.JAVALI
-        Especie.ESPANTALHO -> if (dormindo) ESPANTALHO_DORMINDO else Personagens.ESPANTALHO
-        Especie.CORVO -> Personagens.CORVO
-        Especie.DIABRETE -> Personagens.DIABRETE_NA_LUTA
-        else -> Personagens.BONECO
-    }
+    /** Quantos pixels separam os monstros de um bando: os grandes andam mais afastados. */
+    private fun espacoDo(b: BandoNoMapa): Float =
+        (b.bando.monstros.take(3).map { Bichos.de(it.especie).base }.average().toFloat() * 1.1f).coerceIn(6f, 13f)
 
     /** O clarão da emboscada: a tela pisca branca duas vezes, as linhas de ação correm para o herói, e o golpe corta a tela. */
     private fun clarao(p: Pincel, v: Vista) {
@@ -855,6 +901,12 @@ class TelaExploracao(
 
         private val SOMBRA = Cor.comAlfa(Paleta.PRETO, 70)
 
+        /** Segundos que a câmera leva do herói até os monstros. */
+        private const val VIRADA_DA_CAMERA = 0.55f
+
+        /** A altura de quem voa num bando. */
+        private const val VOO = 10
+
         /** Quem está a mais do que isto do herói, em pixels, não aparece na tela: não marca o chão. */
         private const val LONGE_DA_TELA = 170f
 
@@ -870,16 +922,6 @@ class TelaExploracao(
             val img = Imagem(s.largura + 2, s.altura)
             for (y in 0 until s.altura) for (x in 0 until s.largura) img[x + 2, y] = s[x, y]
             Sprite.de(img)
-        }
-
-        /** O espantalho fingindo ser um espantalho qualquer: com os olhos apagados. */
-        private val ESPANTALHO_DORMINDO: Figura by lazy {
-            val f = Personagens.ESPANTALHO
-            val apagar = mapOf(
-                Cor.rgb(0xC070F8) to Cor.rgb(0x24140C),
-                Cor.rgb(0xF0D8FF) to Cor.rgb(0x3A2A22),
-            )
-            Figura(f.sprite.recolorir(apagar), f.pesX, f.pesY, f.olhaParaEsquerda)
         }
     }
 }

@@ -52,6 +52,11 @@ class Missao(
     val nivelMinimo: Int = 1,
     /** Os lugares por onde a missão passa antes da luta, na ordem (seguir um rastro, juntar três coisas). */
     val paradas: List<Parada> = emptyList(),
+    /**
+     * Os monstros (pela ordem na luta) que esperam escondidos: no mapa, eles só aparecem quando o herói chega ao lugar.
+     * Os outros ficam à vista de longe.
+     */
+    val tocaia: Set<Int> = emptySet(),
 ) {
     val nivel: Int get() = encontro.nivel ?: encontro.monstros.maxOf { it.especie.nivel }
 
@@ -159,6 +164,7 @@ object Missoes {
                 INABA diz "Tira eles de lá? É logo depois do cruzamento. Use as pedras: javali que bate fica tonto."
             },
             lembrete = fala { INABA diz "Os javalis estão na estrada do sul, logo depois do cruzamento. Cuidado com as presas!" },
+            tocaia = setOf(0, 1),
             chegada = falas {
                 NARRADOR diz "Terra revirada, cerca quebrada e um chapéu de palha pisoteado no meio da estrada."
                 NARRADOR diz "Do mato, dois pares de olhos vermelhos. E um ronco de quem não gosta de visita."
@@ -210,6 +216,7 @@ object Missoes {
                 INABA diz "Vai lá antes que eles queimem a fazenda? O celeiro fica a leste, depois da ponte."
             },
             lembrete = fala { INABA diz "Os diabretes estão atrás do celeiro, a leste da ponte. Não deixa o fogo pegar no trigo!" },
+            tocaia = setOf(0, 1),
             chegada = falas {
                 NARRADOR diz "Atrás do celeiro, um fardo de feno andava sozinho. Embaixo dele, perninhas vermelhas."
             },
@@ -380,6 +387,7 @@ object Missoes {
                 PIARO diz "Ficam ao sul do trigal grande, descendo a estrada. E não pise na brasa, {nome}. Pise no diabrete."
             },
             lembrete = fala { PIARO diz "Os campos queimados ficam ao sul do trigal grande. Fogo que volta toda noite tem dono." },
+            tocaia = setOf(0, 1, 2),
             chegada = falas {
                 NARRADOR diz "No chão de cinza, alguém tinha riscado um desenho com carvão: um sol. Com dois chifres."
                 NARRADOR diz "Do meio dos tocos saíram os desenhistas, com as mãos sujas de carvão. E de fogo."
@@ -444,6 +452,7 @@ object Missoes {
                 PIARO diz "Não precisa vencer rápido. Precisa vencer de pé."
             },
             lembrete = fala { PIARO diz "O cruzamento fica na saída da vila, ao sul da praça. Vença de pé." },
+            tocaia = setOf(0, 1, 2, 3),
             chegada = falas {
                 NARRADOR diz "No cruzamento, o vento parou. Do trigo, do rio e da estrada, vieram todos de uma vez."
             },
@@ -489,21 +498,20 @@ object Missoes {
         Missao(
             "vale.toca", "A Toca das Brasas",
             "O Fagulho, o Diabrete-Mor, lambe as feridas na Toca das Brasas. Vença-o para abrir a estrada.",
-            // Provisório: o chefe de verdade (Encontros.CHEFE_DO_VALE) chega com o combate novo. A luta é
-            // dentro da toca, na câmara do ninho.
+            // Dentro da toca, na câmara do ninho: o Fagulho sai da fenda, com dois diabretes do lado.
             Encontro(
                 "vale.toca", "A Toca das Brasas", Regiao.VALE_DO_TRIGO,
                 heroiColuna = TocaDasBrasas.HEROI_NA_ARENA.first, heroiLinha = TocaDasBrasas.HEROI_NA_ARENA.second,
                 zonaColuna = TocaDasBrasas.CENTRO_DA_ARENA.first, zonaLinha = TocaDasBrasas.CENTRO_DA_ARENA.second,
                 monstros = listOf(
-                    m(Especie.DIABRETE, TocaDasBrasas.FENDA_DO_COVIL.first, TocaDasBrasas.FENDA_DO_COVIL.second),
+                    m(Especie.FAGULHO, TocaDasBrasas.FENDA_DO_COVIL.first, TocaDasBrasas.FENDA_DO_COVIL.second),
                     m(Especie.DIABRETE, 12.5f, 6f),
                     m(Especie.DIABRETE, 18.5f, 6f),
-                    m(Especie.DIABRETE, 15.5f, 7.5f),
                 ),
                 nivel = 30, podeFugir = false, semente = 71, noMapa = TocaDasBrasas.ID,
             ),
             principal = true, quemPede = PIARO, lugar = "a Toca das Brasas",
+            tocaia = setOf(0),
             chegada = falas {
                 NARRADOR diz "O chão da câmara estava quente como pedra de forno. Lá do fundo, da fenda, saiu uma risada fina."
                 FAGULHO diz "Olha só! {O camponês|A camponesa} que brilha! Veio buscar o resto do fogo?"

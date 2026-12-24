@@ -2,6 +2,7 @@ package io.github.filipe00x.rpg.ferramentas
 
 import io.github.filipe00x.rpg.arte.Aparencia
 import io.github.filipe00x.rpg.arte.Arma
+import io.github.filipe00x.rpg.arte.Bicho
 import io.github.filipe00x.rpg.arte.Casas
 import io.github.filipe00x.rpg.arte.Cidades
 import io.github.filipe00x.rpg.arte.Conjunto
@@ -13,9 +14,11 @@ import io.github.filipe00x.rpg.arte.Equipamento
 import io.github.filipe00x.rpg.arte.Estilo
 import io.github.filipe00x.rpg.arte.FigurasDosChefes
 import io.github.filipe00x.rpg.arte.Genero
+import io.github.filipe00x.rpg.arte.Gesto
 import io.github.filipe00x.rpg.arte.Heroi
 import io.github.filipe00x.rpg.arte.LinhaDeArmadura
 import io.github.filipe00x.rpg.arte.Marcos
+import io.github.filipe00x.rpg.arte.Monstros
 import io.github.filipe00x.rpg.arte.Natureza
 import io.github.filipe00x.rpg.arte.Paleta
 import io.github.filipe00x.rpg.arte.Passos
@@ -535,6 +538,12 @@ fun main(args: Array<String>) {
         salvar(folhaDeObjetos(folha, colunas = 9, larguraMaxima = 60), File(destino, "miniaturas.png"))
         return
     }
+    // Os monstros, um por linha, com um desenho para cada gesto: `run --args="monstros pasta"`.
+    if (args.firstOrNull() == "monstros") {
+        val destino = File(args.getOrNull(1) ?: "docs/prova-visual").apply { mkdirs() }
+        salvar(folhaDeMonstros(Monstros.TODOS), File(destino, "monstros.png"))
+        return
+    }
     if (args.firstOrNull() == "elenco") {
         gerarElenco(File(args.getOrNull(1) ?: "build/elenco").apply { mkdirs() }) { img, arquivo -> salvar(img, arquivo) }
         return
@@ -791,6 +800,36 @@ private fun folhaDeObjetos(sprites: List<Pair<String, Sprite>>, colunas: Int = 9
             for (yy in 0 until s.altura) for (xx in 0 until s.largura) quadro.setRGB(xx, yy, s[xx, yy])
             g.drawImage(quadro, x + (larguraQuadro - 8 - s.largura * escala) / 2, y + alturas[i] - 36 - s.altura * escala, s.largura * escala, s.altura * escala, null)
             g.drawImage(rotulo(nome.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() }, Paleta.TEXTO, 1), x + 6, y + alturas[i] - 26, null)
+        }
+        y += alturas[i]
+    }
+    return folha
+}
+
+/** Cada monstro numa linha, um quadro por gesto, em cima de um chão claro (à esquerda) e de um escuro (à direita). */
+private fun folhaDeMonstros(monstros: List<Pair<String, Bicho>>, colunas: Int = 2): BufferedImage {
+    val escala = 3
+    val quadro = 92 * escala
+    val gestos = Gesto.entries
+    val fileiras = monstros.chunked(colunas)
+    val alturas = fileiras.map { f -> f.maxOf { (_, b) -> gestos.maxOf { g -> b[g].pesY } } * escala + 40 }
+    val (folha, g) = novaFolha(colunas * (gestos.size * quadro + 16) + 20, alturas.sum() + 20)
+    var y = 10
+    for ((i, f) in fileiras.withIndex()) {
+        for ((j, par) in f.withIndex()) {
+            val (nome, bicho) = par
+            val x0 = 10 + j * (gestos.size * quadro + 16)
+            for ((k, gesto) in gestos.withIndex()) {
+                val x = x0 + k * quadro
+                g.color = if (k % 2 == 0) Color(0x5E, 0x9A, 0x52) else Color(0x46, 0x5E, 0x4A)
+                g.fillRect(x, y, quadro - 4, alturas[i] - 6)
+                val fig = bicho[gesto]
+                val s = fig.sprite
+                val img = BufferedImage(s.largura, s.altura, BufferedImage.TYPE_INT_ARGB)
+                for (yy in 0 until s.altura) for (xx in 0 until s.largura) img.setRGB(xx, yy, s[xx, yy])
+                g.drawImage(img, x + quadro / 2 - fig.pesX * escala, y + alturas[i] - 34 - fig.pesY * escala, s.largura * escala, s.altura * escala, null)
+                g.drawImage(rotulo(if (k == 0) nome else gesto.name.lowercase(), Paleta.TEXTO, 1), x + 6, y + alturas[i] - 24, null)
+            }
         }
         y += alturas[i]
     }

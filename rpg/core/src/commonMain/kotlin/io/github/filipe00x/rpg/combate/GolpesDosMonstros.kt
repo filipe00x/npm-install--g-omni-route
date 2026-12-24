@@ -241,6 +241,8 @@ object GolpesDosMonstros {
         Especie.ESPANTALHO -> ESPANTALHO
         Especie.DIABRETE -> DIABRETE
         Especie.BONECO -> BONECO
+        // Quem ainda não tem kit próprio usa o da espécie que imita.
+        else -> e.como?.let { da(it) }.orEmpty()
     }
 
     private val CORVO = listOf(MERGULHO, BICADA)

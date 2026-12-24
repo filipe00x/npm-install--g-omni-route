@@ -1,6 +1,12 @@
 package io.github.filipe00x.rpg.jogo
 
-import io.github.filipe00x.rpg.combate.Especie
+import io.github.filipe00x.rpg.combate.Especie.ARMADURA_ERRANTE
+import io.github.filipe00x.rpg.combate.Especie.BARAO
+import io.github.filipe00x.rpg.combate.Especie.BESTEIRO_DE_LATA
+import io.github.filipe00x.rpg.combate.Especie.CAO_INFERNAL
+import io.github.filipe00x.rpg.combate.Especie.CAVALEIRO_SOMBRIO
+import io.github.filipe00x.rpg.combate.Especie.ELMO_SALTADOR
+import io.github.filipe00x.rpg.combate.Especie.GARGULA
 import io.github.filipe00x.rpg.historia.Personagem.BIZEN
 import io.github.filipe00x.rpg.historia.Personagem.DAIGO
 import io.github.filipe00x.rpg.historia.Personagem.ENSO
@@ -22,22 +28,13 @@ import io.github.filipe00x.rpg.mundo.Regiao
  * Ferrugem, e no caminho a cidade conta, sem querer, o que faz com os heróis dela.
  */
 internal object ContosDaEstrada {
-    // Enquanto as armaduras vazias não têm golpes próprios, os bichos do Vale fazem o papel delas.
-    private val ELMO = Especie.CORVO
-    private val ARMADURA = Especie.ESPANTALHO
-    private val BESTEIRO = Especie.DIABRETE
-    private val CAO = Especie.JAVALI
-    private val GARGULA = Especie.CORVO
-    private val CAVALEIRO = Especie.ESPANTALHO
-    private val BARAO = Especie.ESPANTALHO
-
     val contos: Contos = contos(Regiao.ESTRADA_REAL, "estrada") {
         missao("pedagio", "Pedágio", 79) {
             descricao = "Alguém de armadura cobra pedágio na estrada. Valcoroa não tem pedágio."
             quem = DAIGO
             lugar = "a estrada do outro lado do rio"
             ouro = 110
-            luta(14.5f, 33.5f, 1f, 0f, ARMADURA, ELMO, BESTEIRO)
+            luta(14.5f, 33.5f, 1f, 0f, ARMADURA_ERRANTE, ELMO_SALTADOR, BESTEIRO_DE_LATA)
             pedido {
                 DAIGO diz "Você veio pela estrada do oeste? Então me diz uma coisa: cobraram pedágio de você lá?"
                 DAIGO diz "Porque a gente não tem pedágio. E tem alguém de armadura cobrando, com a nossa bandeira."
@@ -59,7 +56,7 @@ internal object ContosDaEstrada {
             quem = BIZEN
             lugar = "a clareira do Bosque de Outono"
             ouro = 130
-            luta(9.5f, 16.5f, 1f, -0.3f, ARMADURA, ARMADURA, ARMADURA)
+            luta(9.5f, 16.5f, 1f, -0.3f, ARMADURA_ERRANTE, ARMADURA_ERRANTE, ARMADURA_ERRANTE)
             pedido {
                 BIZEN diz "Por decreto real, eu fui roubado! Trinta armaduras! Tranquei a oficina, e de manhã, nada!"
                 BIZEN diz "E a porta foi arrombada por dentro. Elas saíram andando, em fila. Em fila! Por decreto, me ajude."
@@ -80,7 +77,8 @@ internal object ContosDaEstrada {
             descricao = "Uma carroça tombou na curva do sul. De noite, alguém chora lá dentro."
             lugar = "a Curva da Carroça"
             ouro = 150
-            luta(11.5f, 43.5f, 1f, 0.25f, ELMO, ARMADURA, BESTEIRO)
+            luta(11.5f, 43.5f, 1f, 0.25f, ELMO_SALTADOR, ARMADURA_ERRANTE, BESTEIRO_DE_LATA, ELMO_SALTADOR)
+            tocaia(0, 2, 3)
             pedido {
                 NARRADOR diz "\"A minha carroça tombou na curva, ao sul da estrada. De noite, alguém chora lá dentro. Eu não olhei.\""
                 NARRADOR diz "\"Pago bem para quem olhar. Ass.: um carroceiro que corre muito.\""
@@ -102,7 +100,8 @@ internal object ContosDaEstrada {
             quem = LOURENCO
             lugar = "o Cemitério dos Cavaleiros"
             ouro = 160
-            luta(74.5f, 15.5f, 0f, -1f, CAVALEIRO, GARGULA, CAVALEIRO)
+            luta(74.5f, 15.5f, 0f, -1f, GARGULA, CAVALEIRO_SOMBRIO, CAVALEIRO_SOMBRIO, GARGULA, dormindo = setOf(GARGULA))
+            tocaia(1, 2)
             pedido {
                 LOURENCO diz "Um herói está enterrado no Cemitério dos Cavaleiros. É o que diz a nota 212. Só que ele 'subiu aos céus'."
                 LOURENCO diz "Ou a nota mente, ou o céu mente. Leia a lápide para mim? Eu iria, mas tenho medo de sol."
@@ -126,7 +125,7 @@ internal object ContosDaEstrada {
             lugar = "a cabeceira da Ponte Velha"
             ouro = 90
             pocoes = 3
-            luta(35.5f, 45.5f, 1f, 0f, ARMADURA, BESTEIRO, ARMADURA, ELMO)
+            luta(35.5f, 45.5f, 1f, 0f, ARMADURA_ERRANTE, BESTEIRO_DE_LATA, ARMADURA_ERRANTE, ELMO_SALTADOR)
             pedido {
                 NORI diz "São onze crianças, e hoje não tem pão. A carroça da farinha não passou da Ponte Velha."
                 NORI diz "Levaram as rodas, os pregos e as panelas. A farinha, largaram no chão. Quem rouba panela de órfão?"
@@ -148,7 +147,7 @@ internal object ContosDaEstrada {
             quem = RAIKA
             lugar = "o acampamento da Muralha Velha"
             ouro = 200
-            luta(76.5f, 36.5f, 1f, 0.05f, ARMADURA, ARMADURA, ARMADURA)
+            luta(76.5f, 36.5f, 1f, 0.05f, ARMADURA_ERRANTE, ARMADURA_ERRANTE, ARMADURA_ERRANTE, dormindo = setOf(ARMADURA_ERRANTE))
             pedido {
                 RAIKA diz "Três dos meus pegaram um contrato sem assinatura. Eu mandei não pegar. Eles foram."
                 RAIKA diz "Ontem, três armaduras vieram até a minha porta, bateram e caíram. Eram as deles. Vazias."
@@ -170,7 +169,8 @@ internal object ContosDaEstrada {
             quem = HIDEMARO
             lugar = "o portão da Muralha Velha"
             ouro = 260
-            luta(73f, 32.5f, 0f, -1f, ARMADURA, CAVALEIRO, ARMADURA)
+            luta(73f, 32.5f, 0f, -1f, ARMADURA_ERRANTE, CAVALEIRO_SOMBRIO, ARMADURA_ERRANTE)
+            tocaia(0, 2)
             pedido {
                 HIDEMARO diz "A armadura do Capitão Mamoru ficava naquele pedestal. Ontem ela desceu. Eu olhei. Ela me olhou."
                 HIDEMARO diz "Ele sumiu há quarenta e cinco anos. O Hierofante diz que tudo vai bem. Você vai lá ver se vai bem?"
@@ -193,7 +193,7 @@ internal object ContosDaEstrada {
             quem = ENSO
             lugar = "a pilha de elmos do Ferro-Velho"
             ouro = 320
-            luta(53.5f, 47.5f, 1f, 0f, BESTEIRO, ELMO, ELMO, ARMADURA)
+            luta(53.5f, 47.5f, 1f, 0f, BESTEIRO_DE_LATA, ELMO_SALTADOR, ELMO_SALTADOR, ARMADURA_ERRANTE)
             pedido {
                 ENSO diz "Roubaram um livro do templo. Capa preta, fecho de ouro. Traga fechado, {meu filho|minha filha}."
                 ENSO diz "Não é que você não possa abrir. É que você não precisa. A diferença é pequena, e chama-se fé."
@@ -218,7 +218,7 @@ internal object ContosDaEstrada {
             noMapa = ForteDeFerrugem.ID
             ouro = 400
             depoisDe("contrato")
-            luta(ForteDeFerrugem.HEROI_NA_ARENA.first, ForteDeFerrugem.HEROI_NA_ARENA.second, 0f, -1f, ARMADURA, BESTEIRO, BARAO, BESTEIRO, ARMADURA)
+            luta(ForteDeFerrugem.HEROI_NA_ARENA.first, ForteDeFerrugem.HEROI_NA_ARENA.second, 0f, -1f, ELMO_SALTADOR, BARAO, BESTEIRO_DE_LATA)
             pedido {
                 RAIKA diz "Já sei quem manda nelas. No Ferro-Velho tem um forte, e nele uma armadura feita com pedaço de todo mundo."
                 RAIKA diz "Chamam de Barão. Ele junta ferro porque quer um corpo. Enquanto ele mandar, nenhuma caravana passa."
@@ -234,15 +234,15 @@ internal object ContosDaEstrada {
         }
 
         // ---- Os bandos --------------------------------------------------------------------------------------
-        bando("patrulha", "Patrulha vazia", listOf(ARMADURA, ELMO), listOf("Estrada do Oeste", "Ponte Velha", "Muralha Velha"))
-        bando("elmos", "Elmos saltadores", listOf(ELMO, ELMO, ELMO), listOf("Estrada do Oeste", "Bosque de Outono", "Curva da Carroça", "Oficina"))
-        bando("caes", "Cães infernais", listOf(CAO, CAO), listOf("Bosque de Outono", "Curva da Carroça"))
-        bando("matilha", "Uma matilha de brasa", listOf(CAO, CAO, CAO), listOf("Curva da Carroça", "Muralha Velha"), aPartirDe = 84, peso = 0.6f)
-        bando("cemiterio", "Guarda do cemitério", listOf(CAVALEIRO, GARGULA), listOf("Cemitério dos Cavaleiros"), dormindo = setOf(CAVALEIRO))
+        bando("patrulha", "Patrulha vazia", listOf(ARMADURA_ERRANTE, ELMO_SALTADOR, ARMADURA_ERRANTE), listOf("Estrada do Oeste", "Ponte Velha", "Muralha Velha"))
+        bando("elmos", "Elmos saltadores", listOf(ELMO_SALTADOR, ELMO_SALTADOR, ELMO_SALTADOR, ELMO_SALTADOR), listOf("Estrada do Oeste", "Bosque de Outono", "Curva da Carroça", "Oficina"))
+        bando("caes", "Cães infernais", listOf(CAO_INFERNAL, CAO_INFERNAL), listOf("Bosque de Outono", "Curva da Carroça"))
+        bando("matilha", "Uma matilha de brasa", listOf(CAO_INFERNAL, CAO_INFERNAL, CAO_INFERNAL), listOf("Curva da Carroça", "Muralha Velha"), aPartirDe = 84, peso = 0.6f)
+        bando("cemiterio", "Guarda do cemitério", listOf(CAVALEIRO_SOMBRIO, GARGULA, GARGULA), listOf("Cemitério dos Cavaleiros"), dormindo = setOf(CAVALEIRO_SOMBRIO, GARGULA))
         bando("gargulas", "Gárgulas do muro", listOf(GARGULA, GARGULA, GARGULA), listOf("Cemitério dos Cavaleiros", "Muralha Velha"), aPartirDe = 92)
-        bando("saque", "Saqueadores de lata", listOf(BESTEIRO, ARMADURA, ELMO), listOf("Ponte Velha", "Ferro-Velho"))
-        bando("sucata", "Ferro com fome", listOf(ARMADURA, ARMADURA, BESTEIRO), listOf("Ferro-Velho", "Oficina", "Depósito"))
-        bando("sombrio", "Cavaleiro sombrio", listOf(CAVALEIRO, BESTEIRO), listOf("Muralha Velha", "Ferro-Velho", "Depósito"), aPartirDe = 112, peso = 0.5f)
+        bando("saque", "Saqueadores de lata", listOf(BESTEIRO_DE_LATA, ARMADURA_ERRANTE, ELMO_SALTADOR), listOf("Ponte Velha", "Ferro-Velho"))
+        bando("sucata", "Ferro com fome", listOf(ARMADURA_ERRANTE, ARMADURA_ERRANTE, BESTEIRO_DE_LATA), listOf("Ferro-Velho", "Oficina", "Depósito"))
+        bando("sombrio", "Cavaleiro sombrio", listOf(CAVALEIRO_SOMBRIO, BESTEIRO_DE_LATA), listOf("Muralha Velha", "Ferro-Velho", "Depósito"), aPartirDe = 112, peso = 0.5f)
 
         // ---- O dia a dia ------------------------------------------------------------------------------------
         prosa(DAIGO) {

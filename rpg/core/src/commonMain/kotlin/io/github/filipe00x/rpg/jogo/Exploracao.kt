@@ -2,6 +2,7 @@ package io.github.filipe00x.rpg.jogo
 
 import io.github.filipe00x.rpg.arte.TILE
 import io.github.filipe00x.rpg.combate.Campo
+import io.github.filipe00x.rpg.combate.Papel
 import io.github.filipe00x.rpg.mundo.Incendio
 import io.github.filipe00x.rpg.mundo.MapaRegiao
 import io.github.filipe00x.rpg.mundo.Morador
@@ -289,10 +290,11 @@ class BandoNoMapa(val bando: Bando, val nivel: Int, val casaColuna: Int, val cas
     val linha: Int get() = andarilho.linha
 
     /**
-     * Se o bando parece parte do campo: um espantalho dormindo (os corvos dele voam por perto). Ele não
-     * ronda e só acorda com o herói bem perto; de longe, é só mais um espantalho.
+     * Se o bando parece parte do campo: um espantalho, um toco ou um cogumelo dormindo, com os lacaios dele (os
+     * corvos, os aranhiços) por perto. Ele não ronda e só acorda com o herói bem perto; de longe, é só enfeite.
      */
-    val disfarcado: Boolean get() = bando.monstros.any { it.dormindo } && bando.monstros.all { it.dormindo || it.especie.voa }
+    val disfarcado: Boolean
+        get() = bando.monstros.any { it.dormindo } && bando.monstros.all { it.dormindo || it.especie.papel == Papel.LACAIO }
 
     /** Indo de volta para a toca (depois de desistir do herói). */
     private var voltando = false

@@ -215,9 +215,20 @@ internal class EscritaDaMissao(
         encontro = emLeque("$prefixo.$id", nome, regiao, c, l, dc, dl, monstros.toList(), dormindo, nivel, podeFugir, semente, noMapa)
     }
 
+    /**
+     * Quem espera escondido até o herói chegar perto, pela ordem na luta; sem dizer quem, todos. Os outros monstros
+     * ficam à vista no lugar da missão. Vem depois da [luta].
+     */
+    fun tocaia(vararg quais: Int) {
+        val todos = encontro?.monstros?.indices ?: error("A tocaia da missão $id vem depois da luta")
+        tocaia = if (quais.isEmpty()) todos.toSet() else quais.toSet()
+    }
+
+    private var tocaia: Set<Int> = emptySet()
+
     fun pronta() = Missao(
         "$prefixo.$id", nome, descricao, encontro ?: error("A missão $id não tem luta"), principal, quem, lugar, pedido, lembrete, chegada, fim,
-        Presente(ouro, pocoes), anteriores, aPartirDe ?: antes(), paradas,
+        Presente(ouro, pocoes), anteriores, aPartirDe ?: antes(), paradas, tocaia,
     )
 
     /** Uns 15% da faixa da região antes do nível da missão, mas nunca antes do começo da região. */

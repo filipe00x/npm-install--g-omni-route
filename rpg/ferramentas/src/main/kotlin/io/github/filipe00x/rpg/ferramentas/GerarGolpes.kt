@@ -19,7 +19,7 @@ private const val NIVEL = 28
 private const val A_MAIS = 14
 
 /** Uma armadura que combina com a classe de cada arma. */
-private fun conjuntoDa(t: TipoDeArma): Conjunto = when (t) {
+internal fun conjuntoDa(t: TipoDeArma): Conjunto = when (t) {
     TipoDeArma.ESPADA -> Conjunto.CAVALEIRO
     TipoDeArma.LANCA -> Conjunto.VANGUARDA
     TipoDeArma.MACHADO -> Conjunto.DRAGONARIO

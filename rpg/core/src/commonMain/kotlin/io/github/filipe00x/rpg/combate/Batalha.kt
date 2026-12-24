@@ -561,7 +561,7 @@ class Inimigo(
     internal var entradaY = 0f
 
     val vivo get() = estado != Estado.MORTO
-    val raio get() = RAIO.getValue(especie)
+    val raio get() = especie.raio
 
     /**
      * A área do golpe que ele prepara, com marca no chão ou sem (os golpes leves); null fora do preparo e nos
@@ -577,12 +577,15 @@ class Inimigo(
     /** O aviso no chão do golpe que ele está preparando (os golpes leves não marcam o chão). */
     fun aviso(): Aviso? = if (golpe?.leve == true) null else areaDoGolpe()
 
-    internal fun area(g: GolpeDoMonstro, carga: Float, falta: Float): Aviso = when (g.forma) {
-        FormaDoGolpe.CIRCULO -> Aviso.Circulo(miraX, miraY, g.tamanho, carga, falta)
-        FormaDoGolpe.LINHA -> Aviso.Linha(x, y, fimX, fimY, g.tamanho, carga, falta)
-        FormaDoGolpe.LEQUE -> Aviso.Leque(x, y, g.tamanho, direcao, g.abertura * GRAU, carga, falta)
-        FormaDoGolpe.RODA -> Aviso.Circulo(x, y, g.tamanho, carga, falta)
-        FormaDoGolpe.ANEL -> Aviso.Anel(x, y, g.abertura, g.tamanho, carga, falta)
+    internal fun area(g: GolpeDoMonstro, carga: Float, falta: Float): Aviso {
+        val tamanho = g.tamanho * especie.porte
+        return when (g.forma) {
+            FormaDoGolpe.CIRCULO -> Aviso.Circulo(miraX, miraY, tamanho, carga, falta)
+            FormaDoGolpe.LINHA -> Aviso.Linha(x, y, fimX, fimY, tamanho, carga, falta)
+            FormaDoGolpe.LEQUE -> Aviso.Leque(x, y, tamanho, direcao, g.abertura * GRAU, carga, falta)
+            FormaDoGolpe.RODA -> Aviso.Circulo(x, y, tamanho, carga, falta)
+            FormaDoGolpe.ANEL -> Aviso.Anel(x, y, g.abertura * especie.porte, tamanho, carga, falta)
+        }
     }
 
     /** Quanto falta para o golpe que ele prepara sair, em segundos. */
@@ -601,9 +604,6 @@ class Inimigo(
         /** Segundos de brilho antes do golpe leve. */
         const val BRILHO = 0.2f
         internal const val GRAU = (PI / 180.0).toFloat()
-        internal val RAIO = mapOf(
-            Especie.JAVALI to 10f, Especie.ESPANTALHO to 8f, Especie.CORVO to 6f, Especie.DIABRETE to 7f, Especie.BONECO to 7f,
-        )
     }
 }
 
@@ -703,6 +703,9 @@ class Tiro(
     /** O monstro que atirou (o pavês lunar devolve o tiro para ele). */
     internal var dono: Inimigo? = null
 
+    /** O que ele atirou: fogo, a não ser que a espécie atire outra coisa. */
+    val municao: Municao get() = dono?.especie?.municao ?: Municao.FOGO
+
     /** O tiro é do herói, mesmo sem golpe (a bola de fogo devolvida). */
     internal var doHeroi = false
 
@@ -778,9 +781,9 @@ sealed class Efeito(val x: Float, val y: Float, val duracao: Float) {
 
     /**
      * Um tiro que bateu numa árvore ou pedra, uma explosão de fogo ou um monstro que bateu em alguma coisa. Do
-     * [demonio] não sai luz santa: as faíscas são de brasa.
+     * [demonio] não sai luz santa: as faíscas são de brasa. O que o tiro de um monstro espalha é da cor da [municao].
      */
-    class Impacto(x: Float, y: Float, val fogo: Boolean, val demonio: Boolean = false) : Efeito(x, y, 0.4f)
+    class Impacto(x: Float, y: Float, val fogo: Boolean, val demonio: Boolean = false, val municao: Municao? = null) : Efeito(x, y, 0.4f)
 
     /** A onda de uma habilidade de área (a de um [demonio] é de brasa e fumaça, nunca dourada). */
     class Onda(x: Float, y: Float, val raio: Float, val ult: Boolean, val demonio: Boolean = false) : Efeito(x, y, if (ult) 0.6f else 0.4f)
@@ -2046,9 +2049,9 @@ class Batalha(
         }
         if (m.especie.voa) {
             val base = when {
-                // O corvo desce no mergulho e pousa no descanso.
-                m.especie == Especie.CORVO && m.estado == Estado.ATACANDO -> 3f
-                m.especie == Especie.CORVO && m.estado == Estado.DESCANSANDO -> 0f
+                // Quem luta como o corvo desce no mergulho e pousa no descanso.
+                m.especie.jeito == Especie.CORVO && m.estado == Estado.ATACANDO -> 3f
+                m.especie.jeito == Especie.CORVO && m.estado == Estado.DESCANSANDO -> 0f
                 else -> Inimigo.ALTURA_DO_VOO
             }
             m.altura += (base - m.altura) * min(1f, dt * 8f)
@@ -2070,8 +2073,8 @@ class Batalha(
                 ferir(m, d, critico = false, deFogo = true)
                 if (!m.vivo) return
             }
-            // O espantalho pegando fogo corre sem rumo e põe fogo no trigo por onde passa.
-            if (m.especie == Especie.ESPANTALHO && m.estado != Estado.FUGINDO && m.estado != Estado.TONTO) {
+            // O espantalho (e o que mais for de palha ou de lenha) pegando fogo corre sem rumo e o espalha.
+            if (m.especie.jeito == Especie.ESPANTALHO && m.especie.contraFogo > 1f && m.especie.papel != Papel.ELITE && m.estado != Estado.FUGINDO && m.estado != Estado.TONTO) {
                 mudar(m, Estado.FUGINDO)
                 m.angulo = sorte.nextFloat() * 2f * PI.toFloat()
             }
@@ -2091,12 +2094,13 @@ class Batalha(
             Estado.PREPARANDO -> preparar(m)
             Estado.ATACANDO -> golpear(m, dt)
             Estado.DESCANSANDO -> if (m.tempo >= (m.golpe?.descanso ?: 0f)) mudar(m, Estado.ANDANDO)
-            else -> when (m.especie) {
+            Estado.DORMINDO -> dormir(m)
+            else -> when (m.especie.jeito) {
                 Especie.JAVALI -> javali(m, dt)
                 Especie.ESPANTALHO -> espantalho(m, dt)
                 Especie.CORVO -> corvo(m, dt)
                 Especie.DIABRETE -> diabrete(m, dt)
-                Especie.BONECO -> boneco(m)
+                else -> boneco(m)
             }
         }
     }
@@ -2118,7 +2122,7 @@ class Batalha(
     /** Tenta começar o golpe [g] mirando em ([alvoX], [alvoY]), que fica a [d] pixels. */
     private fun tentar(m: Inimigo, g: GolpeDoMonstro, d: Float, alvoX: Float = heroi.x, alvoY: Float = heroi.y): Tentativa {
         val i = m.especie.golpes.indexOf(g)
-        if (i < 0 || m.recargas[i] > 0f || m.nivel < g.nivelMinimo || d > g.alcance) return Tentativa.NAO
+        if (i < 0 || m.recargas[i] > 0f || m.nivel < g.nivelMinimo || d > g.alcance * m.especie.porte) return Tentativa.NAO
         // Sob o olhar maldito, ele não salta nem foge.
         if (m.olhado > 0f && (g.execucao == Execucao.SALTO || g == GolpesDosMonstros.PULO_PARA_TRAS)) return Tentativa.NAO
         // No começo da luta, os monstros esperam um instante: é a hora da emboscada.
@@ -2203,7 +2207,7 @@ class Batalha(
                 val dx = alvoX - m.x
                 val dy = alvoY - m.y
                 val n = max(1f, sqrt(dx * dx + dy * dy))
-                val comprimento = if (g.comprimento > 0f) g.comprimento else n + g.alem
+                val comprimento = if (g.comprimento > 0f) g.comprimento * m.especie.porte else n + g.alem
                 if (m.especie.voa) {
                     m.fimX = m.x + dx / n * comprimento
                     m.fimY = m.y + dy / n * comprimento
@@ -2227,9 +2231,10 @@ class Batalha(
                 var x = alvoX
                 var y = alvoY
                 val n = distancia(m.x, m.y, x, y)
-                if (n > g.alcance) {
-                    x = m.x + (x - m.x) / n * g.alcance
-                    y = m.y + (y - m.y) / n * g.alcance
+                val alcance = g.alcance * m.especie.porte
+                if (n > alcance) {
+                    x = m.x + (x - m.x) / n * alcance
+                    y = m.y + (y - m.y) / n * alcance
                 }
                 // E nunca fora da zona.
                 var k = ateABorda(m.x, m.y, x, y, zonaRaio - BORDA_DOS_MONSTROS)
@@ -2278,12 +2283,12 @@ class Batalha(
                 }
                 if (!g.leve) efeitos += Efeito.Marca(a, demonio = m.especie.demonio)
                 if (g.forma == FormaDoGolpe.RODA || g.forma == FormaDoGolpe.CIRCULO) {
-                    if (!g.leve) efeitos += Efeito.Onda(m.x, m.y, g.tamanho, ult = false, demonio = m.especie.demonio)
+                    if (!g.leve) efeitos += Efeito.Onda(m.x, m.y, g.tamanho * m.especie.porte, ult = false, demonio = m.especie.demonio)
                 }
             }
             Execucao.TIRO -> atirar(m, g)
             Execucao.OUTRA -> when (g) {
-                GolpesDosMonstros.CHAMAR_CORVOS -> chamarCorvos(m)
+                GolpesDosMonstros.CHAMAR_CORVOS -> chamarAjuda(m)
                 GolpesDosMonstros.PULO_PARA_TRAS -> puloParaTras(m, g)
                 else -> Unit
             }
@@ -2315,7 +2320,7 @@ class Batalha(
             m.x += (m.fimX - m.x) / falta * passo
             m.y += (m.fimY - m.y) / falta * passo
         }
-        if (!m.acertou && distancia(m.x, m.y, h.x, h.y) < g.tamanho / 2f + 4f) {
+        if (!m.acertou && distancia(m.x, m.y, h.x, h.y) < g.tamanho * m.especie.porte / 2f + 4f) {
             m.acertou = true
             if (!errouCego(m) && ferirHeroi(danoDoGolpe(m, g.dano), m.x, m.y, magico = g.magico, leve = g.leve, quem = m)) {
                 empurrarHeroi(m.fimX - m.saidaX, m.fimY - m.saidaY, g.empurraOHeroi)
@@ -2551,7 +2556,7 @@ class Batalha(
     internal fun corpo(m: Inimigo): Float = when (m.especie.papel) {
         Papel.LACAIO -> CORPO_DO_LACAIO
         Papel.BRUTO -> CORPO_DO_BRUTO
-        Papel.ELITE -> CORPO_DA_ELITE
+        Papel.ELITE -> CORPO_DA_ELITE + (m.especie.porte - 1f) * CORPO_DO_PORTE
         Papel.CHEFE -> CORPO_DO_CHEFE
         else -> CORPO
     }
@@ -2611,22 +2616,23 @@ class Batalha(
         }
     }
 
-    /** O espantalho: dorme no trigo, salta em quem passa, varre a palha de perto e chama corvos. */
+    /** Quem se finge de enfeite (o espantalho, o toco, o cogumelo) só acorda com o herói bem perto. */
+    private fun dormir(m: Inimigo) {
+        if (distancia(m.x, m.y, heroi.x, heroi.y) >= 34f || heroi.escondido) return
+        numero(m.x, m.y - 36f, "!", TipoDeNumero.AVISO)
+        mudar(m, Estado.ANDANDO)
+    }
+
+    /** O espantalho: salta em quem passa, varre a palha de perto e chama corvos. */
     private fun espantalho(m: Inimigo, dt: Float) {
         val h = heroi
         val d = distancia(m.x, m.y, h.x, h.y)
-        if (m.estado == Estado.DORMINDO) {
-            if (d < 34f && !h.escondido) {
-                numero(m.x, m.y - 36f, "!", TipoDeNumero.AVISO)
-                mudar(m, Estado.ANDANDO)
-            }
-            return
-        }
         if (!veOHeroi(m)) {
             vagar(m, dt, 12f)
             return
         }
-        if (inimigos.count { it.vivo && it.especie == Especie.CORVO } < 2 &&
+        val ajuda = m.especie.ajuda
+        if (ajuda != null && inimigos.count { it.vivo && it.especie == ajuda } < 2 &&
             tentar(m, GolpesDosMonstros.CHAMAR_CORVOS, d) == Tentativa.FOI
         ) {
             return
@@ -2652,8 +2658,12 @@ class Batalha(
         tentar(m, GolpesDosMonstros.GIRO_DO_CAJADO, distancia(m.x, m.y, heroi.x, heroi.y))
     }
 
-    /** Chama 2 corvos, que chegam pela borda da zona e não valem nada. Nunca passa de [MAXIMO_DE_VIVOS] vivos. */
-    private fun chamarCorvos(m: Inimigo) {
+    /**
+     * Chama 2 ajudantes (os corvos do espantalho, os elmos da armadura), que chegam pela borda da zona e não valem
+     * nada. Nunca passa de [MAXIMO_DE_VIVOS] vivos.
+     */
+    private fun chamarAjuda(m: Inimigo) {
+        val quem = m.especie.ajuda ?: return
         val vivos = inimigos.count { it.vivo }
         val quantos = min(2, MAXIMO_DE_VIVOS - vivos)
         if (quantos <= 0) return
@@ -2661,14 +2671,21 @@ class Batalha(
         for (k in 0 until quantos) {
             val a = base + if (k == 0) -0.5f else 0.5f
             val r = zonaRaio - BORDA_DOS_MONSTROS - 4f
-            val c = Inimigo(Especie.CORVO, zonaX + cos(a) * r, zonaY + sin(a) * r * Aviso.ACHATAMENTO, nivel = m.nivel, invocado = true)
+            var x = zonaX + cos(a) * r
+            var y = zonaY + sin(a) * r * Aviso.ACHATAMENTO
+            // Quem anda no chão chega por onde dá para pisar.
+            if (!quem.voa && !campo.podePisar(x, y)) pontoNaZona(x, y, r) { px, py -> campo.podePisar(px, py) }?.let { (px, py) ->
+                x = px
+                y = py
+            }
+            val c = Inimigo(quem, x, y, nivel = m.nivel, invocado = true)
             c.recargas[0] = 1.2f + sorte.nextFloat()
             c.angulo = a
             c.lado = if (k == 0) 1f else -1f
             inimigos += c
-            efeitos += Efeito.Penas(c.x, c.y - c.altura)
+            efeitos += if (quem == Especie.CORVO) Efeito.Penas(c.x, c.y - c.altura) else Efeito.Puf(c.x, c.y - 6f)
         }
-        numero(m.x, m.y - 36f, "CROC!", TipoDeNumero.AVISO)
+        numero(m.x, m.y - 36f, m.especie.grito, TipoDeNumero.AVISO)
     }
 
     private fun fugir(m: Inimigo, dt: Float) {
@@ -2745,7 +2762,7 @@ class Batalha(
             py *= ate
             val t = Tiro(
                 TipoDeTiro.BOLA_DE_FOGO, m.x, m.y, m.x + px, m.y + py, danoDoGolpe(m, g.dano),
-                magico = g.magico, velocidade = velocidade, raio = g.tamanho,
+                magico = g.magico, velocidade = velocidade, raio = g.tamanho * m.especie.porte,
             )
             t.bloqueio = campo.linhaDeTiro(t.x, t.y, t.paraX, t.paraY)
             t.dono = m
@@ -2811,7 +2828,7 @@ class Batalha(
             val bloqueio = campo.linhaDeTiro(t.x, t.y, nx, ny)
             if (bloqueio != null) {
                 tiros.remove(t)
-                efeitos += Efeito.Impacto(bloqueio.x, bloqueio.y - 8f, fogo = true)
+                efeitos += Efeito.Impacto(bloqueio.x, bloqueio.y - 8f, fogo = t.municao.queima, municao = t.municao)
                 continue
             }
             t.x = nx
@@ -2848,15 +2865,15 @@ class Batalha(
 
     private fun explodir(t: Tiro) {
         val demonio = t.dono?.especie?.demonio == true
-        efeitos += Efeito.Impacto(t.x, t.y - 4f, fogo = true, demonio = demonio)
+        efeitos += Efeito.Impacto(t.x, t.y - 4f, fogo = t.municao.queima, demonio = demonio, municao = t.municao)
         val area = Aviso.Circulo(t.x, t.y, t.raio, 1f)
         efeitos += Efeito.Marca(area, demonio)
         if (area.dentro(heroi.x, heroi.y)) {
-            if (ferirHeroi(t.dano, t.x, t.y, magico = t.magico, quem = t.dono, tiro = true) && heroi.escudo == 0) {
+            if (ferirHeroi(t.dano, t.x, t.y, magico = t.magico, quem = t.dono, tiro = true) && heroi.escudo == 0 && t.municao.queima) {
                 heroi.queimando = max(heroi.queimando, Incendio.QUEIMADURA_DO_TIRO)
             }
         }
-        campo.fogo.acenderEm(t.x, t.y)
+        if (t.municao.queima) campo.fogo.acenderEm(t.x, t.y)
     }
 
     /** Um número que sobe. Na tela cabem [MAXIMO_DE_NUMEROS]: o mais velho sai. */
@@ -3153,6 +3170,9 @@ class Batalha(
         const val CORPO_DO_LACAIO = 16f
         const val CORPO_DO_BRUTO = 22f
         const val CORPO_DA_ELITE = 24f
+
+        /** Quanto o corpo cresce a cada 1 a mais no porte da espécie (os chefes de área). */
+        const val CORPO_DO_PORTE = 14f
         const val CORPO_DO_CHEFE = 28f
 
         /**

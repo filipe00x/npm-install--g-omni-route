@@ -102,6 +102,7 @@ import io.github.filipe00x.rpg.telas.TelaLista
 import io.github.filipe00x.rpg.telas.TelaLoja
 import io.github.filipe00x.rpg.telas.TelaLuta
 import io.github.filipe00x.rpg.telas.TipoDePassagem
+import io.github.filipe00x.rpg.telas.Tocaia
 import io.github.filipe00x.rpg.telas.Toque
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -1766,6 +1767,17 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
         /** O mapa em que está quem pediu a missão seguida: o de fora ou um prédio da cidade. */
         private var ondeEstaQuemPediu: String? = null
 
+        /** Os monstros que esperam o herói no lugar de cada missão aceita deste mapa, pelo id dela. */
+        private val tocaias = mutableMapOf<String, Tocaia>()
+
+        /** Põe no mapa os monstros das missões em que só falta a luta, e tira os das outras. */
+        private fun arrumarTocaias() {
+            val aqui = aceitas.filter { it.mapa == ex.mapa.id && it.paradaDeAgora(p.marcos) == null }
+            tocaias.keys.retainAll(aqui.map { it.id }.toSet())
+            for (m in aqui) tocaias.getOrPut(m.id) { Tocaia(m) }
+            tela.tocaias = tocaias.values
+        }
+
         private fun conferirMissoes() {
             val chave = listOf(p.marcos.size, p.nivel, p.seguida, p.passo)
             if (chave == chaveDasMissoes) return
@@ -1774,6 +1786,7 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
             seguida = Missoes.seguida(p)
             estadoDaSeguida = seguida?.let { Missoes.estado(it, p) }
             objetivo = Enredo.objetivo(p.passo)
+            arrumarTocaias()
             val gente = ex.moradores.filter { !it.oculto }.map { it.morador.quem } + ex.mapa.pontos.mapNotNull { it.quem }
             baloes = gente.mapNotNull { quem -> Missoes.balao(quem, p)?.let { quem to it } }.toMap()
             val grupo = p.companheiros.map { it.personagem }
@@ -1837,6 +1850,7 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
             val f = falas[fala]
             ritmo.pagina(f.falante, telaDaFala().paginas(ap).getOrElse(pagina) { emptyList() }.filter { it.opcao < 0 }.map { it.texto })
             if (ritmo.grito) vibrar(40)
+            surgirNaHora()
         }
 
         /** Se a página de agora é a das escolhas, mesmo que elas ainda não valham. */
@@ -1951,6 +1965,7 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
                 if (caixa >= 1f) ritmo.andar(segundos)
             }
             tela.atualizar(segundos)
+            for (tocaia in tocaias.values) tocaia.atualizar(segundos)
             achado?.let { a ->
                 a.atualizar(segundos)
                 if (a.acabouDeAbrir()) vibrar(60)
@@ -2234,7 +2249,10 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
                 }
                 // Só conta a missão cujo lugar fica neste mapa (a do Fagulho é dentro da Toca).
                 val raio = if (m.principal) Missoes.RAIO_DA_CHEGADA_NA_PRINCIPAL else Missoes.RAIO_DA_CHEGADA
-                if (m.mapa != ex.mapa.id || !chegou(m.id, m.coluna, m.linha, raio)) continue
+                if (m.mapa != ex.mapa.id) continue
+                // Vindo pelo outro lado, quem o vê primeiro são os monstros.
+                val visto = m.id !in desarmadas && tocaias[m.id]?.percebe(ex.heroi.x, ex.heroi.y, VISTO_PELOS_MONSTROS) == true
+                if (!visto && !chegou(m.id, m.coluna, m.linha, raio)) continue
                 chegarNaMissao(m)
                 return
             }
@@ -2284,14 +2302,39 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
             }
         }
 
+        /** A missão que a crônica está contando na chegada. */
+        private var chegando: Missao? = null
+
+        /** Na última página da última fala da crônica, os escondidos da missão saltam para fora. */
+        private fun surgirNaHora() {
+            val m = chegando ?: return
+            val hora = m.chegada.indexOfLast { it.quem == Personagem.NARRADOR }.coerceAtLeast(0)
+            if (fala < hora || fala == hora && pagina < telaDaFala().paginas(ap).lastIndex) return
+            if (tocaias[m.id]?.surgir() == true) vibrar(60)
+        }
+
         /** A chegada ao lugar: o herói para, a cena conta o que ele vê e pergunta: Lutar ou Agora não. */
         private fun chegarNaMissao(m: Missao) {
             val h = ex.heroi
             h.parar()
             p.posicionar(h.coluna, h.linha)
             vibrar(40)
+            tocaias[m.id]?.let {
+                it.acordar()
+                tela.enquadrar = it.enquadramento(ex.heroi.x, ex.heroi.y)
+            }
             val lista = m.chegada.mapIndexed { k, f -> falaNoMapa(f, if (k == m.chegada.lastIndex) ESCOLHAS_DA_CHEGADA else emptyList()) }
-            abrirConversa(null, lista) { escolha -> if (escolha == 0) clarao { lutarNaMissao(m) } else desarmadas += m.id }
+            chegando = m
+            abrirConversa(null, lista) { escolha ->
+                chegando = null
+                if (escolha == 0) {
+                    clarao { lutarNaMissao(m) }
+                } else {
+                    desarmadas += m.id
+                    tocaias[m.id]?.acalmar()
+                    tela.enquadrar = null
+                }
+            }
         }
 
         /** O clarão acabou: a luta da missão começa no lugar dela. */
@@ -3013,6 +3056,9 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
 
         /** Quanto tempo o aviso fica na tela. */
         const val DURACAO_DO_AVISO = 2f
+
+        /** A que distância (em pixels) os monstros de uma missão, à vista, percebem o herói. */
+        const val VISTO_PELOS_MONSTROS = 34f
 
         /** As escolhas na última fala de um pedido e na chegada ao lugar da missão. */
         val ESCOLHAS_DO_PEDIDO = listOf("Aceitar", "Agora não")

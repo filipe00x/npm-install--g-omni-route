@@ -6,7 +6,6 @@ import io.github.filipe00x.rpg.arte.Figura
 import io.github.filipe00x.rpg.arte.Heroi
 import io.github.filipe00x.rpg.arte.Interface
 import io.github.filipe00x.rpg.arte.Paleta
-import io.github.filipe00x.rpg.arte.Personagens
 import io.github.filipe00x.rpg.arte.PosesDoGolpe
 import io.github.filipe00x.rpg.arte.Solo
 import io.github.filipe00x.rpg.arte.TILE
@@ -24,6 +23,7 @@ import io.github.filipe00x.rpg.combate.Estado
 import io.github.filipe00x.rpg.combate.Execucao
 import io.github.filipe00x.rpg.combate.Incendio
 import io.github.filipe00x.rpg.combate.Inimigo
+import io.github.filipe00x.rpg.combate.Municao
 import io.github.filipe00x.rpg.combate.Paridade
 import io.github.filipe00x.rpg.combate.TipoDeNumero
 import io.github.filipe00x.rpg.combate.TipoDeTiro
@@ -213,7 +213,7 @@ class TelaLuta(
     private val golpesNaTela = GolpesNaTela(batalha, { corpoSemArma }, PosesDoGolpe.armaNaMao(equipamento))
 
     /** A ult quadro a quadro: a carga, a forma no chão, o disparo, o que fica depois e os reforços. */
-    private val ultsNaTela = UltsNaTela(batalha) { m -> figuraDo(m).pesY }
+    private val ultsNaTela = UltsNaTela(batalha) { m -> Bichos.de(m.especie).altura }
 
     /**
      * No celular, o dedo que mira a ult, arrastado a partir do botão dela (na interface), ou null. Na volta ao
@@ -258,7 +258,7 @@ class TelaLuta(
         // mapa (com o herói no meio; no relógio, um pouco acima, por causa dos botões).
         val (cx, cy) = centroDaZona(ap)
         val esquerdaDaZona = batalha.zonaX - cx
-        val topoDaZona = batalha.zonaY - cy + y
+        val topoDaZona = batalha.zonaY - cy + y - subidaPeloChefe(ap, cy)
         val esquerdaDoComeco = focoX - largura / 2f
         val topoDoComeco = focoY - (if (ap.redondo) altura * 44 / 100 else altura / 2)
         val f = (batalha.relogio / ABERTURA_DA_ZONA).coerceIn(0f, 1f)
@@ -271,6 +271,28 @@ class TelaLuta(
             topo += tremorY - batalha.chuteY.roundToInt()
         }
         return Vista(0, y, largura, altura, Camera(esquerda, topo), ap, naInterface)
+    }
+
+    private var subida = 0f
+    private var subidaEm = 0f
+
+    /**
+     * Um chefe alto, lá em cima na zona, ficaria com a cabeça embaixo da caixa do alvo (e, no celular, da contagem):
+     * a câmera sobe devagar, só o que falta para ele aparecer, e desce quando ele desce. [cy] é onde o centro da zona
+     * fica sem isso.
+     */
+    private fun subidaPeloChefe(ap: Aparelho, cy: Float): Float {
+        val livre = if (ap.redondo) ap.yNoMundo(FIM_DO_ALVO_NO_RELOGIO).toFloat() else (ap.margemTopo + RESERVA_DO_TOPO_NO_CELULAR).toFloat()
+        var falta = 0f
+        for (m in batalha.inimigos) {
+            val alto = Bichos.de(m.especie).altura
+            if (!m.vivo || alto <= CABECA) continue
+            falta = maxOf(falta, livre - (cy + m.y - m.altura - alto - batalha.zonaY))
+        }
+        val passou = (batalha.relogio - subidaEm).coerceIn(0f, 0.1f)
+        subidaEm = batalha.relogio
+        subida += (falta.coerceAtMost(SUBIDA_MAXIMA) - subida) * (passou * 4f).coerceAtMost(1f)
+        return subida
     }
 
     /**
@@ -348,7 +370,7 @@ class TelaLuta(
         val pisca = (batalha.relogio * 15f).toInt() % 2 == 0
         for (m in batalha.ults.pegos.sortedBy { it.y }) {
             if (!m.vivo) continue
-            if (pisca) contorno(p, figuraDo(m), m.x.roundToInt(), (m.y - m.altura).roundToInt(), m.esquerda, Paleta.BRANCO)
+            if (pisca) contorno(p, figuraDo(m), m.x.roundToInt(), (m.y - m.altura).roundToInt() - Bichos.saltinho(m), m.esquerda, Paleta.BRANCO)
             monstro(p, m)
         }
         val (hx, hy, altura) = ondeEstaOHeroi()
@@ -640,12 +662,7 @@ class TelaLuta(
         p.elipseCheia(hx.roundToInt(), hy.roundToInt(), 6, 2, sombra)
         for (m in batalha.inimigos) {
             if (!m.vivo) continue
-            val (rx, ry) = when (m.especie) {
-                Especie.JAVALI -> 10 to 3
-                Especie.ESPANTALHO, Especie.BONECO -> 6 to 2
-                // Quem voa tem a sombra menor, que encolhe com a altura.
-                else -> (if (m.altura > 8f) 4 else 5) to 1
-            }
+            val (rx, ry) = Bichos.sombra(m.especie, m.altura + Bichos.saltinho(m))
             // Ao apanhar, a sombra fica 2 pixels mais larga por 1 quadro.
             val largura = if (noPrimeiroQuadroDoGolpe(m)) rx + 1 else rx
             p.elipseCheia(m.x.roundToInt(), m.y.roundToInt(), largura, ry, sombra)
@@ -685,7 +702,11 @@ class TelaLuta(
     /** Se o desenho de [m] passa por cima do herói: ele está na frente (mais abaixo) e colado nele. */
     private fun cobreOHeroi(m: Inimigo): Boolean {
         val dy = m.y - h.y
-        return dy >= -2f && dy < COBRE_ABAIXO && abs(m.x - h.x) < COBRE_AO_LADO
+        // Atrás de um chefe de área, o herói sumiria inteiro: o corpo dele cobre mais longe.
+        val b = Bichos.de(m.especie)
+        val abaixo = maxOf(COBRE_ABAIXO, b.altura.toFloat())
+        val aoLado = maxOf(COBRE_AO_LADO, (b.atras + b.frente) / 2f + 6f)
+        return dy >= -2f && dy < abaixo && abs(m.x - h.x) < aoLado
     }
 
     /** As chamas de um tile: três línguas de fogo que tremem, crescem no começo e baixam no fim. */
@@ -889,9 +910,10 @@ class TelaLuta(
 
     private fun monstro(p: Pincel, m: Inimigo) {
         val f = figuraDo(m)
+        val alto = Bichos.de(m.especie).altura
         var x = m.x.roundToInt()
         // A revirada do forcado joga o monstro para cima (a sombra fica no chão).
-        var y = (m.y - m.altura - GolpesNaTela.revirada(m)).roundToInt()
+        var y = (m.y - m.altura - GolpesNaTela.revirada(m)).roundToInt() - Bichos.saltinho(m)
         if (m.especie.voa) y += (sin(t * 6f + m.x * 0.1f) * 1.2f).roundToInt()
         val frente = if (m.esquerda) -1 else 1
         val g = m.golpe
@@ -925,7 +947,7 @@ class TelaLuta(
             x += (m.trancoX * 2f * k).roundToInt()
             y += (m.trancoY * k).roundToInt()
         }
-        if (m.especie == Especie.JAVALI && m.estado == Estado.ATACANDO) poeira(p, m, x, y)
+        if (m.especie.jeito == Especie.JAVALI && m.estado == Estado.ATACANDO) poeira(p, m, x, y)
         // A quebra de postura pisca de laranja; o golpe, de branco; o crítico, de branco e depois amarelo.
         val tinta = when {
             m.quebrou > Batalha.PISCADA_DA_QUEBRA - 2 * QUADRO -> FOGO[1]
@@ -937,29 +959,25 @@ class TelaLuta(
             else -> null
         }
         if (tinta == null && m.quebrou > 0f && (t * 15f).toInt() % 2 == 0) contorno(p, f, x, y, m.esquerda, FOGO[1])
+        val acordado = m.estado != Estado.DORMINDO
+        if (acordado) Bichos.porBaixo(p, m.especie, x, m.y.roundToInt(), t)
+        if (tinta == null) Bichos.aro(p, f, x, y, m.esquerda, batalha.mapa.ambientacao.penumbra)
         f.desenhar(p, x, y, m.esquerda, tinta)
+        if (acordado && tinta == null) Bichos.porCima(p, m.especie, x, y, m.esquerda, t, m.nivel)
         // O brilho de aviso do golpe leve, no olho; a gota de suor do descanso, a hora de punir.
-        if (m.brilho) brilho(p, x + frente * 4, y - f.pesY + 3, m.especie.demonio)
-        if (m.estado == Estado.DESCANSANDO) suor(p, x - frente * 5, y - f.pesY - 2)
+        if (m.brilho) brilho(p, x + frente * 4, y - alto + 3, m.especie.demonio)
+        if (m.estado == Estado.DESCANSANDO) suor(p, x - frente * 5, y - alto - 2)
         // O grito de quem chama ajuda.
-        if (m.estado == Estado.PREPARANDO && g?.execucao == Execucao.OUTRA && g.ficha == null && g.alcance > 100f) grito(p, x, y - f.pesY - 4)
-        // O diabrete junta o fogo nas mãos antes de atirar.
-        if (m.especie == Especie.DIABRETE && m.estado == Estado.PREPARANDO && g?.execucao == Execucao.TIRO) {
-            val carga = m.cargaDoGolpe
-            val bx = x + if (m.esquerda) -8 else 8
-            val by = y - 14
-            val r = (1 + carga * 2.5f).roundToInt()
-            p.circuloCheio(bx, by, r + 1, Cor.comAlfa(FOGO[1], 120))
-            p.circuloCheio(bx, by, r, FOGO[2])
-            p.ponto(bx, by, FOGO[3])
-        }
-        if (m.queimando > 0f) labaredas(p, x, y - f.pesY / 2, 3)
-        if (m.queimaDaArma > 0f && m.queimando <= 0f) labaredas(p, x, y - f.pesY / 2, 2)
-        if (m.encharcado > 0f) gotas(p, x, y - f.pesY - 2)
-        golpesNaTela.estados(p, m, f, x, y)
-        ultsNaTela.estados(p, m, x, y, f.pesY)
+        if (m.estado == Estado.PREPARANDO && g?.execucao == Execucao.OUTRA && g.ficha == null && g.alcance > 100f) grito(p, x, y - alto - 4)
+        // Quem atira junta o tiro na mão (ou na boca, ou na concha) antes de soltar.
+        if (m.estado == Estado.PREPARANDO && g?.execucao == Execucao.TIRO) carga(p, m, x, y)
+        if (m.queimando > 0f) labaredas(p, x, y - alto / 2, 3)
+        if (m.queimaDaArma > 0f && m.queimando <= 0f) labaredas(p, x, y - alto / 2, 2)
+        if (m.encharcado > 0f) gotas(p, x, y - alto - 2)
+        golpesNaTela.estados(p, m, alto, x, y)
+        ultsNaTela.estados(p, m, x, y, alto)
         // No começo da luta, um "!" em cima de cada monstro acordado.
-        if (t < EXCLAMACAO && m.estado != Estado.DORMINDO) exclamacao(p, x, y - f.pesY - 5)
+        if (t < EXCLAMACAO && acordado) exclamacao(p, x, y - alto - 5)
     }
 
     /** Se o monstro está no 1º quadro da piscada do golpe (é quando ele esmaga). */
@@ -1005,18 +1023,26 @@ class TelaLuta(
         p.ponto(x + 4, y - 2, ROXO_VIVO)
     }
 
-    private fun figuraDo(m: Inimigo): Figura =
-        if (m.especie == Especie.ESPANTALHO && m.estado == Estado.DORMINDO) ESPANTALHO_DORMINDO else figuraDa(m.especie)
+    private fun figuraDo(m: Inimigo): Figura = Bichos.figura(m, t)
 
-    private fun figuraDa(e: Especie): Figura = when (e) {
-        Especie.JAVALI -> Personagens.JAVALI
-        Especie.ESPANTALHO -> Personagens.ESPANTALHO
-        Especie.CORVO -> Personagens.CORVO
-        Especie.DIABRETE -> Personagens.DIABRETE_NA_LUTA
-        Especie.BONECO -> Personagens.BONECO
+    /** O tiro que [m] está armando, com os pés dele em ([x], [y]). */
+    private fun carga(p: Pincel, m: Inimigo, x: Int, y: Int) {
+        val k = m.cargaDoGolpe
+        val (longe, alto) = Bichos.boca(m.especie)
+        val bx = x + if (m.esquerda) -longe else longe
+        val by = y - alto
+        if (m.especie.municao != Municao.FOGO) {
+            Municoes.carga(p, m.especie.municao, bx, by, k, t)
+            return
+        }
+        // O fogo cresce na mão do diabrete; o do Fagulho, na ponta do forcado, cresce mais.
+        val r = (1 + k * 2.5f * m.especie.porte * m.especie.porte).roundToInt()
+        p.circuloCheio(bx, by, r + 1, Cor.comAlfa(FOGO[1], 120))
+        p.circuloCheio(bx, by, r, FOGO[2])
+        if (r > 2) p.circuloCheio(bx, by, r - 2, FOGO[3]) else p.ponto(bx, by, FOGO[3])
     }
 
-    /** A poeira que o javali levanta na investida. */
+    /** A poeira que quem investe levanta na corrida. */
     private fun poeira(p: Pincel, m: Inimigo, x: Int, y: Int) {
         val atras = if (m.esquerda) 1 else -1
         for (i in 0 until 4) {
@@ -1053,7 +1079,7 @@ class TelaLuta(
                 is Efeito.Marca -> marcaDoGolpe(p, e)
                 is Efeito.Fumaca -> fumaca(p, e)
                 is Efeito.Puf -> puf(p, e)
-                is Efeito.Morte -> morte(p, e)
+                is Efeito.Morte -> Mortes.desenhar(p, e)
                 is Efeito.Numero -> Unit
                 else -> if (!golpesNaTela.efeito(p, e)) ultsNaTela.efeito(p, e)
             }
@@ -1075,52 +1101,14 @@ class TelaLuta(
         }
     }
 
-    /**
-     * A morte: 2 quadros brancos e 6 bolinhas de fumaça que sobem 6 pixels e somem. O animal corrompido solta
-     * um fiapo roxo, a corrupção saindo; o demônio vira fumaça vermelho-escura e preta, com 4 brasas. Sem luz.
-     */
-    private fun morte(p: Pincel, e: Efeito.Morte) {
-        val x = e.x.roundToInt()
-        val y = (e.y - e.altura).roundToInt()
-        val figura = figuraDa(e.especie)
-        if (e.idade < 2 * QUADRO) {
-            figura.desenhar(p, x, y, e.esquerda, Paleta.BRANCO)
-            return
-        }
-        val f = ((e.idade - 2 * QUADRO) / (e.duracao - 2 * QUADRO)).coerceIn(0f, 1f)
-        val alfa = (210 * (1f - f)).toInt()
-        val demonio = e.especie == Especie.DIABRETE
-        val meio = y - figura.pesY / 2
-        for (i in 0 until 6) {
-            val px = x - 5 + i * 2 + ruido(i, e.x.toInt(), 3) % 3 - 1
-            val py = meio + 2 - (i % 3) * 2 - (f * 6f).roundToInt()
-            val r = if (i % 2 == 0) 2 else 1
-            val cor = when {
-                demonio -> if (i % 2 == 0) FUMACA_VERMELHA else FUMACA_ESCURA
-                else -> if (i % 2 == 0) FUMACA else FUMACA_CLARA
-            }
-            p.circuloCheio(px, py, r, Cor.comAlfa(cor, alfa))
-        }
-        if (e.especie == Especie.JAVALI || e.especie == Especie.CORVO) {
-            // O fiapo roxo: 3×6 pixels que sobem 10 e balançam.
-            val fy = meio - 6 - (f * 10f).roundToInt()
-            for (j in 0 until 6) {
-                val fx = x - 1 + (sin(f * 9f + j) * 1.2f).roundToInt()
-                p.linhaH(fx, fy + j, if (j in 1..4) 3 else 2, Cor.comAlfa(if (j < 2) ROXO_VIVO else ROXO, alfa))
-            }
-        }
-        if (demonio) {
-            for (i in 0 until 4) {
-                val bx = x - 4 + i * 3
-                val by = meio - 2 - (f * (8f + i * 2f)).roundToInt()
-                p.ponto(bx, by, Cor.comAlfa(if (i % 2 == 0) BRASA else BRASA_CLARA, alfa))
-            }
-        }
-    }
-
     private fun tiro(p: Pincel, tiro: Tiro) {
         when (tiro.tipo) {
-            TipoDeTiro.BOLA_DE_FOGO -> bolaDeFogo(p, tiro.x, tiro.y - 10f, tiro.dx, tiro.dy)
+            TipoDeTiro.BOLA_DE_FOGO ->
+                if (tiro.municao == Municao.FOGO) {
+                    bolaDeFogo(p, tiro.x, tiro.y - 10f, tiro.dx, tiro.dy)
+                } else {
+                    Municoes.voando(p, tiro.municao, tiro.x, tiro.y - 10f, tiro.dx, tiro.dy, t)
+                }
             // A bola de fogo que o pavês lunar devolveu, virada magia.
             TipoDeTiro.MAGIA -> {
                 val x = tiro.x.roundToInt()
@@ -1212,6 +1200,11 @@ class TelaLuta(
         val f = e.fracao
         val x = e.x.roundToInt()
         val y = e.y.roundToInt()
+        val municao = e.municao
+        if (municao != null && municao != Municao.FOGO) {
+            Municoes.estouro(p, municao, x, y, f)
+            return
+        }
         val raio = (2f + f * 6f).roundToInt()
         val alfa = (255 * (1f - f)).toInt()
         if (e.fogo) {
@@ -1297,9 +1290,8 @@ class TelaLuta(
      * volta da cabeça dele seriam uma auréola.
      */
     private fun estrelas(p: Pincel, m: Inimigo) {
-        val f = figuraDo(m)
         val cx = m.x.roundToInt()
-        val cy = (m.y - m.altura).roundToInt() - f.pesY - 3
+        val cy = (m.y - m.altura).roundToInt() - Bichos.de(m.especie).altura - 3
         val demonio = m.especie.demonio
         for (i in 0 until 3) {
             val a = t * 5f + i * 2f * PI.toFloat() / 3f
@@ -1345,13 +1337,13 @@ class TelaLuta(
         // Cada monstro vivo se toca: ele vira o alvo.
         for (m in batalha.inimigos) {
             if (!m.vivo) continue
-            val f = figuraDo(m)
-            val xm = v.xNoMundo(m.x) - f.pesX
-            val ym = v.yNoMundo(m.y - m.altura) - f.pesY
+            val b = Bichos.de(m.especie)
+            val xm = v.xNoMundo(m.x) - if (m.esquerda) b.frente else b.atras
+            val ym = v.yNoMundo(m.y - m.altura) - b.altura
             val ax = v.xNaTela(xm)
             val ay = v.yNaTela(ym)
-            val bx = v.xNaTela(xm + f.sprite.largura)
-            val by = v.yNaTela(ym + f.sprite.altura)
+            val bx = v.xNaTela(xm + b.atras + b.frente + 1)
+            val by = v.yNaTela(ym + b.altura + 1)
             if (by < y0 || ay > y0 + altura) continue
             p.alvo(ax - 2, ay - 2, bx - ax + 4, by - ay + 4, m)
         }
@@ -1362,9 +1354,8 @@ class TelaLuta(
                 if (!m.vivo || m.estado == Estado.DORMINDO) continue
                 // Só o alvo, quem apanhou há pouco e quem está quebrado têm barra: as dos outros tapavam o herói.
                 if (m !== alvo && batalha.relogio - m.apanhouEm > BARRA_DEPOIS_DO_GOLPE && !m.quebrado) continue
-                val f = figuraDo(m)
                 val x = v.xNaTela(v.xNoMundo(m.x))
-                var topo = v.yNaTela(v.yNoMundo(m.y - m.altura) - f.pesY) - (if (ap.redondo) 3 else 4)
+                var topo = v.yNaTela(v.yNoMundo(m.y - m.altura) - Bichos.de(m.especie).altura) - (if (ap.redondo) 3 else 4)
                 // Colada na cabeça; se ali ela cairia em cima do herói, vai para baixo dos pés do dono.
                 if (x + 8 > heroi[0] && x - 8 < heroi[0] + heroi[2] && topo + 4 > heroi[1] && topo - 1 < heroi[1] + heroi[3]) {
                     topo = v.yNaTela(v.yNoMundo(m.y)) + 3
@@ -1417,7 +1408,7 @@ class TelaLuta(
                 else -> if (h.esquerda) 1 else -1
             }
             val cabeca = if (dono != null) {
-                v.yNaTela(v.yNoMundo(dono.y - dono.altura) - figuraDo(dono).pesY - 2)
+                v.yNaTela(v.yNoMundo(dono.y - dono.altura) - Bichos.de(dono.especie).altura - 2)
             } else {
                 v.yNaTela(v.yNoMundo(e.y))
             }
@@ -2056,6 +2047,10 @@ class TelaLuta(
             raio to raio * (1f - ACIMA_DO_MEIO)
         }
 
+        /** Onde a caixa do alvo acaba no relógio, na interface, e o máximo que a câmera sobe por um chefe alto. */
+        private const val FIM_DO_ALVO_NO_RELOGIO = 19
+        private const val SUBIDA_MAXIMA = 26f
+
         /** No relógio, o centro da zona fica esta parte do raio da tela acima do meio. */
         const val ACIMA_DO_MEIO = 0.1f
 
@@ -2178,16 +2173,6 @@ class TelaLuta(
         private val BRASA_CLARA = Cor.rgb(0xFFB040)
         private val CINZA = listOf(Cor.rgb(0x2A2420), Cor.rgb(0x3A322C), Cor.rgb(0x52463C), Cor.rgb(0x6E6258))
         private val FOGO = listOf(Cor.rgb(0xC8301C), Cor.rgb(0xF2701E), Cor.rgb(0xFFB838), Cor.rgb(0xFFF2A8))
-
-        /** O espantalho fingindo ser um espantalho qualquer: com os olhos apagados. */
-        private val ESPANTALHO_DORMINDO: Figura by lazy {
-            val f = Personagens.ESPANTALHO
-            val apagar = mapOf(
-                Cor.rgb(0xC070F8) to Cor.rgb(0x24140C),
-                Cor.rgb(0xF0D8FF) to Cor.rgb(0x3A2A22),
-            )
-            Figura(f.sprite.recolorir(apagar), f.pesX, f.pesY, f.olhaParaEsquerda)
-        }
     }
 }
 

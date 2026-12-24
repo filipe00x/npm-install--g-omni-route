@@ -70,13 +70,26 @@ class LutaTest {
     }
 
     @Test
-    fun cadaMonstroDoValeUsaOTerreno() {
-        // Os 4 do Vale do Trigo e o boneco do treino do Piaro.
-        assertEquals(5, Especie.entries.size)
+    fun cadaMonstroUsaOTerreno() {
         assertTrue(Especie.CORVO.voa && Especie.DIABRETE.voa)
         assertFalse(Especie.JAVALI.voa || Especie.ESPANTALHO.voa)
         assertEquals(3f, Especie.JAVALI.tontoAoBater)
         assertEquals(2f, Especie.ESPANTALHO.contraFogo)
         for (e in Especie.entries) assertTrue(e.terreno.isNotBlank() && e.ataque.isNotBlank())
+    }
+
+    /** Quem ainda não tem golpes seus luta como outra espécie; e quem ela chama também existe na luta. */
+    @Test
+    fun cadaEspecieTemGolpesEQuemChamarTemAjuda() {
+        for (e in Especie.entries) {
+            assertTrue(e.golpes.isNotEmpty(), "${e.nome} não tem golpes")
+            assertTrue(e.jeito.como == null, "${e.nome} imita ${e.jeito.nome}, que imita outra")
+            assertTrue(e.nivel in e.faixa, "${e.nome}: nível ${e.nivel} fora de ${e.faixa}")
+            assertTrue(e.raio in 5f..20f && e.porte in 1f..1.6f, "${e.nome}: raio ${e.raio}, porte ${e.porte}")
+            e.ajuda?.let { assertEquals(Papel.LACAIO, it.papel, "${e.nome} chama ${it.nome}, que não é lacaio") }
+            if (e.municao.queima) assertTrue(e.jeito != Especie.DIABRETE || e.demonio, "${e.nome} atira fogo sem ser demônio")
+        }
+        // Do demônio não sai luz: quem atira fogo atira brasa, e só ele põe fogo no campo.
+        assertEquals(listOf(Municao.FOGO), Municao.entries.filter { it.queima })
     }
 }

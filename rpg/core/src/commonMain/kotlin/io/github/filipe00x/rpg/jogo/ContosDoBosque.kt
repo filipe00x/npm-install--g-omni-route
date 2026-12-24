@@ -1,6 +1,12 @@
 package io.github.filipe00x.rpg.jogo
 
-import io.github.filipe00x.rpg.combate.Especie
+import io.github.filipe00x.rpg.combate.Especie.ARANHICO
+import io.github.filipe00x.rpg.combate.Especie.BUFAMOFO
+import io.github.filipe00x.rpg.combate.Especie.CERVO_NEGRO
+import io.github.filipe00x.rpg.combate.Especie.LOBO_SOMBRIO
+import io.github.filipe00x.rpg.combate.Especie.TECELA
+import io.github.filipe00x.rpg.combate.Especie.TOCO_RAIVOSO
+import io.github.filipe00x.rpg.combate.Especie.VAGEM_CUSPIDEIRA
 import io.github.filipe00x.rpg.historia.Personagem.CARVALHA
 import io.github.filipe00x.rpg.historia.Personagem.HISA
 import io.github.filipe00x.rpg.historia.Personagem.KODA
@@ -16,22 +22,13 @@ import io.github.filipe00x.rpg.mundo.Regiao
  * As missões seguem o rastro delas, da beira da estrada até o ninho da Tecelã.
  */
 internal object ContosDoBosque {
-    // Enquanto os bichos do bosque não têm golpes próprios, os do Vale fazem o papel deles.
-    private val ARANHICO = Especie.CORVO
-    private val LOBO = Especie.JAVALI
-    private val TOCO = Especie.JAVALI
-    private val VAGEM = Especie.DIABRETE
-    private val BUFAMOFO = Especie.ESPANTALHO
-    private val CERVO = Especie.JAVALI
-    private val TECELA = Especie.DIABRETE
-
     val contos: Contos = contos(Regiao.BOSQUE_DOS_SUSSURROS, "bosque") {
         missao("lobos", "Lobos sem sombra", 34) {
             descricao = "Três lobos rondam o curtume. A lua bate neles e não faz sombra."
             quem = HISA
             lugar = "a toca da Trilha dos Lobos"
             ouro = 60
-            luta(10.5f, 26.5f, -1f, 0.35f, LOBO, LOBO, LOBO)
+            luta(10.5f, 26.5f, -1f, 0.35f, LOBO_SOMBRIO, LOBO_SOMBRIO, LOBO_SOMBRIO)
             pedido {
                 HISA diz "Você caça? Então escuta. Três lobos rondam o meu curtume toda noite. Até aí, normal."
                 HISA diz "Só que a lua bate neles e não faz sombra. Couro sem sombra eu não compro. Eu tenho é medo."
@@ -53,7 +50,7 @@ internal object ContosDoBosque {
             quem = KODA
             lugar = "a Clareira dos Cogumelos"
             ouro = 70
-            luta(48.5f, 8.5f, 1f, -0.4f, TOCO, BUFAMOFO, TOCO)
+            luta(48.5f, 8.5f, 1f, -0.4f, TOCO_RAIVOSO, BUFAMOFO, TOCO_RAIVOSO, dormindo = setOf(TOCO_RAIVOSO))
             pedido {
                 KODA diz "Eu não perdi o meu machado. Ele foi embora. Cravei num toco, virei as costas, e o toco saiu andando."
                 KODA diz "Pode rir. Era o machado do meu pai. No cabo tem a marca da mão dele. Traz de volta?"
@@ -76,7 +73,8 @@ internal object ContosDoBosque {
             lugar = "o fundo da Clareira dos Cogumelos"
             pocoes = 2
             depoisDe("machado")
-            luta(52.5f, 9.5f, 0.2f, -1f, BUFAMOFO, BUFAMOFO, VAGEM)
+            luta(52.5f, 9.5f, 0.2f, -1f, BUFAMOFO, BUFAMOFO, VAGEM_CUSPIDEIRA, dormindo = setOf(BUFAMOFO))
+            tocaia(2)
             pedido {
                 SHIHO diz "Tenho três doentes e metade de um remédio. A outra metade brilha no escuro."
                 SHIHO diz "Preciso de três cogumelos-lua, da Clareira. Colhe com calma: eles sentem pressa."
@@ -102,7 +100,8 @@ internal object ContosDoBosque {
         missao("santuario", "Os olhos riscados", 49) {
             descricao = "Um devoto paga para saber quem riscou os olhos da Senhora, no santuário velho."
             lugar = "o Santuário Esquecido"
-            luta(31.5f, 6.5f, 1f, 0.2f, CERVO, ARANHICO, ARANHICO)
+            luta(31.5f, 6.5f, 1f, 0.2f, ARANHICO, CERVO_NEGRO, ARANHICO, ARANHICO)
+            tocaia()
             pedido {
                 NARRADOR diz "\"Riscaram os olhos da Senhora, no santuário ao norte. Pago a quem achar o culpado. Ass.: um devoto.\""
             }
@@ -120,7 +119,7 @@ internal object ContosDoBosque {
             quem = MIO
             lugar = "o Charco das Vagens"
             ouro = 80
-            luta(28.5f, 35.5f, 0.4f, 1f, VAGEM, VAGEM, BUFAMOFO, VAGEM)
+            luta(28.5f, 35.5f, 0.4f, 1f, VAGEM_CUSPIDEIRA, VAGEM_CUSPIDEIRA, BUFAMOFO, VAGEM_CUSPIDEIRA)
             pedido {
                 MIO diz "Riku dorme na cama do lado da minha. Dormia. Uns vagalumes dourados entraram pela janela."
                 MIO diz "Eu fingi que tava dormindo. Riku foi atrás deles. Eu não contei pra ninguém até hoje."
@@ -147,7 +146,7 @@ internal object ContosDoBosque {
             lugar = "a Mata Funda"
             ouro = 110
             depoisDe("lobos")
-            luta(51.5f, 17.5f, 1f, -0.3f, ARANHICO, ARANHICO, TOCO, ARANHICO)
+            luta(51.5f, 17.5f, 1f, -0.3f, ARANHICO, TOCO_RAIVOSO, ARANHICO, TOCO_RAIVOSO)
             pedido {
                 HISA diz "Mandei couro pra Valcoroa faz dez dias. O dinheiro não veio, e o carroceiro também não."
                 HISA diz "O couro eu perdoo. O carroceiro tem duas filhas. Procura por ele na estrada do leste?"
@@ -171,7 +170,8 @@ internal object ContosDoBosque {
             pocoes = 2
             ouro = 60
             depoisDe("sandalia")
-            luta(47.5f, 30.5f, 1f, 0.4f, ARANHICO, CERVO, ARANHICO, BUFAMOFO)
+            luta(47.5f, 30.5f, 1f, 0.4f, ARANHICO, CERVO_NEGRO, ARANHICO, BUFAMOFO, ARANHICO)
+            tocaia(0, 1, 2, 4)
             pedido {
                 CARVALHA diz "Vagalume... é verde. Sempre... foi... verde. Esses... são de ouro. Eles não... piscam. Eles... chamam."
                 CARVALHA diz "Siga um. Com os... olhos. Não... com o coração. E me conte... aonde... ele leva."
@@ -198,7 +198,8 @@ internal object ContosDoBosque {
             noMapa = NinhoDaTecela.ID
             ouro = 150
             depoisDe("vagalumes")
-            luta(NinhoDaTecela.HEROI_NA_ARENA.first, NinhoDaTecela.HEROI_NA_ARENA.second, 0f, -1f, ARANHICO, TECELA, ARANHICO)
+            luta(NinhoDaTecela.HEROI_NA_ARENA.first, NinhoDaTecela.HEROI_NA_ARENA.second, 0f, -1f, ARANHICO, TECELA, ARANHICO, ARANHICO)
+            tocaia()
             pedido {
                 SHIHO diz "Sete crianças em um mês. A aldeia dorme de janela pregada, e elas somem do mesmo jeito."
                 SHIHO diz "O ninho fica no sudeste, onde a mata embranquece de teia. Ninguém daqui voltou de lá."
@@ -214,14 +215,14 @@ internal object ContosDoBosque {
         }
 
         // ---- Os bandos --------------------------------------------------------------------------------------
-        bando("lobos", "Lobos sombrios", listOf(LOBO, LOBO), listOf("Trilha dos Lobos", "Mata Funda"))
-        bando("matilha", "Uma matilha", listOf(LOBO, LOBO, LOBO), listOf("Trilha dos Lobos"), aPartirDe = 36, peso = 0.6f)
-        bando("aranhicos", "Aranhiços da copa", listOf(ARANHICO, ARANHICO, ARANHICO), listOf("Mata Funda", "Reino das Teias", "Santuário Esquecido", "Despensa"))
-        bando("tocos", "Tocos raivosos", listOf(TOCO, TOCO), listOf("Clareira dos Cogumelos", "Mata Funda", "Poço dos Ecos"))
-        bando("vagens", "Vagens cuspideiras", listOf(VAGEM, VAGEM, VAGEM), listOf("Charco das Vagens"))
-        bando("mofo", "Bufamofos", listOf(BUFAMOFO, ARANHICO), listOf("Clareira dos Cogumelos", "Charco das Vagens", "Poço dos Ecos"), dormindo = setOf(BUFAMOFO))
-        bando("cervo", "Cervo de galhada negra", listOf(CERVO, ARANHICO), listOf("Santuário Esquecido", "Mata Funda"), aPartirDe = 44, peso = 0.5f)
-        bando("fios", "O que vive nas teias", listOf(ARANHICO, ARANHICO, BUFAMOFO), listOf("Reino das Teias", "Despensa", "Câmara dos Fios"), dormindo = setOf(BUFAMOFO))
+        bando("lobos", "Lobos sombrios", listOf(LOBO_SOMBRIO, LOBO_SOMBRIO), listOf("Trilha dos Lobos", "Mata Funda"))
+        bando("matilha", "Uma matilha", listOf(LOBO_SOMBRIO, LOBO_SOMBRIO, LOBO_SOMBRIO), listOf("Trilha dos Lobos"), aPartirDe = 36, peso = 0.6f)
+        bando("aranhicos", "Aranhiços da copa", listOf(ARANHICO, ARANHICO, ARANHICO, ARANHICO), listOf("Mata Funda", "Reino das Teias", "Santuário Esquecido", "Despensa"))
+        bando("tocos", "Tocos raivosos", listOf(TOCO_RAIVOSO, TOCO_RAIVOSO), listOf("Clareira dos Cogumelos", "Mata Funda", "Poço dos Ecos"))
+        bando("vagens", "Vagens cuspideiras", listOf(VAGEM_CUSPIDEIRA, VAGEM_CUSPIDEIRA, VAGEM_CUSPIDEIRA), listOf("Charco das Vagens"))
+        bando("mofo", "Bufamofos", listOf(BUFAMOFO, ARANHICO, BUFAMOFO), listOf("Clareira dos Cogumelos", "Charco das Vagens", "Poço dos Ecos"), dormindo = setOf(BUFAMOFO))
+        bando("cervo", "Cervos de galhada negra", listOf(CERVO_NEGRO, ARANHICO, CERVO_NEGRO), listOf("Santuário Esquecido", "Mata Funda"), aPartirDe = 44, peso = 0.5f)
+        bando("fios", "O que vive nas teias", listOf(ARANHICO, ARANHICO, BUFAMOFO, ARANHICO), listOf("Reino das Teias", "Despensa", "Câmara dos Fios"), dormindo = setOf(BUFAMOFO))
 
         // ---- O dia a dia ------------------------------------------------------------------------------------
         prosa(HISA) {

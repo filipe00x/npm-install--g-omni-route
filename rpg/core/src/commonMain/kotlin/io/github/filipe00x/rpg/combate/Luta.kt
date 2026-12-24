@@ -50,13 +50,16 @@ class Esquiva(
 
     companion object {
         const val CARGAS = 2
-        const val RECARGA = 3f
+        const val RECARGA = 3.5f
+
+        /** A recarga mais curta que o equipamento consegue. */
+        const val RECARGA_MINIMA = 2f
 
         /** Pixels que a arrancada percorre: dois tiles e meio. */
         const val DISTANCIA = 40f
 
         /** Segundos sem levar dano, do começo da arrancada. */
-        const val INVULNERAVEL = 0.3f
+        const val INVULNERAVEL = 0.25f
 
         const val JANELA_PERFEITA = 0.2f
         /** A energia da esquiva perfeita, no lugar da do desvio comum. */
@@ -277,13 +280,14 @@ object Emboscada {
 
 /**
  * O papel de um monstro na luta: quanto ele aguenta e quanto vale. A vida é medida em golpes padrão do nível
- * (o G de [Paridade]): um lacaio cai em uns 2 s de golpes automáticos de par, um comum em 7, um bruto em 13.
+ * (o G de [Paridade]): um lacaio cai em uns 3,5 s de golpes automáticos de par, um comum em 9, um bruto em 13,
+ * antes do fator de [NivelDoMonstro.VIDA] (que estica a luta: as habilidades, a ult e os golpes em área a encurtam).
  * A [defesa] tira essa parte do dano do herói; a [postura] é o quanto ele aguenta antes de cambalear; o
  * [peso] mede a ameaça, para a experiência e o ouro.
  */
 enum class Papel(val vidaEmG: Float, val defesa: Float, val postura: Int, val peso: Float) {
-    LACAIO(4f, 0f, 10, 0.4f),
-    COMUM(13f, 0.10f, 60, 1.0f),
+    LACAIO(7f, 0f, 10, 0.4f),
+    COMUM(16f, 0.10f, 60, 1.0f),
     BRUTO(20f, 0.25f, 120, 1.8f),
     ATIRADOR(10f, 0f, 40, 0.8f),
     CONJURADOR(12f, 0f, 40, 1.0f),
@@ -371,8 +375,40 @@ enum class Especie(
  * nível, e a força é a vida de referência em centésimos, porque o dano dos golpes é medido em % dela.
  */
 object NivelDoMonstro {
+    /**
+     * A vida de todos os monstros é multiplicada por [VIDA]: com o herói de par, as lutas acabavam em 13 s, e a
+     * meta é de 25 a 50 s num bando (plano 2.1). Nos primeiros níveis (o prólogo e o começo do Vale), o fator
+     * sobe aos poucos, de [VIDA_NO_COMECO] no nível 1 até [VIDA] no [NIVEL_DA_VIDA_CHEIA]: as primeiras lutas
+     * continuam ganháveis por quem ainda esquiva mal.
+     */
+    const val VIDA = 2.5f
+
+    /** O monstro invocado no meio da luta (o corvo do espantalho) vem com esta fração da vida: ele só atrapalha. */
+    const val VIDA_DO_INVOCADO = 0.4f
+    const val VIDA_NO_COMECO = 2f
+    const val NIVEL_DA_VIDA_CHEIA = 10
+
+    /**
+     * Quanto do endurecimento já vale no [nivel]: 0 no nível 1 e 1 do [NIVEL_DA_VIDA_CHEIA] em diante. A vida, o
+     * dano e a pressão dos monstros sobem com ele, para o prólogo continuar ganhável por quem esquiva mal.
+     */
+    fun rampa(nivel: Int): Float = ((nivel - 1).toFloat() / (NIVEL_DA_VIDA_CHEIA - 1)).coerceIn(0f, 1f)
+
+    /** O fator da vida no [nivel] (veja [VIDA]). */
+    fun fatorDaVida(nivel: Int): Float = VIDA_NO_COMECO + (VIDA - VIDA_NO_COMECO) * rampa(nivel)
+
+    /** O fator do dano dos golpes no [nivel]: de [DANO_NO_COMECO] a [DANO] (a % da tabela dos golpes vezes isto). */
+    fun fatorDoDano(nivel: Int): Float = DANO_NO_COMECO + (DANO - DANO_NO_COMECO) * rampa(nivel)
+    const val DANO_NO_COMECO = 1.25f
+    const val DANO = 1.4f
+
+    /** O tempo entre os golpes (a recarga) no [nivel]: de [PRESSAO_NO_COMECO] a [PRESSAO] da recarga da tabela. */
+    fun fatorDaRecarga(nivel: Int): Float = PRESSAO_NO_COMECO + (PRESSAO - PRESSAO_NO_COMECO) * rampa(nivel)
+    const val PRESSAO_NO_COMECO = 0.8f
+    const val PRESSAO = 0.7f
+
     fun vida(e: Especie, nivel: Int): Int =
-        (e.papel.vidaEmG * Paridade.golpe(nivel) * e.ajuste).roundToInt().coerceAtLeast(1)
+        (e.papel.vidaEmG * Paridade.golpe(nivel) * e.ajuste * fatorDaVida(nivel)).roundToInt().coerceAtLeast(1)
 
     fun forca(e: Especie, nivel: Int): Float = Paridade.vidaDeReferencia(nivel) / 100f
 }

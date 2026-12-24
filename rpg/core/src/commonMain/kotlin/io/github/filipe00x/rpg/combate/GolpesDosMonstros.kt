@@ -151,14 +151,14 @@ object GolpesDosMonstros {
     /** Abre as asas e mergulha em linha reta, passando do herói. Depois pousa um instante. */
     val MERGULHO = GolpeDoMonstro(
         "Mergulho", Execucao.CORRIDA, FormaDoGolpe.LINHA, FichaDeAtaque.LEVE,
-        preparo = 0.6f, ativo = 0f, descanso = 0.6f, dano = 7f, recarga = 2.5f, recargaMaxima = 4f,
+        preparo = 0.6f, ativo = 0f, descanso = 0.6f, dano = 11f, recarga = 2.5f, recargaMaxima = 4f,
         alcance = 90f, tamanho = 10f, velocidade = 150f, alem = 18f,
     )
 
     /** Do lado do herói (no corpo dele, sem subir em cima), joga a cabeça para trás e bica. */
     val BICADA = GolpeDoMonstro(
         "Bicada", Execucao.AREA, FormaDoGolpe.RODA, FichaDeAtaque.LEVE,
-        preparo = 0.35f, ativo = 0.1f, descanso = 0.4f, dano = 3f, recarga = 2.5f,
+        preparo = 0.35f, ativo = 0.1f, descanso = 0.4f, dano = 5f, recarga = 2.5f,
         alcance = 22f, tamanho = 22f, leve = true, nivelMinimo = 5,
     )
 
@@ -190,7 +190,7 @@ object GolpesDosMonstros {
     /** Varre a palha num leque curto na frente. */
     val VARRIDA = GolpeDoMonstro(
         "Varrida de palha", Execucao.AREA, FormaDoGolpe.LEQUE, FichaDeAtaque.LEVE,
-        preparo = 0.4f, ativo = 0.1f, descanso = 0.5f, dano = 4f, recarga = 2f,
+        preparo = 0.4f, ativo = 0.1f, descanso = 0.5f, dano = 6f, recarga = 2f,
         alcance = 23f, tamanho = 28f, abertura = 90f, leve = true,
     )
 

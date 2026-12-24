@@ -1054,11 +1054,11 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
             recargaSimples = montagem.simples.recarga.toFloat(),
             recargaForte = montagem.forte.recarga.toFloat(),
             recargaPeito = ativa?.recarga?.toFloat() ?: 0f,
-            pocoes = p.pocoes,
+            pocoes = min(p.pocoes, Progressao.POCOES_POR_LUTA),
             forca = Progressao.forca(p.nivel, p.tipo, p.atributos),
             defesa = Progressao.defesa(p.atributos, p.nivel),
             temForte = montagem.forte.proficiencia <= p.proficiencia(),
-            curaDaPocao = if (p.tem(Companheiro.BERTA)) 0.6f else 0.4f,
+            curaDaPocao = Batalha.CURA_DA_POCAO * if (p.tem(Companheiro.BERTA)) 1.5f else 1f,
             resistencia = Progressao.resistencia(p.atributos, p.nivel),
             chanceDeCritico = Progressao.critico(p.atributos),
             velocidade = Progressao.velocidade(p.atributos),
@@ -1071,6 +1071,9 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
             it.magia = p.magia.coerceIn(it.magiaMax / 2, it.magiaMax)
             it.energia = p.energia
         }
+
+        /** As poções que o herói trouxe para a luta. */
+        val pocoesNoComeco = heroi.pocoes
 
         val batalha = Batalha(
             encontro.mapa, heroi, encontro.inimigos(),
@@ -1366,7 +1369,8 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
         val p = partida ?: return
         val h = l.heroi
         p.energia = h.energia
-        p.pocoes = h.pocoes
+        // Só as poções bebidas saem da mochila (a luta leva no máximo [Progressao.POCOES_POR_LUTA]).
+        p.pocoes = (p.pocoes - (l.pocoesNoComeco - h.pocoes)).coerceAtLeast(0)
         p.magia = h.magia
         // Fora da história, o herói volta a andar de onde a luta terminou.
         if (!l.historia) guardarPosicao(p, l.encontro.mapa, h.x, h.y)

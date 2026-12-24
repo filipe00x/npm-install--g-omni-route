@@ -765,7 +765,7 @@ internal class GolpesNaTela(private val batalha: Batalha, private val corpo: () 
     }
 
     /**
-     * O que as armas deixam no monstro, desenhado em volta da figura [f] com os pés em ([x], [y]): as raízes no pé
+     * O que as armas deixam no monstro, desenhado em volta de um corpo de [alto] pixels com os pés em ([x], [y]): as raízes no pé
      * (preso), os 2 pontos cinza girando (cego), o sinal roxo (marcado) e as rachaduras.
      */
     fun estados(p: Pincel, m: Inimigo, alto: Int, x: Int, y: Int) {

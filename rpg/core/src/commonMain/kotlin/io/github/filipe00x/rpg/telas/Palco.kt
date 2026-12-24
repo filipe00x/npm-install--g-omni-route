@@ -1,9 +1,11 @@
 package io.github.filipe00x.rpg.telas
 
+import io.github.filipe00x.rpg.arte.Bicho
 import io.github.filipe00x.rpg.arte.Figurino
+import io.github.filipe00x.rpg.arte.Gesto
 import io.github.filipe00x.rpg.arte.Heroi
+import io.github.filipe00x.rpg.arte.Monstros
 import io.github.filipe00x.rpg.arte.Paleta
-import io.github.filipe00x.rpg.arte.Personagens
 import io.github.filipe00x.rpg.arte.TILE
 import io.github.filipe00x.rpg.combate.Campo
 import io.github.filipe00x.rpg.gfx.Cor
@@ -214,6 +216,8 @@ class EmCena internal constructor(
     internal fun desenhar(p: Pincel, t: Float, tremor: Int = 0, tinta: Int? = null) {
         val quadro = when {
             solene -> (t * QUADROS_POR_SEGUNDO).toInt()
+            // Quem voa bate as asas o tempo todo; ferido, não.
+            voa -> if (caido) CAIDO else (t * BATIDAS_POR_SEGUNDO).toInt()
             velocidade > 0f -> (tempoAndando * velocidade / TILE * 2.2f).toInt()
             caido -> 0
             else -> Andar.parado(t, quem?.ordinal ?: 3)
@@ -235,8 +239,12 @@ class EmCena internal constructor(
     internal companion object {
         const val TEMPO_DO_PULO = 0.2f
 
-        /** Os quadros por segundo de quem é solene. */
+        /** Os quadros por segundo de quem é solene, e as batidas de asa de quem voa. */
         const val QUADROS_POR_SEGUNDO = 12f
+        const val BATIDAS_POR_SEGUNDO = 5f
+
+        /** O quadro de um bicho ferido, sem forças. */
+        const val CAIDO = -2
     }
 }
 
@@ -441,7 +449,7 @@ class Palco(
             val quemEmCena = EmCena(
                 quem, desenho, origemX + dc * TILE, origemY + dl * TILE, alto, voa = quem in QUEM_VOA, solene = quem == Personagem.DIABOLUS,
             )
-            if (quem in QUEM_VOA) quemEmCena.alto(8f)
+            if (quem in QUEM_VOA) quemEmCena.alto(4f)
             gente[quem] = quemEmCena
             quemEmCena.olharPara(heroi.x, heroi.y)
             // Sem marcação, quem só fala no meio da conversa chega andando.
@@ -758,6 +766,16 @@ class Palco(
             f.desenhar(p, x, y, esquerda = direcao == Direcao.ESQUERDA, tinta = tinta)
         }
 
+        /** O desenho de um monstro: anda (ou bate as asas), respira parado e se curva ferido. */
+        fun de(b: Bicho): Desenho = { p, x, y, direcao, quadro, tinta ->
+            val gesto = when {
+                quadro == EmCena.CAIDO -> Gesto.CANSADO
+                quadro % 2 != 0 -> Gesto.ANDANDO
+                else -> Gesto.PARADO
+            }
+            b[gesto].desenhar(p, x, y, esquerda = direcao == Direcao.ESQUERDA, tinta = tinta)
+        }
+
         /** O desenho de alguém do elenco, com a pele e o cabelo da família do herói quando for o caso. */
         fun de(f: Figurino, heroi: io.github.filipe00x.rpg.arte.Aparencia?): Desenho {
             val passos = f.andando(heroi)
@@ -766,7 +784,7 @@ class Palco(
 
         /** O desenho de quem não é gente, mas entra em cena. */
         fun deQuem(quem: Personagem): Desenho? = when (quem) {
-            Personagem.FAGULHO -> de(Personagens.DIABRETE_NA_LUTA)
+            Personagem.FAGULHO -> de(Monstros.FAGULHO)
             Personagem.DIABOLUS -> ReiDemonio.DESENHO
             else -> null
         }

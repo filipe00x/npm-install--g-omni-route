@@ -10,10 +10,11 @@ import io.github.filipe00x.rpg.arte.Equipamento
 import io.github.filipe00x.rpg.arte.FigurasDosChefes
 import io.github.filipe00x.rpg.arte.Figurino
 import io.github.filipe00x.rpg.arte.Genero
+import io.github.filipe00x.rpg.arte.Gesto
 import io.github.filipe00x.rpg.arte.Marcos
+import io.github.filipe00x.rpg.arte.Monstros
 import io.github.filipe00x.rpg.arte.Paleta
 import io.github.filipe00x.rpg.arte.Penteado
-import io.github.filipe00x.rpg.arte.Personagens
 import io.github.filipe00x.rpg.arte.RoupaInicial
 import io.github.filipe00x.rpg.arte.Solo
 import io.github.filipe00x.rpg.arte.TILE
@@ -221,8 +222,8 @@ internal object Marcacoes {
             "ataque" to marcacao {
                 INABA em (-2f to -0.4f)
                 VO_UME em (2f to 0f)
-                FAGULHO em (3.1f to -1.3f)
-                PIARO em (1.7f to 0f)
+                FAGULHO em (2.2f to -0.3f)
+                PIARO em (1.5f to 0f)
                 comeco {
                     espera(INABA)
                     espera(VO_UME)
@@ -240,7 +241,7 @@ internal object Marcacoes {
                     entra(INABA, 7f, -0.4f, 7.5f)
                     depois(1.1f) { pula(INABA, 6, 7f) }
                     // O espantalho vem atrás dele. Andando.
-                    depois(0.5f) { passa(ESPANTALHO, 7f, -0.2f, 3.3f, -0.2f, 2.2f, some = false).also { e -> depois(3f) { e.pular(60, 3f) } } }
+                    depois(0.5f) { passa(ESPANTALHO, 7f, -0.5f, 4.1f, -0.5f, 2.2f, some = false).also { e -> depois(3f) { e.pular(60, 3f) } } }
                 }
                 fala(1) {
                     entra(VO_UME, -7f, 0f, 8f)
@@ -256,13 +257,15 @@ internal object Marcacoes {
                     }
                 }
                 fala(2) {
+                    // Ele chega do meio do fogo, do tamanho de uma porta: a Vó Ume dá um passo para trás.
+                    semRetrato(soNoRelogio = true)
                     ator(FAGULHO)?.visivel = true
-                    explosaoDeBrasa(3.1f, -1.3f)
+                    explosaoDeBrasa(2.2f, -0.6f)
                     tranco(4f, 0.5f)
                     vibra(50)
-                    foco(0.9f, -0.5f, 4f)
+                    foco(0.5f, -0.3f, 4f)
                     passa(DIABRETE, 8f, -2.4f, -8f, -1.2f, 6f, voa = true)
-                    vai(VO_UME, 1.6f, 0f, 3f)
+                    vai(VO_UME, -1.1f, 0f, 4f)
                     depois(0.6f) { balao(VO_UME, Balao.SUSTO) }
                 }
                 fala(3) {
@@ -274,6 +277,7 @@ internal object Marcacoes {
                         olha(PIARO, Direcao.DIREITA)
                         pula(PIARO, 1, 5f)
                         tranco(2f, 0.2f)
+                        vai(FAGULHO, 3.3f, -0.3f, 4f)
                     }
                 }
             },
@@ -372,7 +376,7 @@ internal object Marcacoes {
     /** A bênção: o fogo que para no ar, o facho que se abre, a Marca que acende e o Fagulho levado pela luz. */
     private fun bencao() = marcacao {
         YUTO em (-2f to -0.5f)
-        FAGULHO em (2.7f to -0.6f)
+        FAGULHO em (2.5f to -0.3f)
         comeco {
             espera(FAGULHO)
             cai(YUTO)
@@ -427,8 +431,9 @@ internal object Marcacoes {
             feixe.ir(0.35f, 0.6f)
             ergue(HEROI, 0f, 0.5f)
             marcaNaMao(60f)
+            semRetrato(soNoRelogio = true)
             ator(FAGULHO)?.visivel = true
-            explosaoDeBrasa(2.7f, -0.6f)
+            explosaoDeBrasa(2.5f, -0.6f)
             pula(FAGULHO, 3, 5f)
         }
         fala(5) {
@@ -650,8 +655,8 @@ internal object Marcacoes {
     private fun Palco.oFagulhoVoa() {
         ator(FAGULHO)?.visivel = false
         val (hx, hy) = ponto(0f, 0f)
-        val (fx, fy) = ponto(2.7f, -0.6f)
-        val figura = Personagens.DIABRETE_NA_LUTA.sprite
+        val (fx, fy) = ponto(2.5f, -0.3f)
+        val figura = Monstros.FAGULHO[Gesto.CANSADO].sprite
         clarao.por(0.7f)
         clarao.ir(0f, 0.4f)
         tranco(6f, 0.6f)

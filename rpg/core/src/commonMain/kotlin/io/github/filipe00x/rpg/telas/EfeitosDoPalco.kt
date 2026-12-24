@@ -1,8 +1,8 @@
 package io.github.filipe00x.rpg.telas
 
 import io.github.filipe00x.rpg.arte.Elenco
+import io.github.filipe00x.rpg.arte.Monstros
 import io.github.filipe00x.rpg.arte.Paleta
-import io.github.filipe00x.rpg.arte.Personagens
 import io.github.filipe00x.rpg.gfx.Cor
 import io.github.filipe00x.rpg.gfx.Pincel
 import io.github.filipe00x.rpg.historia.Personagem
@@ -17,10 +17,10 @@ import kotlin.math.sin
 
 /** Quem passa pelas cenas sem nome nem fala. */
 internal object Figurantes {
-    val JAVALI: Desenho = Palco.de(Personagens.JAVALI)
-    val ESPANTALHO: Desenho = Palco.de(Personagens.ESPANTALHO)
-    val DIABRETE: Desenho = Palco.de(Personagens.DIABRETE_NA_LUTA)
-    val BONECO: Desenho = Palco.de(Personagens.BONECO)
+    val JAVALI: Desenho = Palco.de(Monstros.JAVALI)
+    val ESPANTALHO: Desenho = Palco.de(Monstros.ESPANTALHO)
+    val DIABRETE: Desenho = Palco.de(Monstros.DIABRETE)
+    val BONECO: Desenho = Palco.de(Monstros.BONECO)
 
     val GALINHA: Desenho = { p, x, y, direcao, quadro, tinta ->
         val s = if (quadro % 2 == 0) VidaDoMapa.GALINHA else VidaDoMapa.GALINHA_CORRENDO

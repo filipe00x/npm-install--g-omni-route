@@ -221,9 +221,6 @@ internal object Bichos {
     private const val VOLTAS_DO_PULO = 4.6f
     private const val ALTURA_DO_PULINHO = 7f
 
-    /** Meia volta: um pulo inteiro. */
-    const val UM_PULO = PI.toFloat()
-
     /** A partir de quanta penumbra os corpos ganham o [aro], e a cor dele. */
     private const val ESCURO_DEMAIS = 60
     private val ARO = Cor.comAlfa(Cor.rgb(0xB4B0CC), 120)

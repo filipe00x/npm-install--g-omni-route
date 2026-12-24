@@ -6,6 +6,7 @@ import io.github.filipe00x.rpg.arte.Conjunto
 import io.github.filipe00x.rpg.arte.CorDoCabelo
 import io.github.filipe00x.rpg.arte.Elenco
 import io.github.filipe00x.rpg.arte.Expressao
+import io.github.filipe00x.rpg.arte.Figurino
 import io.github.filipe00x.rpg.arte.Genero
 import io.github.filipe00x.rpg.arte.Heroi
 import io.github.filipe00x.rpg.arte.Interface
@@ -1656,7 +1657,7 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
         if (p.companheiros.isEmpty()) return null
         val gente = p.companheiros.mapNotNull { c ->
             val f = Elenco.de(c.personagem) ?: return@mapNotNull null
-            val andar = andarDosCompanheiros.getOrPut(c) { Andar.de(Heroi.andandoNoMapa(f.aoLadoDe(p.aparencia), f.equipamento)) }
+            val andar = andarDosCompanheiros.getOrPut(c) { Andar.de(f.andando(p.aparencia)) }
             Seguidor(c.personagem, andar)
         }
         return Comitiva(gente) { c, l -> ex.campo.livre(c, l) }
@@ -1667,16 +1668,9 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
         partida?.let { conferirDesenhos(it) }
         return andarDosMoradores.getOrPut(m.morador) {
             val mo = m.morador
-            val h = partida?.aparencia
-            val a = mo.aparencia
-            val aparencia = Aparencia(
-                a.nome,
-                if (mo.peleDoHeroi && h != null) h.pele else a.pele,
-                if (mo.cabeloDoHeroi && h != null) h.cabelo else a.cabelo,
-                a.roupa, a.genero, a.penteado,
-            )
-            val passos = Heroi.andandoNoMapa(aparencia, mo.equipamento)
-            if (mo.crianca) Andar.crianca(passos) else Andar.de(passos)
+            val f = Elenco.de(mo.quem) ?: Figurino(mo.aparencia, mo.equipamento, mo.crianca, mo.peleDoHeroi, mo.cabeloDoHeroi)
+            val passos = f.andando(partida?.aparencia)
+            if (f.crianca) Andar.crianca(passos) else Andar.de(passos)
         }
     }
 
@@ -3049,7 +3043,7 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
         const val DURACAO_DA_PASSAGEM = 0.45f
 
         /** Os passos da história em que a tela de antes queima: o ataque a Vila Aurora. */
-        val CENAS_EM_CHAMAS = setOf("ataque")
+        val CENAS_EM_CHAMAS = setOf("ataque", "rei")
 
         /** O vermelho dos chefes e das lutas perigosas demais. */
         val CORES_DO_CHEFE = intArrayOf(0x14040A, 0x5A0C1C, 0xB01C2C, 0xF85048, 0xFFE0D0).map { Cor.rgb(it) }.toIntArray()

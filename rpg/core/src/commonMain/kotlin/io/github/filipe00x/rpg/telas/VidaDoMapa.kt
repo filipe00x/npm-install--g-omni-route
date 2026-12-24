@@ -1,8 +1,10 @@
 package io.github.filipe00x.rpg.telas
 
+import io.github.filipe00x.rpg.arte.Cidades
 import io.github.filipe00x.rpg.arte.Construcoes
 import io.github.filipe00x.rpg.arte.Marcos
 import io.github.filipe00x.rpg.arte.Paleta
+import io.github.filipe00x.rpg.arte.Salas
 import io.github.filipe00x.rpg.arte.Solo
 import io.github.filipe00x.rpg.arte.TILE
 import io.github.filipe00x.rpg.arte.ruido
@@ -10,9 +12,11 @@ import io.github.filipe00x.rpg.gfx.Cor
 import io.github.filipe00x.rpg.gfx.Imagem
 import io.github.filipe00x.rpg.gfx.Pincel
 import io.github.filipe00x.rpg.gfx.Sprite
+import io.github.filipe00x.rpg.mundo.Incendio
 import io.github.filipe00x.rpg.mundo.MapaRegiao
 import io.github.filipe00x.rpg.mundo.ObjetoNoMapa
 import io.github.filipe00x.rpg.mundo.TipoDeObjeto
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.roundToInt
@@ -48,6 +52,7 @@ internal class VidaDoMapa(private val mapa: MapaRegiao) {
      */
     fun aoVento(o: ObjetoNoMapa, t: Float): Sprite? {
         if (mapa.interior || o.noChao || o.sprite.largura > 48) return null
+        if (Cidades.eMastro(o.sprite)) return tremulando(o.sprite, floor(t * 9f).toInt() + o.coluna * 3)
         if (o.tipo != TipoDeObjeto.ARVORE && o.tipo != TipoDeObjeto.ARBUSTO) return null
         val onda = sin(t * 0.85f - o.coluna * 0.21f - o.linha * 0.09f) + 0.35f * sin(t * 0.37f - o.coluna * 0.11f)
         if (onda < 0.62f) return null
@@ -166,9 +171,15 @@ internal class VidaDoMapa(private val mapa: MapaRegiao) {
 
     // ---- Em pé ----------------------------------------------------------------------------------------------
 
-    /** O moinho girando e as galinhas do terreiro, na fila de quem está mais na frente. */
+    /** O moinho girando, as galinhas do terreiro, o fogo e a água da fonte, na fila de quem está mais na frente. */
     fun atores(p: Pincel, t: Float, largura: Int, altura: Int, c: Camera): List<Ator> = buildList {
         val amb = mapa.ambientacao
+        for ((i, f) in fogos.withIndex()) {
+            if (aparece(f.x.toFloat(), f.y.toFloat(), largura, altura, c, 30)) add(Ator(f.baseY + 1) { fogo(p, t, i, f) })
+        }
+        for (o in fontes) {
+            if (aparece(o.coluna * TILE + 32f, o.baseY.toFloat(), largura, altura, c, 60)) add(Ator(o.baseY + 1) { agua(p, t, o) })
+        }
         for ((mx, my) in amb.moinhos) {
             if (!aparece(mx.toFloat(), my.toFloat(), largura, altura, c, 60)) continue
             add(
@@ -213,38 +224,76 @@ internal class VidaDoMapa(private val mapa: MapaRegiao) {
         return Galinha(x0 + (x1 - x0) * anda, y0 + (y1 - y0) * anda, x1 < x0, ciscando)
     }
 
-    // ---- Por cima de tudo -----------------------------------------------------------------------------------
+    // ---- O fogo e a fonte -----------------------------------------------------------------------------------
 
-    /** Os fogos do mapa: onde cada um queima (o pé da chama) e o tamanho dele. */
-    private val fogos: List<Triple<Int, Int, Float>> = mapa.objetos.mapNotNull { o ->
+    /** Um fogo do mapa: o pé da chama, em pixels, o tamanho dela e a base do que queima. */
+    private class Chama(val x: Int, val y: Int, val tamanho: Float, val baseY: Int)
+
+    private val fogos: List<Chama> = mapa.objetos.mapNotNull { o ->
         val meio = o.coluna * TILE + o.larguraTiles * TILE / 2
         when {
-            o.sprite === Marcos.FOGUEIRA -> Triple(meio, o.baseY - 7, 19f)
-            o.sprite === Construcoes.BRASEIRO -> Triple(meio, o.baseY - 5, 12f)
+            o.sprite === Marcos.FOGUEIRA -> Chama(meio, o.baseY - 7, 19f, o.baseY)
+            o.sprite === Construcoes.BRASEIRO -> Chama(meio, o.baseY - 5, 12f, o.baseY)
+            o.sprite === Salas.LAREIRA -> Chama(meio, o.baseY - 4, 14f, o.baseY)
             else -> null
         }
     }
 
-    /** As chamas vivas das fogueiras e dos braseiros, com as fagulhas subindo. */
-    private fun fogo(p: Pincel, t: Float, largura: Int, altura: Int, c: Camera) {
-        for ((i, f) in fogos.withIndex()) {
-            val (x, y, tamanho) = f
-            if (!aparece(x.toFloat(), y.toFloat(), largura, altura, c, 30)) continue
-            Fogo.labareda(p, x - (tamanho * 0.28f).roundToInt(), y, tamanho * 0.62f, t, i * 3 + 1)
-            Fogo.labareda(p, x + (tamanho * 0.28f).roundToInt(), y, tamanho * 0.68f, t, i * 3 + 2)
-            Fogo.labareda(p, x, y + 1, tamanho, t, i * 3)
-            for (k in 0 until 4) {
-                val fase = (t * 0.6f + k / 4f + i * 0.21f) % 1f
-                val fx = x + (sin(fase * 7f + k * 2f + i) * 4f + (k - 1.5f) * 2f).roundToInt()
-                p.ponto(fx, y - (tamanho * 0.7f + fase * 24f).roundToInt(), Cor.comAlfa(if (fase < 0.4f) BRASA_CLARA else BRASA, (255 * (1f - fase)).toInt()))
-            }
+    /** A chama viva de uma fogueira, de um braseiro ou de uma lareira, com as fagulhas subindo. */
+    private fun fogo(p: Pincel, t: Float, i: Int, f: Chama) {
+        Fogo.labareda(p, f.x - (f.tamanho * 0.28f).roundToInt(), f.y, f.tamanho * 0.62f, t, i * 3 + 1)
+        Fogo.labareda(p, f.x + (f.tamanho * 0.28f).roundToInt(), f.y, f.tamanho * 0.68f, t, i * 3 + 2)
+        Fogo.labareda(p, f.x, f.y + 1, f.tamanho, t, i * 3)
+        for (k in 0 until 4) {
+            val fase = (t * 0.6f + k / 4f + i * 0.21f) % 1f
+            val fx = f.x + (sin(fase * 7f + k * 2f + i) * 4f + (k - 1.5f) * 2f).roundToInt()
+            p.ponto(fx, f.y - (f.tamanho * 0.7f + fase * 24f).roundToInt(), Cor.comAlfa(if (fase < 0.4f) BRASA_CLARA else BRASA, (255 * (1f - fase)).toInt()))
         }
     }
 
-    /** A fumaça das chaminés, o fogo, as folhas que caem, as brasas da toca e as borboletas das flores. */
+    private val fontes = mapa.objetos.filter { it.sprite === Cidades.FONTE_DO_HEROI }
+
+    /** A água da fonte [o]: os fios que caem do pedestal na bacia, os respingos e os anéis onde eles batem. */
+    private fun agua(p: Pincel, t: Float, o: ObjetoNoMapa) {
+        val x0 = o.coluna * TILE + (o.larguraTiles * TILE - o.sprite.largura) / 2
+        val cx = x0 + 24
+        val cy = o.baseY - o.sprite.altura + 52
+        for ((i, fio) in FIOS_DA_FONTE.withIndex()) {
+            val (dx, dy) = fio
+            // Cada fio são gotas que saem do pedestal e descem em arco.
+            for (k in 0 until 6) {
+                val f = (t * 1.15f + k / 6f + i * 0.17f) % 1f
+                val x = cx + (dx * (0.35f + 0.65f * f)).roundToInt()
+                val y = cy - 12 + ((dy + 12) * f * f - 5f * 4f * f * (1f - f) * 0.5f).roundToInt()
+                p.ponto(x, y, if (k % 2 == 0) AGUA_CLARA else AGUA_MEIA)
+                if (f > 0.5f) p.ponto(x, y - 1, AGUA_MEIA)
+            }
+            val anel = (t * 1.6f + i * 0.31f) % 1f
+            Cinema.anel(p, cx + dx, cy + dy, 1f + 4f * anel, 0.5f + 1.8f * anel, 1f, Cor.comAlfa(AGUA_CLARA, (200 * (1f - anel)).toInt()))
+        }
+        // O sol na bacia.
+        for (k in 0 until 4) {
+            val s = ((t * 1.7f).toInt() * 7 + k * 13)
+            val a = Cinema.sorte(k, s) * 6.28f
+            p.ponto(cx + (cos(a) * 17f).roundToInt(), cy + (sin(a) * 6f).roundToInt(), Paleta.BRANCO)
+        }
+    }
+
+    // ---- Por cima de tudo -----------------------------------------------------------------------------------
+
+    /** Os [incendios] que a história acendeu: as chamas no telhado e a coluna de fumaça que se vê de longe. */
+    fun incendios(p: Pincel, incendios: List<Incendio>, t: Float, largura: Int, altura: Int, c: Camera) {
+        if (incendios.isEmpty()) return
+        for ((i, f) in incendios.withIndex()) {
+            if (!aparece(f.x.toFloat(), f.y.toFloat(), largura, altura, c, 90)) continue
+            Fogo.colunaDeFumaca(p, f.x, f.y - (f.tamanho * 0.8f).roundToInt(), t, i)
+            for (k in -1..1) Fogo.labareda(p, f.x + (k * f.tamanho * 0.34f).roundToInt(), f.y + abs(k), f.tamanho * (1f - 0.3f * abs(k)), t, i * 5 + k + 1)
+        }
+    }
+
+    /** A fumaça das chaminés, as folhas que caem, as brasas da toca e as borboletas das flores. */
     fun porCima(p: Pincel, t: Float, largura: Int, altura: Int, c: Camera) {
         val amb = mapa.ambientacao
-        fogo(p, t, largura, altura, c)
         folhas(p, t, largura, altura, c)
         for ((i, f) in amb.fumacas.withIndex()) {
             val (sx, sy) = f
@@ -320,6 +369,32 @@ internal class VidaDoMapa(private val mapa: MapaRegiao) {
             for (y in 0 until PEIXE.altura) for (x in 0 until PEIXE.largura) img[x, y] = PEIXE[PEIXE.largura - 1 - x, y]
             Sprite.de(img)
         }
+
+        /** Cada bandeira em [ONDAS] momentos do vento: feitas uma vez por desenho. */
+        private val bandeiras = HashMap<Sprite, Array<Sprite>>()
+        private const val ONDAS = 8
+
+        /** A bandeira do mastro [s] no momento [quadro]: a onda sai do mastro e cresce até a ponta do pano. */
+        private fun tremulando(s: Sprite, quadro: Int): Sprite = bandeiras.getOrPut(s) {
+            Array(ONDAS) { q ->
+                val img = Imagem(s.largura, s.altura)
+                for (x in 0 until s.largura) {
+                    val solta = ((x - 5) / 9f).coerceIn(0f, 1f)
+                    val dy = if (x < 6) 0 else (sin(q * 6.2832f / ONDAS - x * 0.75f) * (0.5f + 1.3f * solta)).roundToInt()
+                    for (y in 0 until s.altura) {
+                        // A haste de cima e o pé do mastro ficam no lugar; só o pano balança.
+                        val de = if (x < 6 || y < 7 || y > 32) y else y - dy
+                        if (de in 0 until s.altura && (de >= 7 || y < 7)) img[x, y] = s[x, de]
+                    }
+                }
+                Sprite.de(img)
+            }
+        }[quadro.mod(ONDAS)]
+
+        /** Aonde cada fio da fonte cai na bacia, a partir do meio dela. */
+        private val FIOS_DA_FONTE = listOf(-15 to 1, 15 to 1, -8 to 5, 8 to 5)
+        private val AGUA_CLARA = Cor.rgb(0xE8F8FF)
+        private val AGUA_MEIA = Cor.rgb(0x9CD0F0)
 
         /** Cada copa inclinada pelo vento, um e dois pixels: feitas uma vez por desenho. */
         private val inclinadas = HashMap<Sprite, Array<Sprite>>()

@@ -1,6 +1,7 @@
 package io.github.filipe00x.rpg.mundo
 
 import io.github.filipe00x.rpg.arte.Bioma
+import io.github.filipe00x.rpg.arte.Cidades
 import io.github.filipe00x.rpg.arte.Construcoes
 import io.github.filipe00x.rpg.arte.Objetos
 import io.github.filipe00x.rpg.arte.Solo
@@ -51,6 +52,7 @@ internal class Construtor(
     private val brasas = mutableListOf<Zona>()
     private val lumes = mutableListOf<Lume>()
     private val passageiros = mutableListOf<Passageiro>()
+    private val incendios = mutableListOf<Incendio>()
     private var sorteios = 0
 
     private fun dentro(c: Int, l: Int) = c in 0 until colunas && l in 0 until linhas
@@ -254,6 +256,12 @@ internal class Construtor(
     /** Uma ponte de [tiles] tiles, de oeste a leste, sobre a água ou a lava. */
     fun ponte(c: Int, l: Int, tiles: Int) = por(Construcoes.ponte(tiles), c, l, tiles, 1, TipoDeObjeto.PONTE, noChao = true)
 
+    /** Uma ponte de pedra de [tiles] tiles e duas pistas (as linhas [l] e a de baixo), de oeste a leste, com os arcos à vista. */
+    fun ponteDePedra(c: Int, l: Int, tiles: Int) {
+        por(Cidades.arcosDaPonte(tiles), c, l + 2, tiles, 1, noChao = true)
+        por(Cidades.ponteDePedra(tiles), c, l, tiles, 2, TipoDeObjeto.PONTE, noChao = true)
+    }
+
     /** Uma ponte de [tiles] tiles, de norte a sul. */
     fun ponteEmPe(c: Int, l: Int, tiles: Int) = por(Construcoes.ponteEmPe(tiles), c, l, 1, tiles, TipoDeObjeto.PONTE, noChao = true)
 
@@ -288,6 +296,11 @@ internal class Construtor(
 
     fun brasas(c: Int, l: Int, w: Int, h: Int) {
         brasas += Zona("Brasas", c, l, w, h)
+    }
+
+    /** Um fogo que a história acende: o pé da chama está no tile ([c], [l]) mais ([dx], [dy]) pixels. */
+    fun incendio(c: Int, l: Int, tamanho: Float, desde: String?, ate: String?, dx: Int = TILE / 2, dy: Int = TILE / 2) {
+        incendios += Incendio(c * TILE + dx, l * TILE + dy, tamanho, desde, ate)
     }
 
     /** Uma luz que treme, no tile ([c], [l]) mais ([dx], [dy]) pixels. */
@@ -383,7 +396,7 @@ internal class Construtor(
         nome, niveis, Terreno(colunas, linhas, solos, base, bioma), objetos.toList(), lugares.toList(), pontos.toList(),
         moradores.toList(), zonas.toList(),
         Ambientacao(fumacas.toList(), moinhos.toList(), galinhas.toList(), brasas.toList(), lumes.toList(), clima, penumbra, corDaPenumbra),
-        inicio, interior, id, passageiros.toList(),
+        inicio, interior, id, passageiros.toList(), incendios.toList(),
     )
 
     companion object {

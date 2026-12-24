@@ -33,6 +33,9 @@ enum class Parede {
 
     /** Tábuas em pé: o navio e as casas. */
     TABUAS,
+
+    /** Enxaimel: o reboco claro ([Bioma.areia]) entre as vigas de madeira, como na Guilda de Valcoroa. */
+    ENXAIMEL,
 }
 
 /**
@@ -219,12 +222,37 @@ class Bioma(
             pedra = LAGOS.pedra, petalas = LAGOS.petalas, beira = LAGOS.beira,
         )
 
+        /** O salão da Guilda dos Aventureiros: tábuas, vigas e um tapete verde gasto de bota. */
+        val SALAO = Bioma(
+            terra = cores(0x3E2C20, 0x64482F, 0x8C6844, 0xB49068),
+            pedra = cores(0x3A2C28, 0x5C4A40, 0x857060, 0xB49C84),
+            areia = cores(0x8E7450, 0xB89C70, 0xD6BE92, 0xEAD8B4),
+            tapete = cores(0x14301E, 0x28502E, 0x3E7242, 0xD8B048),
+            parede = Parede.ENXAIMEL, alturaDaParede = 3,
+        )
+
+        /** O Grande Templo da Aurora: mármore, ouro e o tapete vermelho. */
+        val TEMPLO = Bioma(
+            terra = cores(0x7A6A70, 0xA49498, 0xCCBEBC, 0xEAE0D8),
+            pedra = cores(0x706A80, 0xA49CA8, 0xCEC6C6, 0xF6F2E8),
+            tapete = cores(0x5C1420, 0x98242E, 0xBC3C3C, 0xF0C850),
+            parede = Parede.BLOCOS, alturaDaParede = 3,
+        )
+
+        /** O castelo do Rei Hidemaro: pedra clara e o tapete azul do reino. */
+        val PALACIO = Bioma(
+            terra = cores(0x4A5060, 0x6C7484, 0x949CAA, 0xC0C6CE),
+            pedra = cores(0x464C60, 0x6E768C, 0x9CA4B4, 0xD2D6DC),
+            tapete = cores(0x162650, 0x263E78, 0x385A9E, 0xE8BC48),
+            parede = Parede.BLOCOS, alturaDaParede = 3,
+        )
+
         /** O Forte do Pedágio, do Barão de Ferrugem: pedra cinza manchada de ferrugem. */
         val FERRUGEM = Bioma(
             terra = cores(0x4A2C1C, 0x7C4A2C, 0xA86C3E, 0xD09A64),
             pedra = cores(0x33333A, 0x5A5A62, 0x868488, 0xB8B4B4),
             tapete = cores(0x3E1C14, 0x703020, 0x98482C, 0xC89048),
-            parede = Parede.BLOCOS, alturaDaParede = 2,
+            parede = Parede.BLOCOS, alturaDaParede = 3,
         )
 
         /** A Mina Funda, embaixo dos Montes de Ferro. */

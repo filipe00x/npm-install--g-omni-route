@@ -658,6 +658,47 @@ class Terreno(
                     else -> Paleta.MADEIRA1
                 }
             }
+            Parede.ENXAIMEL -> {
+                val altura = bioma.alturaDaParede * TILE
+                enxaimel(x, altura - chao * TILE + ly, altura)
+            }
+        }
+    }
+
+    /** A face em enxaimel: a viga do alto, os esteios de tile em tile, a travessa no meio e as escoras na diagonal. */
+    private fun enxaimel(x: Int, h: Int, altura: Int): Int {
+        val px = x % TILE
+        val travessa = altura * 15 / 32
+        return when {
+            h == 0 -> Paleta.MADEIRA3
+            h < 4 -> if (h == 3) Paleta.MADEIRA0 else Paleta.MADEIRA2
+            h >= altura - 2 -> bioma.rochaSombra
+            h >= altura - 5 -> if (h == altura - 5) Paleta.MADEIRA3 else Paleta.MADEIRA1
+            px == 0 -> Paleta.MADEIRA3
+            px == 1 -> Paleta.MADEIRA2
+            px == 2 -> Paleta.MADEIRA0
+            h == travessa -> Paleta.MADEIRA3
+            h == travessa + 1 -> Paleta.MADEIRA2
+            h == travessa + 2 -> Paleta.MADEIRA0
+            else -> {
+                if (h > travessa) {
+                    // As escoras alternam de lado, de um vão para o outro.
+                    val k = (h - travessa - 3) * 13 / (altura - travessa - 8).coerceAtLeast(1)
+                    val d = (if ((x / TILE) % 2 == 0) px - 3 else TILE - 1 - px) - k
+                    if (d == 0) return Paleta.MADEIRA3
+                    if (d == 1) return Paleta.MADEIRA1
+                    if (d == 2) return Paleta.MADEIRA0
+                }
+                // O reboco: a sombra da viga em cima, uma mancha ou outra, e o pé mais escuro.
+                val reboco = bioma.areia
+                when {
+                    h < 6 || h == travessa + 3 || px == 3 -> reboco[0]
+                    ruido(x / 3, h / 2, 55) % 9 == 0 -> reboco[1]
+                    h > altura - 9 && limiarBayer(x, h) < 0.4f -> reboco[1]
+                    ruido(x, h, 56) % 100 < 6 -> reboco[3]
+                    else -> reboco[2]
+                }
+            }
         }
     }
 

@@ -16,9 +16,10 @@ object Salas {
     private val FERRO = Obra.cores(0x24242E, 0x44485A, 0x747C90, 0xB4BCCC)
 
     /** As paletas dos lugares fechados, para [coluna], [trono], [pano] e [arcada]. */
-    enum class Cores { TEMPLO, FERRUGEM, ANAO, ESCARLATE, AFUNDADO, DOURADO, OBSIDIANA, ECLIPSE, GELO, ELFICA, CINZA }
+    enum class Cores { VALCOROA, TEMPLO, FERRUGEM, ANAO, ESCARLATE, AFUNDADO, DOURADO, OBSIDIANA, ECLIPSE, GELO, ELFICA, CINZA }
 
     private fun de(c: Cores): Alvenaria = when (c) {
+        Cores.VALCOROA -> Obra.VALCOROA
         Cores.TEMPLO -> Obra.MARMORE
         Cores.FERRUGEM -> Obra.FERRUGEM
         Cores.ANAO -> Obra.ANAO
@@ -200,6 +201,119 @@ object Salas {
             p.retangulo(13, 4, 4, 6, MADEIRA[3])
             p.linhaH(13, 4, 4, Paleta.BRANCO)
             p.ponto(17, 6, MADEIRA[1])
+        }
+    }
+
+    /** Uma lareira de pedra, 48×58 (3×1 tiles): a coifa sobe pela parede, e o fogo vivo do mapa arde na boca dela. */
+    val LAREIRA: Sprite by lazy {
+        val a = Alvenaria(Obra.cores(0x4A4044, 0x70646A, 0x988C8E, 0xBCB2AE, 0xDCD4CC), Obra.ANAO.telhado, OURO, Obra.ANAO.luz)
+        Obra.peca(48, 58) { p ->
+            // A coifa, que afina para o alto.
+            p.poligono(listOf(12f to 0f, 36f to 0f, 43f to 24f, 5f to 24f)) { x, y -> tomDaRampa(a.pedra, 0.66f - 0.012f * (x - 6) - if (y % 6 == 5 || (x + y / 6 * 5) % 10 == 0) 0.2f else 0f, x, y, pontilhado = false) }
+            // As ombreiras e a boca escura.
+            Obra.parede(p, 4, 28, 40, 28, a, bloco = 9, fiada = 6)
+            for (y in 34 until 56) for (x in 13 until 35) {
+                val dx = (x + 0.5f - 24f) / 11f
+                val alto = 56 - y
+                if (alto <= 15 || dx * dx + ((alto - 15) / 7f) * ((alto - 15) / 7f) <= 1f) p.ponto(x, y, if (alto < 5) Cor.rgb(0x5C2410) else Cor.rgb(0x1E1012))
+            }
+            // A prateleira de madeira, com uma caneca, um sino e um troféu.
+            p.retangulo(1, 24, 46, 5, MADEIRA[2])
+            p.linhaH(1, 24, 46, MADEIRA[3])
+            p.linhaH(1, 28, 46, MADEIRA[0])
+            p.retangulo(7, 19, 4, 5, MADEIRA[3])
+            p.linhaH(7, 19, 4, Paleta.BRANCO)
+            p.esfera(38f, 21f, 2.4f, 3f, OURO)
+            p.ponto(38, 17, OURO[3])
+            p.retangulo(22, 18, 5, 2, OURO[2])
+            p.linhaV(24, 20, 3, OURO[1])
+            p.linhaH(22, 23, 5, OURO[2])
+            // A lenha.
+            p.linha(16, 54, 31, 51, MADEIRA[1])
+            p.linha(16, 51, 31, 54, MADEIRA[2])
+            p.linhaH(15, 55, 18, MADEIRA[0])
+        }
+    }
+
+    /** O balcão da guilda, 48×30 (3×1 tiles): o livro dos contratos, a pena e as canecas. */
+    val BALCAO: Sprite by lazy {
+        Obra.peca(48, 30) { p ->
+            p.retangulo(1, 10, 46, 5, MADEIRA[3])
+            p.linhaH(1, 10, 46, Cor.misturar(MADEIRA[3], Paleta.BRANCO, 0.4f))
+            p.linhaH(1, 14, 46, MADEIRA[0])
+            p.retangulo(2, 15, 44, 13, MADEIRA[1])
+            for (x in 2..46 step 11) p.linhaV(x, 15, 13, MADEIRA[2])
+            for (x in 5..40 step 11) p.moldura(x, 17, 7, 9, MADEIRA[0])
+            // O livro aberto, a pena no tinteiro e duas canecas.
+            p.poligono(listOf(6f to 6f, 12f to 8f, 18f to 6f, 18f to 11f, 12f to 13f, 6f to 11f)) { x, _ -> if (x < 12) Cor.rgb(0xF8F0DC) else Cor.rgb(0xDCD0B4) }
+            for (y in listOf(8, 10)) {
+                p.linhaH(8, y, 3, Cor.rgb(0x8C7C68))
+                p.linhaH(14, y, 3, Cor.rgb(0x8C7C68))
+            }
+            p.retangulo(22, 8, 3, 3, FERRO[0])
+            p.linha(23, 8, 27, 1, Paleta.BRANCO)
+            for (x in listOf(33, 40)) {
+                p.retangulo(x, 5, 4, 6, MADEIRA[2])
+                p.linhaH(x, 5, 4, Paleta.BRANCO)
+                p.ponto(x + 4, 7, MADEIRA[1])
+                p.ponto(x + 4, 8, MADEIRA[1])
+            }
+        }
+    }
+
+    /** Uma mesa redonda com dois bancos, 32×26 (2×1 tiles), e as cartas de um jogo largado no meio. */
+    val MESA_REDONDA: Sprite by lazy {
+        Obra.peca(32, 26) { p ->
+            for (x in listOf(3, 29)) p.elipseCheia(x, 20, 3, 2, MADEIRA[1])
+            p.retangulo(14, 14, 4, 9, MADEIRA[0])
+            p.elipseCheia(16, 23, 6, 2, MADEIRA[1])
+            p.elipseCheia(16, 12, 13, 7, MADEIRA[1])
+            p.elipseCheia(16, 10, 13, 7, MADEIRA[2])
+            p.elipseCheia(15, 9, 9, 4, MADEIRA[3])
+            for ((x, y, c) in listOf(Triple(9, 9, 0xF8F4E8), Triple(13, 11, 0xE8D8D0), Triple(20, 8, 0xF8F4E8))) {
+                p.retangulo(x, y, 3, 2, Cor.rgb(c))
+                p.ponto(x + 1, y, Cor.rgb(0xC83838))
+            }
+            p.retangulo(22, 7, 3, 5, MADEIRA[1])
+            p.linhaH(22, 7, 3, Paleta.BRANCO)
+        }
+    }
+
+    /** A cabeça de um javali na parede, 16×22 (1 tile): o primeiro troféu de todo aventureiro. */
+    val TROFEU: Sprite by lazy {
+        val pelo = Obra.cores(0x2C1C18, 0x4C3228, 0x74503C, 0x9C7458)
+        Obra.peca(16, 22, sombra = false) { p ->
+            p.elipseCheia(8, 10, 7, 8, MADEIRA[2])
+            p.elipseCheia(8, 10, 6, 7, MADEIRA[1])
+            p.esfera(8f, 10f, 4.6f, 5f, pelo)
+            p.esfera(8f, 13f, 2.6f, 2f, Obra.cores(0x5C3830, 0x8C5C50, 0xB48474))
+            p.ponto(7, 13, Paleta.PRETO)
+            p.ponto(9, 13, Paleta.PRETO)
+            p.ponto(6, 9, Cor.rgb(0xF8D860))
+            p.ponto(10, 9, Cor.rgb(0xF8D860))
+            for (x in listOf(4, 11)) {
+                p.linhaV(x, 12, 3, Paleta.BRANCO)
+                p.linhaV(x + if (x == 4) 1 else 0, 4, 3, pelo[2])
+            }
+        }
+    }
+
+    /** Um vitral alto da Aurora, 16×36 (1 tile), para a parede do templo; [variante] troca as cores do vidro. */
+    fun vitral(variante: Int = 0): Sprite = guardar("vitral $variante") {
+        val vidros = listOf(
+            Obra.cores(0xF8C850, 0xE07048, 0x5C8CD8, 0xF0E0A0), Obra.cores(0xF8DC80, 0x8C5CC8, 0xE05878, 0xD0E8F8), Obra.cores(0xF8C850, 0x48A070, 0x5C8CD8, 0xF8F0C0),
+        )[variante.mod(3)]
+        Obra.peca(16, 36, sombra = false) { p ->
+            for (y in 1 until 34) for (x in 2 until 14) {
+                val dx = (x + 0.5f - 8f) / 6f
+                val alto = 34 - y
+                if (alto > 26 && dx * dx + ((alto - 26) / 7f) * ((alto - 26) / 7f) > 1f) continue
+                val chumbo = x == 2 || x == 13 || y == 33 || (x - 8) % 4 == 0 && y > 14 || (y - 14) % 6 == 0
+                val raio = kotlin.math.atan2((y - 14).toFloat(), x + 0.5f - 8f)
+                val vidro = if (y < 14) (if ((x - 8) * (x - 8) + (y - 13) * (y - 13) < 14) vidros[0] else vidros[if (((raio + 6.3f) * 3f).toInt() % 2 == 0) 3 else 1]) else vidros[1 + ruido(x / 4, y / 6, 60 + variante) % 3]
+                p.ponto(x, y, if (chumbo) Cor.rgb(0x4A4050) else if (ruido(x, y, 61) % 5 == 0) Cor.misturar(vidro, Paleta.BRANCO, 0.35f) else vidro)
+            }
+            p.linhaH(1, 34, 14, Obra.MARMORE.pedra[3])
         }
     }
 

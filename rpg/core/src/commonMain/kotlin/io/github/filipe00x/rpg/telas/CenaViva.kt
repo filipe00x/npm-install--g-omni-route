@@ -202,7 +202,7 @@ class CenaViva(
 
         private val LUZ = Cor.rgb(0xFFE498)
         private val LUZ_ZANGADA = Cor.rgb(0xF85038)
-        private val CORES_DA_LUZ = intArrayOf(Cor.rgb(0x5C3C10), Cor.rgb(0xB88830), Cor.rgb(0xF0C050), Cor.rgb(0xFFE48C), Cor.rgb(0xFFFBE0))
+        private val CORES_DA_LUZ = Cinema.OURO
         private val CORES_DA_ZANGA = intArrayOf(Cor.rgb(0x300408), Cor.rgb(0x801018), Cor.rgb(0xD03020), Cor.rgb(0xF86848), Cor.rgb(0xFFC8A8))
     }
 }

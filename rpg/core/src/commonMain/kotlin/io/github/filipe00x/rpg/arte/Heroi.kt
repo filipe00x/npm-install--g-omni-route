@@ -326,36 +326,56 @@ object Heroi {
      * desenha o herói visto de trás: o rosto vira a nuca (o mesmo contorno, com as cores do cabelo), e
      * a capa e a arma das costas vêm por cima de tudo.
      */
-    private fun corpoNoMapa(aparencia: Aparencia, eq: Equipamento, armaNasCostas: Boolean, deCostas: Boolean = false): Imagem {
+    private fun corpoNoMapa(aparencia: Aparencia, eq: Equipamento, armaNasCostas: Boolean, deCostas: Boolean = false, tracos: Tracos? = null): Imagem {
         val d = DesenhosDoMapa
         val img = Imagem(d.LARGURA, d.ALTURA)
         val p = Pincel(img)
         fun por(peca: Peca?) {
             if (peca != null) p.sprite(peca.sprite, peca.x, peca.y)
         }
+        fun vestir(peca: Peca?) {
+            if (peca != null) p.sprite(if (tracos == null || tracos.tingir.isEmpty()) peca.sprite else peca.sprite.recolorir(tracos.tingir), peca.x, peca.y)
+        }
         val arma = if (!armaNasCostas) null else eq.arma?.arma?.let { if (it == Arma.FORCADO) d.FORCADO else it.tipo.mapa }
         val cabeca = eq.cabeca?.conjunto?.mapa
         val peito = eq.peito?.conjunto?.mapa
         // O chapéu de palha faz parte da roupa do lavrador: some com uma armadura no peito ou na cabeça.
-        val chapeu = cabeca == null && peito == null && aparencia.roupa == RoupaInicial.LAVRADOR
+        val adereco = tracos?.adereco?.takeIf { it != Adereco.NADA && cabeca == null }
+        val chapeu = cabeca == null && peito == null && aparencia.roupa == RoupaInicial.LAVRADOR && adereco == null
         val rosto = if (aparencia.genero == Genero.HEROINA) d.ROSTO_FEMININO else d.ROSTO
 
         if (!deCostas) {
-            por(eq.capa?.conjunto?.mapa?.capa)
+            vestir(eq.capa?.conjunto?.mapa?.capa)
             por(arma?.atras)
             por(rosto)
         } else {
             por(nuca(rosto))
         }
-        por(eq.pes?.conjunto?.mapa?.botas ?: d.SAPATOS)
-        por(peito?.peito ?: aparencia.roupa.mapa)
-        val y0 = cabeca?.escondeCabeloAte ?: if (chapeu) d.CHAPEU_LAVRADOR_ESCONDE else 0
+        // O alto da cabeça é couro cabeludo: nas beiras que o penteado não cobre, não aparece pele. Dentro de um elmo ou
+        // de um capuz fechado, não aparece nada.
+        val fechada = cabeca != null && cabeca.escondeCabeloAte >= CABECA_FECHADA
+        for (y in rosto.y until TESTA) for (x in rosto.x until rosto.x + rosto.sprite.largura) {
+            if (Cor.alfa(rosto.sprite[x - rosto.x, y - rosto.y]) == 0) continue
+            if (fechada) img[x, y] = Cor.TRANSPARENTE else if (!deCostas) img[x, y] = Cor.rgb(DesenhosDoHeroi.CABELO_PADRAO[2])
+        }
+        vestir(eq.pes?.conjunto?.mapa?.botas ?: d.SAPATOS)
+        vestir(peito?.peito ?: aparencia.roupa.mapa)
+        if (!deCostas) tracos?.noRosto(p)
+        val y0 = cabeca?.escondeCabeloAte ?: adereco?.escondeCabeloAte ?: if (chapeu) d.CHAPEU_LAVRADOR_ESCONDE else 0
         p.recortado(0, y0, d.LARGURA, d.ALTURA - y0) { por(aparencia.penteado.mapa) }
-        por(cabeca?.cabeca ?: if (chapeu) d.CHAPEU_LAVRADOR else null)
+        tracos?.pontas?.let { cor ->
+            val m = aparencia.penteado.mapa
+            for (y in maxOf(9, m.y) until m.y + m.sprite.altura) for (x in m.x until m.x + m.sprite.largura) {
+                if (Cor.alfa(m.sprite[x - m.x, y - m.y]) != 0) img[x, y] = Cor.rgb(cor)
+            }
+        }
+        val daCabeca = if (deCostas) eq.cabeca?.conjunto?.let { CostasDaCabeca.de(it) } else cabeca?.cabeca
+        por(daCabeca ?: if (chapeu) d.CHAPEU_LAVRADOR else null)
+        if (cabeca == null) tracos?.naCabeca(p, deCostas)
         if (!deCostas) {
             por(arma?.frente)
         } else {
-            por(eq.capa?.conjunto?.mapa?.capa)
+            vestir(eq.capa?.conjunto?.mapa?.capa)
             por(arma?.atras)
             por(arma?.frente)
         }
@@ -363,26 +383,25 @@ object Heroi {
         return img
     }
 
+    /** A primeira linha da testa, no desenho do mapa: acima dela só há cabelo. */
+    private const val TESTA = 6
+
+    /** Quem esconde o cabelo até aqui cobre a cabeça toda. */
+    private const val CABECA_FECHADA = 13
+
     /**
-     * A nuca: o desenho do [rosto] com as cores do cabelo padrão (que as trocas da aparência depois
-     * pintam com o cabelo escolhido). O olho e a boca, os tons mais escuros, viram a sombra do cabelo.
+     * A nuca: o contorno do [rosto] cheio de cabelo, nas cores do cabelo padrão (que as trocas da aparência depois
+     * pintam com o cabelo escolhido). As mechas descem do alto, claras à esquerda, e escurecem no pescoço.
      */
     private fun nuca(rosto: Peca): Peca {
         val cabelo = DesenhosDoHeroi.CABELO_PADRAO.map { Cor.rgb(it) }
         val s = rosto.sprite
         val img = Imagem(s.largura, s.altura)
         for (y in 0 until s.altura) for (x in 0 until s.largura) {
-            val c = s[x, y]
-            if (Cor.alfa(c) == 0) continue
-            val brilho = Cor.vermelho(c) + Cor.verde(c) + Cor.azul(c)
-            img[x, y] = when {
-                brilho < 200 -> cabelo[0]
-                brilho < 420 -> cabelo[1]
-                // A parte de baixo da nuca fica mais escura: a sombra do cabelo sobre o pescoço.
-                y >= s.altura - 2 -> cabelo[1]
-                brilho < 560 -> cabelo[2]
-                else -> cabelo[3]
-            }
+            if (Cor.alfa(s[x, y]) == 0) continue
+            val mecha = (x * 5 + y / 3) % 7 == 0
+            val luz = 3.2f - 0.17f * x - 0.12f * y - if (mecha) 0.9f else 0f
+            img[x, y] = cabelo[luz.toInt().coerceIn(if (y >= s.altura - 2) 0 else 1, if (y >= s.altura - 2) 1 else 3)]
         }
         return Peca(rosto.x, rosto.y, Sprite.de(img))
     }
@@ -392,11 +411,14 @@ object Heroi {
      * passo), como nos jogos de 16 bits. No passo, o tronco sobe 1 pixel, uma perna fica firme no chão
      * e o outro pé sobe 2. Os lados usam os quadros de frente, espelhados.
      */
-    fun andandoNoMapa(aparencia: Aparencia, eq: Equipamento = Equipamento.INICIAL): Passos {
+    fun andandoNoMapa(aparencia: Aparencia, eq: Equipamento = Equipamento.INICIAL): Passos = andandoNoMapa(aparencia, eq, null)
+
+    /** O mesmo, com os [tracos] de quem é da história: a barba, a coroa, os óculos. */
+    internal fun andandoNoMapa(aparencia: Aparencia, eq: Equipamento, tracos: Tracos?): Passos {
         fun quadros(base: Imagem) = listOf(passo(base, 0), passo(base, 1), passo(base, 0), passo(base, -1))
         return Passos(
-            quadros(corpoNoMapa(aparencia, eq, armaNasCostas = true)),
-            quadros(corpoNoMapa(aparencia, eq, armaNasCostas = true, deCostas = true)),
+            quadros(corpoNoMapa(aparencia, eq, armaNasCostas = true, tracos = tracos)),
+            quadros(corpoNoMapa(aparencia, eq, armaNasCostas = true, deCostas = true, tracos = tracos)),
         )
     }
 

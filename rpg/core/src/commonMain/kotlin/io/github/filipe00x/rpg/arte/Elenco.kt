@@ -18,6 +18,12 @@ class Figurino(
     /** Quem já morreu aparece como alma, azulada. */
     val alma: Boolean = false,
 ) {
+    /** A barba, o que vai na cabeça e as cores da roupa, tirados do retrato. */
+    internal var tracos: Tracos? = null
+
+    /** Os passos de quem anda no mapa ao lado deste [heroi]. */
+    fun andando(heroi: Aparencia? = null): Passos = Heroi.andandoNoMapa(aoLadoDe(heroi), equipamento, tracos)
+
     /** A aparência ao lado deste [heroi]. */
     fun aoLadoDe(heroi: Aparencia?): Aparencia {
         if (heroi == null || (!peleDoHeroi && !cabeloDoHeroi)) return aparencia
@@ -32,7 +38,7 @@ class Figurino(
 object Elenco {
     private val guardados = HashMap<Personagem, Figurino?>()
 
-    fun de(quem: Personagem): Figurino? = guardados.getOrPut(quem) { montar(quem) }
+    fun de(quem: Personagem): Figurino? = guardados.getOrPut(quem) { montar(quem)?.also { it.tracos = Tracos.de(quem) } }
 
     /** Todos os que têm figurino, na ordem do elenco. */
     val todos: List<Personagem> get() = Personagem.entries.filter { de(it) != null }
@@ -70,7 +76,7 @@ object Elenco {
             homem("Yuto", TomDePele.DOURADA, CorDoCabelo.CASTANHO, RoupaInicial.LENHADOR), crianca = true, peleDoHeroi = true, cabeloDoHeroi = true,
         )
         Personagem.PIARO -> Figurino(
-            homem("Piaro", TomDePele.MORENA, CorDoCabelo.GRISALHO, RoupaInicial.ANDARILHO, Penteado.RABO),
+            homem("Piaro", TomDePele.MORENA, CorDoCabelo.GRISALHO, RoupaInicial.ANDARILHO, Penteado.CHANEL),
             Equipamento(arma = Empunhada(Arma.CAJADO_DE_GALHO_VIVO)),
         )
         Personagem.AYAME -> Figurino(
@@ -84,7 +90,7 @@ object Elenco {
 
         // Os Quatro Fiéis
         Personagem.AKARI -> Figurino(
-            mulher("Akari", TomDePele.ROSADA, CorDoCabelo.RUIVO, RoupaInicial.ANDARILHO, Penteado.RABO), Equipamento(peito = v(Conjunto.MONGE)),
+            mulher("Akari", TomDePele.ROSADA, CorDoCabelo.RUIVO, RoupaInicial.ANDARILHO, Penteado.LONGO), Equipamento(peito = v(Conjunto.MONGE)),
         )
         Personagem.KAZAN -> Figurino(
             homem("Kazan", TomDePele.ESCURA, CorDoCabelo.PRETO, RoupaInicial.LENHADOR),
@@ -105,11 +111,11 @@ object Elenco {
             Equipamento(peito = v(Conjunto.SOLAR), pes = v(Conjunto.SOLAR), capa = v(Conjunto.SOLAR), arma = Empunhada(Arma.ESPADA_LONGA)),
         )
         Personagem.LOURENCO -> Figurino(
-            homem("Lourenço", TomDePele.ROSADA, CorDoCabelo.GRISALHO, RoupaInicial.ANDARILHO, Penteado.CHANEL), Equipamento(peito = v(Conjunto.VIAJANTE)),
+            homem("Lourenço", TomDePele.ROSADA, CorDoCabelo.CASTANHO, RoupaInicial.ANDARILHO), Equipamento(peito = v(Conjunto.MONGE)),
         )
         Personagem.ENSO -> Figurino(
             homem("Enso", TomDePele.CLARA, CorDoCabelo.GRISALHO, penteado = Penteado.LONGO),
-            Equipamento(cabeca = v(Conjunto.ORACULO), peito = v(Conjunto.ORACULO), pes = v(Conjunto.ORACULO), capa = v(Conjunto.ORACULO)),
+            Equipamento(peito = v(Conjunto.ORACULO), pes = v(Conjunto.ORACULO), capa = v(Conjunto.ORACULO)),
         )
         Personagem.RAIKA -> Figurino(
             mulher("Raika", TomDePele.MORENA, CorDoCabelo.RUIVO, RoupaInicial.LENHADOR, Penteado.TRANCA),
@@ -121,6 +127,18 @@ object Elenco {
         )
         Personagem.BIZEN -> Figurino(
             homem("Bizen", TomDePele.ROSADA, CorDoCabelo.GRISALHO, penteado = Penteado.CHANEL), Equipamento(peito = v(Conjunto.CAVALEIRO)),
+        )
+        Personagem.DAIGO -> Figurino(
+            homem("Daigo", TomDePele.BRONZE, CorDoCabelo.CASTANHO),
+            Equipamento(v(Conjunto.VANGUARDA), v(Conjunto.VANGUARDA), v(Conjunto.VANGUARDA), arma = Empunhada(Arma.LANCA_DE_GUERRA)),
+        )
+        Personagem.NORI -> Figurino(mulher("Nori", TomDePele.MORENA, CorDoCabelo.CASTANHO, RoupaInicial.LENHADOR, Penteado.TRANCA))
+        Personagem.KIKU -> Figurino(mulher("Kiku", TomDePele.DOURADA, CorDoCabelo.PRETO, penteado = Penteado.RABO))
+        Personagem.JUN -> Figurino(
+            homem("Jun", TomDePele.CLARA, CorDoCabelo.CASTANHO, RoupaInicial.ANDARILHO), Equipamento(arma = Empunhada(Arma.ESPADA_DA_VANGUARDA)),
+        )
+        Personagem.TITA -> Figurino(
+            mulher("Tita", TomDePele.BRONZE, CorDoCabelo.RUIVO, RoupaInicial.ANDARILHO, Penteado.CHANEL), crianca = true,
         )
 
         // O povo das outras cidades

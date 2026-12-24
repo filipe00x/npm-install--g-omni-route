@@ -142,7 +142,8 @@ object BosqueDosSussurros {
             )
             passageiro(Marcos.TEIAS_NA_ESTRADA, 57, 19, h = 4, ate = Regiao.BOSQUE_DOS_SUSSURROS.marcoDoChefe)
             passagem(
-                "saida.estrada", "Estrada Real", TipoDePonto.SAIDA, 57, 19, 3, 3, 56, 20, null,
+                "saida.estrada", "Estrada Real", TipoDePonto.SAIDA, 57, 19, 3, 3, 56, 20,
+                Triple(EstradaReal.ID, EstradaReal.DO_BOSQUE.first, EstradaReal.DO_BOSQUE.second),
                 exige = Regiao.BOSQUE_DOS_SUSSURROS.marcoDoChefe,
                 fechado = "Fios grossos como corda fecham a estrada de tronco a tronco. Enquanto a dona deles viver, eles voltam a crescer.",
             )

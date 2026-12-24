@@ -2,6 +2,7 @@ package io.github.filipe00x.rpg.jogo
 
 import io.github.filipe00x.rpg.arte.TILE
 import io.github.filipe00x.rpg.combate.Campo
+import io.github.filipe00x.rpg.mundo.Incendio
 import io.github.filipe00x.rpg.mundo.MapaRegiao
 import io.github.filipe00x.rpg.mundo.Morador
 import io.github.filipe00x.rpg.mundo.Passageiro
@@ -476,10 +477,15 @@ class Exploracao(
         set(novos) {
             field = novos
             passageiros = mapa.passageiros.filter { it.presente(novos) }
+            incendios = mapa.incendios.filter { it.aceso(novos) }
         }
 
     /** Os objetos da história que estão no mapa agora. */
     var passageiros: List<Passageiro> = mapa.passageiros.filter { it.presente(emptySet()) }
+        private set
+
+    /** Os fogos que a história acendeu e ainda queimam. */
+    var incendios: List<Incendio> = mapa.incendios.filter { it.aceso(emptySet()) }
         private set
 
     private fun barrado(c: Int, l: Int) = passageiros.any { it.segura(c, l) }

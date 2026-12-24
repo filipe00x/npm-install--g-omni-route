@@ -24,6 +24,9 @@ import kotlin.math.sqrt
 object Cinema {
     const val VOLTA = 6.2831855f
 
+    /** A luz da Aurora: do bronze ao quase branco. É da Deusa e de quem a serve, nunca dos demônios. */
+    val OURO = intArrayOf(Cor.rgb(0x5C3C10), Cor.rgb(0xB88830), Cor.rgb(0xF0C050), Cor.rgb(0xFFE48C), Cor.rgb(0xFFFBE0))
+
     // ---- O tempo -------------------------------------------------------------------------------------------
 
     /** De 0 a 1 enquanto [t] vai de [a] a [b]. */

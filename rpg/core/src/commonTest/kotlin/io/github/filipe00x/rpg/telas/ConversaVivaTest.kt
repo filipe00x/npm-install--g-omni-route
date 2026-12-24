@@ -198,7 +198,8 @@ class ConversaVivaTest {
     @Test
     fun osNomesDasCenasEOsCapitulosCabem() {
         val erros = mutableListOf<String>()
-        val comAbertura = Historia.cenas.filter { it.parte != Parte.CARTAS && it.parte != Parte.POVO }
+        val contadas = Enredo.PASSOS.filterIsInstance<Passo.Conversa>().map { it.cena }.toSet()
+        val comAbertura = Historia.cenas.filter { it.id in contadas || (it.parte != Parte.CARTAS && it.parte != Parte.POVO) }
         for (ap in aparelhos) {
             for (cena in comAbertura) {
                 val c = Chegada(cena.titulo, cena.lugar, "", CoresDoLugar.de(Regiao.VALE_DO_TRIGO))

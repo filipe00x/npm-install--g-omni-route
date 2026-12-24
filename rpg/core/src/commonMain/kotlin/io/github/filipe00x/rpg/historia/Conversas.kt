@@ -70,6 +70,11 @@ internal val CENAS_DO_POVO: List<Cena> = listOf(
         RAIKA diz "Missão nova no quadro. E não, não paga em bênção."
         HIDEMARO diz "O Hierofante diz que tudo vai bem. Então tudo vai bem. Não vai? Vai. Claro que vai."
         LOURENCO diz "Já leu a minha última nota de rodapé? Tem quarenta páginas. É a melhor parte do livro."
+        DAIGO diz "Pode entrar. Limpa a bota. A cidade tá em guerra, mas o chão não tem culpa."
+        NORI diz "Onze crianças e uma goteira. Se você sabe consertar telhado, a porta tá aberta."
+        KIKU diz "Maçã! Pera! Fofoca! A fofoca é de graça, mas só pra quem leva a pera."
+        JUN diz "Eu quase fui junto da última vez. Quase. Na próxima, eu vou. Quase com certeza."
+        TITA diz "Roubei o seu botão. Toma de volta. Eu tô treinando."
     },
     cena("povo.brumal", Parte.POVO, "Brumal", "Brumal") {
         TSUMUGI diz "Falta um painel na tapeçaria: o seu. Ainda não sei se te teço de herói ou de outra coisa."

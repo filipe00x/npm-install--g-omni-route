@@ -7,9 +7,11 @@ import io.github.filipe00x.rpg.arte.Cidades
 import io.github.filipe00x.rpg.arte.Conjunto
 import io.github.filipe00x.rpg.arte.Construcoes
 import io.github.filipe00x.rpg.arte.CorDoCabelo
+import io.github.filipe00x.rpg.arte.Elenco
 import io.github.filipe00x.rpg.arte.Empunhada
 import io.github.filipe00x.rpg.arte.Equipamento
 import io.github.filipe00x.rpg.arte.Estilo
+import io.github.filipe00x.rpg.arte.FigurasDosChefes
 import io.github.filipe00x.rpg.arte.Genero
 import io.github.filipe00x.rpg.arte.Heroi
 import io.github.filipe00x.rpg.arte.LinhaDeArmadura
@@ -28,6 +30,7 @@ import io.github.filipe00x.rpg.arte.Tier
 import io.github.filipe00x.rpg.arte.TipoDeArma
 import io.github.filipe00x.rpg.arte.TomDePele
 import io.github.filipe00x.rpg.arte.Vestido
+import io.github.filipe00x.rpg.arte.reduzido
 import io.github.filipe00x.rpg.combate.Batalha
 import io.github.filipe00x.rpg.combate.Comando
 import io.github.filipe00x.rpg.combate.Dragao
@@ -214,11 +217,14 @@ private fun Jogo.escolher(texto: String) {
     require(i >= 0) { "Sem a opção \"$texto\" em $nomeDoModo: $opcoes" }
     // O título, a vitória e a derrota só aceitam a escolha depois da entrada da cena.
     var espera = 0f
+    quadro()
     while (espera < 5f && alvos().none { it.chave == Toque.Confirmar || it.chave is Toque.Opcao }) {
         andar(0.1f)
         espera += 0.1f
+        quadro()
     }
     girar(i - marcada)
+    quadro()
     if (!tocarEm(Toque.Confirmar)) tocarEm(Toque.Opcao(i))
     andar(0.2f)
 }
@@ -491,7 +497,8 @@ fun main(args: Array<String>) {
         salvar(folhaDeObjetos(spritesDe(Marcos), colunas = 6, larguraMaxima = 132), File(destino, "objetos-marcos.png"))
         // As cidades, as salas e as peças que vêm em várias cores.
         val soltas = (0..3).map { "banca $it" to Cidades.banca(it) } + (0..5).map { "mastro $it" to Cidades.mastro(it) } +
-            (0..2).flatMap { listOf("muralha $it" to Cidades.muralha(it), "muralha em pe $it" to Cidades.muralhaEmPe(it)) }
+            (0..2).flatMap { listOf("muralha $it" to Cidades.muralha(it), "muralha em pe $it" to Cidades.muralhaEmPe(it)) } +
+            listOf("ponte de pedra" to Cidades.ponteDePedra(6), "arcos da ponte" to Cidades.arcosDaPonte(6))
         salvar(folhaDeObjetos(spritesDe(Cidades) + soltas, colunas = 6, larguraMaxima = 176), File(destino, "objetos-cidades.png"))
         val porCastelo = Salas.Cores.entries.flatMap { c ->
             listOf(
@@ -500,7 +507,8 @@ fun main(args: Array<String>) {
             )
         }
         val estantes = listOf("estante" to Salas.estante(), "estante 1" to Salas.estante(variante = 1), "estante velha" to Salas.estante(velha = true))
-        salvar(folhaDeObjetos(spritesDe(Salas) + estantes + porCastelo, colunas = 10, larguraMaxima = 52), File(destino, "objetos-salas.png"))
+        val vitrais = (0..2).map { "vitral $it" to Salas.vitral(it) }
+        salvar(folhaDeObjetos(spritesDe(Salas) + estantes + vitrais + porCastelo, colunas = 10, larguraMaxima = 52), File(destino, "objetos-salas.png"))
         // As casas de cada região: as pequenas, com as variantes, e a loja, a estalagem e o templo.
         val casas = Estilo.entries.flatMap { e ->
             (0..3).map { v -> "$e $v" to Casas.casa(e, variante = v) } + listOf(
@@ -520,6 +528,13 @@ fun main(args: Array<String>) {
         return
     }
     // As cenas animadas do jogo de verdade, quadro a quadro: `run --args="cena pasta titulo relogio filme"`.
+    // Os chefes no tamanho do mapa, em três reduções: `run --args="miniaturas pasta"`.
+    if (args.firstOrNull() == "miniaturas") {
+        val destino = File(args.getOrNull(1) ?: "docs/prova-visual").apply { mkdirs() }
+        val folha = Chefe.entries.flatMap { c -> listOf(2.4f, 2.8f, 3.2f).map { f -> "$c $f" to reduzido(FigurasDosChefes.de(c).sprite, f) } }
+        salvar(folhaDeObjetos(folha, colunas = 9, larguraMaxima = 60), File(destino, "miniaturas.png"))
+        return
+    }
     if (args.firstOrNull() == "elenco") {
         gerarElenco(File(args.getOrNull(1) ?: "build/elenco").apply { mkdirs() }) { img, arquivo -> salvar(img, arquivo) }
         return
@@ -741,7 +756,7 @@ private fun mapaInteiro(mapa: MapaRegiao = ValeDoTrigo.mapa): BufferedImage {
     val img = Imagem(mapa.chao.largura, mapa.chao.altura)
     val p = Pincel(img)
     val moradores = mapa.moradores.map { m ->
-        val passos = Heroi.andandoNoMapa(m.aparencia, m.equipamento)
+        val passos = Elenco.de(m.quem)?.andando() ?: Heroi.andandoNoMapa(m.aparencia, m.equipamento)
         val s = passos.frente[0]
         Ator((m.linha + 1) * TILE) {
             p.sprite(s, m.coluna * TILE + TILE / 2 - Passos.PES_X, (m.linha + 1) * TILE - 3 - Passos.PES_Y)

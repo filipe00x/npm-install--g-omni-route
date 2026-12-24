@@ -30,6 +30,11 @@ enum class Personagem(val nome: String, val quem: String) {
     RAIKA("Raika", "A chefe da Guilda dos Aventureiros"),
     HIDEMARO("Rei Hidemaro", "O rei de Valcoroa"),
     BIZEN("Mestre Bizen", "O armeiro do rei"),
+    DAIGO("Cabo Daigo", "O guarda do portão de Valcoroa"),
+    NORI("Tia Nori", "Quem cuida das onze crianças da Casa do Beco"),
+    KIKU("Kiku", "Vende frutas no mercado de Valcoroa e sabe da vida de todo mundo"),
+    JUN("Jun", "Estreante da Guilda dos Aventureiros, que quase vai junto em toda missão"),
+    TITA("Tita", "A menor da Casa do Beco, que treina para ser ladra"),
 
     // O povo das outras cidades
     CARVALHA("Vovó Carvalha", "O carvalho que fala, no Bosque dos Sussurros"),

@@ -35,9 +35,36 @@ class Contos(
         /** Os contos da região [r] (o Vale do Trigo tem os dele em [Missoes], [Bandos] e [Falatorio]). */
         fun da(r: Regiao): Contos = when (r) {
             Regiao.BOSQUE_DOS_SUSSURROS -> ContosDoBosque.contos
+            Regiao.ESTRADA_REAL -> ContosDaEstrada.contos
             else -> VAZIOS.getValue(r)
         }
     }
+}
+
+/**
+ * Uma luta com o herói em ([c], [l]), em tiles, virado para ([dc], [dl]), e os [monstros] em leque na frente dele, do
+ * outro lado da zona. Os de [dormindo] começam dormindo.
+ */
+internal fun emLeque(
+    id: String, nome: String, regiao: Regiao, c: Float, l: Float, dc: Float, dl: Float, monstros: List<Especie>, dormindo: Set<Especie> = emptySet(),
+    nivel: Int? = null, podeFugir: Boolean = true, semente: Int = 1, noMapa: String? = null,
+): Encontro {
+    val n = sqrt(dc * dc + dl * dl).coerceAtLeast(0.01f)
+    val zc = c + dc / n * 2.6f
+    val zl = l + dl / n * 1.9f
+    val frente = atan2(dl, dc)
+    val abre = when (monstros.size) {
+        1, 2 -> 0.9f
+        3 -> 0.95f
+        else -> 0.8f
+    }
+    val postos = monstros.mapIndexed { i, e ->
+        val a = frente + (i - (monstros.size - 1) / 2f) * abre
+        // Os do meio do leque ficam um pouco atrás: eles não chegam todos juntos.
+        val longe = if (i % 2 == 0) 3.1f else 2.5f
+        Encontros.m(e, zc + cos(a) * longe, zl + sin(a) * longe * 0.68f, e in dormindo)
+    }
+    return Encontro(id, nome, regiao, c, l, zc, zl, postos, nivel, podeFugir, semente, noMapa)
 }
 
 /**
@@ -185,22 +212,7 @@ internal class EscritaDaMissao(
      * na frente dele, do outro lado da zona. Os de [dormindo] começam dormindo.
      */
     fun luta(c: Float, l: Float, dc: Float, dl: Float, vararg monstros: Especie, dormindo: Set<Especie> = emptySet(), podeFugir: Boolean = !principal) {
-        val n = sqrt(dc * dc + dl * dl).coerceAtLeast(0.01f)
-        val zc = c + dc / n * 2.6f
-        val zl = l + dl / n * 1.9f
-        val frente = atan2(dl, dc)
-        val abre = when (monstros.size) {
-            1, 2 -> 0.9f
-            3 -> 0.95f
-            else -> 0.8f
-        }
-        val postos = monstros.mapIndexed { i, e ->
-            val a = frente + (i - (monstros.size - 1) / 2f) * abre
-            // Os do meio do leque ficam um pouco atrás: eles não chegam todos juntos.
-            val longe = if (i % 2 == 0) 3.1f else 2.5f
-            Encontros.m(e, zc + cos(a) * longe, zl + sin(a) * longe * 0.68f, e in dormindo)
-        }
-        encontro = Encontro("$prefixo.$id", nome, regiao, c, l, zc, zl, postos, nivel, podeFugir, semente, noMapa)
+        encontro = emLeque("$prefixo.$id", nome, regiao, c, l, dc, dl, monstros.toList(), dormindo, nivel, podeFugir, semente, noMapa)
     }
 
     fun pronta() = Missao(

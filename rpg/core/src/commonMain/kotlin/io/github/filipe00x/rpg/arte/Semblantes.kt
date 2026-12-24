@@ -28,6 +28,11 @@ internal object Semblantes {
         Personagem.RAIKA -> Semblante(Fundo.SALAO, Olhar.BRAVO, iris = VERDE, tapaOlho = true, cicatriz = true)
         Personagem.HIDEMARO -> Semblante(Fundo.TRONO, Olhar.TRISTE, Barba.CHEIA, NaCabeca.COROA, AZUL, idoso = true)
         Personagem.BIZEN -> Semblante(Fundo.OFICINA, Olhar.SERIO, Barba.BIGODE, iris = CASTANHO, idoso = true)
+        Personagem.DAIGO -> Semblante(Fundo.CIDADE, Olhar.SERIO, Barba.CURTA, iris = CASTANHO)
+        Personagem.NORI -> Semblante(Fundo.CIDADE, Olhar.ALEGRE, naCabeca = NaCabeca.FAIXA, iris = CASTANHO, pano = 0xD8A840)
+        Personagem.KIKU -> Semblante(Fundo.CIDADE, Olhar.ALEGRE, naCabeca = NaCabeca.PALHA, iris = VERDE)
+        Personagem.JUN -> Semblante(Fundo.SALAO, Olhar.ALEGRE, iris = AZUL, sardas = true)
+        Personagem.TITA -> Semblante(Fundo.CIDADE, Olhar.ALEGRE, iris = AMBAR, sardas = true)
 
         // Aldeia do Musgo
         Personagem.HISA -> Semblante(Fundo.OFICINA, Olhar.SERIO, iris = VERDE, sardas = true)
@@ -74,6 +79,10 @@ internal object Semblantes {
         Bioma.VALE -> if (m.interior) Fundo.BRASAS else Fundo.TRIGAL
         Bioma.BOSQUE, Bioma.NINHO -> Fundo.MATA
         Bioma.ESTRADA -> Fundo.CIDADE
+        Bioma.SALAO -> Fundo.SALAO
+        Bioma.TEMPLO -> Fundo.TEMPLO
+        Bioma.PALACIO -> Fundo.TRONO
+        Bioma.FERRUGEM -> Fundo.FORJA
         Bioma.LAGOS, Bioma.BREJO, Bioma.AFUNDADO -> Fundo.BRUMA
         Bioma.MONTES, Bioma.MINA -> Fundo.MINA
         Bioma.COSTA, Bioma.NAVIO -> Fundo.PORTO

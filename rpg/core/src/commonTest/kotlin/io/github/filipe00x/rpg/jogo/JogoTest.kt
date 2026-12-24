@@ -343,6 +343,11 @@ class JogoTest {
         assertEquals("manha", Enredo.ajustar("partida", emptySet()))
         assertEquals("partida", Enredo.ajustar("partida", setOf(chefe)))
         assertEquals("vale", Enredo.ajustar("vale", emptySet()))
+        // Quem terminou a história que havia segue dali quando chega uma região nova; quem viu tudo fica no fim.
+        val ateAFogueira = passos.subList(0, passos.indexOf("fogueira.akari") + 1).map { Enredo.passo(it).marco }.toSet()
+        assertEquals("valcoroa", Enredo.ajustar("fim", ateAFogueira))
+        assertEquals("fim", Enredo.ajustar("fim", passos.filter { it != "fim" }.map { Enredo.passo(it).marco }.toSet()))
+        assertEquals("fim", Enredo.ajustar("fim", emptySet()))
     }
 
     @Test

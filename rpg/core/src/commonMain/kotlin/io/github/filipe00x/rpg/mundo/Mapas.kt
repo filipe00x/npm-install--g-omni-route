@@ -23,7 +23,7 @@ class RegistroDeMapa(
 
 /**
  * Todos os mapas por onde o herói anda: o de fora de cada região e os lugares fechados dentro dela (a Toca das
- * Brasas, o ninho da Tecelã). A partida guarda o id do mapa ([MapaRegiao.id]); sem ele, o herói está no mapa de
+ * Brasas, o ninho da Tecelã, a Guilda de Valcoroa). A partida guarda o id do mapa ([MapaRegiao.id]); sem ele, o herói está no mapa de
  * fora da região.
  */
 object Mapas {
@@ -40,6 +40,15 @@ object Mapas {
             aoEntrar = "Os fios tremem a cada passo. Alguém já sabe que você chegou.",
             depoisDoChefe = "As teias secaram. O silêncio agora é só silêncio.",
         ) { NinhoDaTecela.mapa },
+        RegistroDeMapa(EstradaReal.ID, Regiao.ESTRADA_REAL) { EstradaReal.mapa },
+        RegistroDeMapa(GuildaDeValcoroa.ID, Regiao.ESTRADA_REAL, pai = EstradaReal.ID) { GuildaDeValcoroa.mapa },
+        RegistroDeMapa(GrandeTemplo.ID, Regiao.ESTRADA_REAL, pai = EstradaReal.ID) { GrandeTemplo.mapa },
+        RegistroDeMapa(CasteloDeValcoroa.ID, Regiao.ESTRADA_REAL, pai = EstradaReal.ID) { CasteloDeValcoroa.mapa },
+        RegistroDeMapa(
+            ForteDeFerrugem.ID, Regiao.ESTRADA_REAL, pai = EstradaReal.ID,
+            aoEntrar = "Uma fila de armaduras vazias. Quando você passa, os elmos viram para olhar.",
+            depoisDoChefe = "As armaduras caíram onde estavam. Agora são só ferro.",
+        ) { ForteDeFerrugem.mapa },
     )
 
     private val porId = TODOS.associateBy { it.id }

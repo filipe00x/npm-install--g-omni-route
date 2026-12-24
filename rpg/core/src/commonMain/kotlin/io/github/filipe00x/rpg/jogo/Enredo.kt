@@ -4,6 +4,9 @@ import io.github.filipe00x.rpg.historia.Chefe
 import io.github.filipe00x.rpg.historia.Historia
 import io.github.filipe00x.rpg.historia.Parte
 import io.github.filipe00x.rpg.mundo.BosqueDosSussurros
+import io.github.filipe00x.rpg.mundo.EstradaReal
+import io.github.filipe00x.rpg.mundo.GrandeTemplo
+import io.github.filipe00x.rpg.mundo.GuildaDeValcoroa
 import io.github.filipe00x.rpg.mundo.Mapas
 import io.github.filipe00x.rpg.mundo.NinhoDaTecela
 import io.github.filipe00x.rpg.mundo.Regiao
@@ -134,7 +137,36 @@ object Enredo {
         cena("fogueira.akari", "acampamento.akari", BosqueDosSussurros.ID, BosqueDosSussurros.FOGUEIRA.first, BosqueDosSussurros.FOGUEIRA.second, Luz.NOITE),
     )
 
-    val PASSOS: List<Passo> = PROLOGO + BOSQUE + Passo.Livre("fim")
+    private val ESTRADA: List<Passo> = listOf(
+        ir(
+            "valcoroa", GuildaDeValcoroa.ID, GuildaDeValcoroa.SALAO.first, GuildaDeValcoroa.SALAO.second,
+            "A Guilda de Valcoroa", "Siga a Estrada Real até Valcoroa e entre na Guilda dos Aventureiros.",
+        ),
+        cena("guilda", "ato1.guilda", GuildaDeValcoroa.ID, GuildaDeValcoroa.SALAO.first, GuildaDeValcoroa.SALAO.second, ate = 2),
+        Passo.Luta("duelo", LutasDaHistoria.DUELO, experiencia = LutasDaHistoria.NIVEL_DO_DUELO.let { Progressao.experienciaDaMissao(it, it) }),
+        cena(
+            "guilda.depois", "ato1.guilda", EstradaReal.ID, EstradaReal.PATIO.first.toInt(), EstradaReal.PATIO.second.toInt(), de = 3,
+            junta = Companheiro.KAZAN,
+        ),
+        ir("praca", EstradaReal.ID, EstradaReal.PRACA.first, EstradaReal.PRACA.second, "O Cavaleiro da Aurora", "Tem muita gente gritando na praça da fonte. Vá ver quem é."),
+        cena("leonel", "ato1.leonel", EstradaReal.ID, EstradaReal.PRACA.first, EstradaReal.PRACA.second),
+        ir("mercado", EstradaReal.ID, EstradaReal.MERCADO.first, EstradaReal.MERCADO.second, "O mercado de Valcoroa", "Passe no mercado antes de pegar a estrada. É entre a Guilda e o portão."),
+        cena("bolsa", "ato1.bolsa", EstradaReal.ID, EstradaReal.MERCADO.first, EstradaReal.MERCADO.second),
+        ateOChefe("estrada.livre", Regiao.ESTRADA_REAL),
+        ir("chamas", EstradaReal.ID, EstradaReal.PRACA.first, EstradaReal.PRACA.second, "Valcoroa em chamas", "Tem fumaça em cima da capital. Corra até a praça da fonte!"),
+        cena("rei", "ato1.rei", EstradaReal.ID, EstradaReal.PRACA.first, EstradaReal.PRACA.second, Luz.CHAMAS),
+        ir(
+            "biblioteca", GrandeTemplo.ID, GrandeTemplo.BIBLIOTECA.first, GrandeTemplo.BIBLIOTECA.second,
+            "A biblioteca do templo", "O Frei Lourenço achou algo sobre os selos. Vá à biblioteca do Grande Templo.",
+        ),
+        cena("selos", "ato1.selos", GrandeTemplo.ID, GrandeTemplo.BIBLIOTECA.first, GrandeTemplo.BIBLIOTECA.second),
+        cena("carta.primeira", "cartas.primeira", EstradaReal.ID, EstradaReal.JARDIM.first, EstradaReal.JARDIM.second, Luz.ENTARDECER),
+    )
+
+    /** O último passo: o jogo livre de quem já viu tudo o que existe da história. */
+    private const val FIM = "fim"
+
+    val PASSOS: List<Passo> = PROLOGO + BOSQUE + ESTRADA + Passo.Livre(FIM)
 
     private val porId = PASSOS.associateBy { it.id }
 
@@ -185,11 +217,13 @@ object Enredo {
     /**
      * O passo de uma partida salva numa versão antiga do jogo. Lá, a partida vinha logo depois da bênção: quem
      * parou nela, sem ter vencido o chefe do Vale, volta para a manhã seguinte. E a história acabava na
-     * estrada ("estrada"): quem chegou lá segue para o Bosque.
+     * estrada ("estrada"): quem chegou lá segue para o Bosque. Quem viu tudo o que existia ("fim") segue quando a
+     * história ganha passos novos: do primeiro que ele ainda não viveu.
      */
     fun ajustar(id: String, marcos: Set<String>): String = when {
         id == "partida" && Regiao.VALE_DO_TRIGO.marcoDoChefe !in marcos -> "manha"
         id == "estrada" -> "bosque"
+        id == FIM -> PASSOS.lastOrNull { it.marco in marcos && it.id != FIM }?.let { depois(it.id).id } ?: FIM
         existe(id) -> id
         else -> PRIMEIRO
     }

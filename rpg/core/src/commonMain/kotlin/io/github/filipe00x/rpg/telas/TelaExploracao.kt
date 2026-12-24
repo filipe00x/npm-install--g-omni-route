@@ -272,6 +272,7 @@ class TelaExploracao(
             porCima = { q ->
                 passos.porCima(q, t)
                 vida.porCima(q, t, v.largura, v.altura, v.camera)
+                vida.incendios(q, ex.incendios, t, v.largura, v.altura, v.camera)
                 passarinhos.porCima(q, t, v.largura, v.altura, v.camera)
             },
             trocar = { o ->

@@ -47,8 +47,13 @@ class Regua(valor: Float = 0f) {
 /** O desenho de alguém em cena, com os pés em (x, y): para onde olha, o quadro do andar e uma tinta por cima (ou null). */
 typealias Desenho = (p: Pincel, x: Int, y: Int, direcao: Direcao, quadro: Int, tinta: Int?) -> Unit
 
-/** Alguém em cena: onde estão os pés, em pixels do mapa, e o que está fazendo. [alto] vai dos pés ao alto da cabeça. */
-class EmCena internal constructor(val quem: Personagem?, private val desenho: Desenho, x: Float, y: Float, val alto: Int, val voa: Boolean = false) {
+/**
+ * Alguém em cena: onde estão os pés, em pixels do mapa, e o que está fazendo. [alto] vai dos pés ao alto da cabeça. Quem
+ * é [solene] não dá pulinhos para falar, e os quadros do desenho dele são o tempo: a capa e o fogo nunca param.
+ */
+class EmCena internal constructor(
+    val quem: Personagem?, private val desenho: Desenho, x: Float, y: Float, val alto: Int, val voa: Boolean = false, val solene: Boolean = false,
+) {
     var x = x
         internal set
     var y = y
@@ -129,6 +134,28 @@ class EmCena internal constructor(val quem: Personagem?, private val desenho: De
         alturaDoPulo = alto
     }
 
+    // O voo de quem levou uma pancada: de onde saiu, quanto dura, a que altura chega e quantas voltas dá.
+    private var voo = 0f
+    private var duracaoDoVoo = 0f
+    private var saiuDeX = 0f
+    private var saiuDeY = 0f
+    private var altoDoVoo = 0f
+    private var voltasDoVoo = 0f
+
+    /** Se está girando no ar, depois de uma pancada. */
+    val arremessado: Boolean get() = duracaoDoVoo > 0f
+
+    internal fun arremessar(nx: Float, ny: Float, segundos: Float, alto: Float, voltas: Float) {
+        irPara(nx, ny, 0f)
+        saiuDeX = x
+        saiuDeY = y
+        voo = 0f
+        duracaoDoVoo = segundos
+        altoDoVoo = alto
+        voltasDoVoo = voltas * if (nx >= x) 1f else -1f
+        pulos = 0
+    }
+
     internal fun olharPara(ox: Float, oy: Float) {
         val dx = ox - x
         val dy = oy - y
@@ -147,6 +174,17 @@ class EmCena internal constructor(val quem: Personagem?, private val desenho: De
         if (pulos > 0) {
             tempoDoPulo += dt
             if (tempoDoPulo >= pulos * TEMPO_DO_PULO) pulos = 0
+        }
+        if (arremessado) {
+            voo += dt
+            val k = (voo / duracaoDoVoo).coerceAtMost(1f)
+            x = saiuDeX + (alvoX - saiuDeX) * k
+            y = saiuDeY + (alvoY - saiuDeY) * k
+            if (k >= 1f) {
+                duracaoDoVoo = 0f
+                caido = true
+            }
+            return
         }
         if (velocidade <= 0f) return
         tempoAndando += dt
@@ -167,17 +205,27 @@ class EmCena internal constructor(val quem: Personagem?, private val desenho: De
     }
 
     /** O quanto os pés estão fora do chão agora, com o pulo. */
-    internal fun noAr(): Float =
-        altura + if (pulos > 0) sin((tempoDoPulo % TEMPO_DO_PULO) / TEMPO_DO_PULO * PI.toFloat()) * alturaDoPulo else 0f
+    internal fun noAr(): Float = altura + when {
+        arremessado -> (voo / duracaoDoVoo).let { 4f * altoDoVoo * it * (1f - it) }
+        pulos > 0 -> sin((tempoDoPulo % TEMPO_DO_PULO) / TEMPO_DO_PULO * PI.toFloat()) * alturaDoPulo
+        else -> 0f
+    }
 
     internal fun desenhar(p: Pincel, t: Float, tremor: Int = 0, tinta: Int? = null) {
-        val quadro = if (velocidade > 0f) (tempoAndando * velocidade / TILE * 2.2f).toInt() else if (caido) 0 else Andar.parado(t, quem?.ordinal ?: 3)
+        val quadro = when {
+            solene -> (t * QUADROS_POR_SEGUNDO).toInt()
+            velocidade > 0f -> (tempoAndando * velocidade / TILE * 2.2f).toInt()
+            caido -> 0
+            else -> Andar.parado(t, quem?.ordinal ?: 3)
+        }
         val flutua = if (voa && !caido) sin(t * 5f + lugarX) * 1.6f else 0f
         // Quem caiu ofega: o corpo sobe e desce um pixel.
         val ofega = if (caido && !voa && sin(t * 4.5f) > 0.3f) 1 else 0
         val px = x.roundToInt() + tremor
         val py = (y - noAr() - flutua).roundToInt() - ofega + if (caido && !voa) 1 else 0
         when {
+            arremessado -> p.girando(px, py, alto, voltasDoVoo * Cinema.VOLTA * voo / duracaoDoVoo) { q, qx, qy -> desenho(q, qx, qy, direcao, quadro, tinta) }
+            caido && !voa && desfeito <= 0f && !lembranca -> p.ajoelhado(px, py) { q, qx, qy -> desenho(q, qx, qy, direcao, quadro, tinta) }
             desfeito > 0f -> p.desfazendo(desfeito, px, py, alto) { q, qx, qy -> desenho(q, qx, qy, direcao, quadro, null) }
             lembranca -> p.vulto(px, py, alto, t, reguaDoVulto.valor) { q, qx, qy -> desenho(q, qx, qy, direcao, quadro, null) }
             else -> desenho(p, px, py, direcao, quadro, tinta)
@@ -186,6 +234,9 @@ class EmCena internal constructor(val quem: Personagem?, private val desenho: De
 
     internal companion object {
         const val TEMPO_DO_PULO = 0.2f
+
+        /** Os quadros por segundo de quem é solene. */
+        const val QUADROS_POR_SEGUNDO = 12f
     }
 }
 
@@ -193,6 +244,26 @@ class EmCena internal constructor(val quem: Personagem?, private val desenho: De
 private inline fun naFolha(bloco: (Pincel, Int, Int) -> Unit): Imagem = Imagem(FOLHA, FOLHA).also { bloco(Pincel(it), FOLHA / 2, FOLHA - 8) }
 
 private const val FOLHA = 72
+
+/** Quantos pixels o corpo desce quando alguém põe o joelho no chão. */
+private const val JOELHO = 5
+
+/** Alguém de joelhos: as pernas somem debaixo do corpo, que desce. */
+private inline fun Pincel.ajoelhado(x: Int, y: Int, bloco: (Pincel, Int, Int) -> Unit) {
+    val corpo = naFolha(bloco)
+    val pes = FOLHA - 8
+    val ultima = pes - JOELHO
+    for (sy in 0..ultima) for (sx in 0 until FOLHA) {
+        val c = corpo[sx, sy]
+        if (c ushr 24 != 0) ponto(x - FOLHA / 2 + sx, y - pes + sy + JOELHO, if (sy == ultima) Paleta.CONTORNO else c)
+    }
+}
+
+/** Alguém que roda no ar em volta da própria cintura. */
+private inline fun Pincel.girando(x: Int, y: Int, alto: Int, angulo: Float, bloco: (Pincel, Int, Int) -> Unit) {
+    val corpo = Imagem(FOLHA, FOLHA).also { bloco(Pincel(it), FOLHA / 2, (FOLHA + alto) / 2) }
+    Cinema.girado(this, Sprite.de(corpo), x.toFloat(), y - alto / 2f, angulo, 1f)
+}
 
 /** Alguém que vira cinza de cima para baixo: primeiro perde a cor, depois se esfarela, e as cinzas sobem da beira. */
 private inline fun Pincel.desfazendo(k: Float, x: Int, y: Int, alto: Int, bloco: (Pincel, Int, Int) -> Unit) {
@@ -338,6 +409,17 @@ class Palco(
     /** Se [quem] está falando agora, com as letras ainda saindo. */
     fun falaAgora(quem: Personagem) = escrevendo && dono == quem
 
+    /** O instante de cada acontecimento que a marcação anotou, para um efeito que muda no meio da cena. */
+    private val instantes = HashMap<String, Float>()
+
+    /** Anota que [nome] acontece agora. */
+    internal fun anota(nome: String) {
+        instantes[nome] = t
+    }
+
+    /** Segundos desde que [nome] aconteceu, ou −1 se ainda não aconteceu. */
+    internal fun desde(nome: String): Float = instantes[nome]?.let { t - it } ?: -1f
+
     /** Os efeitos em volta dos atores: no chão, atrás e na frente deles, ou por cima da luz. */
     internal val efeitos = mutableListOf<EfeitoNoPalco>()
 
@@ -351,8 +433,14 @@ class Palco(
             val desenho = figurinoDe(quem) ?: continue
             val marcado = marcacao.lugares[quem]
             val (dc, dl) = marcado ?: LUGARES.firstOrNull { livre(it, ocupados) }?.also { ocupados += it } ?: continue
-            val alto = if (quem in QUEM_VOA) ALTURA_DE_DEMONIO else ALTURA_DE_GENTE
-            val quemEmCena = EmCena(quem, desenho, origemX + dc * TILE, origemY + dl * TILE, alto, voa = quem in QUEM_VOA)
+            val alto = when {
+                quem in QUEM_VOA -> ALTURA_DE_DEMONIO
+                quem == Personagem.DIABOLUS -> ReiDemonio.ALTURA
+                else -> ALTURA_DE_GENTE
+            }
+            val quemEmCena = EmCena(
+                quem, desenho, origemX + dc * TILE, origemY + dl * TILE, alto, voa = quem in QUEM_VOA, solene = quem == Personagem.DIABOLUS,
+            )
             if (quem in QUEM_VOA) quemEmCena.alto(8f)
             gente[quem] = quemEmCena
             quemEmCena.olharPara(heroi.x, heroi.y)
@@ -414,6 +502,18 @@ class Palco(
     /** [quem] anda até ([dc], [dl]); com [some], sai de cena ao chegar. */
     fun vai(quem: Personagem, dc: Float, dl: Float, tilesPorSegundo: Float = 4f, some: Boolean = false) {
         ator(quem)?.irPara(origemX + dc * TILE, origemY + dl * TILE, tilesPorSegundo, some)
+    }
+
+    /** Uma pancada joga [quem] até ([dc], [dl]): o corpo roda no ar, a [alto] pixels do chão, e cai de joelhos. */
+    fun arremessa(quem: Personagem, dc: Float, dl: Float, segundos: Float = 0.7f, alto: Float = 28f, voltas: Float = 1f) {
+        val a = ator(quem) ?: return
+        a.arremessar(origemX + dc * TILE, origemY + dl * TILE, segundos, alto, voltas)
+        depois(segundos) {
+            tranco(4f, 0.35f)
+            val x = a.x.roundToInt()
+            val y = a.y.roundToInt()
+            efeito(CamadaDoPalco.LUZ, 0.7f) { p, t -> poeiraDoBaque(p, x, y, t) }
+        }
     }
 
     fun pula(quem: Personagem, vezes: Int = 2, alto: Float = 5f) {
@@ -529,7 +629,7 @@ class Palco(
                 // Chega andando pelo lado em que vai ficar.
                 val lado = if (a.x >= origemX) 1f else -1f
                 entra(fala.quem, (a.x - origemX) / TILE + lado * 5f, (a.y - origemY) / TILE, if (grito) 7f else 5f)
-            } else if (a !== ultimoAFalar || grito) {
+            } else if ((a !== ultimoAFalar || grito) && !a.solene) {
                 a.pular(if (grito) 3 else 1, if (grito) 6f else 3f)
             }
             val olhaPara = if (a === heroi) ultimoAFalar ?: gente.values.firstOrNull { it.visivel } else heroi
@@ -583,8 +683,8 @@ class Palco(
         for (e in listOf(heroi) + gente.values + extras) {
             if (!e.visivel || e.desfeito >= 1f || e.lembranca) continue
             val longe = (e.noAr() / 12f).coerceIn(0f, 0.6f)
-            val r = (5 * (1f - longe)).roundToInt()
-            p.elipseCheia(e.x.roundToInt(), e.y.roundToInt() + 1, r, 2, Cor.comAlfa(Paleta.PRETO, (76 * (1f - longe)).toInt()))
+            val r = ((if (e.solene) 13 else 5) * (1f - longe)).roundToInt()
+            p.elipseCheia(e.x.roundToInt(), e.y.roundToInt() + 1, r, if (e.solene) 4 else 2, Cor.comAlfa(Paleta.PRETO, (76 * (1f - longe)).toInt()))
         }
         for (f in efeitos) if (f.camada == CamadaDoPalco.CHAO) f.desenho(p, t - f.inicio)
     }
@@ -603,7 +703,7 @@ class Palco(
 
     /** Os vultos das lembranças, por cima da luz da cena: a luz deles é deles. */
     internal fun lembrancas(p: Pincel) {
-        for (e in extras) if (e.visivel && e.lembranca) e.desenhar(p, t)
+        for (e in gente.values + extras) if (e.visivel && e.lembranca) e.desenhar(p, t)
     }
 
     /** Os balões e a seta de quem fala, por cima da luz da cena. */
@@ -660,13 +760,14 @@ class Palco(
 
         /** O desenho de alguém do elenco, com a pele e o cabelo da família do herói quando for o caso. */
         fun de(f: Figurino, heroi: io.github.filipe00x.rpg.arte.Aparencia?): Desenho {
-            val passos = Heroi.andandoNoMapa(f.aoLadoDe(heroi), f.equipamento)
+            val passos = f.andando(heroi)
             return de(if (f.crianca) Andar.crianca(passos) else Andar.de(passos))
         }
 
         /** O desenho de quem não é gente, mas entra em cena. */
         fun deQuem(quem: Personagem): Desenho? = when (quem) {
             Personagem.FAGULHO -> de(Personagens.DIABRETE_NA_LUTA)
+            Personagem.DIABOLUS -> ReiDemonio.DESENHO
             else -> null
         }
 

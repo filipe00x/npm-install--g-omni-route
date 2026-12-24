@@ -94,6 +94,60 @@ object Cidades {
         return Sprite.de(img)
     }
 
+    /**
+     * Uma ponte de pedra de [tiles] tiles e duas pistas, de oeste a leste: as lajes gastas pelas carroças e os dois
+     * parapeitos. É parte do chão, com 2 tiles de altura; os arcos dela vão na fila de baixo ([arcosDaPonte]).
+     */
+    fun ponteDePedra(tiles: Int): Sprite = PONTES.getOrPut(tiles) {
+        val a = Obra.VALCOROA
+        val w = tiles * 16 + 8
+        val img = Imagem(w, 38)
+        val p = Pincel(img)
+        // O piso: lajes compridas, com o rastro das rodas mais claro.
+        for (y in 6 until 34) for (x in 0 until w) {
+            val fiada = (y - 6) / 7
+            val px = (x + fiada * 7) % 15
+            val py = (y - 6) % 7
+            val rastro = fiada == 1 || fiada == 2
+            val tom = 0.5f + (ruido((x + fiada * 7) / 15, fiada, 83) % 100) / 100f * 0.14f + (if (rastro) 0.08f else 0f)
+            p.ponto(x, y, tomDaRampa(a.pedra, if (px == 14 || py == 6) tom - 0.26f else if (py == 0) tom + 0.1f else tom, x, y, pontilhado = false))
+        }
+        for (y in listOf(0, 32)) {
+            p.linhaH(0, y, w, if (y == 0) Paleta.CONTORNO else a.pedra[0])
+            p.retangulo(0, y + 1, w, 4, a.pedra[3])
+            p.linhaH(0, y + 1, w, a.pedra[4])
+            p.linhaH(0, y + 5, w, a.pedra[if (y == 0) 0 else 1])
+            for (x in 4 until w step 24) {
+                p.retangulo(x - 3, y + 1, 7, 5, a.pedra[2])
+                p.linhaH(x - 3, y + 1, 7, a.pedra[4])
+                p.linhaV(x + 3, y + 2, 4, a.pedra[0])
+                p.linhaV(x - 3, y + 2, 4, a.pedra[4])
+            }
+        }
+        Sprite.de(img)
+    }
+
+    /** A face da ponte de pedra que dá para o rio: os arcos, com a água escura embaixo. Vai na fila logo abaixo da ponte. */
+    fun arcosDaPonte(tiles: Int): Sprite = ARCOS.getOrPut(tiles) {
+        val a = Obra.VALCOROA
+        val w = tiles * 16 + 8
+        val img = Imagem(w, 16)
+        val p = Pincel(img)
+        Obra.parede(p, 0, 0, w, 10, a, luz = 0.46f, bloco = 9, fiada = 5)
+        for (cx in 16 until w - 8 step 24) for (y in 2 until 10) for (x in cx - 8..cx + 8) {
+            val dx = (x - cx) / 8.5f
+            val dy = (10 - y) / 8f
+            if (dx * dx + dy * dy <= 1f) p.ponto(x, y, if (y > 7) Paleta.AGUA0 else a.vao)
+        }
+        p.linhaH(0, 0, w, a.pedra[0])
+        p.linhaH(0, 10, w, Paleta.CONTORNO)
+        for (y in 11 until 14) p.linhaH(1, y, w - 2, Cor.comAlfa(Paleta.AGUA0, 150 - (y - 11) * 40))
+        Sprite.de(img)
+    }
+
+    private val ARCOS = HashMap<Int, Sprite>()
+    private val PONTES = HashMap<Int, Sprite>()
+
     /** Uma torre da muralha, 32×72 (2×1 tiles): redonda, com o telhado azul em cone e uma janela acesa. */
     val TORRE_DA_MURALHA: Sprite by lazy { torre(Obra.VALCOROA) }
 
@@ -371,6 +425,9 @@ object Cidades {
 
     /** O mastro com o estandarte da cidade, 16×40 (1 tile): azul com o sol, em Valcoroa. */
     fun mastro(cor: Int = 0): Sprite = MASTROS[cor.mod(MASTROS.size)]
+
+    /** Se [s] é um dos mastros: o vento faz a bandeira deles tremular (veja [io.github.filipe00x.rpg.telas.VidaDoMapa]). */
+    fun eMastro(s: Sprite): Boolean = s.largura == MASTROS[0].largura && s.altura == MASTROS[0].altura && MASTROS.any { it === s }
 
     private val MASTROS: List<Sprite> by lazy {
         val rasgada = Obra.FERRUGEM.telhado

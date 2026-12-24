@@ -17,6 +17,7 @@ import io.github.filipe00x.rpg.arte.Tier
 import io.github.filipe00x.rpg.arte.TomDePele
 import io.github.filipe00x.rpg.arte.Vestido
 import io.github.filipe00x.rpg.gfx.Cor
+import io.github.filipe00x.rpg.gfx.Fontes
 import io.github.filipe00x.rpg.gfx.Imagem
 import io.github.filipe00x.rpg.gfx.Pincel
 import io.github.filipe00x.rpg.mundo.Regiao
@@ -38,13 +39,25 @@ internal fun gerarElenco(destino: File, salvar: (BufferedImage, File) -> Unit) {
         val a = f.aoLadoDe(heroi)
         val x = i % colunas * w + 3
         val y = i / colunas * h + 3
-        val passos = Heroi.andandoNoMapa(a, f.equipamento)
+        val passos = f.andando(heroi)
         p.sprite(passos.frente[0], x, y + 20)
         p.sprite(passos.costas[1], x + 22, y + 20)
         p.sprite(Heroi.grande(a, f.equipamento), x + 48, y + 4)
         p.texto(q.nome.take(16), x, y + 56, Paleta.BRANCO)
     }
     salvar(ampliada(img, 2, false), File(destino, "elenco.png"))
+
+    // Os conjuntos no mapa, de frente e de costas.
+    val vestidos = Imagem(7 * 52, 3 * 40)
+    vestidos.preencher(Cor.rgb(0x5C9850))
+    val pv = Pincel(vestidos)
+    for ((i, c) in Conjunto.entries.withIndex()) {
+        val passos = Heroi.andandoNoMapa(heroi, Equipamento.completo(c, Tier.T1, null))
+        pv.sprite(passos.frente[0], i % 7 * 52 + 3, i / 7 * 40 + 2)
+        pv.sprite(passos.costas[0], i % 7 * 52 + 27, i / 7 * 40 + 2)
+        pv.texto(c.name.take(10), i % 7 * 52 + 3, i / 7 * 40 + 29, Paleta.BRANCO, Fontes.mini)
+    }
+    salvar(ampliada(vestidos, 4, false), File(destino, "conjuntos-no-mapa.png"))
 
     // Os retratos das conversas: parado, piscando, com a boca no meio e aberta.
     val expressoes = listOf(Expressao(), Expressao(fechados = true), Expressao(boca = Boca.MEIA), Expressao(boca = Boca.ABERTA))

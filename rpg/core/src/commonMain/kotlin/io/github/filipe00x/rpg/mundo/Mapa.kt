@@ -253,6 +253,15 @@ enum class Clima {
     POEIRA,
 }
 
+/**
+ * Um fogo que a história acende: o pé dele, em pixels do mapa, e o tamanho da chama. Queima do marco [desde] ao
+ * marco [ate], com uma coluna de fumaça que se vê de longe.
+ */
+class Incendio(val x: Int, val y: Int, val tamanho: Float, private val desde: String?, private val ate: String?) {
+    /** Se ele está aceso para quem tem estes [marcos]. */
+    fun aceso(marcos: Set<String>): Boolean = (desde == null || desde in marcos) && (ate == null || ate !in marcos)
+}
+
 /** A luz de uma tocha, um lampião ou um cristal: o meio dela, em pixels do mapa, a cor e o raio. */
 class Lume(val x: Int, val y: Int, val cor: Int, val raio: Int = 22)
 
@@ -295,6 +304,8 @@ class MapaRegiao(
     val id: String = nome.lowercase(),
     /** O que a história põe no mapa ou tira dele. */
     val passageiros: List<Passageiro> = emptyList(),
+    /** O que a história incendeia. */
+    val incendios: List<Incendio> = emptyList(),
 ) {
     /** O chão desenhado. Ele pesa uns 3 MB, então só os últimos mapas usados ficam guardados (veja [Chaos]). */
     val chao: Imagem get() = Chaos.de(this)

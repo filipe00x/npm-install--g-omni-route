@@ -112,17 +112,20 @@ class ZonaTest {
     @Test
     fun noCelularAZonaComACabecaFicaEntreOAlvoEOPainel() {
         for (ap in celulares) {
-            assertTrue(TelaLuta.mundoNaInterface(ap), "no celular, o mundo vai na interface, maior")
-            val topo = ap.margemTopo + TelaLuta.RESERVA_DO_TOPO_NO_CELULAR
-            val painel = ap.altura - ap.margemBase - PAINEL_DA_LUTA
+            val em = ap.escalaDaLuta
+            val topo = ap.yNoMundo(ap.margemTopo + Aparelho.TOPO_DA_LUTA, em)
+            val painel = ap.yNoMundo(ap.altura - ap.margemBase - PAINEL_DA_LUTA, em)
             for ((x, y) in bordaDaZona(ap)) {
-                assertTrue(x in 2f..ap.largura - 2f, "$ap: a zona sai pelos lados em x = $x")
-                assertTrue(y < painel - 2f, "$ap: a zona entra no painel em y = $y")
+                assertTrue(x in 2f..ap.larguraPx / em - 2f, "$ap: a zona sai pelos lados em x = $x")
+                assertTrue(y < painel - 1f, "$ap: a zona entra no painel em y = $y")
                 assertTrue(y - TelaLuta.CABECA > topo, "$ap: a cabeça passa do alvo em y = $y")
             }
+            // A luta fica bem maior que o mapa, e nunca menor que a interface dos celulares comuns.
+            assertTrue(em > ap.escalaDoMundo, "$ap: a câmera da luta não chega perto")
+            assertTrue(2f * Batalha.ZONA * em >= ap.larguraPx * 0.75f, "$ap: a zona enche pouco a largura da tela")
         }
-        // Com o mundo a ×5, a zona de 144 pixels ocupa 2/3 da largura do celular de 1080.
-        assertEquals(216, Aparelho.celular(1080, 2400).largura)
+        // No celular de 1080 × 2400, 7 vezes: a zona de 144 pixels vai quase de lado a lado.
+        assertEquals(7, Aparelho.celular(1080, 2400, barraDeStatusPx = 63, barraDeGestosPx = 48).escalaDaLuta)
     }
 
     @Test

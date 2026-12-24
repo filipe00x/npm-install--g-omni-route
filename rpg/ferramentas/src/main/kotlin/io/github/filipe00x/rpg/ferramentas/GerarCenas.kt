@@ -221,12 +221,12 @@ internal val CENAS_ANIMADAS = listOf(
 
 /**
  * As duas camadas de um quadro numa imagem só. Sem o mundo, é a própria tela lógica; com ele, a imagem fica do tamanho
- * do mundo, ou do tamanho real da tela quando [real].
+ * do mapa ou, quando [real], do tamanho real da tela (no celular, metade dele).
  */
 internal fun junto(q: Quadro, ap: Aparelho, real: Boolean = false): Imagem {
     val mundo = q.mundo ?: return Imagem(q.tela.largura, q.tela.altura).also { q.tela.pixels.copyInto(it.pixels) }
-    val em = ap.escalaDoMundo
-    val passo = if (real) 1 else em
+    val em = q.escalaDoMundo
+    val passo = if (!real) ap.escalaDoMundo else if (ap.redondo) 1 else 2
     val img = Imagem(ap.larguraPx / passo, ap.alturaPx / passo)
     for (y in 0 until img.altura) for (x in 0 until img.largura) {
         val px = x * passo + passo / 2
@@ -275,7 +275,7 @@ internal fun gerarCenas(destino: File, partida: () -> Partida, pedidos: List<Str
             f = cena.preparar(ap, partida)
             val filme = List((cena.segundos * 15).toInt()) {
                 repeat(2) { f.andar(PASSO) }
-                f.quadro(real = ap.redondo)
+                f.quadro(real = true)
             }
             gravarFilme(filme, if (filme[0].largura > 220) 1 else 2, ap.redondo, 15, File(destino, "cena-$nome.gif"))
         }

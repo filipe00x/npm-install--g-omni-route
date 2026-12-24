@@ -85,10 +85,9 @@ internal const val PAINEL_DA_LUTA = 158
  * luta começa ali mesmo, com a câmera afastada para mostrar o terreno em volta.
  *
  * A tela tem duas camadas. O **mundo** tem o mapa, a zona da luta, os avisos no chão, o fogo, os monstros, o
- * herói e os efeitos. A **interface** ([desenhar]), transparente, vai por cima, na escala de sempre: as barras
- * dos monstros, os números, a vida, a magia, o combo e os botões. No relógio, o mundo vai na camada dele
- * ([desenharMundo]), de pixels menores (veja [Aparelho.escalaDoMundo]); no celular, ele vai na própria
- * interface, com os pixels dela, e a luta fica maior (veja [mundoNaInterface]).
+ * herói e os efeitos ([desenharMundo]), na escala da luta ([Aparelho.escalaDaLuta]): no celular, a câmera chega
+ * bem mais perto que no mapa. A **interface** ([desenhar]), transparente, vai por cima, na escala de sempre: as
+ * barras dos monstros, os números, a vida, a magia, o combo e os botões.
  *
  * A câmera fica parada, com a zona da luta inteira na tela (veja [centroDaZona]): ninguém sai dela.
  *
@@ -224,41 +223,29 @@ class TelaLuta(
 
     // ---- A vista: onde o mapa aparece e a câmera ------------------------------------------------
 
-    /**
-     * A área da imagem do mundo em que o mapa aparece e a câmera dela. A imagem é a camada do mundo, no relógio,
-     * ou a da interface, no celular (veja [mundoNaInterface]).
-     */
-    private class Vista(
-        val x: Int,
-        val y: Int,
-        val largura: Int,
-        val altura: Int,
-        val camera: Camera,
-        private val ap: Aparelho,
-        private val naInterface: Boolean,
-    ) {
-        /** Do mapa para a imagem do mundo. */
-        fun xNoMundo(mx: Float) = mx.roundToInt() - camera.esquerda + x
-        fun yNoMundo(my: Float) = my.roundToInt() - camera.topo + y
+    /** A área da camada do mundo em que o mapa aparece, a partir do canto de cima à esquerda, e a câmera dela. */
+    private class Vista(val largura: Int, val altura: Int, val camera: Camera, private val ap: Aparelho) {
+        /** Do mapa para a camada do mundo. */
+        fun xNoMundo(mx: Float) = mx.roundToInt() - camera.esquerda
+        fun yNoMundo(my: Float) = my.roundToInt() - camera.topo
 
-        /** Da imagem do mundo para a interface. */
-        fun xNaTela(xm: Int) = if (naInterface) xm else ap.xNaTela(xm)
-        fun yNaTela(ym: Int) = if (naInterface) ym else ap.yNaTela(ym)
+        /** Da camada do mundo para a interface. */
+        fun xNaTela(xm: Int) = ap.xNaTela(xm, ap.escalaDaLuta)
+        fun yNaTela(ym: Int) = ap.yNaTela(ym, ap.escalaDaLuta)
     }
 
     /** Onde começa o painel de baixo do celular, na interface. */
     private fun yDoPainel(ap: Aparelho) = ap.altura - ap.margemBase - PAINEL_DA_LUTA
 
     private fun vista(ap: Aparelho): Vista {
-        val naInterface = mundoNaInterface(ap)
-        val y = if (naInterface) ap.margemTopo else 0
-        val largura = if (naInterface) ap.largura else ap.larguraDoMundo
-        val altura = if (naInterface) yDoPainel(ap) - y else ap.alturaDoMundo
+        val largura = ap.larguraEm(ap.escalaDaLuta)
+        // No celular, o painel tapa o pé da tela: o mapa só vai até ele.
+        val altura = if (ap.redondo) ap.alturaEm(ap.escalaDaLuta) else ap.yNoMundo(yDoPainel(ap), ap.escalaDaLuta) + 1
         // A câmera fica parada, com o centro da zona no lugar dele na tela. No começo, ela vem de onde estava no
         // mapa (com o herói no meio; no relógio, um pouco acima, por causa dos botões).
         val (cx, cy) = centroDaZona(ap)
-        val esquerdaDaZona = batalha.zonaX - cx
-        val topoDaZona = batalha.zonaY - cy + y - subidaPeloChefe(ap, cy)
+        val esquerdaDaZona = batalha.zonaX - cx + escorregao(cx)
+        val topoDaZona = batalha.zonaY - cy - subidaPeloChefe(ap, cy)
         val esquerdaDoComeco = focoX - largura / 2f
         val topoDoComeco = focoY - (if (ap.redondo) altura * 44 / 100 else altura / 2)
         val f = (batalha.relogio / ABERTURA_DA_ZONA).coerceIn(0f, 1f)
@@ -270,7 +257,28 @@ class TelaLuta(
             esquerda += tremorX - batalha.chuteX.roundToInt()
             topo += tremorY - batalha.chuteY.roundToInt()
         }
-        return Vista(0, y, largura, altura, Camera(esquerda, topo), ap, naInterface)
+        return Vista(largura, altura, Camera(esquerda, topo), ap)
+    }
+
+    private var escorrega = 0f
+    private var escorregaEm = 0f
+
+    /**
+     * Com a câmera perto (no celular), quem chega na beira da zona encosta na beira da tela: a câmera escorrega para o
+     * lado dele, só o que falta para o herói e o alvo aparecerem inteiros, e volta sozinha. [cx] é metade da largura
+     * da vista.
+     */
+    private fun escorregao(cx: Float): Float {
+        val alvo = batalha.alvo?.takeIf { it.vivo }?.x ?: h.x
+        val esquerda = minOf(h.x, alvo) - batalha.zonaX - FOLGA_DO_LADO
+        val direita = maxOf(h.x, alvo) - batalha.zonaX + FOLGA_DO_LADO
+        val de = direita - cx
+        val ate = esquerda + cx
+        val falta = if (de > ate) (de + ate) / 2f else 0f.coerceIn(de, ate)
+        val passou = (batalha.relogio - escorregaEm).coerceIn(0f, 0.1f)
+        escorregaEm = batalha.relogio
+        escorrega += (falta - escorrega) * (passou * 6f).coerceAtMost(1f)
+        return escorrega
     }
 
     private var subida = 0f
@@ -282,7 +290,8 @@ class TelaLuta(
      * fica sem isso.
      */
     private fun subidaPeloChefe(ap: Aparelho, cy: Float): Float {
-        val livre = if (ap.redondo) ap.yNoMundo(FIM_DO_ALVO_NO_RELOGIO).toFloat() else (ap.margemTopo + RESERVA_DO_TOPO_NO_CELULAR).toFloat()
+        val fimDoAlvo = if (ap.redondo) FIM_DO_ALVO_NO_RELOGIO else ap.margemTopo + Aparelho.TOPO_DA_LUTA
+        val livre = ap.yNoMundo(fimDoAlvo, ap.escalaDaLuta).toFloat()
         var falta = 0f
         for (m in batalha.inimigos) {
             val alto = Bichos.de(m.especie).altura
@@ -297,16 +306,16 @@ class TelaLuta(
 
     /**
      * As duas camadas juntas, no tamanho físico da tela ([Aparelho.larguraPx]×[Aparelho.alturaPx]): o
-     * mundo ampliado [Aparelho.escalaDoMundo] vezes e, por cima, a interface ampliada [Aparelho.escala]
+     * mundo ampliado [Aparelho.escalaDaLuta] vezes e, por cima, a interface ampliada [Aparelho.escala]
      * vezes. É o que a plataforma mostra.
      */
     fun compor(ap: Aparelho): Imagem {
-        val mundo = Imagem(ap.larguraDoMundo, ap.alturaDoMundo)
+        val em = ap.escalaDaLuta
+        val mundo = Imagem(ap.larguraEm(em), ap.alturaEm(em))
         desenharMundo(Pincel(mundo), ap)
         val interfaceDaLuta = Imagem(ap.largura, ap.altura)
         desenhar(Pincel(interfaceDaLuta, camada = true), ap)
         val saida = Imagem(ap.larguraPx, ap.alturaPx)
-        val em = ap.escalaDoMundo
         for (y in 0 until ap.alturaPx) {
             val iy = (y - ap.sobraY).floorDiv(ap.escala)
             for (x in 0 until ap.larguraPx) {
@@ -325,40 +334,34 @@ class TelaLuta(
     // ---- O mundo --------------------------------------------------------------------------------
 
     /**
-     * Desenha a camada do mundo, numa imagem de [Aparelho.larguraDoMundo]×[Aparelho.alturaDoMundo]. No celular,
-     * ela fica preta: o mundo vai na interface, maior (veja [mundoNaInterface]).
+     * Desenha a camada do mundo com a câmera de agora (o mapa, a zona, os avisos, quem luta e os efeitos), numa imagem
+     * do tamanho da tela na escala da luta ([Aparelho.escalaDaLuta]).
      */
     fun desenharMundo(p: Pincel, ap: Aparelho) {
-        p.retangulo(0, 0, ap.larguraDoMundo, ap.alturaDoMundo, Paleta.PRETO)
-        if (!mundoNaInterface(ap)) mundo(p, ap)
-    }
-
-    /** O mundo da luta, com a câmera de agora: o mapa, a zona, os avisos, quem luta e os efeitos. */
-    private fun mundo(p: Pincel, ap: Aparelho) {
         val v = vista(ap)
         vistaDeAgora = v
         // Fora do mapa, a mata fechada (ou a rocha): aparece quando a câmera passa da borda.
-        VistaDoMapa.mata(p, batalha.mapa, v.x, v.y, v.largura, v.altura, v.camera)
+        VistaDoMapa.mata(p, batalha.mapa, 0, 0, v.largura, v.altura, v.camera)
         VistaDoMapa.desenhar(
-            p, batalha.mapa, v.x, v.y, v.largura, v.altura, v.camera, heroi = null,
+            p, batalha.mapa, 0, 0, v.largura, v.altura, v.camera, heroi = null,
             noChao = { q -> chao(q) }, atores = atores(p), porCima = { q -> porCima(q) },
         )
         // A câmera lenta da esquiva perfeita deixa o mundo azulado.
         if (batalha.azul > 0f) {
             val forca = (batalha.azul / Batalha.DURACAO_DA_LENTIDAO).coerceIn(0f, 1f) * 0.3f
-            p.recortado(v.x, v.y, v.largura, v.altura) {
-                p.filtrar(v.x, v.y, v.largura, v.altura) { cor, _, _ -> Cor.misturar(cor, LENTO, forca) }
+            p.recortado(0, 0, v.largura, v.altura) {
+                p.filtrar(0, 0, v.largura, v.altura) { cor, _, _ -> Cor.misturar(cor, LENTO, forca) }
             }
         }
         // O clarão da ult: a vista inteira pisca na cor dela (mais fraco sem o tremor).
-        p.recortado(v.x, v.y, v.largura, v.altura) { ultsNaTela.clarao(p, v.x, v.y, v.largura, v.altura, suave = !tremorDaTela) }
+        p.recortado(0, 0, v.largura, v.altura) { ultsNaTela.clarao(p, 0, 0, v.largura, v.altura, suave = !tremorDaTela) }
         // A ult carregando: o mundo escurece e para; por cima do escuro, a forma da ult no chão, as marcas de
         // perigo, quem vai ser pego (piscando) e o herói aceso na cor dela.
         if (batalha.ults.carregando) {
-            p.recortado(v.x, v.y, v.largura, v.altura) {
+            p.recortado(0, 0, v.largura, v.altura) {
                 val (hx, hy, altura) = ondeEstaOHeroi()
-                ultsNaTela.escurecer(p, v.x, v.y, v.largura, v.altura, v.xNoMundo(hx), v.yNoMundo(hy - altura) - 10)
-                p.deslocado(v.x - v.camera.esquerda, v.y - v.camera.topo) { cargaDaUlt(p) }
+                ultsNaTela.escurecer(p, 0, 0, v.largura, v.altura, v.xNoMundo(hx), v.yNoMundo(hy - altura) - 10)
+                p.deslocado(-v.camera.esquerda, -v.camera.topo) { cargaDaUlt(p) }
             }
         }
     }
@@ -1315,21 +1318,16 @@ class TelaLuta(
 
     /** Desenha a interface, transparente, por cima do mundo (use um [Pincel] com camada). */
     fun desenhar(p: Pincel, ap: Aparelho) {
-        // No celular, o mundo vai embaixo da interface, na mesma imagem.
-        if (mundoNaInterface(ap)) mundo(p, ap)
         if (ap.redondo) relogio(p, ap) else celular(p, ap)
     }
 
     /**
      * O ponto do mapa embaixo do ponto ([xMundo], [yMundo]) da camada do mundo (um toque no chão, que a
-     * plataforma passa para os pixels do mundo dividindo por [Aparelho.escalaDoMundo]).
+     * plataforma passa para os pixels do mundo dividindo por [Aparelho.escalaDaLuta]).
      */
     fun noMapa(ap: Aparelho, xMundo: Float, yMundo: Float): Pair<Float, Float> {
         val v = vista(ap)
-        // No celular, o mundo está na interface: o toque vai para os pixels dela.
-        val x = if (mundoNaInterface(ap)) (xMundo * ap.escalaDoMundo - ap.sobraX) / ap.escala else xMundo
-        val y = if (mundoNaInterface(ap)) (yMundo * ap.escalaDoMundo - ap.sobraY) / ap.escala else yMundo
-        return (x - v.x + v.camera.esquerda) to (y - v.y + v.camera.topo)
+        return (xMundo + v.camera.esquerda) to (yMundo + v.camera.topo)
     }
 
     /** As barras de vida dos monstros e os números que sobem, convertidos do mundo para a interface. */
@@ -1849,8 +1847,10 @@ class TelaLuta(
         val vivos = batalha.inimigos.count { it.vivo }
         if (vivos > 0 && !nomeDaUlt) {
             val restantes = if (vivos == 1) "1 MONSTRO" else "$vivos MONSTROS"
-            p.retangulo(6, topo + 30, m.largura(restantes) + 6, m.altura + 4, Cor.comAlfa(Paleta.PRETO, 150))
-            p.texto(restantes, 9, topo + 32, Paleta.TEXTO, m)
+            // Embaixo da pausa: do outro lado, ela descia até a arena.
+            val larguraDeles = m.largura(restantes)
+            p.retangulo(w - 12 - larguraDeles, topo + 27, larguraDeles + 6, m.altura + 4, Cor.comAlfa(Paleta.PRETO, 150))
+            p.texto(restantes, w - 9 - larguraDeles, topo + 29, Paleta.TEXTO, m)
         }
         Interface.botaoRedondo(p, w - 15, topo + 15, 9, Interface.PAUSA)
         p.alvoRedondo(w - 15, topo + 15, 13, BotaoDaLuta.PAUSA)
@@ -2026,25 +2026,20 @@ class TelaLuta(
         // ---- Onde a zona da luta fica na tela ----------------------------------------------------
 
         /**
-         * Se o mundo da luta vai na interface, com os pixels dela (no celular): a luta fica maior na tela, e a
-         * zona de 144 pixels ocupa 2/3 da largura. A simulação é a mesma.
+         * O centro da zona da luta na camada do mundo de [ap], na escala da luta ([Aparelho.escalaDaLuta]). No
+         * relógio, [ACIMA_DO_MEIO] do raio da tela acima do meio, por causa dos botões de baixo; no celular, no meio
+         * da área da luta, entre o alvo, no alto, e o painel.
          */
-        fun mundoNaInterface(ap: Aparelho) = !ap.redondo
-
-        /**
-         * O centro da zona da luta na imagem do mundo de [ap] (a camada do mundo, no relógio; a interface, no
-         * celular). No relógio, [ACIMA_DO_MEIO] do raio da tela acima do meio, por causa dos botões de baixo; no
-         * celular, no meio da área da luta, entre o alto da tela e o painel.
-         */
-        fun centroDaZona(ap: Aparelho): Pair<Float, Float> = if (mundoNaInterface(ap)) {
-            val topo = ap.margemTopo.toFloat()
-            val painel = (ap.altura - ap.margemBase - PAINEL_DA_LUTA).toFloat()
-            // A cabeça de quem está no alto da zona fica abaixo do alvo e da contagem, com 2 pixels de folga.
-            val minimo = topo + RESERVA_DO_TOPO_NO_CELULAR + CABECA + Batalha.ZONA * Aviso.ACHATAMENTO + 2f
-            ap.largura / 2f to maxOf((topo + painel) / 2f, minimo)
-        } else {
-            val raio = ap.larguraPx / 2f / ap.escalaDoMundo
-            raio to raio * (1f - ACIMA_DO_MEIO)
+        fun centroDaZona(ap: Aparelho): Pair<Float, Float> {
+            val em = ap.escalaDaLuta.toFloat()
+            val meio = ap.larguraPx / 2f / em
+            if (ap.redondo) return meio to meio * (1f - ACIMA_DO_MEIO)
+            fun noMundo(y: Int) = (ap.sobraY + y * ap.escala) / em
+            val topo = noMundo(ap.margemTopo + Aparelho.TOPO_DA_LUTA)
+            val painel = noMundo(ap.altura - ap.margemBase - PAINEL_DA_LUTA)
+            // O que sobra em volta da zona e das cabeças de quem está no alto dela vai metade para cada lado.
+            val zona = Batalha.ZONA * Aviso.ACHATAMENTO
+            return meio to topo + CABECA + zona + (painel - topo - CABECA - 2f * zona) / 2f
         }
 
         /** Onde a caixa do alvo acaba no relógio, na interface, e o máximo que a câmera sobe por um chefe alto. */
@@ -2057,8 +2052,8 @@ class TelaLuta(
         /** A cabeça de quem luta, acima dos pés, em pixels do mundo: ela também tem de caber na tela. */
         const val CABECA = 24f
 
-        /** No celular, a faixa de cima que o alvo, a contagem e a pausa ocupam, na interface. */
-        const val RESERVA_DO_TOPO_NO_CELULAR = 56
+        /** Quem está na beira da zona aparece com tanto espaço dos lados, em pixels do mundo (veja [escorregao]). */
+        private const val FOLGA_DO_LADO = 17f
 
         /** A caixa do alvo no alto do relógio, na interface, com o nome que coube nela. */
         internal class CaixaDoAlvo(val x: Int, val y: Int, val largura: Int, val nome: String)

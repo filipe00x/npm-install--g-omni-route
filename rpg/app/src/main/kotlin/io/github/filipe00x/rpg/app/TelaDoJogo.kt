@@ -45,14 +45,13 @@ class TelaDoJogo(
     private var barraDeBaixo = 0
 
     private var bitmapDaTela: Bitmap? = null
-    private var bitmapDoMundo: Bitmap? = null
+    private val bitmapsDoMundo = mutableMapOf<Int, Bitmap>()
 
     /** O que está em cada bitmap, para saber se o quadro novo mudou alguma coisa. */
     private var copiaDaTela = IntArray(0)
     private var copiaDoMundo = IntArray(0)
     private var temMundo = false
-    private var larguraDoMundo = 0
-    private var alturaDoMundo = 0
+    private var escalaDoMundo = 0
 
     /** Passa o próximo quadro para os bitmaps mesmo se ele parecer igual (o jogo ou os bitmaps são novos). */
     private var forcar = true
@@ -131,7 +130,7 @@ class TelaDoJogo(
         ap = novo
         jogo = Jogo(novo, salvo)
         bitmapDaTela = Bitmap.createBitmap(novo.largura, novo.altura, Bitmap.Config.ARGB_8888)
-        bitmapDoMundo = Bitmap.createBitmap(novo.larguraDoMundo, novo.alturaDoMundo, Bitmap.Config.ARGB_8888)
+        bitmapsDoMundo.clear()
         forcar = true
         if (preparar()) invalidate()
     }
@@ -189,19 +188,24 @@ class TelaDoJogo(
     private fun preparar(): Boolean {
         val j = jogo ?: return false
         val bt = bitmapDaTela ?: return false
-        val bm = bitmapDoMundo ?: return false
         val q = j.quadro()
         val mundo = q.mundo
         var mudou = forcar || (mundo != null) != temMundo
         forcar = false
         temMundo = mundo != null
         if (mundo != null) {
+            // Cada escala do mundo (a do mapa e a da luta) tem o bitmap dela, do tamanho da imagem.
+            val bm = bitmapsDoMundo.getOrPut(q.escalaDoMundo) {
+                Bitmap.createBitmap(mundo.largura, mundo.altura, Bitmap.Config.ARGB_8888)
+            }
+            if (escalaDoMundo != q.escalaDoMundo) {
+                escalaDoMundo = q.escalaDoMundo
+                mudou = true
+            }
             if (copiaDoMundo.size != mundo.largura * mundo.altura) {
                 copiaDoMundo = IntArray(mundo.largura * mundo.altura)
                 mudou = true
             }
-            larguraDoMundo = mundo.largura
-            alturaDoMundo = mundo.altura
             if (copiar(mundo, bm, copiaDoMundo, opaca = true, sempre = mudou)) mudou = true
         }
         val n = q.tela.largura * q.tela.altura
@@ -235,10 +239,10 @@ class TelaDoJogo(
     override fun onDraw(canvas: Canvas) {
         val a = ap ?: return
         val bt = bitmapDaTela ?: return
-        val bm = bitmapDoMundo ?: return
-        if (temMundo) {
-            origem.set(0, 0, larguraDoMundo, alturaDoMundo)
-            destino.set(0, 0, larguraDoMundo * a.escalaDoMundo, alturaDoMundo * a.escalaDoMundo)
+        val bm = bitmapsDoMundo[escalaDoMundo]
+        if (temMundo && bm != null) {
+            origem.set(0, 0, bm.width, bm.height)
+            destino.set(0, 0, bm.width * escalaDoMundo, bm.height * escalaDoMundo)
             canvas.drawBitmap(bm, origem, destino, pincel)
         } else {
             canvas.drawColor(Color.BLACK)

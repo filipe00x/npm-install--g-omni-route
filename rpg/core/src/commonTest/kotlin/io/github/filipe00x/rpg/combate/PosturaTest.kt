@@ -288,7 +288,7 @@ class PosturaTest {
         repeat(6) {
             b.passo(1f / 30)
             for (ap in listOf(Aparelho.relogio(480), Aparelho.celular(1080, 2400, barraDeStatusPx = 63, barraDeGestosPx = 48))) {
-                tela.desenharMundo(Pincel(Imagem(ap.larguraDoMundo, ap.alturaDoMundo)), ap)
+                tela.desenharMundo(Pincel(Imagem(ap.larguraEm(ap.escalaDaLuta), ap.alturaEm(ap.escalaDaLuta))), ap)
                 tela.desenhar(Pincel(Imagem(ap.largura, ap.altura), camada = true), ap)
             }
         }

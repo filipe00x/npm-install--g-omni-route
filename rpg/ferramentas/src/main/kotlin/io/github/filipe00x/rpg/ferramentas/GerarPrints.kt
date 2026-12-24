@@ -640,7 +640,7 @@ private fun fisica(amostra: Amostra, tela: Tela, foraTransparente: Boolean = fal
 private fun doQuadro(q: io.github.filipe00x.rpg.jogo.Quadro, tela: Tela, foraTransparente: Boolean = false): BufferedImage {
     val ap = tela.aparelho
     val mundo = q.mundo
-    val em = ap.escalaDoMundo
+    val em = q.escalaDoMundo
     val saida = BufferedImage(ap.larguraPx, ap.alturaPx, BufferedImage.TYPE_INT_ARGB)
     val linha = IntArray(ap.larguraPx)
     for (y in 0 until ap.alturaPx) {

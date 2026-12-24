@@ -7,9 +7,10 @@ import kotlin.math.sqrt
  * plataforma amplia cada um em [escala]×[escala] pixels reais, sem suavizar. Sobra de
  * divisão (quando a tela não é múltipla da escala) vira uma borda preta em volta.
  *
- * A luta tem duas camadas: o **mundo** (o mapa, os monstros e os efeitos), desenhado com os pixels
- * menores, ampliados só [escalaDoMundo] vezes, para a câmera mostrar mais terreno; e a **interface**
- * por cima, transparente, na [escala] de sempre.
+ * O mapa e a luta têm duas camadas: o **mundo** (o mapa, os monstros e os efeitos), numa imagem só dele, e a
+ * **interface** por cima, transparente, na [escala] de sempre. No mapa, os pixels do mundo são menores
+ * ([escalaDoMundo]), para a câmera mostrar mais terreno. Na luta do celular eles são maiores
+ * ([escalaDaLuta]): a câmera chega perto, e a arena enche a largura da tela.
  */
 class Aparelho private constructor(
     val nome: String,
@@ -39,17 +40,31 @@ class Aparelho private constructor(
      */
     val escalaDoMundo get() = maxOf(1, escala - 1)
 
+    /**
+     * Quantas vezes o mundo é ampliado na luta. No relógio, como no mapa: a zona já enche o círculo. No celular,
+     * o máximo que ainda deixa a zona inteira à vista ([LARGURA_DA_LUTA] pixels de lado a lado e [ALTURA_DA_LUTA]
+     * entre o alvo e o painel): num de 1080×2400, 7 vezes, e quem luta fica quase duas vezes maior que no mapa.
+     */
+    val escalaDaLuta: Int = if (redondo) escalaDoMundo else {
+        val livre = (altura - margemTopo - margemBase - PAINEL_DA_LUTA - TOPO_DA_LUTA) * escala
+        maxOf(1, minOf(larguraPx / LARGURA_DA_LUTA, livre / ALTURA_DA_LUTA))
+    }
+
     /** O mundo cobre a tela inteira, a partir do canto de cima à esquerda (o último pixel pode sobrar). */
-    val larguraDoMundo get() = (larguraPx + escalaDoMundo - 1) / escalaDoMundo
-    val alturaDoMundo get() = (alturaPx + escalaDoMundo - 1) / escalaDoMundo
+    val larguraDoMundo get() = larguraEm(escalaDoMundo)
+    val alturaDoMundo get() = alturaEm(escalaDoMundo)
 
-    /** Converte uma coordenada da interface para o mundo (o pixel do mundo embaixo do começo dela). */
-    fun xNoMundo(x: Int) = (sobraX + x * escala).floorDiv(escalaDoMundo)
-    fun yNoMundo(y: Int) = (sobraY + y * escala).floorDiv(escalaDoMundo)
+    /** O tamanho da camada do mundo ampliada [em] vezes. */
+    fun larguraEm(em: Int) = (larguraPx + em - 1) / em
+    fun alturaEm(em: Int) = (alturaPx + em - 1) / em
 
-    /** Converte uma coordenada do mundo para a interface. */
-    fun xNaTela(xMundo: Int) = (xMundo * escalaDoMundo - sobraX).floorDiv(escala)
-    fun yNaTela(yMundo: Int) = (yMundo * escalaDoMundo - sobraY).floorDiv(escala)
+    /** Converte uma coordenada da interface para o mundo ampliado [em] vezes (o pixel dele embaixo do começo dela). */
+    fun xNoMundo(x: Int, em: Int = escalaDoMundo) = (sobraX + x * escala).floorDiv(em)
+    fun yNoMundo(y: Int, em: Int = escalaDoMundo) = (sobraY + y * escala).floorDiv(em)
+
+    /** Converte uma coordenada do mundo ampliado [em] vezes para a interface. */
+    fun xNaTela(xMundo: Int, em: Int = escalaDoMundo) = (xMundo * em - sobraX).floorDiv(escala)
+    fun yNaTela(yMundo: Int, em: Int = escalaDoMundo) = (yMundo * em - sobraY).floorDiv(escala)
 
     /**
      * Metade da largura que aparece na linha de pixels [y]. Na tela redonda é a distância
@@ -88,6 +103,13 @@ class Aparelho private constructor(
     companion object {
         /** Altura do painel de baixo no celular, igual em todas as telas. */
         const val PAINEL_CELULAR = 206
+
+        /** O que a câmera da luta tem de mostrar no celular, em pixels do mundo: a zona, com quem está na beira dela. */
+        const val LARGURA_DA_LUTA = 152
+        const val ALTURA_DA_LUTA = 130
+
+        /** No celular, a faixa de cima da luta que o alvo e a pausa ocupam, em pixels lógicos. */
+        const val TOPO_DA_LUTA = 34
 
         /**
          * Relógio redondo de [diametroPx] pixels. O Galaxy Watch8 de 44 mm (480 px) fica com

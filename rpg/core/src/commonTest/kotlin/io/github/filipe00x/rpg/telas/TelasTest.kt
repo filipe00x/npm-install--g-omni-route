@@ -87,11 +87,15 @@ class TelasTest {
             if (b.vitoria) depois++
             if (passo++ % 15 != 0) continue
             for (ap in relogios + celulares) {
-                tela.desenharMundo(Pincel(Imagem(ap.larguraDoMundo, ap.alturaDoMundo)), ap)
+                val mundo = Imagem(ap.larguraEm(ap.escalaDaLuta), ap.alturaEm(ap.escalaDaLuta))
+                tela.desenharMundo(Pincel(mundo), ap)
                 val interfaceDaLuta = Imagem(ap.largura, ap.altura)
                 tela.desenhar(Pincel(interfaceDaLuta, camada = true), ap)
                 if (!ap.redondo) {
                     val y0 = ap.altura - ap.margemBase - PAINEL_DA_LUTA
+                    // O mundo vai do alto da tela até o painel, sem faixa vazia.
+                    val pretos = (0..ap.yNoMundo(y0, ap.escalaDaLuta)).sumOf { y -> (0 until mundo.largura).count { x -> mundo[x, y] == 0 } }
+                    assertEquals(0, pretos, "o mundo da luta tem buracos em ${ap.nome}")
                     val vazios = (y0 until ap.altura).sumOf { y -> (0 until ap.largura).count { x -> interfaceDaLuta[x, y] ushr 24 != 0xFF } }
                     assertEquals(0, vazios, "o painel da luta tem buracos em ${ap.nome}")
                 }

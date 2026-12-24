@@ -124,11 +124,12 @@ sealed class Evento {
 }
 
 /**
- * Um quadro pronto para a tela. Fora da luta, só a [tela] (opaca), em [Aparelho.largura]×[Aparelho.altura],
- * ampliada [Aparelho.escala] vezes a partir de ([Aparelho.sobraX], [Aparelho.sobraY]). Na luta, também o
- * [mundo], ampliado [Aparelho.escalaDoMundo] vezes a partir do canto, com a tela transparente por cima.
+ * Um quadro pronto para a tela. Nos menus, só a [tela] (opaca), em [Aparelho.largura]×[Aparelho.altura],
+ * ampliada [Aparelho.escala] vezes a partir de ([Aparelho.sobraX], [Aparelho.sobraY]). No mapa e na luta, também o
+ * [mundo], ampliado [escalaDoMundo] vezes a partir do canto, com a tela transparente por cima. A escala do mundo
+ * muda de uma tela para a outra: na luta do celular, a câmera chega mais perto.
  */
-class Quadro(val mundo: Imagem?, val tela: Imagem)
+class Quadro(val mundo: Imagem?, val tela: Imagem, val escalaDoMundo: Int)
 
 /**
  * O jogo inteiro, de uma ponta à outra: o título, a criação do herói, a história, as lutas, o mapa, a vila
@@ -148,7 +149,11 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
     private var alvos: List<Alvo> = emptyList()
     private var alvosDe: Modo? = null
     private val tela = Imagem(ap.largura, ap.altura)
-    private val mundo: Imagem by lazy { Imagem(ap.larguraDoMundo, ap.alturaDoMundo) }
+
+    /** A camada do mundo, uma por escala (a do mapa e, no celular, a da luta), e a do último quadro. */
+    private val mundos = mutableMapOf<Int, Imagem>()
+    private var escalaDoMundo = ap.escalaDoMundo
+    private val mundo: Imagem get() = mundos.getOrPut(escalaDoMundo) { Imagem(ap.larguraEm(escalaDoMundo), ap.alturaEm(escalaDoMundo)) }
 
     /** Segundos de jogo desde o começo (anima as falas embaralhadas e dá a semente das lutas). */
     var tempo = 0f
@@ -206,7 +211,7 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
         val chave = Alvo.em(alvos, x, y)?.chave
         val m = modo
         dedos[dedo] = Dedo(m, x, y, chave)
-        m.apertar(dedo, x, y, xPx / ap.escalaDoMundo, yPx / ap.escalaDoMundo, chave)
+        m.apertar(dedo, x, y, xPx / m.escalaDoMundo, yPx / m.escalaDoMundo, chave)
     }
 
     fun arrastar(dedo: Int, xPx: Float, yPx: Float) {
@@ -214,7 +219,8 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
         val x = xNaTela(xPx)
         val y = yNaTela(yPx)
         if (abs(x - d.x0) > ARRASTO || abs(y - d.y0) > ARRASTO) d.arrastou = true
-        if (d.modo === modo) modo.arrastar(dedo, x, y, xPx / ap.escalaDoMundo, yPx / ap.escalaDoMundo)
+        val m = modo
+        if (d.modo === m) m.arrastar(dedo, x, y, xPx / m.escalaDoMundo, yPx / m.escalaDoMundo)
     }
 
     /** O dedo saiu. Se ele não arrastou, foi um toque. */
@@ -284,14 +290,16 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
     /** O último quadro desenhado, com a interface por cima do mundo, nos pixels da interface. */
     private fun foto(): Imagem {
         val img = Imagem(ap.largura, ap.altura)
+        val em = escalaDoMundo
+        val mundo = mundo
         for (y in 0 until img.altura) for (x in 0 until img.largura) {
             val u = tela[x, y]
             if (!fotoTemMundo || Cor.alfa(u) == 255) {
                 img[x, y] = u or (0xFF shl 24)
                 continue
             }
-            val mx = min((ap.sobraX + x * ap.escala + ap.escala / 2) / ap.escalaDoMundo, mundo.largura - 1)
-            val my = min((ap.sobraY + y * ap.escala + ap.escala / 2) / ap.escalaDoMundo, mundo.altura - 1)
+            val mx = min((ap.sobraX + x * ap.escala + ap.escala / 2) / em, mundo.largura - 1)
+            val my = min((ap.sobraY + y * ap.escala + ap.escala / 2) / em, mundo.altura - 1)
             val c = mundo[mx, my] or (0xFF shl 24)
             img[x, y] = if (Cor.alfa(u) == 0) c else Cor.sobre(c, u)
         }
@@ -307,6 +315,8 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
         val lista = mutableListOf<Alvo>()
         var imagemDoMundo: Imagem? = null
         if (m.temMundo) {
+            escalaDoMundo = m.escalaDoMundo
+            val mundo = mundo
             mundo.preencher(Paleta.PRETO)
             m.desenharMundo(Pincel(mundo))
             imagemDoMundo = mundo
@@ -325,7 +335,7 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
         fotoTemMundo = m.temMundo
         alvos = lista
         alvosDe = m
-        return Quadro(imagemDoMundo, tela)
+        return Quadro(imagemDoMundo, tela, escalaDoMundo)
     }
 
     /** Os pontos que se tocam no último quadro (para os testes acharem os botões). */
@@ -514,6 +524,9 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
         /** Nas telas comuns, um toque vale quando o dedo sai; na luta, quando encosta. */
         open val tocaAoSoltar = true
         open val temMundo = false
+
+        /** Quantas vezes a camada do mundo desta tela é ampliada. */
+        open val escalaDoMundo: Int get() = ap.escalaDoMundo
 
         abstract fun desenhar(p: Pincel)
         open fun desenharMundo(p: Pincel) {}
@@ -1039,6 +1052,7 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
     ) : Modo("luta:${encontro.id}") {
         override val tocaAoSoltar = false
         override val temMundo = true
+        override val escalaDoMundo: Int get() = ap.escalaDaLuta
 
         private val p = partida!!
         private val montagem = p.montagem()

@@ -14,6 +14,7 @@ Arquivos gerados (pasta core/.../rpg/arte):
   DesenhosDaLuta.kt        os monstros do Vale do Trigo e as armas na mão do herói, para a luta
   DesenhosDosChefes.kt     o Rei Demônio, os Arquidemônios e os Altos Demônios de corpo inteiro (figuras.py),
                            para a apresentação antes da luta
+  DesenhosDosDragoes.kt    os quatro Altos Dragões de corpo inteiro (dragoes.py), para as cenas e as provas
 
 Para gerar só alguns arquivos, passe os nomes:  python3 ferramentas/arte/exportar.py DesenhosDaLuta.kt
 """
@@ -40,6 +41,7 @@ import heroi_exportar as hx
 import mapa
 import luta
 import figuras
+import dragoes
 
 DESTINO = os.path.join(AQUI, '..', '..', 'core', 'src', 'commonMain', 'kotlin', 'io', 'github', 'filipe00x', 'rpg', 'arte')
 SIMBOLOS = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'
@@ -516,11 +518,30 @@ def arquivo_chefes():
     return '\n'.join(partes)
 
 
+def arquivo_dragoes():
+    blocos = []
+    for nome, (_, titulo) in dragoes.DRAGOES.items():
+        blocos.append(kotlin_peca(nome, dragoes.figura_sem_fundo(nome),
+                                  f'{titulo}, de corpo inteiro e sem o fundo, na grade de 128×128.'))
+        olhos = dragoes.olhos(nome)
+        if not olhos:
+            raise ValueError(f'{nome}: sem olhos marcados em dragoes.py')
+        blocos.append(kotlin_pontos(f'OLHOS_{nome}', olhos,
+                                    'Os olhos (x e y seguidos, na mesma grade).'))
+    partes = [AVISO, 'package io.github.filipe00x.rpg.arte\n',
+              '/** Os quatro Altos Dragões de corpo inteiro (dragoes.py), para as cenas e as provas. */',
+              'internal object DesenhosDosDragoes {']
+    partes.append('\n\n'.join(blocos))
+    partes.append('}\n')
+    return '\n'.join(partes)
+
+
 if __name__ == '__main__':
     arquivos = (('DesenhosDoHeroi.kt', arquivo_heroi), ('Catalogo.kt', arquivo_catalogo),
                 ('DesenhosDasArmaduras.kt', arquivo_armaduras), ('DesenhosDasArmas.kt', arquivo_armas),
                 ('DesenhosDePersonagens.kt', arquivo_personagens), ('DesenhosDoMapa.kt', arquivo_mapa),
-                ('DesenhosDaLuta.kt', arquivo_luta), ('DesenhosDosChefes.kt', arquivo_chefes))
+                ('DesenhosDaLuta.kt', arquivo_luta), ('DesenhosDosChefes.kt', arquivo_chefes),
+                ('DesenhosDosDragoes.kt', arquivo_dragoes))
     pedidos = set(sys.argv[1:])
     for nome, gerar in arquivos:
         if pedidos and nome not in pedidos: continue

@@ -27,6 +27,7 @@ import kotlin.math.hypot
  * jogador de verdade pensa um pouco antes de cada toque, e ele também.
  */
 private class FilmeAteALuta(private val j: Jogo) : Filme {
+    override val jogo get() = j
     private var pensando = 0f
 
     init {

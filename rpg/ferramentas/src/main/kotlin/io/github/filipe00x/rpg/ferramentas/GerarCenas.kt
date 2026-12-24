@@ -45,10 +45,14 @@ import java.io.File
 internal interface Filme {
     fun andar(segundos: Float)
     fun quadro(real: Boolean = false): Imagem
+
+    /** O jogo de verdade que está rodando, quando a cena é dele. */
+    val jogo: Jogo? get() = null
 }
 
 /** O jogo de verdade rodando; o [roteiro] diz o que o jogador faz, e em que segundo. */
 internal class FilmeDoJogo(private val j: Jogo, private vararg val roteiro: Pair<Float, Jogo.() -> Unit>) : Filme {
+    override val jogo get() = j
     private var t = 0f
     private var feitos = 0
 
@@ -273,14 +277,19 @@ internal fun gerarCenas(destino: File, partida: () -> Partida, pedidos: List<Str
         }
         if ("tempo" in pedidos) {
             // A cena inteira, depois de aquecer: o tempo médio de um quadro, o dos piores e em que segundo eles estão.
+            // Com o jogo de verdade, só o desenho dele, sem as contas do robô nem as desta ferramenta.
             val total = (cena.segundos * 30).toInt()
             var tempos = emptyList<Float>()
-            repeat(4) {
+            repeat(3) {
                 f = cena.preparar(ap, partida)
                 tempos = List(total) {
+                    val jogo = f.jogo
+                    if (jogo != null) f.andar(PASSO)
                     val antes = System.nanoTime()
-                    f.andar(PASSO)
-                    f.quadro()
+                    if (jogo != null) jogo.quadro() else {
+                        f.andar(PASSO)
+                        f.quadro()
+                    }
                     (System.nanoTime() - antes) / 1_000_000f
                 }
             }

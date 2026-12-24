@@ -34,6 +34,9 @@ class CamadaDeLuz(larguraDoMundo: Int, alturaDoMundo: Int) {
     // … depois o véu (o escuro da caverna, a névoa), que cobre as cores com a cor dele…
     private val veu = FloatArray(n)
     private var veuInicial = 0f
+
+    /** O quanto o quadro começa escuro (0 a 1): de dia, uma chama quase não muda as cores; de noite, ela manda. */
+    private var escuroInicial = 0f
     private var veuR = 0f
     private var veuG = 0f
     private var veuB = 0f
@@ -48,7 +51,18 @@ class CamadaDeLuz(larguraDoMundo: Int, alturaDoMundo: Int) {
     private val eg = FloatArray(n)
     private val eb = FloatArray(n)
     private val rascunho = FloatArray(n)
-    private var irradiou = false
+
+    // O retângulo da grade onde algo brilhou: só ele, com uma folga em volta, precisa ser espalhado.
+    private var brilhoK0 = largura
+    private var brilhoK1 = -1
+    private var brilhoJ0 = altura
+    private var brilhoJ1 = -1
+
+    // O que só depende do lugar na tela, e por isso é calculado uma vez: a queda da vinheta e a do sol.
+    private val daVinheta = FloatArray(n)
+    private val doSol = FloatArray(n)
+    private var vistaDaVinheta = 0
+    private var vistaDoSol = 0
 
     /**
      * Começa um quadro, com o canto da tela em ([x], [y]), em pixels do mapa: a cor do [ambiente] em todo lugar (branco,
@@ -64,15 +78,19 @@ class CamadaDeLuz(larguraDoMundo: Int, alturaDoMundo: Int) {
         sg.fill(0f)
         sb.fill(0f)
         veuInicial = veu.coerceIn(0f, 1f)
+        escuroInicial = maxOf(veuInicial, 1f - 0.3f * vr[0] - 0.5f * vg[0] - 0.2f * vb[0])
         this.veu.fill(veuInicial)
         veuR = Cor.vermelho(corDoVeu) / 255f
         veuG = Cor.verde(corDoVeu) / 255f
         veuB = Cor.azul(corDoVeu) / 255f
-        if (irradiou) {
+        if (brilhoK1 >= 0) {
             er.fill(0f)
             eg.fill(0f)
             eb.fill(0f)
-            irradiou = false
+            brilhoK0 = largura
+            brilhoK1 = -1
+            brilhoJ0 = altura
+            brilhoJ1 = -1
         }
     }
 
@@ -86,21 +104,30 @@ class CamadaDeLuz(larguraDoMundo: Int, alturaDoMundo: Int) {
         er[i] += (cor ushr 16 and 0xFF) * f
         eg[i] += (cor ushr 8 and 0xFF) * f
         eb[i] += (cor and 0xFF) * f
-        irradiou = true
+        if (k < brilhoK0) brilhoK0 = k
+        if (k > brilhoK1) brilhoK1 = k
+        if (j < brilhoJ0) brilhoJ0 = j
+        if (j > brilhoJ1) brilhoJ1 = j
     }
 
-    /** Espalha o que brilha: um halo largo e fraco e outro estreito, mais forte. */
+    /** Espalha o que brilha: um halo estreito, mais forte, e outro largo e fraco. */
     private fun espalhar() {
-        espalhar(ESTREITO, 0.55f)
-        espalhar(LARGO, 0.75f)
+        val folga = 2 * (ESTREITO + LARGO)
+        val k0 = maxOf(0, brilhoK0 - folga)
+        val k1 = minOf(largura - 1, brilhoK1 + folga)
+        val j0 = maxOf(0, brilhoJ0 - folga)
+        val j1 = minOf(altura - 1, brilhoJ1 + folga)
+        espalhar(ESTREITO, 0.55f, k0, k1, j0, j1)
+        espalhar(LARGO, 0.75f, k0, k1, j0, j1)
     }
 
-    private fun espalhar(raio: Int, forca: Float) {
+    private fun espalhar(raio: Int, forca: Float, k0: Int, k1: Int, j0: Int, j1: Int) {
+        val canto = j0 * largura + k0
         for (canal in arrayOf(er, eg, eb)) repeat(2) {
-            media(canal, rascunho, raio, passo = 1, linha = largura, linhas = altura)
-            media(rascunho, canal, raio, passo = largura, linha = altura, linhas = largura)
+            media(canal, rascunho, raio, canto, passo = 1, linha = k1 - k0 + 1, entre = largura, linhas = j1 - j0 + 1)
+            media(rascunho, canal, raio, canto, passo = largura, linha = j1 - j0 + 1, entre = 1, linhas = k1 - k0 + 1)
         }
-        for (i in 0 until n) {
+        for (j in j0..j1) for (i in j * largura + k0..j * largura + k1) {
             val m = maxOf(er[i], eg[i], eb[i])
             if (m < 0.002f) continue
             // Onde brilha muito, a soma satura: a cor não pode virar toda branca.
@@ -112,12 +139,14 @@ class CamadaDeLuz(larguraDoMundo: Int, alturaDoMundo: Int) {
         }
     }
 
-    /** A média de 2·[raio] + 1 pontos em volta de cada um, ao longo de uma linha (ou coluna) da grade. */
-    private fun media(de: FloatArray, para: FloatArray, raio: Int, passo: Int, linha: Int, linhas: Int) {
-        val entre = if (passo == 1) largura else 1
+    /**
+     * A média de 2·[raio] + 1 pontos em volta de cada um, ao longo das linhas (ou das colunas) de um retângulo da grade,
+     * a partir do [canto] dele: os pontos de uma linha ficam a [passo] uns dos outros, e as linhas, a [entre].
+     */
+    private fun media(de: FloatArray, para: FloatArray, raio: Int, canto: Int, passo: Int, linha: Int, entre: Int, linhas: Int) {
         val peso = 1f / (2 * raio + 1)
         for (l in 0 until linhas) {
-            val base = l * entre
+            val base = canto + l * entre
             var soma = 0f
             for (k in 0..minOf(raio, linha - 1)) soma += de[base + k * passo]
             for (k in 0 until linha) {
@@ -204,9 +233,9 @@ class CamadaDeLuz(larguraDoMundo: Int, alturaDoMundo: Int) {
         val g = Cor.verde(cor) / 255f
         val b = Cor.azul(cor) / 255f
         val maior = maxOf(r, g, b, 0.01f)
-        val quente = 0.45f * forca * (0.25f + 0.75f * veuInicial)
+        val quente = 0.62f * forca * (0.2f + 0.8f * escuroInicial)
         noCirculo(x, y, raio, raio * ACHATADO) { i, f ->
-            val k = suave(minOf(1f, f * 1.5f)) * forca
+            val k = suave(minOf(1f, f * 1.25f)) * forca
             veu[i] = maxOf(0f, veu[i] - veuInicial * k)
             // Onde a luz chega, a cor dela puxa as cores para si.
             val q = k * quente
@@ -246,29 +275,56 @@ class CamadaDeLuz(larguraDoMundo: Int, alturaDoMundo: Int) {
 
     /** Escurece os cantos da vista, de leve, para o olho ficar no meio dela. */
     fun vinheta(larguraDaVista: Int, alturaDaVista: Int, forca: Float) {
-        val mx = larguraDaVista / 2f
-        val my = alturaDaVista / 2f
-        cada { i, x, y ->
-            val dx = (x - cameraX - mx) / mx
-            val dy = (y - cameraY - my) / my
-            val d = dx * dx * 0.55f + dy * dy * 0.6f
-            if (d > 0.3f) {
-                val f = 1f - ((d - 0.3f) * 1.2f).coerceAtMost(1f) * forca
-                vr[i] *= f
-                vg[i] *= f
-                vb[i] *= f
+        val vista = larguraDaVista * 10_000 + alturaDaVista
+        if (vista != vistaDaVinheta) {
+            vistaDaVinheta = vista
+            val mx = larguraDaVista / 2f
+            val my = alturaDaVista / 2f
+            cada { i, x, y ->
+                val dx = (x - x0 - mx) / mx
+                val dy = (y - y0 - my) / my
+                daVinheta[i] = ((dx * dx * 0.55f + dy * dy * 0.6f - 0.3f) * 1.2f).coerceIn(0f, 1f)
             }
+        }
+        for (i in 0 until n) {
+            val f = 1f - daVinheta[i] * forca
+            vr[i] *= f
+            vg[i] *= f
+            vb[i] *= f
+        }
+    }
+
+    /** O sol baixo, que entra pelo canto de cima, à esquerda, e se apaga até o outro canto da vista. */
+    fun sol(larguraDaVista: Int, alturaDaVista: Int, cor: Int, forca: Float) {
+        val vista = larguraDaVista * 10_000 + alturaDaVista
+        if (vista != vistaDoSol) {
+            vistaDoSol = vista
+            cada { i, x, y ->
+                val d = 1f - (x - x0) * 0.7f / larguraDaVista - (y - y0) * 0.9f / alturaDaVista
+                doSol[i] = if (d <= 0f) 0f else d * d
+            }
+        }
+        val r = Cor.vermelho(cor) / 255f * forca
+        val g = Cor.verde(cor) / 255f * forca
+        val b = Cor.azul(cor) / 255f * forca
+        for (i in 0 until n) {
+            val f = doSol[i]
+            sr[i] += f * r
+            sg[i] += f * g
+            sb[i] += f * b
         }
     }
 
     /** Fecha o quadro: passa as contas para as duas imagens. */
     fun fechar() {
-        if (irradiou) espalhar()
+        if (brilhoK1 >= 0) espalhar()
         for (i in 0 until n) {
             val v = veu[i]
             val a = 1f - v
             vezes.pixels[i] = OPACO or (canal(vr[i] * a) shl 16) or (canal(vg[i] * a) shl 8) or canal(vb[i] * a)
-            mais.pixels[i] = OPACO or (canal(sr[i] + veuR * v) shl 16) or (canal(sg[i] + veuG * v) shl 8) or canal(sb[i] + veuB * v)
+            // Muitas luzes juntas clareiam cada vez menos: o fogo fica cor de fogo, sem estourar para o branco.
+            val k = 1f / (1f + JOELHO * maxOf(sr[i], sg[i], sb[i]))
+            mais.pixels[i] = OPACO or (canal(sr[i] * k + veuR * v) shl 16) or (canal(sg[i] * k + veuG * v) shl 8) or canal(sb[i] * k + veuB * v)
         }
     }
 
@@ -322,6 +378,9 @@ class CamadaDeLuz(larguraDoMundo: Int, alturaDoMundo: Int) {
         /** Os raios dos dois halos do que brilha, em pontos da grade. */
         private const val ESTREITO = 1
         private const val LARGO = 4
+
+        /** O quanto a soma das luzes se comprime. */
+        private const val JOELHO = 0.95f
         private const val OPACO = 0xFF shl 24
         private const val BRANCO = -1
         private const val PRETO = OPACO

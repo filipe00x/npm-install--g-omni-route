@@ -38,10 +38,10 @@ internal class LuzDoCeu(
         val ENTARDECER = LuzDoCeu(0xFFCC9E, 0x5C4098, 0.72f, 0xFFA048, 0.34f, raios = 0.2f)
 
         /** O sol acabou de se pôr: um azul-violeta fundo, e só o que tem luz própria brilha. */
-        val CREPUSCULO = LuzDoCeu(0x6A60A8, 0x2C2460, 0.6f, 0x4030A0, 0.12f)
+        val CREPUSCULO = LuzDoCeu(0x68609A, 0x2C2460, 0.6f, 0x4030A0, 0.12f)
 
         /** A noite de lua. */
-        val NOITE = LuzDoCeu(0x98A8E0, 0x283468, 0.55f, 0x7898F0, 0.1f, raios = 0.05f)
+        val NOITE = LuzDoCeu(0x8E9CC8, 0x283468, 0.55f, 0x7898F0, 0.1f, raios = 0.05f)
 
         /** Entre duas horas, de 0 ([a]) a 1 ([b]). */
         fun entre(a: LuzDoCeu, b: LuzDoCeu, k: Float): LuzDoCeu {
@@ -106,23 +106,13 @@ internal class Iluminacao(private val mapa: MapaRegiao) {
         if (fora) {
             nuvens(luz, clima, t, ceu)
             luz.escurecer(ceu.sombra) { x, y -> doChao.em(x, y) * ceu.forcaDaSombra }
-            sol(luz, largura, altura, camera, ceu)
+            luz.sol(largura, altura, ceu.sol, ceu.forcaDoSol)
             if (ceu.raios > 0f) raios(luz, t, altura, camera, ceu)
         } else {
             luz.escurecer(SOMBRA_DE_DENTRO) { x, y -> doChao.em(x, y) * 0.62f }
         }
         veus(luz, clima, t)
         luz.vinheta(largura, altura, vinheta)
-    }
-
-    /** O sol baixo, que entra pelo canto de cima, à esquerda, e se apaga até o outro canto. */
-    private fun sol(luz: CamadaDeLuz, largura: Int, altura: Int, camera: Camera, ceu: LuzDoCeu) {
-        val w = 1f / largura
-        val h = 1f / altura
-        luz.clarear(ceu.sol) { x, y ->
-            val d = (x - camera.esquerda) * w * 0.7f + (y - camera.topo) * h * 0.9f
-            if (d >= 1f) 0f else (1f - d) * (1f - d) * ceu.forcaDoSol
-        }
     }
 
     /** As sombras das nuvens, que passam devagar pelo chão. */

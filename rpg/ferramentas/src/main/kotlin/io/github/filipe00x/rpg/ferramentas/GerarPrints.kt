@@ -555,6 +555,14 @@ fun main(args: Array<String>) {
         salvar(folhaDeMonstros(Monstros.TODOS), File(destino, "monstros.png"))
         return
     }
+    if (args.firstOrNull() == "sequencia") {
+        gerarSequencias(File(args.getOrNull(1) ?: "build/sequencias").apply { mkdirs() }, args.drop(2)) { img, arquivo -> salvar(img, arquivo) }
+        return
+    }
+    if (args.firstOrNull() == "poses") {
+        gerarPoses(File(args.getOrNull(1) ?: "build/poses").apply { mkdirs() }, args.drop(2)) { img, arquivo -> salvar(img, arquivo) }
+        return
+    }
     if (args.firstOrNull() == "elenco") {
         gerarElenco(File(args.getOrNull(1) ?: "build/elenco").apply { mkdirs() }) { img, arquivo -> salvar(img, arquivo) }
         return

@@ -222,6 +222,19 @@ class Equipamento(
     }
 }
 
+/** As partes do herói grande, cada uma numa imagem de 44×48 (veja [Heroi.camadas]). */
+internal class CamadasDoHeroi(
+    val capa: Imagem?,
+    /** O rosto e o cabelo, por baixo do tronco (o pescoço some na gola). */
+    val rosto: Imagem,
+    val pernas: Imagem,
+    val tronco: Imagem,
+    /** O que vai na cabeça, por cima do tronco. */
+    val elmo: Imagem?,
+    val arma: Imagem?,
+    val mao: Imagem,
+)
+
 /** Monta os desenhos do herói com a aparência e o equipamento. */
 object Heroi {
     const val LARGURA = DesenhosDoHeroi.LARGURA
@@ -289,6 +302,54 @@ object Heroi {
         eq.arma?.let { e -> e.dragao?.let { ArmasDosDragoes.aura(img, e.arma.peca, it, fase) } }
         for ((gema, tier) in brilhos) brilhar(p, gema, tier, fase)
         return Sprite.de(img)
+    }
+
+    /**
+     * As mesmas camadas de [grande], cada parte na sua imagem e sem contorno, já com a pele, o cabelo e as gemas: o corpo
+     * da luta ([CorpoDaLuta]) mexe cada uma por si.
+     */
+    internal fun camadas(aparencia: Aparencia, eq: Equipamento): CamadasDoHeroi {
+        fun camada(pintar: Pincel.() -> Unit): Imagem {
+            val img = Imagem(LARGURA, ALTURA)
+            Pincel(img).pintar()
+            for (i in img.pixels.indices) aparencia.trocas[img.pixels[i]]?.let { img.pixels[i] = it }
+            return img
+        }
+        fun Pincel.por(peca: Peca?, tier: Tier? = null) {
+            if (peca == null) return
+            val pintada = if (tier == null) peca else peca.recolorida(tier.trocas)
+            sprite(pintada.sprite, pintada.x, pintada.y)
+        }
+        val peito = eq.peito
+        val botas = eq.pes
+        val cabeca = eq.cabeca
+        val rosto = camada {
+            por(if (aparencia.genero == Genero.HEROINA) DesenhosDoHeroi.ROSTO_FEMININO else DesenhosDoHeroi.ROSTO)
+            val y0 = cabeca?.conjunto?.desenho?.escondeCabeloAte ?: 0
+            if (y0 < Heroi.ALTURA) recortado(0, y0, LARGURA, Heroi.ALTURA - y0) { por(aparencia.penteado.peca) }
+        }
+        val pernas = camada {
+            val semBotas = if (peito == null) aparencia.roupa.pes else peito.conjunto.desenho.pesSimples
+            por(if (peito == null) aparencia.roupa.pernas else peito.conjunto.desenho.pernas, peito?.tier)
+            if (botas == null) {
+                por(semBotas, peito?.tier)
+            } else {
+                val b = botas.conjunto.desenho.botas
+                if (semBotas != null && semBotas.y < b.y) recortado(0, 0, LARGURA, b.y) { por(semBotas, peito?.tier) }
+                por(b, botas.tier)
+            }
+        }
+        return CamadasDoHeroi(
+            capa = eq.capa?.let { c -> camada { por(c.conjunto.desenho.capa, c.tier) } },
+            rosto = rosto,
+            pernas = pernas,
+            tronco = camada { por(if (peito == null) aparencia.roupa.tronco else peito.conjunto.desenho.tronco, peito?.tier) },
+            elmo = cabeca?.let { c -> camada { por(c.conjunto.desenho.cabeca, c.tier) } },
+            arma = eq.arma?.let { e ->
+                camada { por(if (e.dragao == null) e.arma.peca else ArmasDosDragoes.transformar(e.arma.peca, e.dragao), if (e.arma.temTier) e.tier else null) }
+            },
+            mao = camada { por(peito?.conjunto?.desenho?.luva ?: DesenhosDoHeroi.MAO) },
+        )
     }
 
     /** O brilho de uma gema dos tiers 7 e 8: uma estrelinha no canto de cima da gema. */

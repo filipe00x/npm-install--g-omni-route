@@ -101,13 +101,13 @@ class ChaoDoHeroi internal constructor(
 /** O jeito de uma partícula que sai de um golpe (só desenho). */
 enum class TipoDeParticula(val duracao: Float) {
     /** 2 fios de palha que voam do forcado. */
-    PALHA(0.2f),
+    PALHA(0.5f),
 
     /** 2 lascas que voam do machado. */
-    LASCAS(0.2f),
+    LASCAS(0.45f),
 
     /** O anel de poeira da pancada, na cor do chão. */
-    POEIRA(0.12f),
+    POEIRA(0.4f),
 
     /** 2 brasas que sobem (queimar). */
     BRASAS(0.4f),
@@ -125,7 +125,7 @@ enum class TipoDeParticula(val duracao: Float) {
     BOLHA(0.4f),
 
     /** Um "+" claro (luz). */
-    LUZ(0.15f),
+    LUZ(0.35f),
 
     /** Um ponto verde que voa até o herói (drenar). */
     DRENO(0.3f),
@@ -140,24 +140,20 @@ enum class TipoDeParticula(val duracao: Float) {
     RACHADURA(0.3f),
 }
 
-/** Uma faísca de 5 px no acerto: "+" ou "x", na cor da arma. */
-class Faisca internal constructor(x: Float, y: Float, val cor: Int, val cruz: Boolean, val grande: Boolean = false) :
-    Efeito(x, y, 3f / 30f)
-
 /** Partículas de um golpe ou de uma propriedade, saindo de ([x], [y]) para o lado [angulo]. */
 class Particulas internal constructor(x: Float, y: Float, val tipo: TipoDeParticula, val cor: Int, val angulo: Float = 0f) :
     Efeito(x, y, tipo.duracao)
 
 /** Um anel que abre de 0 até [raio] (o tremor, o estouro do orbe, o selo). */
 class AnelDoGolpe internal constructor(x: Float, y: Float, val raio: Float, val cor: Int, val selo: Boolean = false) :
-    Efeito(x, y, if (selo) 0.3f else 4f / 30f)
+    Efeito(x, y, if (selo) 0.5f else 0.32f)
 
-/** O feixe do cetro, da mão até o alvo, por 2 quadros. */
+/** O feixe do cetro, da mão até o alvo: nasce de uma vez e afina até sumir. */
 class Feixe internal constructor(x: Float, y: Float, val paraX: Float, val paraY: Float, val cor1: Int, val cor2: Int) :
-    Efeito(x, y, 2f / 30f)
+    Efeito(x, y, 8f / 30f)
 
 /** O raio do choque, em zigue-zague, de um monstro a outro. */
-class RaioDoChoque internal constructor(x: Float, y: Float, val paraX: Float, val paraY: Float) : Efeito(x, y, 2f / 30f)
+class RaioDoChoque internal constructor(x: Float, y: Float, val paraX: Float, val paraY: Float) : Efeito(x, y, 6f / 30f)
 
 /** A corda do arpão, do herói até o monstro puxado. */
 class Corda internal constructor(x: Float, y: Float, internal val monstro: Inimigo) : Efeito(x, y, 0.2f) {
@@ -166,17 +162,17 @@ class Corda internal constructor(x: Float, y: Float, internal val monstro: Inimi
 }
 
 /** A estrela do cetro da estrela, caindo no alvo. */
-class EstrelaCadente internal constructor(x: Float, y: Float, val raio: Float) : Efeito(x, y, 0.25f)
+class EstrelaCadente internal constructor(x: Float, y: Float, val raio: Float) : Efeito(x, y, 0.45f)
 
-/** A flecha cravada no monstro por 0,3 s. */
+/** A flecha cravada no monstro por meio segundo. */
 class Cravada internal constructor(internal val monstro: Inimigo, val dx: Float, val dy: Float, val cor: Int) :
-    Efeito(monstro.x, monstro.y, 0.3f) {
+    Efeito(monstro.x, monstro.y, 0.5f) {
     val noX: Float get() = monstro.x
     val noY: Float get() = monstro.y - 8f - monstro.altura
 }
 
 /** O escudo do martelo segurando um golpe de frente. */
-class Aparo internal constructor(x: Float, y: Float) : Efeito(x, y, 3f / 30f)
+class Aparo internal constructor(x: Float, y: Float) : Efeito(x, y, 7f / 30f)
 
 /**
  * O golpe normal do herói: escolhe o alvo, dá o golpe da família quadro a quadro, solta os tiros e aplica o
@@ -496,7 +492,7 @@ internal class GolpesDoHeroi(private val b: Batalha) {
         g.pegou = max(g.pegou, alvos.size)
         for (m in alvos) {
             acertar(m, g, g.bruto * mult, h.x, h.y)
-            b.efeitos += Faisca(m.x, m.y - 8f - m.altura, a.cor1, cruz = a.forma == FormaDoAtaque.LINHA || g.critico, grande = g.critico || g.terceiro)
+            pancada(m, g, g.angulo)
             when (a.familia) {
                 FamiliaDeArma.FORCADO -> b.efeitos += Particulas(m.x, m.y - 8f, TipoDeParticula.PALHA, 0, g.angulo)
                 FamiliaDeArma.MACHADO -> b.efeitos += Particulas(m.x, m.y - 8f, TipoDeParticula.LASCAS, 0, g.angulo)
@@ -504,6 +500,12 @@ internal class GolpesDoHeroi(private val b: Batalha) {
                 else -> Unit
             }
         }
+    }
+
+    /** O estouro do acerto em [m], na altura do peito, para o lado [angulo]: maior no 3º golpe e no crítico. */
+    private fun pancada(m: Inimigo, g: GolpeDoHeroi, angulo: Float) {
+        val forca = (if (g.terceiro) 1.45f else 1f) + if (g.critico) 0.25f else 0f
+        b.efeitos += Pancada(m.x, m.y - 9f * m.especie.porte - m.altura, angulo, g.ataque.jeito, g.ataque.cor1, g.ataque.cor2, forca, g.posicao, g.critico)
     }
 
     // ---- O sopro do cajado do dragão -----------------------------------------------------------
@@ -722,7 +724,7 @@ internal class GolpesDoHeroi(private val b: Batalha) {
             else -> 0f
         }
         acertar(m, g, t.dano.toFloat(), t.x - t.vx * 4f, t.y - t.vy * 4f, empurraForcado = empurra, porTiro = true)
-        b.efeitos += Faisca(m.x, m.y - 8f - m.altura, g.ataque.cor1, cruz = t.tipo == TipoDeTiro.VIROTE, grande = g.critico || g.terceiro)
+        pancada(m, g, atan2(t.vy, t.vx))
         if (t.tipo == TipoDeTiro.FLECHA || t.tipo == TipoDeTiro.VIROTE) {
             b.efeitos += Cravada(m, t.vx, t.vy, g.ataque.cor1)
         }

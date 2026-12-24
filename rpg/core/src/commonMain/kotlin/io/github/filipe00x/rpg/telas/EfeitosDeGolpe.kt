@@ -44,6 +44,20 @@ object EfeitosDeGolpe {
     }
 
     /**
+     * A mesma [cor], mais viva se ela é pálida (o azul-gelo, o branco azulado): com o brilho por cima, uma cor quase branca
+     * vira uma mancha. As que já são vivas ficam como estão.
+     */
+    fun viva(cor: Int): Int {
+        val r = Cor.vermelho(cor)
+        val g = Cor.verde(cor)
+        val b = Cor.azul(cor)
+        val m = maxOf(r, g, b)
+        if (m == 0 || (m - minOf(r, g, b)) * 100 / m >= 45) return cor
+        fun forte(c: Int) = (m - (m - c) * 22 / 10).coerceAtLeast(0)
+        return (cor and (0xFF shl 24)) or (forte(r) shl 16) or (forte(g) shl 8) or forte(b)
+    }
+
+    /**
      * A onda de choque: um anel no chão que abre até [raio] com a [fracao], de [espessura] pixels, na [cor] por
      * fora e branco por dentro, sumindo no fim. É uma elipse achatada, como o chão da luta.
      */
@@ -284,6 +298,89 @@ object EfeitosDeGolpe {
                 ix.roundToInt(), iy.roundToInt(), (ix + ux * tamanho).roundToInt(), (iy + uy * tamanho).roundToInt(),
                 Cor.comAlfa(cor2, alfa / 2),
             )
+        }
+    }
+
+    /**
+     * Um raio de luz de ([x0], [y0]) a ([x1], [y1]): fino nas duas pontas e com [grosso] pixels no ponto [cheio] do
+     * caminho (de 0 a 1), com o miolo branco, a [cor1] em volta e a [cor2] na beirada. Cada pixel é pintado uma vez só.
+     */
+    fun raio(
+        p: Pincel, x0: Float, y0: Float, x1: Float, y1: Float, grosso: Float, cor1: Int, cor2: Int, alfa: Int = 255,
+        cheio: Float = 0.68f,
+    ) {
+        val dx = x1 - x0
+        val dy = y1 - y0
+        val comp2 = dx * dx + dy * dy
+        if (comp2 < 1f || grosso < 0.3f || alfa <= 0) return
+        val comp = sqrt(comp2)
+        val meia = grosso / 2f
+        val folga = meia + 1f
+        for (y in floor(min(y0, y1) - folga).toInt()..ceil(max(y0, y1) + folga).toInt()) {
+            for (x in floor(min(x0, x1) - folga).toInt()..ceil(max(x0, x1) + folga).toInt()) {
+                val px = x - x0
+                val py = y - y0
+                val k = (px * dx + py * dy) / comp2
+                if (k < 0f || k > 1f) continue
+                val m = max(0.5f, meia * if (k < cheio) k / cheio else (1f - k) / (1f - cheio))
+                val d = abs(px * -dy + py * dx) / comp
+                if (d > m) continue
+                val longe = if (m < 0.8f) 0f else d / m
+                p.ponto(x, y, Cor.comAlfa(if (longe < 0.5f) Paleta.BRANCO else if (longe < 0.8f) cor1 else cor2, alfa.coerceAtMost(255)))
+            }
+        }
+    }
+
+    /**
+     * Faíscas com cauda que saem de ([x], [y]) em volta do [angulo] (com a [abertura], em radianos): vão até [distancia]
+     * pixels, freiam, encurtam e caem [gravidade] pixels. Brancas no começo, depois na [cor1] e na [cor2].
+     */
+    fun chispas(
+        p: Pincel, x: Float, y: Float, quantas: Int, distancia: Float, cor1: Int, cor2: Int, fracao: Float, semente: Int,
+        angulo: Float = 0f, abertura: Float = DUAS_PI, gravidade: Float = 0f, cauda: Float = 5f,
+    ) {
+        val f = fracao.coerceIn(0f, 1f)
+        val anda = 1f - (1f - f) * (1f - f) * (1f - f)
+        for (i in 0 until quantas) {
+            val sorte = ruido(semente, i, 77) % 1000 / 1000f
+            val vida = 0.6f + 0.4f * (ruido(semente, i, 79) % 100 / 100f)
+            if (f > vida) continue
+            val a = angulo + (sorte - 0.5f) * abertura
+            val d = distancia * (0.45f + 0.55f * (ruido(semente, i, 78) % 100 / 100f)) * anda
+            val ux = cos(a)
+            val uy = sin(a)
+            val px = x + ux * d
+            val py = y + uy * d + gravidade * f * f
+            val c = max(0f, cauda * (1f - f / vida))
+            val cor = if (f < 0.3f) Paleta.BRANCO else if (f < 0.6f) cor1 else cor2
+            val alfa = (255 * (1f - f / vida * 0.6f)).toInt()
+            if (c >= 1f) p.linha((px - ux * c).roundToInt(), (py - uy * c).roundToInt(), px.roundToInt(), py.roundToInt(), Cor.comAlfa(cor, alfa * 2 / 3))
+            p.ponto(px.roundToInt(), py.roundToInt(), Cor.comAlfa(cor, alfa))
+        }
+    }
+
+    /** Uma estrela cheia de [pontas] pontas, com [raio] pixels, girada de [giro] radianos: branca no meio, [cor1] nas pontas. */
+    fun estrela(p: Pincel, x: Float, y: Float, raio: Float, pontas: Int, giro: Float, cor1: Int, cor2: Int, alfa: Int = 255) {
+        if (raio < 1f || alfa <= 0) return
+        val passo = DUAS_PI / pontas
+        for (yy in floor(y - raio).toInt()..ceil(y + raio).toInt()) {
+            for (xx in floor(x - raio).toInt()..ceil(x + raio).toInt()) {
+                val dx = xx - x
+                val dy = yy - y
+                val d = sqrt(dx * dx + dy * dy)
+                if (d > raio) continue
+                // Entre duas pontas, a borda afunda até um terço do raio.
+                var a = (atan2(dy, dx) - giro) % passo
+                if (a < 0f) a += passo
+                val k = abs(a / passo - 0.5f) * 2f
+                // As pontas de índice par são mais compridas: o estouro não fica redondo.
+                val n = floor((atan2(dy, dx) - giro) / passo + 0.5f).toInt()
+                val longa = if (n % 2 == 0) 1f else 0.7f
+                val borda = raio * (0.3f + 0.7f * longa * k * k * k)
+                if (d > borda) continue
+                val fundo = d / borda
+                p.ponto(xx, yy, Cor.comAlfa(if (fundo < 0.62f) Paleta.BRANCO else if (fundo < 0.85f) cor1 else cor2, alfa))
+            }
         }
     }
 

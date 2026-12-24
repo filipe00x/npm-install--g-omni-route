@@ -222,6 +222,13 @@ class Bioma(
             pedra = LAGOS.pedra, petalas = LAGOS.petalas, beira = LAGOS.beira,
         )
 
+        /** As casas de Brumal por dentro: tábuas de palafita e um tapete azul, de lã. */
+        val PALAFITA = Bioma(
+            terra = cores(0x3A2C24, 0x5E4836, 0x86694E, 0xAE9070), agua = LAGOS.agua, pedra = LAGOS.pedra,
+            tapete = cores(0x1C3450, 0x2C5478, 0x4480A4, 0xE8C860),
+            parede = Parede.TABUAS, alturaDaParede = 3,
+        )
+
         /** O salão da Guilda dos Aventureiros: tábuas, vigas e um tapete verde gasto de bota. */
         val SALAO = Bioma(
             terra = cores(0x3E2C20, 0x64482F, 0x8C6844, 0xB49068),

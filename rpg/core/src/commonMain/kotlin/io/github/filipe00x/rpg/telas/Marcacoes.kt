@@ -58,7 +58,7 @@ import kotlin.math.sin
 internal object Marcacoes {
     fun de(passo: String): Marcacao = todas[passo] ?: Marcacao.LIVRE
 
-    val todas: Map<String, Marcacao> by lazy { PROLOGO + BOSQUE + MarcacoesDaEstrada.todas }
+    val todas: Map<String, Marcacao> by lazy { PROLOGO + BOSQUE + MarcacoesDaEstrada.todas + MarcacoesDosLagos.todas }
 
     // ---- O prólogo ------------------------------------------------------------------------------------------
     //

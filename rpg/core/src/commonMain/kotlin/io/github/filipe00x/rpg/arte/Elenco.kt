@@ -153,6 +153,11 @@ object Elenco {
             mulher("Tsumugi", TomDePele.DOURADA, CorDoCabelo.PRETO, penteado = Penteado.COQUE), Equipamento(peito = v(Conjunto.VIAJANTE)),
         )
         Personagem.SABA -> Figurino(homem("Saba", TomDePele.BRONZE, CorDoCabelo.GRISALHO, RoupaInicial.ANDARILHO))
+        Personagem.NAGI -> Figurino(
+            mulher("Nagi", TomDePele.BRONZE, CorDoCabelo.AZUL_NOITE, RoupaInicial.ANDARILHO, Penteado.RABO), Equipamento(pes = v(Conjunto.CORSARIO)),
+        )
+        Personagem.GORO -> Figurino(homem("Goro", TomDePele.MORENA, CorDoCabelo.GRISALHO, RoupaInicial.LENHADOR))
+        Personagem.SUMI -> Figurino(mulher("Sumi", TomDePele.ROSADA, CorDoCabelo.PRETO, penteado = Penteado.TRANCA), crianca = true)
         Personagem.BROM -> Figurino(homem("Brom", TomDePele.BRONZE, CorDoCabelo.RUIVO), Equipamento(peito = v(Conjunto.VANGUARDA)))
         Personagem.GRUM -> Figurino(
             homem("Grum", TomDePele.ROSADA, CorDoCabelo.GRISALHO, RoupaInicial.LENHADOR, Penteado.LONGO), Equipamento(peito = v(Conjunto.BATEDOR)),

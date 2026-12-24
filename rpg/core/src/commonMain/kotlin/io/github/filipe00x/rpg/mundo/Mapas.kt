@@ -49,6 +49,13 @@ object Mapas {
             aoEntrar = "Uma fila de armaduras vazias. Quando você passa, os elmos viram para olhar.",
             depoisDoChefe = "As armaduras caíram onde estavam. Agora são só ferro.",
         ) { ForteDeFerrugem.mapa },
+        RegistroDeMapa(LagosDeNevoa.ID, Regiao.LAGOS_DE_NEVOA) { LagosDeNevoa.mapa },
+        RegistroDeMapa(CasaDaTsumugi.ID, Regiao.LAGOS_DE_NEVOA, pai = LagosDeNevoa.ID) { CasaDaTsumugi.mapa },
+        RegistroDeMapa(
+            BrejoFaminto.ID, Regiao.LAGOS_DE_NEVOA, pai = LagosDeNevoa.ID,
+            aoEntrar = "Lá no fundo, alguém mexe uma panela e cantarola. O brejo inteiro ronca, como barriga.",
+            depoisDoChefe = "O fogo verde apagou. Pela primeira vez, a água do brejo deixa ver o fundo.",
+        ) { BrejoFaminto.mapa },
     )
 
     private val porId = TODOS.associateBy { it.id }

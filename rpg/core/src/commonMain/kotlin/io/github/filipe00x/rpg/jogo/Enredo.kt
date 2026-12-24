@@ -4,9 +4,11 @@ import io.github.filipe00x.rpg.historia.Chefe
 import io.github.filipe00x.rpg.historia.Historia
 import io.github.filipe00x.rpg.historia.Parte
 import io.github.filipe00x.rpg.mundo.BosqueDosSussurros
+import io.github.filipe00x.rpg.mundo.CasaDaTsumugi
 import io.github.filipe00x.rpg.mundo.EstradaReal
 import io.github.filipe00x.rpg.mundo.GrandeTemplo
 import io.github.filipe00x.rpg.mundo.GuildaDeValcoroa
+import io.github.filipe00x.rpg.mundo.LagosDeNevoa
 import io.github.filipe00x.rpg.mundo.Mapas
 import io.github.filipe00x.rpg.mundo.NinhoDaTecela
 import io.github.filipe00x.rpg.mundo.Regiao
@@ -163,10 +165,26 @@ object Enredo {
         cena("carta.primeira", "cartas.primeira", EstradaReal.ID, EstradaReal.JARDIM.first, EstradaReal.JARDIM.second, Luz.ENTARDECER),
     )
 
+    private val LAGOS: List<Passo> = listOf(
+        ir(
+            "brumal", LagosDeNevoa.ID, LagosDeNevoa.PANELA.first, LagosDeNevoa.PANELA.second,
+            "A Panela Feliz", "Siga as lanternas até Brumal, a cidade em cima do lago. Tem cheiro de sopa.",
+        ),
+        cena("panela", "ato1.panela", LagosDeNevoa.ID, LagosDeNevoa.PANELA.first, LagosDeNevoa.PANELA.second, junta = Companheiro.BERTA),
+        ir(
+            "tear", CasaDaTsumugi.ID, CasaDaTsumugi.TAPETE.first, CasaDaTsumugi.TAPETE.second,
+            "A Tapeçaria das Eras", "A Tsumugi quer ver você. A casa dela é a do deque do norte, em Brumal.",
+        ),
+        cena("tapecaria", "ato1.tapecaria", CasaDaTsumugi.ID, CasaDaTsumugi.TAPETE.first, CasaDaTsumugi.TAPETE.second),
+        ateOChefe("lagos.livre", Regiao.LAGOS_DE_NEVOA),
+        cena("fogueira.berta", "acampamento.berta", LagosDeNevoa.ID, LagosDeNevoa.PANELA.first, LagosDeNevoa.PANELA.second, Luz.NOITE),
+        cena("fogueira.kazan", "acampamento.kazan", LagosDeNevoa.ID, LagosDeNevoa.CAIS.first, LagosDeNevoa.CAIS.second, Luz.NOITE),
+    )
+
     /** O último passo: o jogo livre de quem já viu tudo o que existe da história. */
     private const val FIM = "fim"
 
-    val PASSOS: List<Passo> = PROLOGO + BOSQUE + ESTRADA + Passo.Livre(FIM)
+    val PASSOS: List<Passo> = PROLOGO + BOSQUE + ESTRADA + LAGOS + Passo.Livre(FIM)
 
     private val porId = PASSOS.associateBy { it.id }
 

@@ -648,20 +648,28 @@ class Terreno(
                 blocos(x, h, altura)
             }
             Parede.TABUAS -> {
-                val px = x % 6
-                when {
-                    ly == 0 || ly == 1 -> Paleta.MADEIRA3
-                    ly == 2 || ly >= 14 -> Paleta.MADEIRA0
-                    px == 5 -> Paleta.MADEIRA0
-                    px == 0 -> Paleta.MADEIRA2
-                    ruido(x / 6, y / 4, 53) % 5 == 0 -> Paleta.MADEIRA0
-                    else -> Paleta.MADEIRA1
-                }
+                val altura = bioma.alturaDaParede * TILE
+                tabuado(x, y, altura - chao * TILE + ly, altura)
             }
             Parede.ENXAIMEL -> {
                 val altura = bioma.alturaDaParede * TILE
                 enxaimel(x, altura - chao * TILE + ly, altura)
             }
+        }
+    }
+
+    /** A face de tábuas em pé: a viga do alto, o rodapé e, nas paredes altas, uma travessa no meio. */
+    private fun tabuado(x: Int, y: Int, h: Int, altura: Int): Int {
+        val px = x % 6
+        val travessa = if (altura > TILE) altura * 11 / 16 else -9
+        return when {
+            h <= 1 || h == travessa -> Paleta.MADEIRA3
+            h == 2 || h >= altura - 2 || h == travessa + 2 -> Paleta.MADEIRA0
+            h == travessa + 1 -> Paleta.MADEIRA2
+            px == 5 -> Paleta.MADEIRA0
+            px == 0 -> Paleta.MADEIRA2
+            ruido(x / 6, y / 4, 53) % 5 == 0 -> Paleta.MADEIRA0
+            else -> Paleta.MADEIRA1
         }
     }
 

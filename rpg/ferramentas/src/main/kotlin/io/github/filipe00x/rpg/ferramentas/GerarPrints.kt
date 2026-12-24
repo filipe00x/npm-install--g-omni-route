@@ -18,6 +18,7 @@ import io.github.filipe00x.rpg.arte.Gesto
 import io.github.filipe00x.rpg.arte.Heroi
 import io.github.filipe00x.rpg.arte.LinhaDeArmadura
 import io.github.filipe00x.rpg.arte.Marcos
+import io.github.filipe00x.rpg.arte.MarcosDosLagos
 import io.github.filipe00x.rpg.arte.Monstros
 import io.github.filipe00x.rpg.arte.Natureza
 import io.github.filipe00x.rpg.arte.Paleta
@@ -498,6 +499,10 @@ fun main(args: Array<String>) {
             salvar(folhaDeObjetos(spritesDe(quem)), File(destino, "objetos-$nome.png"))
         }
         salvar(folhaDeObjetos(spritesDe(Marcos), colunas = 6, larguraMaxima = 132), File(destino, "objetos-marcos.png"))
+        val dosLagos = listOf("estacas" to MarcosDosLagos.estacas(4), "piaba" to MarcosDosLagos.piaba(false), "piaba 2" to MarcosDosLagos.piaba(true)) +
+            (0..2).flatMap { listOf("barraca $it" to MarcosDosLagos.barraca(it), "pote $it" to MarcosDosLagos.pote(it)) } + (0..1).map { "telhado $it" to MarcosDosLagos.telhadoAfundado(it) } +
+            (0 until MarcosDosLagos.PARES).flatMap { listOf("heroi $it" to MarcosDosLagos.painel(it, false), "rei $it" to MarcosDosLagos.painel(it, true)) }
+        salvar(folhaDeObjetos(spritesDe(MarcosDosLagos) + dosLagos, colunas = 6, larguraMaxima = 132), File(destino, "objetos-lagos.png"))
         // As cidades, as salas e as peças que vêm em várias cores.
         val soltas = (0..3).map { "banca $it" to Cidades.banca(it) } + (0..5).map { "mastro $it" to Cidades.mastro(it) } +
             (0..2).flatMap { listOf("muralha $it" to Cidades.muralha(it), "muralha em pe $it" to Cidades.muralhaEmPe(it)) } +

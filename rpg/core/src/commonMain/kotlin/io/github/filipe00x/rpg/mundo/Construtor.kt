@@ -223,11 +223,14 @@ internal class Construtor(
         pontos += Ponto("placa.$id", "Placa", TipoDePonto.PLACA, c, l, c, l + 1, texto)
     }
 
-    /** Um monumento para ler (uma estátua, uma lápide grande), de [w]×[h] tiles. */
-    fun monumento(id: String, nome: String, s: Sprite, c: Int, l: Int, w: Int, h: Int, texto: String) {
-        por(s, c, l, w, h, TipoDeObjeto.PEDRA)
-        reservar(c, l + h, w, 1)
-        pontos += Ponto(id, nome, TipoDePonto.MEMORIAL, c, l, c + w / 2, l + h, texto, w, h)
+    /** Um monumento para ler (uma estátua, uma lápide grande), de [w]×[h] tiles, lido de ([pc], [pl]): embaixo dele, no meio. */
+    fun monumento(
+        id: String, nome: String, s: Sprite, c: Int, l: Int, w: Int, h: Int, texto: String, pc: Int = c + w / 2, pl: Int = l + h,
+        tipo: TipoDeObjeto = TipoDeObjeto.PEDRA,
+    ) {
+        por(s, c, l, w, h, tipo)
+        if (pl == l + h) reservar(c, pl, w, 1) else reservar(pc, pl)
+        pontos += Ponto(id, nome, TipoDePonto.MEMORIAL, c, l, pc, pl, texto, w, h)
     }
 
     /** Um baú, com o piso embaixo dele (ou em ([pc], [pl])). */

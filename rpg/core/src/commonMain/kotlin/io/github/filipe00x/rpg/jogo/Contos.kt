@@ -36,6 +36,7 @@ class Contos(
         fun da(r: Regiao): Contos = when (r) {
             Regiao.BOSQUE_DOS_SUSSURROS -> ContosDoBosque.contos
             Regiao.ESTRADA_REAL -> ContosDaEstrada.contos
+            Regiao.LAGOS_DE_NEVOA -> ContosDosLagos.contos
             else -> VAZIOS.getValue(r)
         }
     }

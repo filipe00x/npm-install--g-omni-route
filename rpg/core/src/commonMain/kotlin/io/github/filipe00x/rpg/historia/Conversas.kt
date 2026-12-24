@@ -9,12 +9,12 @@ internal val CENAS_DO_ACAMPAMENTO: List<Cena> = listOf(
         HEROI diz "E o que ela diz?"
         AKARI diz "Pergunta de você. Sempre de você. Se comeu, se dormiu, se ficou forte. Ela cuida de você, sabia?"
     },
-    cena("acampamento.kazan", Parte.ACAMPAMENTO, "Kazan: a família", "Acampamento", nota = "Ato I.") {
+    cena("acampamento.kazan", Parte.ACAMPAMENTO, "Kazan: a família", "O píer de Brumal", nota = "Ato I.") {
         KAZAN diz "Minha mãe fazia pão de milho. Meu pai consertava cerca. Minha irmã roubava o meu cavalo de pau."
         KAZAN diz "Um dia os mortos levantaram. Eu tinha dez anos. Fui o único que correu rápido o bastante."
         KAZAN diz "Não conta pra ninguém que eu falei disso. Principalmente pra Moll. Ela cobra pelos segredos."
     },
-    cena("acampamento.berta", Parte.ACAMPAMENTO, "Dona Berta: o ensopado", "Acampamento", nota = "Ato I.") {
+    cena("acampamento.berta", Parte.ACAMPAMENTO, "Dona Berta: o ensopado", "Brumal, sem a Bruxa", nota = "Ato I.") {
         BERTA diz "Quer saber o segredo do meu ensopado? Cebola, louro e paciência. E uma pitada de pimenta-do-reino, pra dar coragem."
         BERTA diz "Quem me ensinou foi o cozinheiro do outro herói. Ele dizia: barriga cheia não briga com ninguém."
         KAZAN diz "Eu brigo de barriga cheia."
@@ -79,6 +79,9 @@ internal val CENAS_DO_POVO: List<Cena> = listOf(
     cena("povo.brumal", Parte.POVO, "Brumal", "Brumal") {
         TSUMUGI diz "Falta um painel na tapeçaria: o seu. Ainda não sei se te teço de herói ou de outra coisa."
         SABA diz "Já pesquei um peixe deste tamanho! E um templo! Com uma estátua de chifre! Ninguém acredita..."
+        NAGI diz "Travessia é uma moeda. Pra quem foge do brejo, é de graça. E eu não pergunto duas vezes."
+        GORO diz "Quarenta e três. Eu conto toda noite, antes de dormir. Se eu errar a conta, eu conto de novo."
+        SUMI diz "..."
     },
     cena("povo.forja", Parte.POVO, "Forja Funda", "Forja Funda") {
         BROM diz "Martelo de anão não erra. Quando erra, foi o prego que se mexeu."

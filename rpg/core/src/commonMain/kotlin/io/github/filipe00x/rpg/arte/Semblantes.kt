@@ -44,6 +44,9 @@ internal object Semblantes {
         // Brumal
         Personagem.TSUMUGI -> Semblante(Fundo.BRUMA, iris = 0xC4D0DC, idoso = true)
         Personagem.SABA -> Semblante(Fundo.BRUMA, Olhar.ALEGRE, Barba.CHEIA, NaCabeca.PALHA, AZUL, idoso = true)
+        Personagem.NAGI -> Semblante(Fundo.BRUMA, Olhar.SERIO, naCabeca = NaCabeca.FAIXA, iris = AZUL, pano = 0x2C6C8C)
+        Personagem.GORO -> Semblante(Fundo.BRUMA, Olhar.TRISTE, Barba.CURTA, NaCabeca.GORRO, CASTANHO, pano = 0x6C5C44)
+        Personagem.SUMI -> Semblante(Fundo.BRUMA, Olhar.TRISTE, iris = CINZA, sardas = true)
 
         // Forja Funda
         Personagem.BROM -> Semblante(Fundo.FORJA, Olhar.BRAVO, Barba.LONGA, iris = AMBAR)

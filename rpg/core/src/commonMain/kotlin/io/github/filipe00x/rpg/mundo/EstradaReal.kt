@@ -295,7 +295,8 @@ object EstradaReal {
         val chefe = Regiao.ESTRADA_REAL.marcoDoChefe
         for (l in 32..35) passageiro(Cidades.SUCATA, 81, l, w = 2, ate = chefe)
         passagem(
-            "saida.lagos", "Lagos de Névoa", TipoDePonto.SAIDA, 81, 32, 3, 4, 80, 33, null, exige = chefe,
+            "saida.lagos", "Lagos de Névoa", TipoDePonto.SAIDA, 81, 32, 3, 4, 80, 33,
+            Triple(LagosDeNevoa.ID, LagosDeNevoa.DA_ESTRADA.first, LagosDeNevoa.DA_ESTRADA.second), exige = chefe,
             fechado = "Escudos enferrujados fecham a estrada, encaixados uns nos outros. Quando você tira um, outro toma o lugar.",
         )
 

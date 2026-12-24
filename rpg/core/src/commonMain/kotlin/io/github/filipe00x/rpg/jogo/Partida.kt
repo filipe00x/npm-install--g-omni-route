@@ -34,7 +34,7 @@ import kotlin.math.roundToInt
 enum class Companheiro(val personagem: Personagem, val bonus: String) {
     AKARI(Personagem.AKARI, "Depois de cada luta, cura 25% da vida."),
     KAZAN(Personagem.KAZAN, "Mais 15% de dano contra chefes."),
-    BERTA(Personagem.BERTA, "As poções curam 60% da vida, em vez de 40%."),
+    BERTA(Personagem.BERTA, "As poções curam 45% da vida, em vez de 30%."),
     MOLL(Personagem.MOLL, "Mais 25% de ouro nas lutas."),
 }
 

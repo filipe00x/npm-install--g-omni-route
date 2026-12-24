@@ -67,7 +67,7 @@ object MarcosDosLagos {
         p.elipseCheia(cx, topo, meia - 1, ry - 1, FERRO[0])
         for (y in -ry + 1..ry - 1) for (x in -meia + 2..meia - 2) {
             val d = (x * x) / ((meia - 2f) * (meia - 2f)) + (y * y) / ((ry - 1f).coerceAtLeast(1f) * (ry - 1f).coerceAtLeast(1f))
-            if (d <= 1f) p.ponto(cx + x, topo + y + 1, tomDaRampa(caldo, 0.72f - 0.3f * d + 0.16f * sin(x * 0.8f + y), cx + x, topo + y))
+            if (d <= 1f) p.ponto(cx + x, topo + y + 1, tomDaRampa(caldo, 0.72f - 0.3f * d + 0.16f * sin(x * 0.8f + y)))
         }
         // As alças.
         for (s in listOf(-1, 1)) {
@@ -88,7 +88,7 @@ object MarcosDosLagos {
             // A caixa da carroça e as rodas.
             for (y in 32 until 60) for (x in 30 until 82) {
                 val tabua = (x - 30) / 6
-                p.ponto(x, y, if ((x - 30) % 6 == 5) MADEIRA[0] else tomDaRampa(MADEIRA, 0.66f - 0.006f * (x - 30) - 0.008f * (y - 32) + (ruido(tabua, 1, 3) % 3 - 1) * 0.05f, x, y))
+                p.ponto(x, y, if ((x - 30) % 6 == 5) MADEIRA[0] else tomDaRampa(MADEIRA, 0.66f - 0.006f * (x - 30) - 0.008f * (y - 32) + (ruido(tabua, 1, 3) % 3 - 1) * 0.05f))
             }
             p.linhaH(30, 59, 52, MADEIRA[0])
             p.retangulo(28, 57, 56, 3, MADEIRA[1])
@@ -125,7 +125,7 @@ object MarcosDosLagos {
             p.poligono(listOf(33f to 23f, 79f to 23f, 85f to 34f, 27f to 34f)) { x, y ->
                 val faixa = ((x - 27f - (34f - y) * 0.5f * (1f - (x - 27f) / 29f)) / 6f).toInt()
                 val rampa = if (faixa % 2 == 0) VERMELHO else CREME
-                tomDaRampa(rampa, 0.86f - 0.035f * (y - 23) - 0.004f * (x - 27), x, y)
+                tomDaRampa(rampa, 0.86f - 0.035f * (y - 23) - 0.004f * (x - 27))
             }
             for (k in 0 until 10) {
                 val rampa = if (k % 2 == 0) VERMELHO else CREME
@@ -136,7 +136,7 @@ object MarcosDosLagos {
             for (x in 34 until 78) {
                 val n = (x - 56) / 22f
                 val topo = 14 + (n * n * 7f).toInt()
-                for (y in topo until 24) p.ponto(x, y, tomDaRampa(JUNCO, 0.88f - 0.3f * (y - topo) / 9f - 0.2f * n - if ((x - 34) % 8 == 0) 0.22f else 0f, x, y))
+                for (y in topo until 24) p.ponto(x, y, tomDaRampa(JUNCO, 0.88f - 0.3f * (y - topo) / 9f - 0.2f * n - if ((x - 34) % 8 == 0) 0.22f else 0f))
             }
             p.retangulo(70, 6, 4, 12, FERRO[2])
             p.linhaV(70, 6, 12, FERRO[4])
@@ -190,8 +190,8 @@ object MarcosDosLagos {
 
     private fun bote(casco: List<Int>): Sprite = Obra.peca(40, 24, sombra = false) { p ->
         // O casco: a proa à direita, mais fina.
-        p.poligono(listOf(2f to 9f, 6f to 5f, 26f to 4f, 38f to 9f, 30f to 17f, 8f to 18f)) { x, y -> tomDaRampa(casco, 0.6f - 0.03f * (y - 9) - 0.004f * x, x, y) }
-        p.poligono(listOf(5f to 9f, 8f to 7f, 26f to 6f, 34f to 9f, 27f to 13f, 8f to 13f)) { x, y -> tomDaRampa(TABUA, 0.35f + 0.02f * (y - 6), x, y) }
+        p.poligono(listOf(2f to 9f, 6f to 5f, 26f to 4f, 38f to 9f, 30f to 17f, 8f to 18f)) { x, y -> tomDaRampa(casco, 0.6f - 0.03f * (y - 9) - 0.004f * x) }
+        p.poligono(listOf(5f to 9f, 8f to 7f, 26f to 6f, 34f to 9f, 27f to 13f, 8f to 13f)) { x, y -> tomDaRampa(TABUA, 0.35f + 0.02f * (y - 6)) }
         p.linha(3, 9, 7, 5, casco[4])
         p.linha(7, 5, 26, 4, casco[4])
         p.linha(26, 4, 37, 9, casco[3])
@@ -215,14 +215,14 @@ object MarcosDosLagos {
             p.retangulo(33, 4, 3, 42, MADEIRA[2])
             p.linhaV(33, 4, 42, MADEIRA[4])
             p.linha(18, 14, 52, 10, MADEIRA[1])
-            for (k in 0..3) p.linha(18, 15 + k, 52, 11 + k, tomDaRampa(CREME, 0.8f - k * 0.18f, k, 0, false))
+            for (k in 0..3) p.linha(18, 15 + k, 52, 11 + k, tomDaRampa(CREME, 0.8f - k * 0.18f, macio = false))
             for (x in 22..50 step 7) p.linhaV(x, 15 - (x - 18) / 9, 6, JUNCO[1])
             p.linha(34, 4, 66, 38, JUNCO[1])
             p.linha(34, 4, 6, 38, JUNCO[1])
-            p.poligono(listOf(36f to 4f, 46f to 6f, 36f to 9f)) { x, y -> tomDaRampa(VERMELHO, 0.8f - 0.05f * (x - 36), x, y) }
+            p.poligono(listOf(36f to 4f, 46f to 6f, 36f to 9f)) { x, y -> tomDaRampa(VERMELHO, 0.8f - 0.05f * (x - 36)) }
             // O casco, com a proa alta à direita.
             p.poligono(listOf(3f to 42f, 60f to 44f, 70f to 34f, 62f to 58f, 54f to 63f, 12f to 63f)) { x, y ->
-                if ((y - 42) % 5 == 4) TABUA[0] else tomDaRampa(TABUA, 0.78f - 0.02f * (y - 42) - 0.003f * x, x, y)
+                if ((y - 42) % 5 == 4) TABUA[0] else tomDaRampa(TABUA, 0.78f - 0.02f * (y - 42) - 0.003f * x)
             }
             p.linha(3, 42, 60, 44, MADEIRA[4])
             p.linha(60, 44, 70, 34, MADEIRA[4])
@@ -275,7 +275,7 @@ object MarcosDosLagos {
     /** As estacas de um deque de [tiles] tiles, 16 de altura: vão na fileira de água logo abaixo das tábuas. */
     fun estacas(tiles: Int): Sprite = Sprite.desenhar(tiles * TILE, 16) {
         val largura = tiles * TILE
-        for (y in 0 until 7) for (x in 0 until largura) if (limiarBayer(x, y) < 0.8f - y * 0.1f) ponto(x, y, Cor.comAlfa(0x0C1A20, 200))
+        for (y in 0 until 9) retangulo(0, y, largura, 1, Cor.comAlfa(0x0C1A20, 190 - y * 20))
         retangulo(0, 0, largura, 2, Paleta.MADEIRA1)
         linhaH(0, 2, largura, Paleta.MADEIRA0)
         for (x in 3 until largura step 13) {
@@ -307,7 +307,7 @@ object MarcosDosLagos {
         val pano = listOf(cores(0x4C4030, 0x7C6A4C, 0xAC9870, 0xD4C498), cores(0x2C3C4C, 0x4C6478, 0x7C94A4, 0xACC0C8), cores(0x50302C, 0x80504A, 0xB07C6C, 0xD8AC94))[cor % 3]
         p.poligono(listOf(19f to 3f, 21f to 3f, 38f to 33f, 2f to 33f)) { x, y ->
             val dobra = if ((x + y / 3) % 7 == 0) -0.2f else 0f
-            tomDaRampa(pano, 0.9f - 0.016f * (x - 2) - 0.005f * y + dobra, x, y)
+            tomDaRampa(pano, 0.9f - 0.016f * (x - 2) - 0.005f * y + dobra)
         }
         // Os remendos, a corda e a entrada, com a luz de uma vela.
         for ((i, r) in listOf(Triple(10, 20, 5), Triple(28, 16, 4), Triple(30, 26, 5)).withIndex()) {
@@ -356,7 +356,7 @@ object MarcosDosLagos {
         val c = ERAS[i % ERAS.size]
         moldura(this)
         val ceu = if (rei) cores(0x14101C, 0x2A1C34, 0x4A2C48) else cores(0x4C84A8, 0x88B8C8, 0xD8DCB8)
-        for (y in 4 until 38) for (x in 2 until 14) ponto(x, y, if ((x + y) % 2 == 0) tomDaRampa(ceu, (y - 4) / 34f, x, y, false) else Cor.misturar(tomDaRampa(ceu, (y - 4) / 34f, x, y, false), ESCURO, 0.14f))
+        for (y in 4 until 38) for (x in 2 until 14) ponto(x, y, if ((x + y) % 2 == 0) tomDaRampa(ceu, (y - 4) / 34f, macio = false) else Cor.misturar(tomDaRampa(ceu, (y - 4) / 34f, macio = false), ESCURO, 0.14f))
         for (x in 2 until 14) for (y in 33 until 38) ponto(x, y, if (rei) Cor.rgb(0x3A1C20) else Cor.rgb(0x6C8C3C))
         if (rei) {
             circuloCheio(8, 10, 4, Cor.rgb(0xC83028))
@@ -394,7 +394,7 @@ object MarcosDosLagos {
     val PAINEL_VAZIO: Sprite by lazy {
         Sprite.desenhar(16, 46) {
             moldura(this)
-            for (y in 4 until 38) for (x in 2 until 14) ponto(x, y, tomDaRampa(CREME, 0.7f - if (x % 2 == 0) 0.12f else 0f, x, y))
+            for (y in 4 until 38) for (x in 2 until 14) ponto(x, y, tomDaRampa(CREME, 0.7f - if (x % 2 == 0) 0.12f else 0f))
             val carvao = Cor.rgb(0x6C6058)
             linhaH(6, 17, 4, carvao)
             linhaV(5, 18, 4, carvao)
@@ -472,7 +472,7 @@ object MarcosDosLagos {
                     buraco < 1f -> if (buraco < 0.7f) ESCURO else TABUA[0]
                     (y + x / 9) % 6 == 5 -> TABUA[0]
                     ruido(x / 3, y / 2, 21) % 7 == 0 -> LODO[3]
-                    else -> tomDaRampa(TABUA, 0.72f - 0.018f * (y - 20) - 0.003f * x, x, y)
+                    else -> tomDaRampa(TABUA, 0.72f - 0.018f * (y - 20) - 0.003f * x)
                 }
             }
             // As costelas e o mastro quebrado.
@@ -483,7 +483,7 @@ object MarcosDosLagos {
             p.linha(34, 26, 44, 3, MADEIRA[2])
             p.linha(35, 26, 45, 3, MADEIRA[1])
             p.linha(36, 26, 46, 4, MADEIRA[0])
-            p.poligono(listOf(43f to 6f, 58f to 12f, 50f to 14f, 54f to 20f, 41f to 14f)) { x, y -> tomDaRampa(CREME, 0.5f - 0.02f * (x - 41), x, y) }
+            p.poligono(listOf(43f to 6f, 58f to 12f, 50f to 14f, 54f to 20f, 41f to 14f)) { x, y -> tomDaRampa(CREME, 0.5f - 0.02f * (x - 41)) }
             for ((x, h) in listOf(8 to 6, 27 to 5, 62 to 8, 69 to 7)) p.linhaV(x, 40, h, LODO[4])
         }
     }
@@ -535,14 +535,14 @@ object MarcosDosLagos {
         p.elipseCheia(30, 34, 29, 5, LODO[0])
         p.elipseCheia(29, 33, 27, 4, LODO[1])
         // A parede que sobra e a janela, com ninguém dentro.
-        p.poligono(listOf(9f to 22f, 51f to 24f, 50f to 33f, 9f to 34f)) { x, y -> if ((x - 9) % 5 == 4) TABUA[0] else tomDaRampa(TABUA, 0.55f - 0.02f * (y - 22), x, y) }
+        p.poligono(listOf(9f to 22f, 51f to 24f, 50f to 33f, 9f to 34f)) { x, y -> if ((x - 9) % 5 == 4) TABUA[0] else tomDaRampa(TABUA, 0.55f - 0.02f * (y - 22)) }
         p.retangulo(25, 26, 9, 7, ESCURO)
         p.linhaH(24, 25, 11, TABUA[3])
         p.linhaV(29, 26, 7, TABUA[2])
         // O telhado de junco, torto.
         p.poligono(listOf(14f to 8f, 46f to 5f, 58f to 25f, 2f to 25f)) { x, y ->
             val palha = if ((x * 3 + y * 5) % 11 == 0) -0.22f else 0f
-            tomDaRampa(JUNCO, 0.84f - 0.02f * (y - 5) - 0.004f * x + palha, x, y)
+            tomDaRampa(JUNCO, 0.84f - 0.02f * (y - 5) - 0.004f * x + palha)
         }
         for (x in 3 until 58 step 3) p.linhaV(x, 24, 2 + ruido(x, v, 6) % 3, JUNCO[1])
         p.linha(14, 8, 46, 5, JUNCO[4])
@@ -574,7 +574,7 @@ object MarcosDosLagos {
                     val n = x / meia.toFloat()
                     val fiada = (y - 34) / 6
                     val junta = (y - 34) % 6 == 5 || (x + 40 + fiada % 2 * 4) % 8 == 0
-                    p.ponto(24 + torto(y) + x, y, if (junta) PEDRA[0] else tomDaRampa(PEDRA, 0.62f - 0.3f * n + (ruido((x + 40) / 8, fiada, 12) % 5 - 2) * 0.04f, x + 40, y))
+                    p.ponto(24 + torto(y) + x, y, if (junta) PEDRA[0] else tomDaRampa(PEDRA, 0.62f - 0.3f * n + (ruido((x + 40) / 8, fiada, 12) % 5 - 2) * 0.04f))
                 }
             }
             // A sineira, com o sino verde.
@@ -590,7 +590,7 @@ object MarcosDosLagos {
             for (y in 2..20) {
                 val m = (y - 2) * 0.86f
                 val cx = 24 + torto(y)
-                for (x in (cx - m).toInt()..(cx + m).toInt()) if (ruido(x / 2, y / 2, 33) % 9 != 0) p.ponto(x, y, tomDaRampa(cores(0x2C2430, 0x4C4054, 0x74647C, 0xA090A4), 0.75f - 0.4f * (x - cx + m) / (2f * m + 1f), x, y))
+                for (x in (cx - m).toInt()..(cx + m).toInt()) if (ruido(x / 2, y / 2, 33) % 9 != 0) p.ponto(x, y, tomDaRampa(cores(0x2C2430, 0x4C4054, 0x74647C, 0xA090A4), 0.75f - 0.4f * (x - cx + m) / (2f * m + 1f)))
             }
             // A porta engolida e os cipós.
             p.elipseCheia(24 + torto(80), 82, 6, 9, ESCURO)
@@ -618,7 +618,7 @@ object MarcosDosLagos {
             p.retangulo(30, 78, 62, 12, Cor.rgb(0x0E1210))
             // As paredes de tábua torta.
             p.poligono(listOf(20f to 50f, 100f to 47f, 96f to 82f, 24f to 84f)) { x, y ->
-                if ((x + y / 6) % 7 == 6) TABUA[0] else tomDaRampa(TABUA, 0.6f - 0.012f * (y - 47) - 0.0025f * x + (ruido((x + y / 6) / 7, 2, 5) % 3 - 1) * 0.07f, x, y)
+                if ((x + y / 6) % 7 == 6) TABUA[0] else tomDaRampa(TABUA, 0.6f - 0.012f * (y - 47) - 0.0025f * x + (ruido((x + y / 6) / 7, 2, 5) % 3 - 1) * 0.07f)
             }
             // O telhado: o casco virado, com a quilha em cima.
             for (y in 10..52) {
@@ -630,7 +630,7 @@ object MarcosDosLagos {
                     val tabua = ((y - 10) + (n * n * 8f).toInt()) / 6
                     val junta = ((y - 10) + (n * n * 8f).toInt()) % 6 == 5
                     val v = 0.72f - 0.34f * n - 0.3f * f + (ruido(tabua, (x / 24), 15) % 5 - 2) * 0.05f
-                    p.ponto(x, y, if (junta) Cor.rgb(0x1A1418) else if (ruido(x / 3, y / 2, 19) % 11 == 0) LODO[3] else tomDaRampa(cores(0x2A2024, 0x4A3834, 0x70584A, 0x9C8068), v, x, y))
+                    p.ponto(x, y, if (junta) Cor.rgb(0x1A1418) else if (ruido(x / 3, y / 2, 19) % 11 == 0) LODO[3] else tomDaRampa(cores(0x2A2024, 0x4A3834, 0x70584A, 0x9C8068), v))
                 }
             }
             p.linha(18, 34, 64, 9, Cor.rgb(0xC0A888))
@@ -691,16 +691,16 @@ object MarcosDosLagos {
                 val d = sqrt((x * x) / 1024f + (y * y) / 81f)
                 if (d > 1f) continue
                 val v = 0.62f - 0.2f * d + 0.24f * sin(d * 11f + atan2(y * 3.6f, x.toFloat()) * 2f)
-                p.ponto(40 + x, 28 + y, tomDaRampa(CALDO, v, x + 40, y + 28))
+                p.ponto(40 + x, 28 + y, tomDaRampa(CALDO, v))
             }
             // A casa engolida: a empena com a janela ainda acesa, o telhado e a chaminé.
             p.retangulo(50, 5, 5, 10, PEDRA[1])
             p.linhaV(50, 5, 10, PEDRA[3])
             p.linhaH(49, 5, 7, PEDRA[3])
             p.poligono(listOf(33f to 9f, 54f to 11f, 62f to 27f, 43f to 29f)) { x, y ->
-                tomDaRampa(JUNCO, 0.74f - 0.012f * (y - 9) - if ((x * 2 + y * 3) % 9 < 2) 0.2f else 0f, x, y)
+                tomDaRampa(JUNCO, 0.74f - 0.012f * (y - 9) - if ((x * 2 + y * 3) % 9 < 2) 0.2f else 0f)
             }
-            p.poligono(listOf(33f to 10f, 43f to 29f, 23f to 29f)) { x, y -> if ((x - 23) % 5 == 4) TABUA[1] else tomDaRampa(TABUA, 0.85f - 0.012f * (x - 23), x, y) }
+            p.poligono(listOf(33f to 10f, 43f to 29f, 23f to 29f)) { x, y -> if ((x - 23) % 5 == 4) TABUA[1] else tomDaRampa(TABUA, 0.85f - 0.012f * (x - 23)) }
             p.linha(33, 8, 22, 28, JUNCO[4])
             p.linha(33, 9, 23, 28, JUNCO[1])
             p.linha(33, 8, 43, 28, JUNCO[0])
@@ -780,7 +780,7 @@ object MarcosDosLagos {
                 val meia = 27f * sqrt((1f - ((y - 72f) / 54f) * ((y - 72f) / 54f)).coerceAtLeast(0f))
                 if (abs(x - 42) > meia) continue
                 val d = sqrt(((x - 42) * (x - 42)) / 300f + ((y - 60) * (y - 60)) / 420f)
-                p.ponto(x, y, if (d < 1f && limiarBayer(x, y) < 0.75f - d * 0.8f) Cor.rgb(0x2C5C28) else if (d < 1.4f && limiarBayer(x, y) < 0.5f) Cor.rgb(0x16301C) else ESCURO)
+                p.ponto(x, y, tomDaRampa(listOf(ESCURO, Cor.rgb(0x16301C), Cor.rgb(0x2C5C28), Cor.rgb(0x3C7834)), 0.85f - d * 0.62f))
             }
             // Dois olhos que ninguém jura ter visto.
             for (x in listOf(36, 47)) {
@@ -842,7 +842,7 @@ object MarcosDosLagos {
             for ((i, t) in listOf(Triple(7, 6, 12), Triple(16, 5, 9), Triple(25, 6, 14)).withIndex()) {
                 val (x, w, h) = t
                 val pano = listOf(VERMELHO, cores(0x2C3C4C, 0x4C6478, 0x7C94A4, 0xACC0C8), CREME)[i]
-                for (y in 0 until h) for (k in 0 until w) p.ponto(x + k, 7 + y, tomDaRampa(pano, 0.85f - 0.03f * y - if (k == w - 1) 0.2f else 0f, x + k, y))
+                for (y in 0 until h) for (k in 0 until w) p.ponto(x + k, 7 + y, tomDaRampa(pano, 0.85f - 0.03f * y - if (k == w - 1) 0.2f else 0f))
             }
             // Uma manga e uma meia furada.
             p.retangulo(5, 8, 2, 5, VERMELHO[1])

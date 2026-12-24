@@ -110,7 +110,7 @@ object Cidades {
             val py = (y - 6) % 7
             val rastro = fiada == 1 || fiada == 2
             val tom = 0.5f + (ruido((x + fiada * 7) / 15, fiada, 83) % 100) / 100f * 0.14f + (if (rastro) 0.08f else 0f)
-            p.ponto(x, y, tomDaRampa(a.pedra, if (px == 14 || py == 6) tom - 0.26f else if (py == 0) tom + 0.1f else tom, x, y, pontilhado = false))
+            p.ponto(x, y, tomDaRampa(a.pedra, if (px == 14 || py == 6) tom - 0.26f else if (py == 0) tom + 0.1f else tom, macio = false))
         }
         for (y in listOf(0, 32)) {
             p.linhaH(0, y, w, if (y == 0) Paleta.CONTORNO else a.pedra[0])
@@ -285,7 +285,7 @@ object Cidades {
         }
         // A frente, com o frontão.
         Obra.parede(p, 25, 56, 62, 54, a, semente = 2)
-        p.poligono(listOf(22f to 57f, 56f to 32f, 90f to 57f)) { x, y -> tomDaRampa(a.pedra, 0.86f - 0.004f * abs(x - 40) - 0.003f * (y - 32), x, y) }
+        p.poligono(listOf(22f to 57f, 56f to 32f, 90f to 57f)) { x, y -> tomDaRampa(a.pedra, 0.86f - 0.004f * abs(x - 40) - 0.003f * (y - 32)) }
         p.linha(22, 57, 56, 32, OURO[2])
         p.linha(56, 32, 90, 57, OURO[1])
         p.retangulo(22, 56, 68, 3, OURO[1])
@@ -301,7 +301,7 @@ object Cidades {
         }
         // As colunas e a porta.
         for (x in listOf(27, 38, 69, 80)) {
-            for (i in 0 until 5) p.linhaV(x + i, 62, 46, tomDaRampa(a.pedra, listOf(0.7f, 0.98f, 0.86f, 0.66f, 0.4f)[i], x, 0, false))
+            for (i in 0 until 5) p.linhaV(x + i, 62, 46, tomDaRampa(a.pedra, listOf(0.7f, 0.98f, 0.86f, 0.66f, 0.4f)[i], macio = false))
             p.retangulo(x - 1, 60, 7, 3, OURO[2])
             p.retangulo(x - 1, 106, 7, 4, a.pedra[3])
         }
@@ -332,7 +332,7 @@ object Cidades {
             p.linhaH(20, 43, 8, OURO[2])
             // A estátua: capa, corpo, cabeça e a espada para o alto.
             val b = Obra.cores(0x4C5448, 0x74806C, 0xA0AC90, 0xD0D8BC)
-            p.poligono(listOf(17f to 34f, 21f to 17f, 29f to 17f, 32f to 34f)) { x, y -> tomDaRampa(b, 0.55f - 0.03f * (x - 22), x, y) }
+            p.poligono(listOf(17f to 34f, 21f to 17f, 29f to 17f, 32f to 34f)) { x, y -> tomDaRampa(b, 0.55f - 0.03f * (x - 22)) }
             p.retangulo(21, 18, 7, 11, b[2])
             p.linhaV(21, 18, 11, b[3])
             p.linhaV(27, 18, 11, b[1])
@@ -399,7 +399,7 @@ object Cidades {
         Obra.peca(16, 20) { p ->
             for (y in 3 until 18) {
                 val m = 5.5f + 1.2f * sin((y - 3) / 14f * 3.14159f)
-                for (x in (8 - m).toInt()..(7.5f + m).toInt()) p.ponto(x, y, tomDaRampa(MADEIRA, 0.8f - 0.55f * (x - 2) / 12f - if (x % 3 == 0) 0.15f else 0f, x, y))
+                for (x in (8 - m).toInt()..(7.5f + m).toInt()) p.ponto(x, y, tomDaRampa(MADEIRA, 0.8f - 0.55f * (x - 2) / 12f - if (x % 3 == 0) 0.15f else 0f))
             }
             for (y in listOf(6, 14)) p.linhaH(2, y, 12, FERRO[1])
             p.linhaH(3, 6, 3, FERRO[3])
@@ -457,7 +457,7 @@ object Cidades {
             for (x in 6 until 42) {
                 val n = (x - 24) / 18f
                 val topo = 4 + (abs(n) * abs(n) * 5f).toInt()
-                for (y in topo until 22) p.ponto(x, y, tomDaRampa(LONA, 0.86f - 0.3f * (y - topo) / 18f - if ((x - 6) % 9 == 0) 0.3f else 0f, x, y))
+                for (y in topo until 22) p.ponto(x, y, tomDaRampa(LONA, 0.86f - 0.3f * (y - topo) / 18f - if ((x - 6) % 9 == 0) 0.3f else 0f))
             }
             p.elipseCheia(10, 15, 4, 6, LONA[0])
             p.elipseCheia(10, 15, 3, 5, Cor.rgb(0x3A2C28))
@@ -482,11 +482,11 @@ object Cidades {
     /** Carroça tombada, 48×32 (3×1 tiles), com a carga espalhada. */
     val CARROCA_TOMBADA: Sprite by lazy {
         Obra.peca(48, 34) { p ->
-            p.poligono(listOf(6f to 26f, 12f to 10f, 38f to 6f, 42f to 24f)) { x, y -> tomDaRampa(MADEIRA, 0.75f - 0.012f * (x - 6) - if ((x + y) % 7 == 0) 0.25f else 0f, x, y) }
+            p.poligono(listOf(6f to 26f, 12f to 10f, 38f to 6f, 42f to 24f)) { x, y -> tomDaRampa(MADEIRA, 0.75f - 0.012f * (x - 6) - if ((x + y) % 7 == 0) 0.25f else 0f) }
             p.linha(12, 10, 38, 6, MADEIRA[3])
             roda(p, 36, 10, 7)
             roda(p, 13, 24, 6)
-            p.poligono(listOf(2f to 31f, 16f to 24f, 30f to 31f)) { x, y -> tomDaRampa(LONA, 0.7f - 0.02f * (x - 2), x, y) }
+            p.poligono(listOf(2f to 31f, 16f to 24f, 30f to 31f)) { x, y -> tomDaRampa(LONA, 0.7f - 0.02f * (x - 2)) }
             for ((x, y) in listOf(33 to 29, 38 to 30, 43 to 29)) p.esfera(x.toFloat(), y.toFloat(), 2.2f, 2f, listOf(VERMELHO, OURO, VERDE)[(x / 5) % 3])
         }
     }
@@ -499,7 +499,7 @@ object Cidades {
         Obra.peca(32, 28) { p ->
             for (y in 8 until 26) {
                 val m = 3f + (y - 8) * 0.72f
-                for (x in (16 - m).toInt()..(16 + m).toInt()) if (ruido(x / 2, y / 2, 71) % 6 != 0) p.ponto(x, y, tomDaRampa(f, 0.3f + ruidoF(x / 3, y / 2, 70) * 0.5f - 0.012f * (x - 6), x, y))
+                for (x in (16 - m).toInt()..(16 + m).toInt()) if (ruido(x / 2, y / 2, 71) % 6 != 0) p.ponto(x, y, tomDaRampa(f, 0.3f + ruidoF(x / 3, y / 2, 70) * 0.5f - 0.012f * (x - 6)))
             }
             // Um elmo, uma lança torta, um escudo e uma roda.
             p.esfera(15f, 8f, 4.4f, 4.6f, FERRO)

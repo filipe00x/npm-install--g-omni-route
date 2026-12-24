@@ -1,8 +1,10 @@
 package io.github.filipe00x.rpg.mundo
 
 import io.github.filipe00x.rpg.arte.Aparencia
+import io.github.filipe00x.rpg.arte.ChaoPintado
 import io.github.filipe00x.rpg.arte.Elenco
 import io.github.filipe00x.rpg.arte.Equipamento
+import io.github.filipe00x.rpg.arte.Plantas
 import io.github.filipe00x.rpg.arte.TILE
 import io.github.filipe00x.rpg.arte.Terreno
 import io.github.filipe00x.rpg.gfx.Imagem
@@ -54,7 +56,7 @@ enum class TipoDeObjeto(
  * que ele ocupa no chão; o desenho pode passar para cima (copa de árvore, telhado).
  */
 class ObjetoNoMapa(
-    val sprite: Sprite,
+    sprite: Sprite,
     val coluna: Int,
     val linha: Int,
     val larguraTiles: Int = 1,
@@ -63,6 +65,9 @@ class ObjetoNoMapa(
     /** Desenhado embaixo de tudo, como parte do chão (a ponte). */
     val noChao: Boolean = false,
 ) {
+    /** O desenho dele. Das árvores, das moitas e das pedras há mais de um: o lugar escolhe. */
+    val sprite: Sprite = Plantas.variacao(sprite, coluna, linha)
+
     /** Linha do chão em pixels, usada para desenhar quem está mais na frente por último. */
     val baseY get() = (linha + alturaTiles) * TILE
     val x get() = coluna * TILE + (larguraTiles * TILE - sprite.largura) / 2
@@ -307,8 +312,8 @@ class MapaRegiao(
     /** O que a história incendeia. */
     val incendios: List<Incendio> = emptyList(),
 ) {
-    /** O chão desenhado. Ele pesa uns 3 MB, então só os últimos mapas usados ficam guardados (veja [Chaos]). */
-    val chao: Imagem get() = Chaos.de(this)
+    /** O chão desenhado. Ele pesa uns 8 MB, então só os últimos mapas usados ficam guardados (veja [Chaos]). */
+    val chao: ChaoPintado get() = Chaos.de(this)
 
     /** O nome da área do tile ([c], [l]): a primeira zona que o contém, ou o nome da região. */
     fun zonaEm(c: Int, l: Int): String = zonas.firstOrNull { it.contem(c, l) }?.nome ?: nome
@@ -331,10 +336,10 @@ class MapaRegiao(
  */
 private object Chaos {
     private const val GUARDADOS = 2
-    private val ultimos = ArrayDeque<Pair<MapaRegiao, Imagem>>()
+    private val ultimos = ArrayDeque<Pair<MapaRegiao, ChaoPintado>>()
 
-    fun de(m: MapaRegiao): Imagem {
-        ultimos.firstOrNull()?.let { (mapa, img) -> if (mapa === m) return img }
+    fun de(m: MapaRegiao): ChaoPintado {
+        ultimos.firstOrNull()?.let { (mapa, chao) -> if (mapa === m) return chao }
         val achado = ultimos.firstOrNull { it.first === m }
         if (achado != null) ultimos.remove(achado)
         val par = achado ?: (m to m.terreno.desenhar())

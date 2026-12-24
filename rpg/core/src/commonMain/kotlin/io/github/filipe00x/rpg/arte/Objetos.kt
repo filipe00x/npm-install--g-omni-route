@@ -10,65 +10,34 @@ object Objetos {
 
     private val FOLHAGEM = listOf(Paleta.FOLHA1, Paleta.FOLHA2, Paleta.FOLHA3, Paleta.FOLHA4)
     private val ROCHA = listOf(Paleta.PEDRA0, Paleta.PEDRA1, Paleta.PEDRA2, Paleta.PEDRA3)
+    internal val TRONCO = listOf(Paleta.MADEIRA0, Paleta.MADEIRA1, Paleta.MADEIRA2, Paleta.MADEIRA3)
 
-    /** Sombra suave no chão, só onde ainda não há desenho. */
-    internal fun sombra(img: Imagem, cx: Int, cy: Int, rx: Int, ry: Int, tom: Int = Paleta.GRAMA0) {
-        val cor = Cor.comAlfa(tom, 120)
+    /**
+     * O escuro do contato com o chão, macio, só onde ainda não há desenho: forte embaixo da coisa e sumindo na beira. A
+     * sombra comprida, para longe da luz, é a de `SombrasDoMapa`.
+     */
+    internal fun sombra(img: Imagem, cx: Int, cy: Int, rx: Int, ry: Int) {
         for (y in cy - ry..cy + ry) {
-            for (x in cx - rx..cx + rx) {
-                val nx = (x - cx).toFloat() / rx
-                val ny = (y - cy).toFloat() / ry
-                if (nx * nx + ny * ny <= 1f && img.dentro(x, y) && img[x, y] == Cor.TRANSPARENTE) img[x, y] = cor
+            for (x in cx - rx - 1..cx + rx + 1) {
+                val nx = (x - cx).toFloat() / (rx + 1)
+                val ny = (y - cy).toFloat() / (ry + 0.6f)
+                val d = nx * nx + ny * ny
+                if (d >= 1f || !img.dentro(x, y) || img[x, y] != Cor.TRANSPARENTE) continue
+                img[x, y] = Cor.comAlfa(SOMBRA, (minOf(1f, (1f - d) * 1.7f) * 118).toInt())
             }
         }
     }
 
-    /** Árvore de copa redonda, 32×36. Ocupa 2×2 tiles; a base fica na última linha. */
-    val ARVORE: Sprite by lazy {
-        val img = Imagem(32, 36)
-        val p = Pincel(img)
-        // Tronco com raízes.
-        p.retangulo(13, 24, 6, 9, Paleta.MADEIRA1)
-        p.linhaV(14, 24, 9, Paleta.MADEIRA2)
-        p.linhaV(15, 24, 8, Paleta.MADEIRA3)
-        p.linhaV(18, 24, 9, Paleta.MADEIRA0)
-        p.retangulo(11, 31, 10, 2, Paleta.MADEIRA1)
-        p.linhaH(12, 31, 3, Paleta.MADEIRA2)
-        // Copa em tufos: cada tufo tem o próprio brilho, como folhagem em cachos.
-        p.esfera(16f, 15f, 13.5f, 11f, FOLHAGEM, brilho = -0.08f)
-        p.esfera(10f, 12f, 7.5f, 6.5f, FOLHAGEM)
-        p.esfera(22f, 11f, 7.5f, 6.5f, FOLHAGEM)
-        p.esfera(16f, 6.5f, 8f, 5.5f, FOLHAGEM, brilho = 0.06f)
-        p.esfera(8.5f, 19.5f, 6.5f, 5f, FOLHAGEM, brilho = -0.04f)
-        p.esfera(23.5f, 19.5f, 6.5f, 5f, FOLHAGEM, brilho = -0.06f)
-        p.esfera(16f, 21f, 8f, 4.5f, FOLHAGEM, brilho = -0.1f)
-        contornar(img, Paleta.FOLHA0)
-        sombra(img, 16, 33, 12, 2)
-        Sprite.de(img)
-    }
+    private val SOMBRA = Cor.rgb(0x0C1420)
 
-    /** Arbusto pequeno, 16×16. */
-    val ARBUSTO: Sprite by lazy {
-        val img = Imagem(16, 16)
-        val p = Pincel(img)
-        p.esfera(8f, 10f, 6.5f, 4.5f, FOLHAGEM, brilho = -0.05f)
-        p.esfera(5.5f, 8.5f, 3.5f, 3f, FOLHAGEM)
-        p.esfera(10.5f, 8f, 3.5f, 3f, FOLHAGEM)
-        contornar(img, Paleta.FOLHA0)
-        sombra(img, 8, 15, 6, 1)
-        Sprite.de(img)
-    }
+    /** Árvore de copa redonda. Ocupa 2×2 tiles; a base fica na última linha. */
+    val ARVORE: Sprite by lazy { Plantas.variadas { Plantas.redonda(FOLHAGEM, Paleta.FOLHA0, TRONCO, it) } }
 
-    /** Pedra, 16×16. */
-    val PEDRA: Sprite by lazy {
-        val img = Imagem(16, 16)
-        val p = Pincel(img)
-        p.esfera(8f, 10f, 6.5f, 4.5f, ROCHA)
-        p.esfera(6f, 8.5f, 3.5f, 2.5f, ROCHA, brilho = 0.12f)
-        contornar(img, Paleta.CONTORNO)
-        sombra(img, 8, 15, 6, 1)
-        Sprite.de(img)
-    }
+    /** Arbusto pequeno, de 1 tile. */
+    val ARBUSTO: Sprite by lazy { Plantas.variadas { Plantas.moita(FOLHAGEM, Paleta.FOLHA0, it) } }
+
+    /** Pedra, de 1 tile. */
+    val PEDRA: Sprite by lazy { Plantas.variadas { Plantas.pedra(ROCHA, musgo = it != 1, semente = 9 + it * 6) } }
 
     /** Pedaço de cerca de madeira, 16×16, emendável na horizontal. */
     val CERCA: Sprite by lazy {
@@ -153,7 +122,7 @@ object Objetos {
                 dentroDaFileira == 0 -> if (emenda) telha[1] else telha[3]
                 emenda -> telha[1]
                 x < 24 -> telha[2]
-                else -> if (limiarBayer(x, y) < 0.35f) telha[1] else telha[2]
+                else -> Cor.misturar(telha[2], telha[1], 0.35f)
             }
         }
         p.linhaH(10, 6, 28, telha[3])

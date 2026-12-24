@@ -53,7 +53,7 @@ object Marcos {
                 val n = (x - 56) / meia
                 val sulco = if ((x * 5 + ruido(x, y / 9, 401) % 5) % 9 == 0) -0.22f else 0f
                 val luz = 0.72f - n * 0.42f - n * n * 0.25f + sulco
-                p.ponto(x, y, tomDaRampa(CASCA, luz, x, y))
+                p.ponto(x, y, tomDaRampa(CASCA, luz))
             }
         }
         // O rosto. As sobrancelhas de musgo.
@@ -129,7 +129,7 @@ object Marcos {
             p.ponto(x, y + 1, Cor.rgb(0xF0C858))
         }
         contornar(img, Cor.rgb(0x0E1A18))
-        Objetos.sombra(img, 56, 112, 44, 3, Cor.rgb(0x143630))
+        Objetos.sombra(img, 56, 112, 44, 3)
         Sprite.de(img)
     }
 
@@ -185,11 +185,11 @@ object Marcos {
             p.ponto(x, y + 2, t[0])
         }
         // O fundo do nicho.
-        for (y in 14..42) for (x in 13..34) if (Cor.alfa(img[x, y]) == 0 && y > 12 + abs(x - 20) / 3) p.ponto(x, y, tomDaRampa(t, 0.16f, x, y))
+        for (y in 14..42) for (x in 13..34) if (Cor.alfa(img[x, y]) == 0 && y > 12 + abs(x - 20) / 3) p.ponto(x, y, tomDaRampa(t, 0.16f))
         // A estátua: o manto, as mãos juntas, a cabeça inclinada com a auréola partida.
         for (y in 24..42) {
             val meia = 4 + (y - 24) / 4
-            for (x in 24 - meia..24 + meia) p.ponto(x, y, tomDaRampa(t, 0.85f - (x - 24 + meia) / (2f * meia + 1) * 0.7f, x, y))
+            for (x in 24 - meia..24 + meia) p.ponto(x, y, tomDaRampa(t, 0.85f - (x - 24 + meia) / (2f * meia + 1) * 0.7f))
         }
         p.linha(24, 26, 21, 42, t[1])
         p.linha(26, 27, 28, 42, t[0])
@@ -217,7 +217,7 @@ object Marcos {
             if (y % 9 == 0) p.ponto(x - 1, y, Cor.rgb(0xD8A8F0))
         }
         contornar(img, Cor.rgb(0x18201E))
-        Objetos.sombra(img, 24, 56, 21, 1, Cor.rgb(0x143630))
+        Objetos.sombra(img, 24, 56, 21, 1)
         Sprite.de(img)
     }
 
@@ -239,7 +239,7 @@ object Marcos {
         // O toco da árvore morta em cima, com galhos tortos.
         for (y in 2..16) {
             val meia = 9 + y / 4
-            for (x in 32 - meia..32 + meia) p.ponto(x, y, tomDaRampa(t, 0.8f - (x - 32 + meia) / (2f * meia) * 0.7f, x, y))
+            for (x in 32 - meia..32 + meia) p.ponto(x, y, tomDaRampa(t, 0.8f - (x - 32 + meia) / (2f * meia) * 0.7f))
         }
         p.linha(24, 6, 12, 0, t[2])
         p.linha(24, 7, 12, 1, t[1])
@@ -313,7 +313,7 @@ object Marcos {
         p.ponto(4, 12, MUSGO[2])
         p.ponto(5, 13, MUSGO[1])
         contornar(img, CASCA[0])
-        Objetos.sombra(img, 8, 15, 6, 1, Cor.rgb(0x143630))
+        Objetos.sombra(img, 8, 15, 6, 1)
         Sprite.de(img)
     }
 
@@ -328,7 +328,7 @@ object Marcos {
             p.ponto(x - 1, y - 1, Cor.rgb(0xF0D4A4))
         }
         contornar(img, CASCA[0])
-        Objetos.sombra(img, 16, 22, 13, 1, Cor.rgb(0x143630))
+        Objetos.sombra(img, 16, 22, 13, 1)
         Sprite.de(img)
     }
 
@@ -433,7 +433,7 @@ object Marcos {
         val sulco = if ((x * 3 + ruido(x / 2, camada, 612) % 4) % 11 == 0) -0.3f else 0f
         val pedra = (ruidoF(x / 3, y / 3, 613) - 0.5f) * 0.34f
         val beira = if ((y + ruido(x / 5, 3, 611) % 3) % 5 == 0) 0.16f else 0f
-        return tomDaRampa(TERRA, luz + sulco + pedra + beira, x, y)
+        return tomDaRampa(TERRA, luz + sulco + pedra + beira)
     }
 
     /** A cara de um barranco, [tiles] de largura por 2 de altura: a relva que pende da beira e a terra que desce. */
@@ -579,7 +579,7 @@ object Marcos {
             val meia = 4 + (y - 3) * 3 / 2
             for (x in 19 - meia..20 + meia) {
                 val junta = (x + 40) % 5 == 0
-                p.ponto(x, y, if (y == 12) t[0] else if (junta) t[0] else tomDaRampa(t, 0.95f - (x - 19 + meia) / (2.4f * meia), x, y))
+                p.ponto(x, y, if (y == 12) t[0] else if (junta) t[0] else tomDaRampa(t, 0.95f - (x - 19 + meia) / (2.4f * meia)))
             }
         }
         p.linhaV(19, 0, 4, m[1])

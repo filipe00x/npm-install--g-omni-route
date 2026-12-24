@@ -6,6 +6,7 @@ import io.github.filipe00x.rpg.arte.Interface
 import io.github.filipe00x.rpg.arte.Paleta
 import io.github.filipe00x.rpg.arte.Passos
 import io.github.filipe00x.rpg.arte.TILE
+import io.github.filipe00x.rpg.gfx.CamadaDeLuz
 import io.github.filipe00x.rpg.gfx.Cor
 import io.github.filipe00x.rpg.gfx.Fontes
 import io.github.filipe00x.rpg.gfx.Imagem
@@ -17,7 +18,6 @@ import io.github.filipe00x.rpg.jogo.Direcao
 import io.github.filipe00x.rpg.jogo.Exploracao
 import io.github.filipe00x.rpg.jogo.Interesse
 import io.github.filipe00x.rpg.jogo.MoradorNoMapa
-import io.github.filipe00x.rpg.mundo.Clima
 import io.github.filipe00x.rpg.mundo.Lume
 import io.github.filipe00x.rpg.mundo.Regiao
 import kotlin.math.PI
@@ -171,6 +171,7 @@ class TelaExploracao(
     private val vida = VidaDoMapa(ex.mapa)
     private val passos = PassosNoChao(ex.mapa)
     private val passarinhos = Passarinhos(ex.mapa)
+    private val iluminacao = Iluminacao(ex.mapa)
 
     /** Segundos que o herói está parado sem fazer nada: ele começa a olhar em volta. */
     private var parado = 0f
@@ -272,6 +273,7 @@ class TelaExploracao(
     fun desenharMundo(p: Pincel, ap: Aparelho) {
         val v = vista(ap)
         p.retangulo(0, 0, v.largura, v.altura, Paleta.PRETO)
+        p.luz?.let { iluminar(it, v) }
         VistaDoMapa.mata(p, ex.mapa, 0, 0, v.largura, v.altura, v.camera)
         val baus = ex.mapa.pontos.filter { it.id in abertos }.map { it.coluna to it.linha }.toSet()
         VistaDoMapa.desenhar(
@@ -293,31 +295,45 @@ class TelaExploracao(
                 }
             },
             passageiros = ex.passageiros.map { it.objeto },
+            tempo = t,
         )
         val amb = ex.mapa.ambientacao
-        if (amb.clima != Clima.LIMPO || !ex.mapa.interior) Ambiente.clima(p, amb.clima, t, v.largura, v.altura, v.camera)
-        if (amb.penumbra > 0) Ambiente.penumbra(p, amb.penumbra, corDaPenumbra(), luzes(), t, v.largura, v.altura, v.camera)
+        Ambiente.clima(p, amb.clima, t, v.largura, v.altura, v.camera)
         achado?.let { a ->
             val (hx, hy) = pesDoHeroi()
-            p.deslocado(-v.camera.esquerda, -v.camera.topo) { a.porCima(p, hx, hy - a.pulo()) }
+            p.deslocado(-v.camera.esquerda, -v.camera.topo) { p.brilhando(0.6f) { a.porCima(p, hx, hy - a.pulo()) } }
         }
         if (emboscada >= 0f) clarao(p, v)
-        // Na passagem, a tela se fecha em volta do herói como um eclipse, e se abre do outro lado.
-        if (escuro > 0f) {
-            val (hx, hy) = meioDoHeroi(v)
-            val longe = hypot(maxOf(hx, v.largura - hx).toFloat(), maxOf(hy, v.altura - hy).toFloat())
-            Cinema.iris(p, hx, hy, (1f - Cinema.macio(escuro.coerceIn(0f, 1f))) * longe - 5f, v.largura, v.altura, coresDoLugar, zoom = 2)
+    }
+
+    /** A luz deste quadro: o céu e as sombras do mapa, a sombra de quem anda e tudo o que tem luz própria. */
+    private fun iluminar(l: CamadaDeLuz, v: Vista) {
+        iluminacao.comecar(l, v.camera, v.largura, v.altura, t, passageiros = ex.passageiros.map { it.objeto })
+        fun sombra(x: Float, y: Float, tamanho: Float = 1f) {
+            val dx = x - v.camera.esquerda
+            val dy = y - v.camera.topo
+            if (dx > -20f && dy > -20f && dx < v.largura + 20f && dy < v.altura + 20f) iluminacao.sombraDeQuemAnda(l, x, y, tamanho)
         }
+        val (hx, hy) = pesDoHeroi()
+        sombra(hx, hy)
+        comitiva?.let { fila -> for (s in fila.gente) sombra(s.x, s.y) }
+        for (m in ex.moradores) if (!m.oculto) sombra(m.andarilho.x, m.andarilho.y)
+        for (b in ex.bandos) if (!b.disfarcado) sombra(b.andarilho.x, b.andarilho.y, 1.2f)
+        iluminacao.acender(l, luzes(), t)
+    }
+
+    /** Na passagem, a tela se fecha em volta do herói como um eclipse, e se abre do outro lado. */
+    private fun eclipse(p: Pincel, ap: Aparelho, v: Vista) {
+        if (escuro <= 0f) return
+        val (mx, my) = meioDoHeroi(v)
+        val hx = ap.xNaTela(mx)
+        val hy = ap.yNaTela(my)
+        val longe = hypot(maxOf(hx, ap.largura - hx).toFloat(), maxOf(hy, ap.altura - hy).toFloat())
+        Cinema.iris(p, hx, hy, (1f - Cinema.macio(escuro.coerceIn(0f, 1f))) * longe - 5f, ap.largura, ap.altura, coresDoLugar, zoom = 2)
     }
 
     /** O meio do corpo do herói, na camada do mundo. */
     private fun meioDoHeroi(v: Vista): Pair<Int, Int> = v.xNoMundo(ex.heroi.x) to v.yNoMundo(ex.heroi.y) - CENTRO_DO_CORPO
-
-    /** A cor do escuro: a da rocha, num lugar fechado; a da mata, lá fora; ou a que o mapa pedir (a névoa). */
-    private fun corDaPenumbra(): Int {
-        val b = ex.mapa.terreno.bioma
-        return ex.mapa.ambientacao.corDaPenumbra ?: if (ex.mapa.interior) b.topoDaParede else Cor.misturar(b.beira.chao[0], Paleta.PRETO, 0.35f)
-    }
 
     /** As luzes do mapa, a do baú que se abre e a do herói: no escuro, ele sempre enxerga em volta. */
     private fun luzes(): List<Lume> = buildList {
@@ -524,6 +540,7 @@ class TelaExploracao(
     /** Desenha a interface, transparente, por cima do mundo (use um [Pincel] com camada). */
     fun desenhar(p: Pincel, ap: Aparelho) {
         val v = vista(ap)
+        eclipse(p, ap, v)
         // No escuro da passagem, a interface some junto com o mapa.
         if (escuro >= 0.5f) return
         sobreOMundo(p, ap, v)

@@ -60,79 +60,23 @@ object Natureza {
         p.linhaH(x - 1, y + h - 2, 3, t[2])
     }
 
-    /** Árvore de copa redonda, 32×36, com a folhagem na cor pedida (a do Vale é a [Objetos.ARVORE]). */
-    private fun redonda(folhas: List<Int>, contorno: Int, chao: Int, madeira: List<Int> = TRONCO, caindo: Boolean = false): Sprite {
-        val img = Imagem(32, 36)
-        val p = Pincel(img)
-        tronco(p, 13, 24, 6, 9, madeira)
-        p.esfera(16f, 15f, 13.5f, 11f, folhas, brilho = -0.08f)
-        p.esfera(10f, 12f, 7.5f, 6.5f, folhas)
-        p.esfera(22f, 11f, 7.5f, 6.5f, folhas)
-        p.esfera(16f, 6.5f, 8f, 5.5f, folhas, brilho = 0.06f)
-        p.esfera(8.5f, 19.5f, 6.5f, 5f, folhas, brilho = -0.04f)
-        p.esfera(23.5f, 19.5f, 6.5f, 5f, folhas, brilho = -0.06f)
-        p.esfera(16f, 21f, 8f, 4.5f, folhas, brilho = -0.1f)
-        contornar(img, contorno)
-        if (caindo) {
-            // Folhas no chão, em volta do tronco.
-            for ((x, y, k) in listOf(Triple(6, 32, 2), Triple(9, 34, 1), Triple(23, 33, 3), Triple(26, 31, 1), Triple(20, 35, 2))) {
-                p.ponto(x, y, folhas[k])
-                p.ponto(x + 1, y, folhas[k - 1])
-            }
-        }
-        Objetos.sombra(img, 16, 33, 12, 2, chao)
-        return Sprite.de(img)
-    }
+    /** Árvore de copa redonda, com a folhagem na cor pedida (a do Vale é a [Objetos.ARVORE]). */
+    private fun redonda(folhas: List<Int>, contorno: Int, madeira: List<Int> = TRONCO, caindo: Boolean = false): Sprite =
+        Plantas.variadas { Plantas.redonda(folhas, contorno, madeira, it, caindo) }
 
-    val ARVORE_DE_OUTONO: Sprite by lazy { redonda(OUTONO, Cor.rgb(0x4A1C10), Cor.rgb(0x3C4E20), caindo = true) }
-    val ARVORE_DOURADA: Sprite by lazy { redonda(cores(0x6E6018, 0xA08C24, 0xD0BC40, 0xF4E67C), Cor.rgb(0x443A10), Cor.rgb(0x3C4E20), caindo = true) }
-    val ARVORE_LILAS: Sprite by lazy { redonda(LILAS, Cor.rgb(0x2C2450), Cor.rgb(0x2C4048), TRONCO_FRIO, caindo = true) }
-    val ARVORE_FUNDA: Sprite by lazy { redonda(cores(0x163E36, 0x225A48, 0x347C58, 0x5CA672), Cor.rgb(0x0C2620), Cor.rgb(0x143630)) }
+    val ARVORE_DE_OUTONO: Sprite by lazy { redonda(OUTONO, Cor.rgb(0x4A1C10), caindo = true) }
+    val ARVORE_DOURADA: Sprite by lazy { redonda(cores(0x6E6018, 0xA08C24, 0xD0BC40, 0xF4E67C), Cor.rgb(0x443A10), caindo = true) }
+    val ARVORE_LILAS: Sprite by lazy { redonda(LILAS, Cor.rgb(0x2C2450), TRONCO_FRIO, caindo = true) }
+    val ARVORE_FUNDA: Sprite by lazy { redonda(cores(0x163E36, 0x225A48, 0x347C58, 0x5CA672), Cor.rgb(0x0C2620)) }
 
-    /** Pinheiro em três saias, 32×44. Com [neve], cada saia tem a beira branca. */
-    private fun pinheiro(folhas: List<Int>, neve: Boolean, contorno: Int, chao: Int): Sprite {
-        val img = Imagem(32, 44)
-        val p = Pincel(img)
-        tronco(p, 14, 34, 5, 7, TRONCO)
-        // De baixo para cima: cada saia é um triângulo largo com a barra recortada.
-        for ((topo, base, meia) in listOf(Triple(19, 36, 14), Triple(10, 27, 11), Triple(1, 17, 8))) {
-            for (y in topo..base) {
-                val f = (y - topo).toFloat() / (base - topo)
-                val w = (1 + f * meia).toInt()
-                for (x in 16 - w..16 + w) {
-                    // A barra de baixo tem pontas.
-                    if (y > base - 3 && (x + y) % 5 < y - (base - 3)) continue
-                    val lado = (x - 16 + w).toFloat() / (2 * w + 1)
-                    val luz = 0.85f - lado * 0.75f - f * 0.15f + (if ((x * 3 + y * 2) % 7 == 0) 0.14f else 0f)
-                    p.ponto(x, y, tomDaRampa(folhas, luz, x, y))
-                }
-            }
-            // A sombra que a saia de cima faz na de baixo.
-            if (topo > 1) for (x in 16 - 5..16 + 6) if (limiarBayer(x, topo + 8) < 0.6f) p.ponto(x, topo + 8, folhas[0])
-        }
-        if (neve) {
-            for ((topo, base, meia) in listOf(Triple(19, 36, 14), Triple(10, 27, 11), Triple(1, 17, 8))) {
-                for (y in topo..base) {
-                    val f = (y - topo).toFloat() / (base - topo)
-                    val w = (1 + f * meia).toInt()
-                    val capa = 2 + (ruido(topo, y, 61) % 3)
-                    for (k in 0 until capa) {
-                        if (Cor.alfa(img[16 - w + k, y]) != 0) p.ponto(16 - w + k, y, NEVE[if (k == 0) 2 else 3])
-                    }
-                    if (f < 0.35f) for (x in 16 - w..16 + w) if (Cor.alfa(img[x, y]) != 0) p.ponto(x, y, if (x < 17) NEVE[3] else NEVE[1])
-                    if (Cor.alfa(img[(16 + w).coerceAtMost(31), y]) != 0 && y % 3 == 0) p.ponto(16 + w - 1, y, NEVE[1])
-                }
-            }
-        }
-        contornar(img, contorno)
-        Objetos.sombra(img, 16, 41, 12, 2, chao)
-        return Sprite.de(img)
-    }
+    /** Pinheiro em saias de galhos caídos. Com [neve], cada saia tem a sua capa branca. */
+    private fun pinheiro(folhas: List<Int>, neve: Boolean, contorno: Int): Sprite =
+        Plantas.variadas { Plantas.pinheiro(folhas, contorno, TRONCO, it, if (neve) NEVE else null) }
 
-    val PINHEIRO: Sprite by lazy { pinheiro(PINHO, neve = false, contorno = Cor.rgb(0x0A201E), chao = Cor.rgb(0x143630)) }
-    val PINHEIRO_AZUL: Sprite by lazy { pinheiro(PINHO_AZUL, neve = false, contorno = Cor.rgb(0x0C2430), chao = Cor.rgb(0x143630)) }
-    val PINHEIRO_NEVADO: Sprite by lazy { pinheiro(PINHO_AZUL, neve = true, contorno = Cor.rgb(0x1C3450), chao = Cor.rgb(0x7C96BC)) }
-    val PINHEIRO_DA_SERRA: Sprite by lazy { pinheiro(cores(0x26402C, 0x3A5C38, 0x587C48, 0x84A464), neve = false, contorno = Cor.rgb(0x18281C), chao = Cor.rgb(0x36402C)) }
+    val PINHEIRO: Sprite by lazy { pinheiro(PINHO, neve = false, contorno = Cor.rgb(0x0A201E)) }
+    val PINHEIRO_AZUL: Sprite by lazy { pinheiro(PINHO_AZUL, neve = false, contorno = Cor.rgb(0x0C2430)) }
+    val PINHEIRO_NEVADO: Sprite by lazy { pinheiro(PINHO_AZUL, neve = true, contorno = Cor.rgb(0x1C3450)) }
+    val PINHEIRO_DA_SERRA: Sprite by lazy { pinheiro(cores(0x26402C, 0x3A5C38, 0x587C48, 0x84A464), neve = false, contorno = Cor.rgb(0x18281C)) }
 
     /** Salgueiro-chorão, 32×40: a copa larga e as cortinas de folhas quase no chão. */
     val ARVORE_SALGUEIRO: Sprite by lazy {
@@ -158,7 +102,7 @@ object Natureza {
             }
         }
         contornar(img, Cor.rgb(0x18281E))
-        Objetos.sombra(img, 16, 37, 13, 2, Cor.rgb(0x22382F))
+        Objetos.sombra(img, 16, 37, 13, 2)
         Sprite.de(img)
     }
 
@@ -200,7 +144,7 @@ object Natureza {
             p.ponto(x - 1, y - 1, Paleta.MADEIRA3)
         }
         contornar(img, Cor.rgb(0x12301E))
-        Objetos.sombra(img, 17, 37, 9, 2, Cor.rgb(0x6E5230))
+        Objetos.sombra(img, 17, 37, 9, 2)
         Sprite.de(img)
     }
 
@@ -225,7 +169,7 @@ object Natureza {
             for ((x, y) in listOf(15 to 23, 16 to 24, 15 to 29, 17 to 18)) p.ponto(x, y, BRASA[1])
         }
         contornar(img, ESCURO)
-        Objetos.sombra(img, 16, 33, 9, 2, chao)
+        Objetos.sombra(img, 16, 33, 9, 2)
         return Sprite.de(img)
     }
 
@@ -235,55 +179,26 @@ object Natureza {
 
     // ---- Pedras -----------------------------------------------------------------------------------------
 
-    /** Rochedo de 32×32 (2×2 tiles), na pedra pedida. */
-    private fun rochedo(t: List<Int>, chao: Int, neve: Boolean = false, veios: List<Int>? = null): Sprite {
-        val img = Imagem(32, 32)
-        val p = Pincel(img)
-        p.esfera(16f, 20f, 14f, 10f, t, brilho = -0.05f)
-        p.esfera(11f, 14f, 8f, 8f, t, brilho = 0.04f)
-        p.esfera(22f, 17f, 7f, 7f, t)
-        p.linha(14, 11, 17, 21, t[0])
-        p.linha(17, 21, 15, 27, t[0])
-        p.linha(22, 13, 24, 19, t[1])
-        p.linha(24, 19, 23, 25, t[0])
-        if (veios != null) {
-            for ((x, y) in listOf(9 to 16, 10 to 17, 12 to 19, 20 to 22, 21 to 22, 25 to 17, 26 to 20, 8 to 23, 18 to 13)) p.ponto(x, y, veios[2])
-            for ((x, y) in listOf(10 to 16, 20 to 21, 25 to 18, 8 to 22)) p.ponto(x, y, veios[3])
-            for ((x, y) in listOf(11 to 18, 21 to 23, 26 to 21, 9 to 24)) p.ponto(x, y, veios[1])
-        }
-        if (neve) {
-            p.esfera(11f, 9f, 7f, 3.5f, NEVE)
-            p.esfera(22f, 12f, 5.5f, 2.5f, NEVE)
-        }
-        contornar(img, Paleta.CONTORNO)
-        Objetos.sombra(img, 16, 30, 13, 2, chao)
-        return Sprite.de(img)
-    }
+    /** Rochedo de 2×2 tiles, na pedra pedida. */
+    private fun rochedo(t: List<Int>, neve: Boolean = false, veios: List<Int>? = null, musgo: Boolean = false): Sprite =
+        Plantas.variadas { Plantas.rochedo(t, musgo, if (neve) NEVE else null, veios, semente = 5 + it * 9) }
 
-    val ROCHEDO_PARDO: Sprite by lazy { rochedo(PEDRA_PARDA, Cor.rgb(0x36402C)) }
-    val ROCHEDO_NEVADO: Sprite by lazy { rochedo(PEDRA_PARDA, Cor.rgb(0x36402C), neve = true) }
-    val ROCHEDO_DE_FERRO: Sprite by lazy { rochedo(PEDRA_PARDA, Cor.rgb(0x36402C), veios = FERRO) }
-    val ROCHEDO_DE_ARENITO: Sprite by lazy { rochedo(ARENITO, Cor.rgb(0x9A6A38)) }
-    val ROCHEDO_DE_GELO: Sprite by lazy { rochedo(cores(0x4C709C, 0x7CA4CC, 0xB4D4EC, 0xF0FAFF), Cor.rgb(0x7C96BC), neve = true) }
-    val ROCHEDO_DE_BASALTO: Sprite by lazy { rochedo(BASALTO, Cor.rgb(0x100C10), veios = BRASA) }
-    val ROCHEDO_DO_MAR: Sprite by lazy { rochedo(cores(0x343C48, 0x586470, 0x86929A, 0xB8C2C4), Cor.rgb(0x6E5230)) }
+    val ROCHEDO_PARDO: Sprite by lazy { rochedo(PEDRA_PARDA, musgo = true) }
+    val ROCHEDO_NEVADO: Sprite by lazy { rochedo(PEDRA_PARDA, neve = true) }
+    val ROCHEDO_DE_FERRO: Sprite by lazy { rochedo(PEDRA_PARDA, veios = FERRO) }
+    val ROCHEDO_DE_ARENITO: Sprite by lazy { rochedo(ARENITO) }
+    val ROCHEDO_DE_GELO: Sprite by lazy { rochedo(cores(0x4C709C, 0x7CA4CC, 0xB4D4EC, 0xF0FAFF), neve = true) }
+    val ROCHEDO_DE_BASALTO: Sprite by lazy { rochedo(BASALTO, veios = BRASA) }
+    val ROCHEDO_DO_MAR: Sprite by lazy { rochedo(cores(0x343C48, 0x586470, 0x86929A, 0xB8C2C4)) }
 
-    /** Pedra pequena, 16×16, na pedra pedida. */
-    private fun pedrinha(t: List<Int>, chao: Int): Sprite {
-        val img = Imagem(16, 16)
-        val p = Pincel(img)
-        p.esfera(8f, 10f, 6.5f, 4.5f, t)
-        p.esfera(6f, 8.5f, 3.5f, 2.5f, t, brilho = 0.12f)
-        contornar(img, Paleta.CONTORNO)
-        Objetos.sombra(img, 8, 15, 6, 1, chao)
-        return Sprite.de(img)
-    }
+    /** Pedra pequena, de 1 tile, na pedra pedida. */
+    private fun pedrinha(t: List<Int>): Sprite = Plantas.variadas { Plantas.pedra(t, semente = 9 + it * 6) }
 
-    val PEDRA_PARDA_: Sprite by lazy { pedrinha(PEDRA_PARDA, Cor.rgb(0x36402C)) }
-    val PEDRA_DE_ARENITO: Sprite by lazy { pedrinha(ARENITO, Cor.rgb(0x9A6A38)) }
-    val PEDRA_DE_BASALTO: Sprite by lazy { pedrinha(BASALTO, Cor.rgb(0x100C10)) }
-    val PEDRA_DE_GELO: Sprite by lazy { pedrinha(cores(0x4C709C, 0x7CA4CC, 0xB4D4EC, 0xF0FAFF), Cor.rgb(0x7C96BC)) }
-    val PEDRA_DOS_MORTOS: Sprite by lazy { pedrinha(cores(0x20222E, 0x3C4050, 0x626878, 0x989EB0), Cor.rgb(0x101420)) }
+    val PEDRA_PARDA_: Sprite by lazy { pedrinha(PEDRA_PARDA) }
+    val PEDRA_DE_ARENITO: Sprite by lazy { pedrinha(ARENITO) }
+    val PEDRA_DE_BASALTO: Sprite by lazy { pedrinha(BASALTO) }
+    val PEDRA_DE_GELO: Sprite by lazy { pedrinha(cores(0x4C709C, 0x7CA4CC, 0xB4D4EC, 0xF0FAFF)) }
+    val PEDRA_DOS_MORTOS: Sprite by lazy { pedrinha(cores(0x20222E, 0x3C4050, 0x626878, 0x989EB0)) }
 
     /** Cristais que saem do chão, 16×24 (1 tile) ou 32×36 (2×2), nas cores pedidas. */
     private fun cristais(largura: Int, altura: Int, pontas: List<IntArray>, t: List<Int>, chao: Int): Sprite {
@@ -310,7 +225,7 @@ object Natureza {
             }
         }
         contornar(img, Cor.misturar(t[0], Paleta.PRETO, 0.5f))
-        Objetos.sombra(img, largura / 2, altura - 2, largura / 2 - 3, 1, chao)
+        Objetos.sombra(img, largura / 2, altura - 2, largura / 2 - 3, 1)
         return Sprite.de(img)
     }
 
@@ -349,35 +264,26 @@ object Natureza {
             p.ponto(x, y, FERRO[k])
         }
         contornar(img, Paleta.CONTORNO)
-        Objetos.sombra(img, 8, 15, 6, 1, Cor.rgb(0x36402C))
+        Objetos.sombra(img, 8, 15, 6, 1)
         Sprite.de(img)
     }
 
     // ---- Plantas pequenas ---------------------------------------------------------------------------------
 
-    /** Moita, 16×16, na folhagem pedida. */
-    private fun moita(folhas: List<Int>, contorno: Int, chao: Int, frutos: Int? = null): Sprite {
-        val img = Imagem(16, 16)
-        val p = Pincel(img)
-        p.esfera(8f, 10f, 6.5f, 4.5f, folhas, brilho = -0.05f)
-        p.esfera(5.5f, 8.5f, 3.5f, 3f, folhas)
-        p.esfera(10.5f, 8f, 3.5f, 3f, folhas)
-        if (frutos != null) for ((x, y) in listOf(5 to 9, 9 to 7, 11 to 11, 7 to 12)) p.ponto(x, y, frutos)
-        contornar(img, contorno)
-        Objetos.sombra(img, 8, 15, 6, 1, chao)
-        return Sprite.de(img)
-    }
+    /** Moita, de 1 tile, na folhagem pedida. */
+    private fun moita(folhas: List<Int>, contorno: Int, frutos: Int? = null): Sprite =
+        Plantas.variadas { Plantas.moita(folhas, contorno, it, frutos) }
 
-    val MOITA_DA_MATA: Sprite by lazy { moita(PINHO, Cor.rgb(0x0A201E), Cor.rgb(0x143630), Cor.rgb(0x8CE8F0)) }
-    val MOITA_DE_OUTONO: Sprite by lazy { moita(OUTONO, Cor.rgb(0x4A1C10), Cor.rgb(0x3C4E20)) }
-    val MOITA_DO_BREJO: Sprite by lazy { moita(SALGUEIRO, Cor.rgb(0x18281E), Cor.rgb(0x22382F)) }
-    val MOITA_DA_SERRA: Sprite by lazy { moita(cores(0x44502C, 0x66743C, 0x8C9A54, 0xBCC880), Cor.rgb(0x2A321E), Cor.rgb(0x36402C)) }
-    val MOITA_DA_PRAIA: Sprite by lazy { moita(PALMA, Cor.rgb(0x12301E), Cor.rgb(0x1E5A3C), Cor.rgb(0xF06090)) }
-    val MOITA_SECA: Sprite by lazy { moita(cores(0x5C4424, 0x8A6C38, 0xB49454, 0xDCC484), Cor.rgb(0x3A2A18), Cor.rgb(0x9A6A38)) }
-    val MOITA_NEVADA: Sprite by lazy { moita(NEVE, Cor.rgb(0x5C7698), Cor.rgb(0x7C96BC), Cor.rgb(0xD83848)) }
-    val MOITA_LILAS: Sprite by lazy { moita(LILAS, Cor.rgb(0x2C2450), Cor.rgb(0x2C4048)) }
-    val MOITA_QUEIMADA: Sprite by lazy { moita(cores(0x181214, 0x302626, 0x4C3C38, 0x6C5A50), ESCURO, Cor.rgb(0x100C10), BRASA[2]) }
-    val MOITA_DOS_MORTOS: Sprite by lazy { moita(cores(0x3C1020, 0x6C1C30, 0xA83448, 0xF07880), Cor.rgb(0x1C0814), Cor.rgb(0x101420)) }
+    val MOITA_DA_MATA: Sprite by lazy { moita(PINHO, Cor.rgb(0x0A201E), Cor.rgb(0x8CE8F0)) }
+    val MOITA_DE_OUTONO: Sprite by lazy { moita(OUTONO, Cor.rgb(0x4A1C10)) }
+    val MOITA_DO_BREJO: Sprite by lazy { moita(SALGUEIRO, Cor.rgb(0x18281E)) }
+    val MOITA_DA_SERRA: Sprite by lazy { moita(cores(0x44502C, 0x66743C, 0x8C9A54, 0xBCC880), Cor.rgb(0x2A321E)) }
+    val MOITA_DA_PRAIA: Sprite by lazy { moita(PALMA, Cor.rgb(0x12301E), Cor.rgb(0xF06090)) }
+    val MOITA_SECA: Sprite by lazy { moita(cores(0x5C4424, 0x8A6C38, 0xB49454, 0xDCC484), Cor.rgb(0x3A2A18)) }
+    val MOITA_NEVADA: Sprite by lazy { moita(NEVE, Cor.rgb(0x5C7698), Cor.rgb(0xD83848)) }
+    val MOITA_LILAS: Sprite by lazy { moita(LILAS, Cor.rgb(0x2C2450)) }
+    val MOITA_QUEIMADA: Sprite by lazy { moita(cores(0x181214, 0x302626, 0x4C3C38, 0x6C5A50), ESCURO, BRASA[2]) }
+    val MOITA_DOS_MORTOS: Sprite by lazy { moita(cores(0x3C1020, 0x6C1C30, 0xA83448, 0xF07880), Cor.rgb(0x1C0814)) }
 
     /** Cogumelo, 16×16; com [brilho], as pintas acendem (os azuis do Bosque). */
     private fun cogumelo(chapeu: List<Int>, pintas: Int): Sprite {
@@ -390,7 +296,7 @@ object Natureza {
             val nx = (x + 0.5f - 8f) / 6.8f
             val ny = (y + 0.5f - 9f) / 7f
             if (nx * nx + ny * ny > 1f) continue
-            p.ponto(x, y, tomDaRampa(chapeu, 0.62f - nx * 0.4f - (ny + 0.5f) * 0.5f, x, y))
+            p.ponto(x, y, tomDaRampa(chapeu, 0.62f - nx * 0.4f - (ny + 0.5f) * 0.5f))
         }
         for ((x, y) in listOf(4 to 6, 5 to 6, 8 to 4, 11 to 7, 7 to 8)) p.ponto(x, y, pintas)
         // Um pequeno ao lado.
@@ -398,7 +304,7 @@ object Natureza {
         p.linhaH(11, 11, 4, chapeu[2])
         p.linhaH(12, 10, 2, chapeu[3])
         contornar(img, Cor.misturar(chapeu[0], Paleta.PRETO, 0.5f))
-        Objetos.sombra(img, 8, 15, 5, 1, Cor.rgb(0x143630))
+        Objetos.sombra(img, 8, 15, 5, 1)
         return Sprite.de(img)
     }
 
@@ -425,14 +331,14 @@ object Natureza {
             val nx = (x + 0.5f - 16f) / 14.5f
             val ny = (y + 0.5f - 17f) / 15f
             if (nx * nx + ny * ny > 1f) continue
-            p.ponto(x, y, tomDaRampa(chapeu, 0.66f - nx * 0.42f - (ny + 0.5f) * 0.45f, x, y))
+            p.ponto(x, y, tomDaRampa(chapeu, 0.66f - nx * 0.42f - (ny + 0.5f) * 0.45f))
         }
         for ((x, y, r) in listOf(Triple(9, 10, 2), Triple(18, 6, 2), Triple(24, 12, 2), Triple(15, 14, 1), Triple(6, 15, 1), Triple(13, 5, 1))) {
             p.circuloCheio(x, y, r, Cor.rgb(0xC8F8FF))
             p.ponto(x - 1, y - 1, Paleta.BRANCO)
         }
         contornar(img, Cor.rgb(0x0C1C38))
-        Objetos.sombra(img, 16, 35, 9, 2, Cor.rgb(0x143630))
+        Objetos.sombra(img, 16, 35, 9, 2)
         Sprite.de(img)
     }
 
@@ -458,7 +364,7 @@ object Natureza {
         p.ponto(7, 1, Cor.rgb(0xF05878))
         p.ponto(9, 2, Cor.rgb(0xF898A8))
         contornar(img, Cor.rgb(0x16301C))
-        Objetos.sombra(img, 8, 22, 6, 1, Cor.rgb(0x9A6A38))
+        Objetos.sombra(img, 8, 22, 6, 1)
         Sprite.de(img)
     }
 
@@ -521,7 +427,7 @@ object Natureza {
         }
         p.linhaV(8, 0, 4, t[2])
         contornar(img, Cor.rgb(0x3C3C58))
-        Objetos.sombra(img, 8, 22, 6, 1, Cor.rgb(0x1A1424))
+        Objetos.sombra(img, 8, 22, 6, 1)
         Sprite.de(img)
     }
 
@@ -531,7 +437,7 @@ object Natureza {
         val p = Pincel(img)
         for (y in 5..15) {
             val f = (y - 5) / 10f
-            p.linhaH(4, y, 26, tomDaRampa(TRONCO, 0.9f - f * 0.8f, y, 0, pontilhado = false))
+            p.linhaH(4, y, 26, tomDaRampa(TRONCO, 0.9f - f * 0.8f, macio = false))
         }
         for (x in 7..28 step 5) p.linhaH(x, 9 + x % 3, 3, Paleta.MADEIRA0)
         p.elipseCheia(4, 10, 3, 5, Paleta.MADEIRA3)
@@ -543,7 +449,7 @@ object Natureza {
             if (x % 2 == 0) p.ponto(x, 6, PINHO[1])
         }
         contornar(img, Paleta.MADEIRA0)
-        Objetos.sombra(img, 17, 16, 14, 1, Cor.rgb(0x143630))
+        Objetos.sombra(img, 17, 16, 14, 1)
         Sprite.de(img)
     }
 

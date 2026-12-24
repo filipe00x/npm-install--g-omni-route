@@ -149,27 +149,27 @@ internal fun Pincel.membro(x0: Float, y0: Float, x1: Float, y1: Float, g0: Float
         val cy = y0 + (y1 - y0) * t
         val r = (g0 + (g1 - g0) * t) / 2f
         if (r <= 0.62f) {
-            ponto(floor(cx).toInt(), floor(cy).toInt(), tomDaRampa(rampa, luz, 0, 0, pontilhado = false))
+            ponto(floor(cx).toInt(), floor(cy).toInt(), tomDaRampa(rampa, luz, macio = false))
             continue
         }
         for (y in floor(cy - r).toInt()..ceil(cy + r).toInt()) for (x in floor(cx - r).toInt()..ceil(cx + r).toInt()) {
             val nx = (x + 0.5f - cx) / r
             val ny = (y + 0.5f - cy) / r
             if (nx * nx + ny * ny > 1.02f) continue
-            ponto(x, y, tomDaRampa(rampa, luz - 0.2f * nx - 0.28f * ny, x, y, pontilhado = false))
+            ponto(x, y, tomDaRampa(rampa, luz - 0.2f * nx - 0.28f * ny, macio = false))
         }
     }
 }
 
 /** Uma bola do corpo: a [esfera] sem pontilhado, que em desenho pequeno vira sujeira. */
 internal fun Pincel.bola(cx: Float, cy: Float, rx: Float, ry: Float, rampa: List<Int>, brilho: Float = 0f) =
-    esfera(cx, cy, rx, ry, rampa, brilho, pontilhado = false)
+    esfera(cx, cy, rx, ry, rampa, brilho, macio = false)
 
 /** Um pedaço chapado, com a luz caindo da esquerda para a direita. */
 internal fun Pincel.placa(vertices: List<Pair<Float, Float>>, rampa: List<Int>, luz: Float = 0.75f, cai: Float = 0.03f) {
     val x0 = vertices.minOf { it.first }
     val y0 = vertices.minOf { it.second }
-    poligono(vertices) { x, y -> tomDaRampa(rampa, luz - cai * (x - x0) - cai * 0.6f * (y - y0), x, y, pontilhado = false) }
+    poligono(vertices) { x, y -> tomDaRampa(rampa, luz - cai * (x - x0) - cai * 0.6f * (y - y0), macio = false) }
 }
 
 /** Um chifre: nasce grosso em ([x0], [y0]) e acaba em ponta, curvado por ([mx], [my]). */
@@ -338,7 +338,7 @@ internal fun Pincel.asa(x: Float, y: Float, lado: Float, aberta: Float, tamanho:
         }
         add(x + lado * tamanho * 0.08f to y + tamanho * 0.3f)
     }
-    poligono(contorno) { px, py -> tomDaRampa(pele, 0.72f - 0.55f * abs(px - x) / tamanho, px, py, pontilhado = false) }
+    poligono(contorno) { px, py -> tomDaRampa(pele, 0.72f - 0.55f * abs(px - x) / tamanho, macio = false) }
     linha(x.toInt(), y.toInt(), punhoX.roundToInt(), punhoY.roundToInt(), osso)
     for (q in pontas) linha(punhoX.roundToInt(), punhoY.roundToInt(), q.first.roundToInt(), q.second.roundToInt(), osso)
 }
@@ -394,5 +394,5 @@ internal fun bichoComCorpoDeGente(
 internal fun banho(rampa: List<Int>, forca: Float): (Int) -> Int = { c ->
     val luz = (Cor.vermelho(c) * 0.35f + Cor.verde(c) * 0.5f + Cor.azul(c) * 0.15f) / 255f
     val alfa = Cor.alfa(c)
-    Cor.comAlfa(Cor.misturar(c, tomDaRampa(rampa, luz * 1.1f, 0, 0, pontilhado = false), forca), alfa)
+    Cor.comAlfa(Cor.misturar(c, tomDaRampa(rampa, luz * 1.1f, macio = false), forca), alfa)
 }

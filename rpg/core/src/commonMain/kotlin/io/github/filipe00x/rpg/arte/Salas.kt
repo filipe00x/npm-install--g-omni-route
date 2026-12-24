@@ -47,7 +47,7 @@ object Salas {
                 val n = (x - 7.5f) / 5f
                 val sulco = if (x % 3 == 0) -0.12f else 0f
                 val comeco = if (quebrada) topo + ruido(x, 3, 17) % 5 else topo
-                for (y in comeco until h - 5) p.ponto(x, y, tomDaRampa(a.pedra, 0.68f - 0.4f * n + sulco, x, y))
+                for (y in comeco until h - 5) p.ponto(x, y, tomDaRampa(a.pedra, 0.68f - 0.4f * n + sulco))
             }
             if (!quebrada) {
                 p.retangulo(1, 2, 14, 4, a.pedra[3])
@@ -123,8 +123,8 @@ object Salas {
         val a = de(c)
         Obra.peca(32, 54) { p ->
             // O espaldar, com as pontas.
-            p.poligono(listOf(6f to 40f, 5f to 12f, 10f to 6f, 16f to 0f, 22f to 6f, 27f to 12f, 26f to 40f)) { x, y -> tomDaRampa(a.pedra, 0.62f - 0.022f * (x - 8) - if (y % 6 == 0) 0.12f else 0f, x, y) }
-            p.poligono(listOf(9f to 38f, 9f to 14f, 16f to 7f, 23f to 14f, 23f to 38f)) { x, y -> tomDaRampa(a.telhado, 0.55f - 0.02f * (x - 12) + if ((x + y) % 5 == 0) 0.12f else 0f, x, y) }
+            p.poligono(listOf(6f to 40f, 5f to 12f, 10f to 6f, 16f to 0f, 22f to 6f, 27f to 12f, 26f to 40f)) { x, y -> tomDaRampa(a.pedra, 0.62f - 0.022f * (x - 8) - if (y % 6 == 0) 0.12f else 0f) }
+            p.poligono(listOf(9f to 38f, 9f to 14f, 16f to 7f, 23f to 14f, 23f to 38f)) { x, y -> tomDaRampa(a.telhado, 0.55f - 0.02f * (x - 12) + if ((x + y) % 5 == 0) 0.12f else 0f) }
             for (x in listOf(5, 26)) {
                 p.linhaV(x, 10, 30, a.detalhe[2])
                 p.esfera(x + 0.5f, 9f, 2.4f, 2.4f, a.detalhe)
@@ -209,7 +209,7 @@ object Salas {
         val a = Alvenaria(Obra.cores(0x4A4044, 0x70646A, 0x988C8E, 0xBCB2AE, 0xDCD4CC), Obra.ANAO.telhado, OURO, Obra.ANAO.luz)
         Obra.peca(48, 58) { p ->
             // A coifa, que afina para o alto.
-            p.poligono(listOf(12f to 0f, 36f to 0f, 43f to 24f, 5f to 24f)) { x, y -> tomDaRampa(a.pedra, 0.66f - 0.012f * (x - 6) - if (y % 6 == 5 || (x + y / 6 * 5) % 10 == 0) 0.2f else 0f, x, y, pontilhado = false) }
+            p.poligono(listOf(12f to 0f, 36f to 0f, 43f to 24f, 5f to 24f)) { x, y -> tomDaRampa(a.pedra, 0.66f - 0.012f * (x - 6) - if (y % 6 == 5 || (x + y / 6 * 5) % 10 == 0) 0.2f else 0f, macio = false) }
             // As ombreiras e a boca escura.
             Obra.parede(p, 4, 28, 40, 28, a, bloco = 9, fiada = 6)
             for (y in 34 until 56) for (x in 13 until 35) {

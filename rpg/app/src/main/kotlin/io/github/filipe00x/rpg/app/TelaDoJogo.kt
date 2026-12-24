@@ -5,12 +5,15 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
 import android.graphics.Rect
 import android.os.Build
 import android.view.Choreographer
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowInsets
+import io.github.filipe00x.rpg.gfx.CamadaDeLuz
 import io.github.filipe00x.rpg.gfx.Imagem
 import io.github.filipe00x.rpg.jogo.Evento
 import io.github.filipe00x.rpg.jogo.Jogo
@@ -44,14 +47,23 @@ class TelaDoJogo(
     private var barraDeCima = 0
     private var barraDeBaixo = 0
 
-    private var bitmapDaTela: Bitmap? = null
-    private val bitmapsDoMundo = mutableMapOf<Int, Bitmap>()
+    /** Uma camada do quadro: o bitmap dela e o que está nele, para saber se o quadro novo mudou alguma coisa. */
+    private class Camada(largura: Int, altura: Int) {
+        val bitmap: Bitmap = Bitmap.createBitmap(largura, altura, Bitmap.Config.ARGB_8888)
+        val copia = IntArray(largura * altura)
+    }
 
-    /** O que está em cada bitmap, para saber se o quadro novo mudou alguma coisa. */
-    private var copiaDaTela = IntArray(0)
-    private var copiaDoMundo = IntArray(0)
+    /** O mundo numa escala (a do mapa, a da luta e a das cenas têm tamanhos diferentes), com as duas imagens da luz. */
+    private class Mundo(val imagem: Camada, val vezes: Camada?, val mais: Camada?)
+
+    private var tela: Camada? = null
+    private val mundos = mutableMapOf<Int, Mundo>()
     private var temMundo = false
     private var escalaDoMundo = 0
+
+    /** Onde a luz começa, em pixels da tela: até uma célula dela antes do canto. */
+    private var luzX = 0
+    private var luzY = 0
 
     /** Passa o próximo quadro para os bitmaps mesmo se ele parecer igual (o jogo ou os bitmaps são novos). */
     private var forcar = true
@@ -59,6 +71,16 @@ class TelaDoJogo(
         isFilterBitmap = false
         isAntiAlias = false
         isDither = false
+    }
+
+    /** A luz é ampliada macia: primeiro multiplica as cores do mundo, depois soma o clarão. */
+    private val pincelQueMultiplica = Paint().apply {
+        isFilterBitmap = true
+        xfermode = PorterDuffXfermode(PorterDuff.Mode.MULTIPLY)
+    }
+    private val pincelQueSoma = Paint().apply {
+        isFilterBitmap = true
+        xfermode = PorterDuffXfermode(PorterDuff.Mode.ADD)
     }
     private val origem = Rect()
     private val destino = Rect()
@@ -129,8 +151,8 @@ class TelaDoJogo(
         }
         ap = novo
         jogo = Jogo(novo, salvo)
-        bitmapDaTela = Bitmap.createBitmap(novo.largura, novo.altura, Bitmap.Config.ARGB_8888)
-        bitmapsDoMundo.clear()
+        tela = Camada(novo.largura, novo.altura)
+        mundos.clear()
         forcar = true
         if (preparar()) invalidate()
     }
@@ -187,42 +209,45 @@ class TelaDoJogo(
      */
     private fun preparar(): Boolean {
         val j = jogo ?: return false
-        val bt = bitmapDaTela ?: return false
+        val daTela = tela ?: return false
         val q = j.quadro()
         val mundo = q.mundo
         var mudou = forcar || (mundo != null) != temMundo
         forcar = false
         temMundo = mundo != null
         if (mundo != null) {
-            // Cada escala do mundo (a do mapa e a da luta) tem o bitmap dela, do tamanho da imagem.
-            val bm = bitmapsDoMundo.getOrPut(q.escalaDoMundo) {
-                Bitmap.createBitmap(mundo.largura, mundo.altura, Bitmap.Config.ARGB_8888)
+            val luz = q.luz
+            val m = mundos.getOrPut(q.escalaDoMundo) {
+                Mundo(Camada(mundo.largura, mundo.altura), luz?.let { Camada(it.largura, it.altura) }, luz?.let { Camada(it.largura, it.altura) })
             }
             if (escalaDoMundo != q.escalaDoMundo) {
                 escalaDoMundo = q.escalaDoMundo
                 mudou = true
             }
-            if (copiaDoMundo.size != mundo.largura * mundo.altura) {
-                copiaDoMundo = IntArray(mundo.largura * mundo.altura)
-                mudou = true
+            if (copiar(mundo, m.imagem, opaca = true, sempre = mudou)) mudou = true
+            if (luz != null && m.vezes != null && m.mais != null) {
+                val x = (luz.x0 - luz.cameraX) * escalaDoMundo
+                val y = (luz.y0 - luz.cameraY) * escalaDoMundo
+                if (x != luzX || y != luzY) {
+                    luzX = x
+                    luzY = y
+                    mudou = true
+                }
+                if (copiar(luz.vezes, m.vezes, opaca = true, sempre = mudou)) mudou = true
+                if (copiar(luz.mais, m.mais, opaca = true, sempre = mudou)) mudou = true
             }
-            if (copiar(mundo, bm, copiaDoMundo, opaca = true, sempre = mudou)) mudou = true
         }
-        val n = q.tela.largura * q.tela.altura
-        if (copiaDaTela.size != n) {
-            copiaDaTela = IntArray(n)
-            mudou = true
-        }
-        if (copiar(q.tela, bt, copiaDaTela, opaca = mundo == null, sempre = mudou)) mudou = true
+        if (copiar(q.tela, daTela, opaca = mundo == null, sempre = mudou)) mudou = true
         return mudou
     }
 
     /**
-     * Passa a imagem do jogo para o bitmap, se ela mudou desde a [copia] (ou [sempre]). A camada de baixo
-     * vai opaca; a interface da luta, com o alfa. Diz se mudou.
+     * Passa a imagem do jogo para a [camada], se ela mudou (ou [sempre]). As de baixo vão opacas; a interface por cima
+     * do mundo, com o alfa. Diz se mudou.
      */
-    private fun copiar(img: Imagem, b: Bitmap, copia: IntArray, opaca: Boolean, sempre: Boolean): Boolean {
+    private fun copiar(img: Imagem, camada: Camada, opaca: Boolean, sempre: Boolean): Boolean {
         val px = img.pixels
+        val copia = camada.copia
         val mascara = if (opaca) OPACO else 0
         var mudou = sempre
         for (i in copia.indices) {
@@ -232,24 +257,30 @@ class TelaDoJogo(
                 mudou = true
             }
         }
-        if (mudou) b.setPixels(copia, 0, img.largura, 0, 0, img.largura, img.altura)
+        if (mudou) camada.bitmap.setPixels(copia, 0, img.largura, 0, 0, img.largura, img.altura)
         return mudou
     }
 
     override fun onDraw(canvas: Canvas) {
         val a = ap ?: return
-        val bt = bitmapDaTela ?: return
-        val bm = bitmapsDoMundo[escalaDoMundo]
-        if (temMundo && bm != null) {
-            origem.set(0, 0, bm.width, bm.height)
-            destino.set(0, 0, bm.width * escalaDoMundo, bm.height * escalaDoMundo)
-            canvas.drawBitmap(bm, origem, destino, pincel)
+        val daTela = tela ?: return
+        val m = mundos[escalaDoMundo]
+        if (temMundo && m != null) {
+            desenhar(canvas, m.imagem.bitmap, 0, 0, escalaDoMundo, pincel)
+            val porCelula = escalaDoMundo * CamadaDeLuz.CELULA
+            m.vezes?.let { desenhar(canvas, it.bitmap, luzX, luzY, porCelula, pincelQueMultiplica) }
+            m.mais?.let { desenhar(canvas, it.bitmap, luzX, luzY, porCelula, pincelQueSoma) }
         } else {
             canvas.drawColor(Color.BLACK)
         }
-        origem.set(0, 0, a.largura, a.altura)
-        destino.set(a.sobraX, a.sobraY, a.sobraX + a.largura * a.escala, a.sobraY + a.altura * a.escala)
-        canvas.drawBitmap(bt, origem, destino, pincel)
+        desenhar(canvas, daTela.bitmap, a.sobraX, a.sobraY, a.escala, pincel)
+    }
+
+    /** O bitmap [b] inteiro, ampliado [vezes] vezes, com o canto em ([x], [y]). */
+    private fun desenhar(canvas: Canvas, b: Bitmap, x: Int, y: Int, vezes: Int, pincel: Paint) {
+        origem.set(0, 0, b.width, b.height)
+        destino.set(x, y, x + b.width * vezes, y + b.height * vezes)
+        canvas.drawBitmap(b, origem, destino, pincel)
     }
 
     // ---- Os toques, a coroa e o voltar ---------------------------------------------------------------

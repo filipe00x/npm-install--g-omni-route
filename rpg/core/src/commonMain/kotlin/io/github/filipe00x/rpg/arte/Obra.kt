@@ -82,9 +82,9 @@ internal object Obra {
         val v = luz + variacao
         return when {
             // A junta, escura; a quina de cima, clara.
-            dentroY == fiada - 1 || dentroX == bloco - 1 -> tomDaRampa(cores, v - 0.24f, x, y, pontilhado = false)
-            dentroY == 0 -> tomDaRampa(cores, v + 0.14f, x, y, pontilhado = false)
-            else -> tomDaRampa(cores, v, x, y, pontilhado = false)
+            dentroY == fiada - 1 || dentroX == bloco - 1 -> tomDaRampa(cores, v - 0.24f, macio = false)
+            dentroY == 0 -> tomDaRampa(cores, v + 0.14f, macio = false)
+            else -> tomDaRampa(cores, v, macio = false)
         }
     }
 
@@ -94,8 +94,8 @@ internal object Obra {
             val v = luz - 0.1f * xx / w - 0.06f * yy / h
             p.ponto(x + xx, y + yy, bloco(a.pedra, v, xx, yy, bloco, fiada, semente))
         }
-        p.linhaV(x, y, h, tomDaRampa(a.pedra, luz + 0.2f, 0, 0, false))
-        p.linhaV(x + w - 1, y, h, tomDaRampa(a.pedra, luz - 0.4f, 0, 0, false))
+        p.linhaV(x, y, h, tomDaRampa(a.pedra, luz + 0.2f, macio = false))
+        p.linhaV(x + w - 1, y, h, tomDaRampa(a.pedra, luz - 0.4f, macio = false))
     }
 
     /** Uma torre redonda: a mesma parede, com a luz correndo em volta dela. */
@@ -138,7 +138,7 @@ internal object Obra {
             for (x in x0..x1) {
                 val n = if (m < 0.5f) 0f else ((x + 0.5f - cx) / m).coerceIn(-1f, 1f)
                 val telha = if ((y - topo) % 4 == 3) -0.16f else if ((x + (y - topo) / 4 * 2) % 4 == 0) -0.08f else 0f
-                p.ponto(x, y, tomDaRampa(a.telhado, 0.66f - 0.5f * n + telha, x, y))
+                p.ponto(x, y, tomDaRampa(a.telhado, 0.66f - 0.5f * n + telha))
             }
         }
         p.linhaH((cx - meia).toInt(), base - 1, (2 * meia).toInt() + 1, a.telhado[0])
@@ -205,7 +205,7 @@ internal object Obra {
             // A ponta: um V invertido no meio.
             if (yy >= h - w / 2 && yy - (h - w / 2) > bico * (w / 2)) continue
             val dobra = if ((xx + yy / 6) % 4 == 0) -0.18f else if ((xx + yy / 6) % 4 == 2) 0.14f else 0f
-            p.ponto(x + xx, y + yy, tomDaRampa(pano, 0.6f - 0.12f * xx / w + dobra, x + xx, y + yy, pontilhado = false))
+            p.ponto(x + xx, y + yy, tomDaRampa(pano, 0.6f - 0.12f * xx / w + dobra, macio = false))
         }
         p.linhaH(x - 1, y - 1, w + 2, Paleta.OURO1)
         p.ponto(x - 1, y - 1, Paleta.OURO3)

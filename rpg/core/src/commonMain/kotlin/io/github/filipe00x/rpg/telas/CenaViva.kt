@@ -36,6 +36,7 @@ class CenaViva(
 
     private val mapa get() = palco.mapa
     private val vida = VidaDoMapa(palco.mapa)
+    private val iluminacao = Iluminacao(palco.mapa)
     private val focos by lazy { Focos(palco.mapa, palco.heroi.x.roundToInt(), palco.heroi.y.roundToInt()) }
     private val emChamas get() = luz == Luz.CHAMAS || luz == Luz.FEIXE
 
@@ -70,13 +71,16 @@ class CenaViva(
         palco.atualizar(dt, escrevendo)
     }
 
-    /** A cena inteira, sem a caixa: por baixo dela, no celular, o painel cobre o resto. */
+    /** Se há um mundo na tela: no cartão do capítulo, não. */
+    val temMundo: Boolean get() = momento != Momento.CAPITULO
+
+    /** O que vai por cima do mundo ([desenharMundo]), sem a caixa: no celular, o painel dela cobre o resto. */
     fun desenhar(p: Pincel) {
         if (momento == Momento.CAPITULO) {
             cartao!!.desenhar(p, ap, t)
             return
         }
-        cenario(p)
+        porCima(p)
         if (momento == Momento.LUGAR) titulo?.desenhar(p, ap, t)
         // Depois do cartão, a cena clareia do preto.
         if (cartao != null && momento == Momento.LUGAR && t < 0.4f) {
@@ -99,15 +103,24 @@ class CenaViva(
         return e.x.roundToInt() - cam.esquerda to (e.y - e.noAr()).roundToInt() - cam.topo
     }
 
-    private fun cenario(p: Pincel) {
-        val w = ap.largura
-        val h = ap.altura
+    /** A camada do mundo: o mapa com quem está em cena e a luz dele, em pixels do tamanho dos da interface. */
+    fun desenharMundo(p: Pincel) {
+        val w = p.alvo.largura
+        val h = p.alvo.altura
         val cam = camera()
         val tempo = palco.t
         val doFogo = palco.tempoDoFogo
         val noFeixe = luz == Luz.FEIXE
         val gente = palco.emCena + palco.heroi
         p.retangulo(0, 0, w, h, Paleta.PRETO)
+        p.luz?.let { l ->
+            val luzes = if (emChamas) focos.lumes(cam, w, h, palco.fogo.valor) else emptyList()
+            LuzViva.comecar(
+                l, iluminacao, luz, mapa, tempo, doFogo, w, h, cam, luzes + palco.luzes, palco.heroi.x.roundToInt(), palco.heroi.y.roundToInt(),
+                palco.fogo.valor, palco.noite.valor,
+            )
+            for (e in gente) if (e.visivel && !e.voa) iluminacao.sombraDeQuemAnda(l, e.x, e.y)
+        }
         VistaDoMapa.desenhar(
             p, mapa, 0, 0, w, h, cam, heroi = null,
             noChao = { q ->
@@ -121,18 +134,30 @@ class CenaViva(
                 if (emChamas && palco.fogo.valor > 0.05f) focos.fumacas(q, doFogo, cam, w, h, palco.fogo.valor)
             },
             trocar = { o -> palco.trocas[o.sprite]?.invoke() ?: vida.aoVento(o, doFogo) },
+            tempo = doFogo,
         )
-        val luzes = if (emChamas) focos.lumes(cam, w, h, palco.fogo.valor) else emptyList()
-        LuzViva.desenhar(p, luz, mapa, tempo, doFogo, w, h, cam, luzes + palco.luzes, palco.heroi.x.roundToInt(), palco.heroi.y.roundToInt(), palco.fogo.valor, palco.noite.valor)
         if (noFeixe) feixe(p, cam, w, h)
         if (palco.memoria.valor > 0f) lembranca(p, w, h, palco.memoria.valor)
+    }
+
+    /** Por cima da luz: o que brilha por si (as fagulhas, as magias da cena), as lembranças e os balões. */
+    private fun porCima(p: Pincel) {
+        val w = ap.largura
+        val h = ap.altura
+        val cam = camera()
+        LuzViva.porCima(p, luz, mapa, palco.t, palco.tempoDoFogo, w, h, cam, palco.fogo.valor)
+        if (luz == Luz.FEIXE) poDeLuz(p, cam)
         p.deslocado(-cam.esquerda, -cam.topo) {
             palco.lembrancas(p)
-            for (e in palco.efeitos) if (e.camada == CamadaDoPalco.LUZ) e.desenho(p, tempo - e.inicio)
+            p.brilhando(0.8f) { for (e in palco.efeitos) if (e.camada == CamadaDoPalco.LUZ) e.desenho(p, palco.t - e.inicio) }
             palco.baloes(p)
         }
         if (palco.clarao.valor > 0f) Cinema.camada(p, w, h, Paleta.BRANCO, palco.clarao.valor)
     }
+
+    /** A meia largura do facho da Deusa no chão, em pixels. */
+    private fun meiaDoFeixe(): Float =
+        15f * Cinema.suave(palco.feixe.valor) * (1f + 0.05f * sin(palco.t * 2.4f)) * (1f - 0.55f * palco.zanga.valor)
 
     /**
      * A luz da Deusa: o mundo parado perde a cor, menos dentro do facho que desce sobre o herói. O herói vem por
@@ -141,36 +166,50 @@ class CenaViva(
     private fun feixe(p: Pincel, cam: Camera, w: Int, h: Int) {
         val aberto = palco.feixe.valor
         val parado = palco.parado.valor
-        val zanga = palco.zanga.valor
+        val hx = palco.heroi.x.roundToInt() - cam.esquerda
+        val hy = palco.heroi.y.roundToInt() - cam.topo
+        val meia = meiaDoFeixe()
+        // O facho abre um pouco para baixo e se apaga aos poucos nas beiras.
+        fun dentro(x: Int, y: Int): Float {
+            if (aberto <= 0f || y > hy + 5) return 0f
+            val largo = meia * (0.72f + 0.42f * (y / hy.coerceAtLeast(1).toFloat()).coerceAtMost(1f))
+            return (1f - (abs(x + 0.5f - hx) - largo) / 6f).coerceIn(0f, 1f)
+        }
+        if (parado > 0.01f) p.filtrar(0, 0, w, h) { cor, x, y ->
+            val cinza = (Cor.vermelho(cor) * 3 + Cor.verde(cor) * 6 + Cor.azul(cor)) / 10
+            val frio = Cor.rgb(((cinza * 62 / 100) shl 16) or ((cinza * 74 / 100) shl 8) or minOf(255, cinza * 104 / 100 + 14))
+            Cor.misturar(cor, frio, parado * 0.88f * (1f - dentro(x, y)))
+        }
+        p.luz?.let { l ->
+            val tempo = palco.t
+            l.abrir { x, y -> dentro(x - cam.esquerda, y - cam.topo) * 0.8f }
+            l.clarear(if (palco.zanga.valor > 0.3f) LUZ_ZANGADA else LUZ) { x, y ->
+                val f = dentro(x - cam.esquerda, y - cam.topo)
+                if (f <= 0f) 0f else f * (0.3f + 0.05f * sin(x * 0.35f + tempo * 2f))
+            }
+            // A poça de luz no chão e o halo do herói.
+            l.luz(palco.heroi.x, palco.heroi.y - 8f, 40f * aberto, LUZ, 1f, 0.25f)
+        }
+        p.deslocado(-cam.esquerda, -cam.topo) { palco.desenharHeroi(p) }
+    }
+
+    /** O pó de luz que desce devagar pelo facho, as penas e a borda da poça de luz. */
+    private fun poDeLuz(p: Pincel, cam: Camera) {
+        val aberto = palco.feixe.valor
+        if (aberto <= 0f) return
         val hx = palco.heroi.x.roundToInt() - cam.esquerda
         val hy = palco.heroi.y.roundToInt() - cam.topo
         val t = palco.t
-        val meia = 15f * Cinema.suave(aberto) * (1f + 0.05f * sin(t * 2.4f)) * (1f - 0.55f * zanga)
-        if (parado > 0.01f || aberto > 0f) p.filtrar(0, 0, w, h) { cor, x, y ->
-            // O facho abre um pouco para baixo, e as beiras dele se desfazem em pontos.
-            val largo = meia * (0.72f + 0.42f * (y / hy.coerceAtLeast(1).toFloat()).coerceAtMost(1f))
-            val fora = if (y > hy + 5) 9f else (abs(x + 0.5f - hx) - largo) / 5f
-            val dentro = if (aberto <= 0f) 0f else (1f - fora).coerceIn(0f, 1f)
-            val cinza = (Cor.vermelho(cor) * 3 + Cor.verde(cor) * 6 + Cor.azul(cor)) / 10
-            val frio = Cor.rgb(((cinza * 62 / 100) shl 16) or ((cinza * 74 / 100) shl 8) or minOf(255, cinza * 104 / 100 + 14))
-            val base = if (parado > 0f) Cor.misturar(cor, frio, parado * 0.88f * (1f - dentro)) else cor
-            if (dentro > Cinema.limiar(x, y) * 0.6f) Cor.misturar(base, if (zanga > 0.3f) LUZ_ZANGADA else LUZ, dentro * (0.34f + 0.05f * sin(x * 0.7f + t * 3f))) else base
+        val meia = meiaDoFeixe()
+        val cores = if (palco.zanga.valor > 0.3f) CORES_DA_ZANGA else CORES_DA_LUZ
+        for (i in 0 until 26) {
+            val f = (t * (0.12f + 0.12f * Cinema.sorte(i, 21)) + Cinema.sorte(i, 22)) % 1f
+            val x = hx + ((Cinema.sorte(i, 23) - 0.5f) * 2f * meia * 0.9f + sin(t * 1.7f + i) * 2f).roundToInt()
+            val y = (f * (hy + 2)).roundToInt()
+            val a = (255 * aberto * minOf(1f, f * 5f, (1f - f) * 5f)).toInt()
+            if (i % 5 == 0) pena(p, x, y, t + i, Cor.comAlfa(Paleta.BRANCO, a)) else p.ponto(x, y, Cor.comAlfa(cores[if (i % 3 == 0) 4 else 3], a))
         }
-        if (aberto > 0f) {
-            val cores = if (zanga > 0.3f) CORES_DA_ZANGA else CORES_DA_LUZ
-            // O pó de luz que desce devagar pelo facho, e as penas.
-            for (i in 0 until 26) {
-                val f = (t * (0.12f + 0.12f * Cinema.sorte(i, 21)) + Cinema.sorte(i, 22)) % 1f
-                val x = hx + ((Cinema.sorte(i, 23) - 0.5f) * 2f * meia * 0.9f + sin(t * 1.7f + i) * 2f).roundToInt()
-                val y = (f * (hy + 2)).roundToInt()
-                val a = (255 * aberto * minOf(1f, f * 5f, (1f - f) * 5f)).toInt()
-                if (i % 5 == 0) pena(p, x, y, t + i, Cor.comAlfa(Paleta.BRANCO, a)) else p.ponto(x, y, Cor.comAlfa(cores[if (i % 3 == 0) 4 else 3], a))
-            }
-            // A poça de luz no chão.
-            Cinema.anel(p, hx, hy + 1, meia * 1.05f, meia * 0.36f, 1f, Cor.comAlfa(cores[4], (200 * aberto).toInt()))
-            Cinema.brilho(p, hx.toFloat(), hy - 8f, 20f * aberto, cores[3], 0.35f)
-        }
-        p.deslocado(-cam.esquerda, -cam.topo) { palco.desenharHeroi(p) }
+        Cinema.anel(p, hx, hy + 1, meia * 1.05f, meia * 0.36f, 1f, Cor.comAlfa(cores[4], (150 * aberto).toInt()))
     }
 
     /** O mundo de agora recua para a lembrança aparecer: perde a cor e escurece nas beiras. */

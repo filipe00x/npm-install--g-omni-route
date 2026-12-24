@@ -3,6 +3,7 @@ package io.github.filipe00x.rpg.telas
 import io.github.filipe00x.rpg.arte.Solo
 import io.github.filipe00x.rpg.arte.TILE
 import io.github.filipe00x.rpg.arte.ruido
+import io.github.filipe00x.rpg.gfx.CamadaDeLuz
 import io.github.filipe00x.rpg.gfx.Cor
 import io.github.filipe00x.rpg.gfx.Pincel
 import io.github.filipe00x.rpg.mundo.Clima
@@ -21,7 +22,10 @@ internal object Fogo {
     val CORES = intArrayOf(Cor.rgb(0x701808), Cor.rgb(0xC83010), Cor.rgb(0xF07820), Cor.rgb(0xFFC048), Cor.rgb(0xFFF4B0))
 
     /** Uma labareda com o pé em ([cx], [base]): larga embaixo, lambe para cima e se rasga na ponta. */
-    fun labareda(p: Pincel, cx: Int, base: Int, altura: Float, t: Float, semente: Int, cores: IntArray = CORES) {
+    fun labareda(p: Pincel, cx: Int, base: Int, altura: Float, t: Float, semente: Int, cores: IntArray = CORES) =
+        p.brilhando(0.7f) { lingua(p, cx, base, altura, t, semente, cores) }
+
+    private fun lingua(p: Pincel, cx: Int, base: Int, altura: Float, t: Float, semente: Int, cores: IntArray) {
         val alto = altura * (0.86f + 0.14f * sin(t * 9f + semente * 1.7f) + 0.06f * sin(t * 23f + semente))
         if (alto < 2f) return
         val largura = 1.2f + altura * 0.27f
@@ -53,6 +57,7 @@ internal object Fogo {
             val cor = if (k < 0.35f) CORES[3] else if (k < 0.7f) CORES[2] else CORES[1]
             val a = (255 * (1f - k)).toInt()
             p.ponto(x.roundToInt(), y.roundToInt(), Cor.comAlfa(cor, a))
+            p.halo(x, y, 5f, cor, 0.4f * (1f - k))
             if (i % 3 == 0 && k < 0.6f) p.ponto(x.roundToInt() + 1, y.roundToInt(), Cor.comAlfa(cor, a / 2))
             if (i % 7 == 0 && k < 0.5f) {
                 p.ponto(x.roundToInt(), y.roundToInt() - 1, Cor.comAlfa(cor, a))
@@ -166,84 +171,59 @@ internal object LuzViva {
     private val ROXO_DO_FOGO = Cor.rgb(0x200A1C)
 
     /**
-     * A luz por cima do mapa já desenhado, numa área de [largura]×[altura] a partir do (0, 0) do pincel. [luzes] são os
-     * focos de luz da cena (as chamas, uma fogueira) e ([hx], [hy]), o herói no mapa: a noite nunca o esconde. O fogo
-     * tem o tempo dele, [doFogo], que pode parar, e o tamanho do incêndio, [fogo], de 0 a 1. No entardecer, [noite] diz o
-     * quanto o sol já se pôs.
+     * Começa a luz de um quadro da cena. [luzes] são os focos de luz dela (as chamas, uma fogueira) e ([hx], [hy]), o
+     * herói no mapa: a noite nunca o esconde. O fogo tem o tempo dele, [doFogo], que pode parar, e o tamanho do
+     * incêndio, [fogo], de 0 a 1. No entardecer, [noite] diz o quanto o sol já se pôs.
      */
-    fun desenhar(
-        p: Pincel, luz: Luz, mapa: MapaRegiao, t: Float, doFogo: Float, largura: Int, altura: Int, camera: Camera,
+    fun comecar(
+        l: CamadaDeLuz, iluminacao: Iluminacao, luz: Luz, mapa: MapaRegiao, t: Float, doFogo: Float, largura: Int, altura: Int, camera: Camera,
         luzes: List<Lume>, hx: Int, hy: Int, fogo: Float = 1f, noite: Float = 0f,
     ) {
         val amb = mapa.ambientacao
         val doHeroi = Lume(hx, hy - 10, 0, 46)
         when (luz) {
             Luz.DIA -> {
-                Ambiente.clima(p, if (amb.clima == Clima.LIMPO && !mapa.interior) Clima.NUVENS else amb.clima, t, largura, altura, camera)
-                if (amb.penumbra > 0) {
-                    // Numa conversa, a caverna é mais escura do que no passeio: a luz fica em quem está em cena.
-                    val escuro = if (mapa.interior) minOf(170, amb.penumbra + 44) else amb.penumbra
-                    Ambiente.penumbra(p, escuro, amb.corDaPenumbra ?: AZUL_DA_NOITE, amb.lumes + luzes + doHeroi, t, largura, altura, camera)
-                }
+                // Numa conversa, a caverna é mais escura do que no passeio: a luz fica em quem está em cena.
+                val escuro = if (mapa.interior && amb.penumbra > 0) minOf(170, amb.penumbra + 44) else amb.penumbra
+                iluminacao.comecar(l, camera, largura, altura, t, clima(mapa), escuro)
+                iluminacao.acender(l, amb.lumes + luzes + doHeroi, t, escuro)
             }
             Luz.ENTARDECER -> {
-                solBaixo(p, largura, altura)
-                if (noite < 1f) raiosDoSol(p, t, largura, altura, 1f - noite)
-                if (noite > 0f) crepusculo(p, largura, altura, noite)
-                for ((i, l) in luzes.withIndex()) {
-                    val pulso = 1f + 0.06f * sin(t * 6f + i * 1.7f)
-                    Cinema.brilho(p, (l.x - camera.esquerda).toFloat(), (l.y - camera.topo).toFloat(), l.raio * pulso, l.cor, 0.42f)
-                }
-                poeiraDeOuro(p, t, largura, altura, camera)
+                val veu = (70 * noite).toInt()
+                iluminacao.comecar(l, camera, largura, altura, t, Clima.LIMPO, veu, AZUL_DA_NOITE, vinheta = 0.3f, ceu = LuzDoCeu.entre(LuzDoCeu.ENTARDECER, LuzDoCeu.CREPUSCULO, noite))
+                iluminacao.acender(l, amb.lumes + luzes + (if (noite > 0.3f) listOf(doHeroi) else emptyList()), t, 60 + (90 * noite).toInt())
             }
             Luz.NOITE -> {
-                Ambiente.penumbra(p, 168, AZUL_DA_NOITE, amb.lumes + luzes + doHeroi, t, largura, altura, camera)
-                Ambiente.clima(p, Clima.VAGALUMES, t, largura, altura, camera)
+                iluminacao.comecar(l, camera, largura, altura, t, Clima.VAGALUMES, 118, AZUL_DA_NOITE, vinheta = 0.36f, ceu = LuzDoCeu.NOITE)
+                iluminacao.acender(l, amb.lumes + luzes + doHeroi, t, 150)
             }
             Luz.CHAMAS, Luz.FEIXE -> {
-                Ambiente.penumbra(p, 158, Cor.misturar(AZUL_DA_NOITE, ROXO_DO_FOGO, fogo), amb.lumes + luzes + doHeroi, doFogo, largura, altura, camera)
-                if (fogo > 0.05f) {
-                    clarao(p, doFogo, largura, altura, fogo)
-                    Fogo.fagulhas(p, doFogo, largura, altura, camera, (44 * fogo).toInt())
-                }
+                iluminacao.comecar(
+                    l, camera, largura, altura, doFogo, Clima.VAGALUMES, 126, Cor.misturar(AZUL_DA_NOITE, ROXO_DO_FOGO, fogo), vinheta = 0.34f, ceu = LuzDoCeu.NOITE,
+                )
+                iluminacao.acender(l, amb.lumes + luzes + doHeroi, doFogo, 150)
+                if (fogo > 0.05f) clarao(l, doFogo, altura, camera, fogo)
+            }
+        }
+    }
+
+    /** O ar da cena, por cima do mundo já iluminado: as nuvens não aparecem, os vagalumes e as fagulhas sim. */
+    fun porCima(p: Pincel, luz: Luz, mapa: MapaRegiao, t: Float, doFogo: Float, largura: Int, altura: Int, camera: Camera, fogo: Float) {
+        when (luz) {
+            Luz.DIA -> Ambiente.clima(p, clima(mapa), t, largura, altura, camera)
+            Luz.ENTARDECER -> poeiraDeOuro(p, t, largura, altura, camera)
+            Luz.NOITE -> Ambiente.clima(p, Clima.VAGALUMES, t, largura, altura, camera)
+            Luz.CHAMAS, Luz.FEIXE -> {
+                if (fogo > 0.05f) Fogo.fagulhas(p, doFogo, largura, altura, camera, (44 * fogo).toInt())
                 // Apagado o incêndio, sobra a noite, com os vagalumes dela.
                 if (fogo < 0.5f) Ambiente.clima(p, Clima.VAGALUMES, t, largura, altura, camera)
             }
         }
     }
 
-    /** A hora dourada: a luz quente que vem do alto da tela, e as sombras que já puxam para o roxo. */
-    private fun solBaixo(p: Pincel, largura: Int, altura: Int) {
-        p.filtrar(0, 0, largura, altura) { cor, _, y ->
-            val f = y * 256 / altura
-            val r = Cor.vermelho(cor) * (262 - f * 34 / 256) / 256 + 6
-            val g = Cor.verde(cor) * (206 - f * 40 / 256) / 256 + 2
-            val b = Cor.azul(cor) * (158 + f * 26 / 256) / 256 + 18
-            Cor.rgb((minOf(255, r) shl 16) or (minOf(255, g) shl 8) or minOf(255, b))
-        }
-    }
-
-    /** O sol acaba de se pôr: um azul-violeta fundo toma conta, e só o que tem luz própria brilha. */
-    private fun crepusculo(p: Pincel, largura: Int, altura: Int, forca: Float) {
-        p.filtrar(0, 0, largura, altura) { cor, _, _ ->
-            val r = Cor.vermelho(cor) * 78 / 256 + 10
-            val g = Cor.verde(cor) * 74 / 256 + 8
-            val b = Cor.azul(cor) * 128 / 256 + 44
-            Cor.misturar(cor, Cor.rgb((r shl 16) or (g shl 8) or minOf(255, b)), forca)
-        }
-    }
-
-    /** Os raios do sol baixo: faixas largas e oblíquas de ouro, que respiram devagar. */
-    private fun raiosDoSol(p: Pincel, t: Float, largura: Int, altura: Int, forca: Float = 1f) {
-        p.filtrar(0, 0, largura, altura) { cor, x, y ->
-            val u = x * 0.8f + y * 0.6f - t * 3f
-            val v = sin(u * 0.052f) + 0.55f * sin(u * 0.117f + 1.3f)
-            if (v < 0.62f) cor else {
-                val k = ((v - 0.62f) * 0.62f).coerceAtMost(0.34f) * (1f - y.toFloat() / altura * 0.55f) * forca
-                Cor.misturar(cor, OURO, if (k > Cinema.limiar(x, y) * 0.12f) k else 0f)
-            }
-        }
-    }
+    /** Numa conversa, o dia limpo também tem as suas nuvens. */
+    private fun clima(mapa: MapaRegiao): Clima =
+        if (mapa.ambientacao.clima == Clima.LIMPO && !mapa.interior) Clima.NUVENS else mapa.ambientacao.clima
 
     /** O pó dourado que boia no fim da tarde. */
     private fun poeiraDeOuro(p: Pincel, t: Float, largura: Int, altura: Int, c: Camera) {
@@ -254,17 +234,16 @@ internal object LuzViva {
             if (f <= 0f) continue
             p.ponto(x.roundToInt(), y.roundToInt(), Cor.comAlfa(OURO, (235 * f).toInt()))
             if (i % 4 == 0) p.ponto(x.roundToInt() + 1, y.roundToInt(), Cor.comAlfa(OURO, (110 * f).toInt()))
+            p.halo(x, y, 6f, OURO, 0.3f * f)
         }
     }
 
     /** O clarão laranja do incêndio, que sobe e desce nas beiras de baixo. */
-    private fun clarao(p: Pincel, t: Float, largura: Int, altura: Int, fogo: Float) {
-        val forca = (0.38f + 0.06f * sin(t * 7f) + 0.04f * sin(t * 17f)) * fogo
-        val alto = altura * 45 / 100
-        for (y in altura - alto until altura) {
-            val k = (y - (altura - alto)) / alto.toFloat()
-            val a = (255 * forca * k * k).toInt()
-            p.linhaH(0, y, largura, Cor.comAlfa(Fogo.CORES[2], a))
+    private fun clarao(l: CamadaDeLuz, t: Float, altura: Int, camera: Camera, fogo: Float) {
+        val forca = (0.4f + 0.06f * sin(t * 7f) + 0.04f * sin(t * 17f)) * fogo
+        l.clarear(Fogo.CORES[2]) { _, y ->
+            val k = ((y - camera.topo) / altura.toFloat() - 0.5f) * 2f
+            if (k <= 0f) 0f else k * k * forca
         }
     }
 }

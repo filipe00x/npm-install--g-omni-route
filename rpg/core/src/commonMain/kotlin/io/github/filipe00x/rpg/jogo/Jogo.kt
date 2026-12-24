@@ -34,6 +34,7 @@ import io.github.filipe00x.rpg.combate.Ritmo
 import io.github.filipe00x.rpg.combate.anguloNoChao
 import io.github.filipe00x.rpg.combate.distanciaNoChao
 import io.github.filipe00x.rpg.gfx.Alvo
+import io.github.filipe00x.rpg.gfx.CamadaDeLuz
 import io.github.filipe00x.rpg.gfx.Cor
 import io.github.filipe00x.rpg.gfx.Fontes
 import io.github.filipe00x.rpg.gfx.Imagem
@@ -127,9 +128,26 @@ sealed class Evento {
  * Um quadro pronto para a tela. Nos menus, só a [tela] (opaca), em [Aparelho.largura]×[Aparelho.altura],
  * ampliada [Aparelho.escala] vezes a partir de ([Aparelho.sobraX], [Aparelho.sobraY]). No mapa e na luta, também o
  * [mundo], ampliado [escalaDoMundo] vezes a partir do canto, com a tela transparente por cima. A escala do mundo
- * muda de uma tela para a outra: na luta do celular, a câmera chega mais perto.
+ * muda de uma tela para a outra: na luta do celular, a câmera chega mais perto. Entre o mundo e a tela vai a [luz],
+ * ampliada macia: [CamadaDeLuz.vezes] multiplica as cores do mundo, e [CamadaDeLuz.mais] soma.
  */
-class Quadro(val mundo: Imagem?, val tela: Imagem, val escalaDoMundo: Int)
+class Quadro(val mundo: Imagem?, val tela: Imagem, val escalaDoMundo: Int, val luz: CamadaDeLuz? = null) {
+    /** A cor do pixel ([x], [y]) da tela de verdade, com as camadas juntas, como o aparelho a mostra. */
+    fun cor(ap: Aparelho, x: Int, y: Int): Int {
+        val ix = (x - ap.sobraX).floorDiv(ap.escala)
+        val iy = (y - ap.sobraY).floorDiv(ap.escala)
+        val u = if (ix in 0 until ap.largura && iy in 0 until ap.altura) tela[ix, iy] else 0
+        val mundo = mundo ?: return u or OPACO
+        if (Cor.alfa(u) == 255) return u
+        val m = mundo[min(x / escalaDoMundo, mundo.largura - 1), min(y / escalaDoMundo, mundo.altura - 1)] or OPACO
+        val c = luz?.iluminar(m, (x + 0.5f) / escalaDoMundo, (y + 0.5f) / escalaDoMundo) ?: m
+        return if (Cor.alfa(u) == 0) c else Cor.sobre(c, u)
+    }
+
+    private companion object {
+        const val OPACO = 0xFF shl 24
+    }
+}
 
 /**
  * O jogo inteiro, de uma ponta à outra: o título, a criação do herói, a história, as lutas, o mapa, a vila
@@ -290,52 +308,53 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
     /** O último quadro desenhado, com a interface por cima do mundo, nos pixels da interface. */
     private fun foto(): Imagem {
         val img = Imagem(ap.largura, ap.altura)
-        val em = escalaDoMundo
-        val mundo = mundo
+        val q = ultimoQuadro ?: return img
         for (y in 0 until img.altura) for (x in 0 until img.largura) {
-            val u = tela[x, y]
-            if (!fotoTemMundo || Cor.alfa(u) == 255) {
-                img[x, y] = u or (0xFF shl 24)
-                continue
-            }
-            val mx = min((ap.sobraX + x * ap.escala + ap.escala / 2) / em, mundo.largura - 1)
-            val my = min((ap.sobraY + y * ap.escala + ap.escala / 2) / em, mundo.altura - 1)
-            val c = mundo[mx, my] or (0xFF shl 24)
-            img[x, y] = if (Cor.alfa(u) == 0) c else Cor.sobre(c, u)
+            img[x, y] = q.cor(ap, ap.sobraX + x * ap.escala + ap.escala / 2, ap.sobraY + y * ap.escala + ap.escala / 2)
         }
         return img
     }
 
-    /** Se o último quadro desenhado tinha a camada do mundo. */
-    private var fotoTemMundo = false
+    /** O último quadro desenhado (as imagens dele são as que o próximo vai usar). */
+    private var ultimoQuadro: Quadro? = null
+
+    /** A luz de cada escala do mundo, do tamanho da imagem dele. */
+    private val luzes = mutableMapOf<Int, CamadaDeLuz>()
 
     /** Desenha a tela de agora. As imagens são reaproveitadas de um quadro para o outro. */
     fun quadro(): Quadro {
         val m = modo
         val lista = mutableListOf<Alvo>()
+        val temMundo = m.temMundo
         var imagemDoMundo: Imagem? = null
-        if (m.temMundo) {
+        var luz: CamadaDeLuz? = null
+        if (temMundo) {
             escalaDoMundo = m.escalaDoMundo
             val mundo = mundo
+            luz = luzes.getOrPut(escalaDoMundo) { CamadaDeLuz(mundo.largura, mundo.altura) }
+            luz.comecar(0, 0)
             mundo.preencher(Paleta.PRETO)
-            m.desenharMundo(Pincel(mundo))
+            m.desenharMundo(Pincel(mundo).also { it.luz = luz })
             imagemDoMundo = mundo
             tela.preencher(0)
         } else {
             tela.preencher(Paleta.PRETO)
         }
-        val p = Pincel(tela, camada = m.temMundo)
+        val p = Pincel(tela, camada = temMundo)
         p.alvos = lista
+        // Com os pixels do mesmo tamanho, o que brilha por cima do mundo também o ilumina.
+        if (escalaDoMundo == ap.escala) p.luz = luz
         m.desenhar(p)
+        p.luz = null
+        luz?.fechar()
         desenharAviso(p)
         passagem?.let {
             p.alvos = null
             it.desenhar(p)
         }
-        fotoTemMundo = m.temMundo
         alvos = lista
         alvosDe = m
-        return Quadro(imagemDoMundo, tela, escalaDoMundo)
+        return Quadro(imagemDoMundo, tela, escalaDoMundo, luz).also { ultimoQuadro = it }
     }
 
     /** Os pontos que se tocam no último quadro (para os testes acharem os botões). */
@@ -870,6 +889,11 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
 
         private fun naPaginaDasEscolhas(): Boolean =
             comecou && ritmo.completa && cena.falas[indice].escolhas.isNotEmpty() && pagina >= tela().paginas(ap).lastIndex
+
+        override val temMundo: Boolean get() = viva.temMundo
+        override val escalaDoMundo: Int get() = ap.escala
+
+        override fun desenharMundo(p: Pincel) = viva.desenharMundo(p)
 
         override fun desenhar(p: Pincel) {
             viva.desenhar(p)

@@ -24,15 +24,15 @@ private val BAYER4 = intArrayOf(0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 1
 fun limiarBayer(x: Int, y: Int): Float = (BAYER4[(y and 3) * 4 + (x and 3)] + 0.5f) / 16f
 
 /**
- * Cor de [rampa] para um [valor] entre 0 (escuro) e 1 (claro). Entre dois tons,
- * usa pontilhado, como nos degradês dos jogos de 16 e 32 bits.
+ * Cor de [rampa] para um [valor] entre 0 (escuro) e 1 (claro). Com [macio], há [Escala.PASSOS] degraus entre um tom e o
+ * seguinte; sem ele, só os tons da rampa, em manchas de cor chapada.
  */
-fun tomDaRampa(rampa: List<Int>, valor: Float, x: Int, y: Int, pontilhado: Boolean = true): Int {
-    val v = valor.coerceIn(0f, 0.9999f) * (rampa.size - 1)
-    val i = v.toInt()
-    val fracao = v - i
-    val proximo = if (pontilhado) fracao > limiarBayer(x, y) else fracao > 0.5f
-    return rampa[(if (proximo) i + 1 else i).coerceAtMost(rampa.lastIndex)]
+fun tomDaRampa(rampa: List<Int>, valor: Float, macio: Boolean = true): Int {
+    val v = valor.coerceIn(0f, 1f) * (rampa.size - 1)
+    if (!macio) return rampa[(v + 0.5f).toInt().coerceAtMost(rampa.lastIndex)]
+    val i = v.toInt().coerceAtMost(rampa.lastIndex - 1).coerceAtLeast(0)
+    if (rampa.size == 1) return rampa[0]
+    return Cor.misturar(rampa[i], rampa[i + 1], ((v - i) * Escala.PASSOS + 0.5f).toInt() / Escala.PASSOS.toFloat())
 }
 
 /**
@@ -41,7 +41,7 @@ fun tomDaRampa(rampa: List<Int>, valor: Float, x: Int, y: Int, pontilhado: Boole
  */
 fun Pincel.esfera(
     cx: Float, cy: Float, rx: Float, ry: Float, rampa: List<Int>,
-    brilho: Float = 0f, pontilhado: Boolean = true,
+    brilho: Float = 0f, macio: Boolean = true,
 ) {
     for (y in floor(cy - ry).toInt()..ceil(cy + ry).toInt()) {
         for (x in floor(cx - rx).toInt()..ceil(cx + rx).toInt()) {
@@ -51,7 +51,7 @@ fun Pincel.esfera(
             if (d2 > 1f) continue
             val nz = sqrt(1f - d2)
             val luz = -0.55f * nx - 0.62f * ny + 0.56f * nz
-            ponto(x, y, tomDaRampa(rampa, luz * 0.62f + 0.38f + brilho, x, y, pontilhado))
+            ponto(x, y, tomDaRampa(rampa, luz * 0.62f + 0.38f + brilho, macio))
         }
     }
 }

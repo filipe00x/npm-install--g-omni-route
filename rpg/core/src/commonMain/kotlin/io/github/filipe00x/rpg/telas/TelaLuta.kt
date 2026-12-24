@@ -28,6 +28,7 @@ import io.github.filipe00x.rpg.combate.Paridade
 import io.github.filipe00x.rpg.combate.TipoDeNumero
 import io.github.filipe00x.rpg.combate.TipoDeTiro
 import io.github.filipe00x.rpg.combate.Tiro
+import io.github.filipe00x.rpg.gfx.CamadaDeLuz
 import io.github.filipe00x.rpg.gfx.Cor
 import io.github.filipe00x.rpg.gfx.Fonte
 import io.github.filipe00x.rpg.gfx.Fontes
@@ -35,6 +36,7 @@ import io.github.filipe00x.rpg.gfx.Imagem
 import io.github.filipe00x.rpg.gfx.Pincel
 import io.github.filipe00x.rpg.gfx.Sprite
 import io.github.filipe00x.rpg.mundo.TipoDeObjeto
+import io.github.filipe00x.rpg.jogo.Quadro
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -221,6 +223,10 @@ class TelaLuta(
     var miraDoDedo: Pair<Int, Int>? = null
     private val t get() = batalha.tempo
 
+    /** O mapa também vive durante a luta: o vento nas copas, a água, os fogos. */
+    private val vida = VidaDoMapa(batalha.mapa)
+    private val iluminacao = Iluminacao(batalha.mapa)
+
     // ---- A vista: onde o mapa aparece e a câmera ------------------------------------------------
 
     /** A área da camada do mundo em que o mapa aparece, a partir do canto de cima à esquerda, e a câmera dela. */
@@ -312,22 +318,14 @@ class TelaLuta(
     fun compor(ap: Aparelho): Imagem {
         val em = ap.escalaDaLuta
         val mundo = Imagem(ap.larguraEm(em), ap.alturaEm(em))
-        desenharMundo(Pincel(mundo), ap)
+        val luz = CamadaDeLuz(mundo.largura, mundo.altura)
+        desenharMundo(Pincel(mundo).also { it.luz = luz }, ap)
+        luz.fechar()
         val interfaceDaLuta = Imagem(ap.largura, ap.altura)
         desenhar(Pincel(interfaceDaLuta, camada = true), ap)
+        val q = Quadro(mundo, interfaceDaLuta, em, luz)
         val saida = Imagem(ap.larguraPx, ap.alturaPx)
-        for (y in 0 until ap.alturaPx) {
-            val iy = (y - ap.sobraY).floorDiv(ap.escala)
-            for (x in 0 until ap.larguraPx) {
-                var c = mundo[x / em, y / em] or (0xFF shl 24)
-                val ix = (x - ap.sobraX).floorDiv(ap.escala)
-                if (ix in 0 until ap.largura && iy in 0 until ap.altura) {
-                    val u = interfaceDaLuta[ix, iy]
-                    if (u ushr 24 != 0) c = Cor.sobre(c, u)
-                }
-                saida[x, y] = c
-            }
-        }
+        for (y in 0 until ap.alturaPx) for (x in 0 until ap.larguraPx) saida[x, y] = q.cor(ap, x, y)
         return saida
     }
 
@@ -340,19 +338,15 @@ class TelaLuta(
     fun desenharMundo(p: Pincel, ap: Aparelho) {
         val v = vista(ap)
         vistaDeAgora = v
+        p.luz?.let { iluminar(it, v) }
         // Fora do mapa, a mata fechada (ou a rocha): aparece quando a câmera passa da borda.
         VistaDoMapa.mata(p, batalha.mapa, 0, 0, v.largura, v.altura, v.camera)
         VistaDoMapa.desenhar(
             p, batalha.mapa, 0, 0, v.largura, v.altura, v.camera, heroi = null,
             noChao = { q -> chao(q) }, atores = atores(p), porCima = { q -> porCima(q) },
+            trocar = { o -> vida.aoVento(o, t) },
+            tempo = t,
         )
-        // A câmera lenta da esquiva perfeita deixa o mundo azulado.
-        if (batalha.azul > 0f) {
-            val forca = (batalha.azul / Batalha.DURACAO_DA_LENTIDAO).coerceIn(0f, 1f) * 0.3f
-            p.recortado(0, 0, v.largura, v.altura) {
-                p.filtrar(0, 0, v.largura, v.altura) { cor, _, _ -> Cor.misturar(cor, LENTO, forca) }
-            }
-        }
         // O clarão da ult: a vista inteira pisca na cor dela (mais fraco sem o tremor).
         p.recortado(0, 0, v.largura, v.altura) { ultsNaTela.clarao(p, 0, 0, v.largura, v.altura, suave = !tremorDaTela) }
         // A ult carregando: o mundo escurece e para; por cima do escuro, a forma da ult no chão, as marcas de
@@ -403,10 +397,11 @@ class TelaLuta(
                 fogo.queimando(c, l) -> brasa(p, c, l, fogo.aceso(c, l))
             }
         }
-        foraDaArena(p)
         zona(p)
-        golpesNaTela.chao(p)
-        ultsNaTela.chao(p)
+        p.brilhando(BRILHO_DOS_GOLPES) {
+            golpesNaTela.chao(p)
+            ultsNaTela.chao(p)
+        }
         for (a in batalha.avisos) aviso(p, a)
         batalha.alvo?.let { m -> if (m.estado != Estado.DORMINDO) anelDoAlvo(p, m) }
         sombras(p)
@@ -484,20 +479,39 @@ class TelaLuta(
     }
 
     /**
-     * Fora da zona, o chão escurece em xadrez ("fora da arena"): metade dos pixels, com [ESCURO_DE_FORA] de preto.
-     * Vai no que já está desenhado, em toda a vista (nas coordenadas do mapa).
+     * A luz deste quadro: a do mapa, com as sombras de quem luta e as lanternas dele; fora da zona, o mundo escurece aos
+     * poucos ("fora da arena"), e os tiros e os fogos acendem o chão em volta.
      */
-    private fun foraDaArena(p: Pincel) {
-        val v = vistaDeAgora ?: return
+    private fun iluminar(l: CamadaDeLuz, v: Vista) {
+        iluminacao.comecar(l, v.camera, v.largura, v.altura, t, vinheta = 0.12f)
+        val (hx, hy, altura) = ondeEstaOHeroi()
+        iluminacao.sombraDeQuemAnda(l, hx, hy)
+        for (m in batalha.inimigos) if (m.vivo) iluminacao.sombraDeQuemAnda(l, m.x, m.y, (m.raio / 7f).coerceIn(0.7f, 2.4f))
         val (cx, cy, r) = zonaAberta()
-        if (r < 2f) return
-        val ry = r * Aviso.ACHATAMENTO
-        p.filtrar(v.camera.esquerda - 8, v.camera.topo - 8, v.largura + 16, v.altura + 16) { cor, x, y ->
-            if ((x + y) and 1 != 0) return@filtrar cor
-            val nx = (x + 0.5f - cx) / r
-            val ny = (y + 0.5f - cy) / ry
-            if (nx * nx + ny * ny <= 1f) cor else Cor.misturar(cor, Paleta.PRETO, ESCURO_DE_FORA)
+        if (r >= 2f) {
+            val w = 1f / r
+            val h = 1f / (r * Aviso.ACHATAMENTO)
+            l.escurecer(FORA_DA_ARENA) { x, y ->
+                val nx = (x - cx) * w
+                val ny = (y - cy) * h
+                val d = nx * nx + ny * ny
+                if (d <= 1f) 0f else minOf(1f, (d - 1f) * 1.7f) * ESCURO_DE_FORA
+            }
         }
+        iluminacao.acender(l, batalha.mapa.ambientacao.lumes, t)
+        // O herói e quem ele enfrenta sempre se veem, mesmo na caverna mais escura.
+        if (batalha.mapa.ambientacao.penumbra > 0) {
+            l.luz(hx, hy - altura - 10f, 62f, Paleta.BRANCO, 0.9f, 0f)
+            for (m in batalha.inimigos) if (m.vivo) l.luz(m.x, m.y - m.altura - 8f, 30f + m.raio, Paleta.BRANCO, 0.55f, 0f)
+        }
+        // A câmera lenta da esquiva perfeita deixa o mundo azulado.
+        if (batalha.azul > 0f) {
+            val forca = (batalha.azul / Batalha.DURACAO_DA_LENTIDAO).coerceIn(0f, 1f) * 0.34f
+            l.escurecer(Paleta.PRETO) { _, _ -> forca }
+            l.clarear(LENTO) { _, _ -> forca }
+        }
+        val fogo = batalha.campo.fogo
+        for ((c, lin) in fogo.focos) l.luz(c * TILE + 8f, lin * TILE + 6f, 30f, BRASA, 0.8f, 0.3f * (fogo.aceso(c, lin) / Incendio.DURACAO).coerceIn(0.3f, 1f))
     }
 
     /**
@@ -1065,15 +1079,19 @@ class TelaLuta(
 
     /** Tiros, golpes, ondas, impactos, moedas e as estrelas de quem está tonto, por cima de tudo. */
     private fun porCima(p: Pincel) {
-        for (tiro in batalha.tiros) tiro(p, tiro)
-        val g = batalha.golpeDoHeroi
-        if (g != null && h.golpe <= 0f) {
-            val (hx, hy, altura) = ondeEstaOHeroi()
-            val corpo = golpesNaTela.quadroDoHeroi(g)?.corpo ?: 0
-            golpesNaTela.rastro(p, g, hx.roundToInt(), (hy - altura).roundToInt(), corpo, h.esquerda)
+        p.brilhando(BRILHO_DOS_GOLPES) {
+            for (tiro in batalha.tiros) tiro(p, tiro)
+            val g = batalha.golpeDoHeroi
+            if (g != null && h.golpe <= 0f) {
+                val (hx, hy, altura) = ondeEstaOHeroi()
+                val corpo = golpesNaTela.quadroDoHeroi(g)?.corpo ?: 0
+                golpesNaTela.rastro(p, g, hx.roundToInt(), (hy - altura).roundToInt(), corpo, h.esquerda)
+            }
         }
         for (e in batalha.efeitos) {
-            when (e) {
+            // A fumaça, as penas e as moedas não têm luz própria; o resto ilumina o chão em volta.
+            val apagado = e is Efeito.Penas || e is Efeito.Moeda || e is Efeito.Fumaca || e is Efeito.Puf || e is Efeito.Morte
+            p.brilhando(if (apagado) 0f else BRILHO_DOS_GOLPES) { when (e) {
                 is Efeito.Corte -> corte(p, e)
                 is Efeito.Onda -> onda(p, e)
                 is Efeito.Impacto -> impacto(p, e)
@@ -1085,9 +1103,9 @@ class TelaLuta(
                 is Efeito.Morte -> Mortes.desenhar(p, e)
                 is Efeito.Numero -> Unit
                 else -> if (!golpesNaTela.efeito(p, e)) ultsNaTela.efeito(p, e)
-            }
+            } }
         }
-        ultsNaTela.porCima(p)
+        p.brilhando(BRILHO_DOS_GOLPES) { ultsNaTela.porCima(p) }
         for (m in batalha.inimigos) if (m.vivo && m.estado == Estado.TONTO) estrelas(p, m)
         // As marcas de perigo ficam sempre à vista: a borda delas vai por cima dos efeitos.
         for (a in batalha.avisos) bordaDoAviso(p, a)
@@ -2155,6 +2173,10 @@ class TelaLuta(
         private val FUMACA_ESCURA = Cor.rgb(0x18141A)
         private val FUMACA_VERMELHA = Cor.rgb(0x4A1418)
         private val LENTO = Cor.rgb(0x3A4A7A)
+        private val FORA_DA_ARENA = Cor.rgb(0x1C1A34)
+
+        /** Quanto os golpes, os tiros e as magias iluminam em volta deles. */
+        private const val BRILHO_DOS_GOLPES = 0.7f
         private val FURTIVO = Cor.rgb(0xD8F4FF)
         private val SOMBRA_FURTIVA = Cor.rgb(0x1C2A30)
         private val ECO = Cor.rgb(0x9AD8FF)

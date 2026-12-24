@@ -173,8 +173,9 @@ internal class PassosNoChao(private val mapa: MapaRegiao) {
     /** A água na frente dos pés de quem está em ([x], [y]), com um anel em volta das pernas que abre e fecha. */
     fun aguaNaFrente(p: Pincel, x: Int, y: Int, t: Float, meia: Int = 5) {
         val chao = mapa.chao
+        val agua = AguaViva(mapa, t)
         for (py in y - FUNDURA..y + 1) for (px in x - meia..x + meia) {
-            if (px in 0 until chao.largura && py in 0 until chao.altura) p.ponto(px, py, chao[px, py])
+            if (px in 0 until chao.largura && py in 0 until chao.altura) p.ponto(px, py, agua.cor(px, py))
         }
         val abre = meia + 1.2f + 0.8f * sin(t * 3.2f + x * 0.1f)
         val claro = mapa.terreno.bioma.agua[4]

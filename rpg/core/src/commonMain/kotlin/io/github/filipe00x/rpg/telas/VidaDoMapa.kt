@@ -88,26 +88,20 @@ internal class VidaDoMapa(private val mapa: MapaRegiao) {
 
     // ---- Rente ao chão --------------------------------------------------------------------------------------
 
-    /** O brilho da água e o vento no trigo, logo depois do chão. */
+    /** Os brilhos e os peixes da água, logo depois do chão (a água e o trigal se mexem na [AguaViva]). */
     fun noChao(p: Pincel, t: Float, largura: Int, altura: Int, c: Camera) {
         val (colunas, linhas) = visiveis(largura, altura, c)
-        // Dentro da caverna não venta: a palha fica parada.
-        val vento = !mapa.interior
         for (l in linhas) for (col in colunas) {
-            when (mapa.terreno[col, l]) {
-                Solo.AGUA -> {
-                    brilhoNaAgua(p, t, col, l)
-                    peixe(p, t, col, l)
-                }
-                Solo.TRIGO -> if (vento) ventoNoTrigo(p, t, col, l)
-                else -> Unit
-            }
+            if (mapa.terreno[col, l] != Solo.AGUA) continue
+            brilhoNaAgua(p, t, col, l)
+            peixe(p, t, col, l)
         }
     }
 
     /** Um brilho que pisca na água, num lugar e numa hora diferentes em cada tile. */
     private fun brilhoNaAgua(p: Pincel, t: Float, c: Int, l: Int) {
         val h = ruido(c, l, 77)
+        if (h.mod(3) != 0) return
         val periodo = 1.8f + h.mod(7) * 0.35f
         val fase = (t + h.mod(100) / 37f) % periodo
         if (fase >= 0.45f) return
@@ -151,21 +145,6 @@ internal class VidaDoMapa(private val mapa: MapaRegiao) {
         if (pingo in 0f..1f) for (i in 0 until 5) {
             val px = (if (k < 0.5f) cx - 7 * lado else cx + 7 * lado) + ((i - 2) * (1.5f + 2.5f * pingo)).roundToInt()
             p.ponto(px, cy - 1 - ((5f + ruido(i, h, 3).mod(4)) * 4f * pingo * (1f - pingo)).roundToInt(), agua[4])
-        }
-    }
-
-    /** O vento passando pelo trigo: uma onda de pontas claras que atravessa o campo. */
-    private fun ventoNoTrigo(p: Pincel, t: Float, c: Int, l: Int) {
-        for (k in 0 until 3) {
-            val hx = ruido(c, l, 90 + k).mod(14) + 1
-            val hy = ruido(c, l, 95 + k).mod(11) + 2
-            val x = c * TILE + hx
-            val onda = sin(t * 2.2f - x * 0.07f + l * 0.35f)
-            if (onda < 0.6f) continue
-            val y = l * TILE + hy
-            val ponta = mapa.terreno.bioma.mato[3]
-            p.ponto(x, y, ponta)
-            p.ponto(x + 1, y - 1, ponta)
         }
     }
 

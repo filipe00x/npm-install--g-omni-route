@@ -224,19 +224,11 @@ internal val CENAS_ANIMADAS = listOf(
  * do mapa ou, quando [real], do tamanho real da tela (no celular, metade dele).
  */
 internal fun junto(q: Quadro, ap: Aparelho, real: Boolean = false): Imagem {
-    val mundo = q.mundo ?: return Imagem(q.tela.largura, q.tela.altura).also { q.tela.pixels.copyInto(it.pixels) }
-    val em = q.escalaDoMundo
-    val passo = if (!real) ap.escalaDoMundo else if (ap.redondo) 1 else 2
+    if (q.mundo == null) return Imagem(q.tela.largura, q.tela.altura).also { q.tela.pixels.copyInto(it.pixels) }
+    // Numa conversa, o mundo e a interface têm pixels do mesmo tamanho.
+    val passo = if (real) (if (ap.redondo) 1 else 2) else if (q.escalaDoMundo == ap.escala) ap.escala else ap.escalaDoMundo
     val img = Imagem(ap.larguraPx / passo, ap.alturaPx / passo)
-    for (y in 0 until img.altura) for (x in 0 until img.largura) {
-        val px = x * passo + passo / 2
-        val py = y * passo + passo / 2
-        val c = mundo[minOf(px / em, mundo.largura - 1), minOf(py / em, mundo.altura - 1)] or (0xFF shl 24)
-        val ix = (px - ap.sobraX).floorDiv(ap.escala)
-        val iy = (py - ap.sobraY).floorDiv(ap.escala)
-        val u = if (ix in 0 until ap.largura && iy in 0 until ap.altura) q.tela[ix, iy] else 0
-        img[x, y] = if (u ushr 24 == 0) c else Cor.sobre(c, u)
-    }
+    for (y in 0 until img.altura) for (x in 0 until img.largura) img[x, y] = q.cor(ap, x * passo + passo / 2, y * passo + passo / 2)
     return img
 }
 

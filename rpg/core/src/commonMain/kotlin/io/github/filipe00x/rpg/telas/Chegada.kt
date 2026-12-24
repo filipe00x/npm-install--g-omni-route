@@ -70,9 +70,11 @@ class Chegada(
         val some = 1f - macio(fase(t, duracao - 0.5f, duracao))
         val y0 = yDoNome(ap)
         val miudas = linhasDeAntes(ap)
-        val yPalavra = y0 + 2 + miudas.size * LINHA_DE_ANTES
-        val largura = if (ap.redondo) 2 * ap.meiaLarguraNaFaixa(yPalavra, yPalavra + 14) - 8 else w - 24
+        val semAcento = y0 + 2 + miudas.size * LINHA_DE_ANTES
+        val largura = if (ap.redondo) 2 * ap.meiaLarguraNaFaixa(semAcento, semAcento + 14) - 8 else w - 24
         val corte = Cinema.corteQueCabe(palavra, largura, if (ap.redondo) 2 else 4)
+        // Um acento sobe pela linha miúda ("LAGOS DE / NÉVOA"): a palavra desce para ele caber embaixo dela.
+        val yPalavra = semAcento + if (miudas.isNotEmpty() && palavra.any { it in ACENTUADAS }) 2 * corte.fator else 0
         val alto = Cinema.alturaDoLetreiro(corte.fator)
         val yLinha = yPalavra + alto + 5
         sombra(p, w, y0 - 8, yLinha + 14, some * suave(fase(t, 0f, 0.3f)))
@@ -185,5 +187,8 @@ class Chegada(
     private companion object {
         /** A altura de cada linha miúda do nome. */
         const val LINHA_DE_ANTES = 10
+
+        /** As maiúsculas que sobem acima das outras. */
+        const val ACENTUADAS = "ÁÀÂÃÉÊÍÓÔÕÚ"
     }
 }

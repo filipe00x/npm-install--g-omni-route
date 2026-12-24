@@ -339,7 +339,7 @@ internal object Interior {
         for (yy in -2 until altura + 2) {
             for (xx in -2 until largura + 2) {
                 val cor = when {
-                    dentro(xx, yy, 0) -> tomDaRampa(t.ceu, yy / (altura - 1f), xx, yy)
+                    dentro(xx, yy, 0) -> tomDaRampa(t.ceu, yy / (altura - 1f))
                     dentro(xx, yy, 1) -> if (yy < altura / 2 && xx < largura / 2) m[3] else m[2]
                     dentro(xx, yy, 2) -> m[0]
                     else -> continue

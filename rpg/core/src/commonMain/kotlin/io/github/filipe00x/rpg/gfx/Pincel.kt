@@ -20,6 +20,30 @@ class Pincel(val alvo: Imagem, val camada: Boolean = false) {
     var dx = 0
     var dy = 0
 
+    /**
+     * A luz do quadro, nas telas que têm uma: o que se desenha [brilhando] também ilumina em volta. Sem ela (nos menus,
+     * em alguns testes), nada muda no desenho.
+     */
+    var luz: CamadaDeLuz? = null
+    private var brilho = 0f
+
+    /** Executa [bloco] com tudo o que ele desenhar soltando luz, da cor de cada pixel, com esta [forca]. */
+    fun brilhando(forca: Float = 1f, bloco: () -> Unit) {
+        val antes = brilho
+        brilho = if (luz == null) 0f else forca / 255f
+        try {
+            bloco()
+        } finally {
+            brilho = antes
+        }
+    }
+
+    /** Um halo de luz em volta de ([x], [y]), nas coordenadas do desenho. */
+    fun halo(x: Float, y: Float, raio: Float, cor: Int, forca: Float) {
+        val l = luz ?: return
+        l.brilho(x + dx + l.cameraX, y + dy + l.cameraY, raio, raio, cor, forca)
+    }
+
     /** Limita o desenho a um retângulo, em coordenadas da imagem. */
     fun recortar(x: Int, y: Int, largura: Int, altura: Int) {
         recX0 = maxOf(0, x)
@@ -93,6 +117,7 @@ class Pincel(val alvo: Imagem, val camada: Boolean = false) {
         if (a == 0) return
         val i = ay * alvo.largura + ax
         alvo.pixels[i] = if (a == 0xFF) cor else misturar(alvo.pixels[i], cor, a)
+        if (brilho > 0f) luz?.irradiar(ax, ay, cor, a * brilho)
     }
 
     /** A [cor] translúcida, de opacidade [a], por cima do [fundo]. */
@@ -118,6 +143,7 @@ class Pincel(val alvo: Imagem, val camada: Boolean = false) {
             val base = yy * alvo.largura
             for (xx in x0 until x1) {
                 alvo.pixels[base + xx] = if (a == 0xFF) cor else misturar(alvo.pixels[base + xx], cor, a)
+                if (brilho > 0f) luz?.irradiar(xx, yy, cor, a * brilho)
             }
         }
     }

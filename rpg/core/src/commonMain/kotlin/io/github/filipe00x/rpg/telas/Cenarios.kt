@@ -3,7 +3,9 @@ package io.github.filipe00x.rpg.telas
 import io.github.filipe00x.rpg.arte.Bioma
 import io.github.filipe00x.rpg.arte.Natureza
 import io.github.filipe00x.rpg.arte.Paleta
+import io.github.filipe00x.rpg.arte.Pedras
 import io.github.filipe00x.rpg.arte.Personagens
+import io.github.filipe00x.rpg.arte.Plantas
 import io.github.filipe00x.rpg.arte.TILE
 import io.github.filipe00x.rpg.arte.Textura
 import io.github.filipe00x.rpg.arte.esfera
@@ -70,6 +72,8 @@ object VistaDoMapa {
         trocar: ((ObjetoNoMapa) -> Sprite?)? = null,
         /** Os objetos que a história pôs no mapa ([io.github.filipe00x.rpg.mundo.Passageiro]). */
         passageiros: List<ObjetoNoMapa> = emptyList(),
+        /** A hora, para a água e o trigal se mexerem; null desenha o chão parado. */
+        tempo: Float? = null,
     ) {
         val objetos = if (passageiros.isEmpty()) mapa.objetos else mapa.objetos + passageiros
         // Só os objetos que aparecem na câmera: o mapa grande tem centenas deles.
@@ -83,7 +87,9 @@ object VistaDoMapa {
         fun desenhoDe(o: ObjetoNoMapa): Sprite = trocar?.invoke(o) ?: o.sprite
         p.recortado(x, y, largura, altura) {
             p.deslocado(x - camera.esquerda, y - camera.topo) {
-                p.imagem(mapa.chao, 0, 0)
+                mapa.chao.garantir(x0, y0, x0 + largura, y0 + altura)
+                p.imagem(mapa.chao.imagem, 0, 0)
+                if (tempo != null) AguaViva(mapa, tempo).desenhar(p, x0, y0, x0 + largura, y0 + altura)
                 for (o in objetos) {
                     if (!o.noChao) continue
                     val s = desenhoDe(o)
@@ -150,7 +156,8 @@ object VistaDoMapa {
                 for (l in l0..l1) for (c in c0..c1) {
                     if (!fora(c, l) || (c + l).mod(2) != 0) continue
                     val dx = ruido(c, l, 5).mod(5) - 2
-                    p.sprite(arvore, c * TILE + TILE / 2 - arvore.largura / 2 + dx, (l + 1) * TILE - arvore.altura)
+                    val s = Plantas.variacao(arvore, c, l)
+                    p.sprite(s, c * TILE + TILE / 2 - s.largura / 2 + dx, (l + 1) * TILE - s.altura)
                 }
             }
         }
@@ -162,9 +169,12 @@ object VistaDoMapa {
     private fun chaoDaMata(b: Bioma): Imagem = chaosDaMata.getOrPut(b) {
         val tons = b.beira.chao
         val img = Imagem(64, 64)
+        // Folhas caídas umas por cima das outras, com o escuro nos vãos.
+        val folhas = Pedras(64, 5, 4, 31, .95f)
         for (yy in 0 until 64) for (xx in 0 until 64) {
-            val q = ruido(xx, yy, 31).mod(100)
-            img[xx, yy] = if (q < 55) tons[0] else if (q < 90) tons[1] else tons[2]
+            val sorte = folhas.sorte(xx, yy)
+            val base = if (sorte < 0.5f) tons[0] else if (sorte < 0.88f) tons[1] else tons[2]
+            img[xx, yy] = Cor.misturar(base, tons[0], if (folhas.beira(xx, yy) < 0.7f) 0.8f else 0.25f - folhas.luz(xx, yy) * 0.25f)
         }
         img
     }
@@ -207,7 +217,7 @@ object CenarioBatalha {
     private fun ceu(p: Pincel, largura: Int, horizonte: Int) {
         for (yy in 0 until horizonte) {
             val v = yy.toFloat() / horizonte
-            for (xx in 0 until largura) p.ponto(xx, yy, tomDaRampa(CEU, v * 1.05f, xx, yy))
+            for (xx in 0 until largura) p.ponto(xx, yy, tomDaRampa(CEU, v * 1.05f))
         }
     }
 
@@ -299,7 +309,7 @@ object CenarioBatalha {
         for (yy in inicioGrama until altura) {
             val v = (yy - inicioGrama).toFloat() / (altura - inicioGrama).coerceAtLeast(1)
             for (xx in 0 until largura) {
-                p.ponto(xx, yy, tomDaRampa(listOf(Paleta.GRAMA2, Paleta.GRAMA3), 0.62f - v * 0.6f, xx, yy))
+                p.ponto(xx, yy, tomDaRampa(listOf(Paleta.GRAMA2, Paleta.GRAMA3), 0.62f - v * 0.6f))
             }
         }
         // Beirada de grama escura logo abaixo do trigal e tufos espalhados.

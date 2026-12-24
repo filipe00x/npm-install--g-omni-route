@@ -472,7 +472,7 @@ object Monstros {
             val d = nx * nx + ny * ny
             if (d > 1f) continue
             val luz = -0.5f * nx - 0.6f * ny + 0.5f * sqrt(1f - d)
-            ponto(x, y, tomDaRampa(cores, luz * 0.62f + 0.3f + brilho, x, y, pontilhado = false))
+            ponto(x, y, tomDaRampa(cores, luz * 0.62f + 0.3f + brilho, macio = false))
         }
     }
 
@@ -895,7 +895,7 @@ object Monstros {
                     ponto(41, 25, casco[0])
                     for (y in 20..31) {
                         val meia = (15f * sqrt(1f - ((y - 20f) / 12f) * ((y - 20f) / 12f))).toInt()
-                        for (x in 22 - meia..22 + meia) ponto(x, y, tomDaRampa(casco, 0.7f - 0.05f * (y - 20) - 0.01f * (x - 10), x, y, pontilhado = false))
+                        for (x in 22 - meia..22 + meia) ponto(x, y, tomDaRampa(casco, 0.7f - 0.05f * (y - 20) - 0.01f * (x - 10), macio = false))
                     }
                     elipseCheia(22, 21, 13, 3, Cor.rgb(0xD8CC98))
                     for (k in -2..2) linhaV(22 + k * 5, 19, 5, Cor.rgb(0xA89860))
@@ -1045,7 +1045,7 @@ object Monstros {
                     val meio = cx + (tomba * k * k + sin(k * 6f) * 1.6f * k) * lado
                     for (x in (meio - largo).roundToInt()..(meio + largo).roundToInt()) {
                         val d = abs(x - meio) / (largo + 0.8f)
-                        ponto(x, y, tomDaRampa(chama, 1.02f - d * 0.8f - k * 0.34f - apaga, x, y, pontilhado = false))
+                        ponto(x, y, tomDaRampa(chama, 1.02f - d * 0.8f - k * 0.34f - apaga, macio = false))
                     }
                 }
             }

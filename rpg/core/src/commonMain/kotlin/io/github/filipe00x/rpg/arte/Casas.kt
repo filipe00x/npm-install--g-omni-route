@@ -149,8 +149,8 @@ object Casas {
     private fun reboco(p: Pincel, x: Int, y: Int, w: Int, h: Int, cores: List<Int>) {
         for (yy in 0 until h) for (xx in 0 until w) {
             val r = ruidoF((x + xx) / 3, (y + yy) / 2, 71)
-            val sombra = xx > w - 9 && limiarBayer(xx, yy) < (xx - (w - 9)) / 12f + 0.2f
-            p.ponto(x + xx, y + yy, if (sombra || r > 0.93f) cores[1] else if (yy == 0) cores[1] else cores[2])
+            val sombra = ((xx - (w - 11)) / 14f).coerceIn(0f, 1f)
+            p.ponto(x + xx, y + yy, if (yy == 0) cores[1] else Cor.misturar(cores[2], cores[1], if (r > 0.93f) 0.7f else sombra))
         }
         p.linhaV(x, y, h, cores[3])
     }
@@ -169,8 +169,7 @@ object Casas {
                 camada == 7 -> r[1]
                 fio < 0.22f -> r[1]
                 fio > 0.8f || camada == 0 -> r[3]
-                x > meio && limiarBayer(x, y) < 0.3f -> r[1]
-                else -> r[2]
+                else -> Cor.misturar(r[2], r[1], ((x - meio) / (b1 - b0)).coerceIn(0f, 0.5f) * 1.1f)
             }
         }
         for (x in b0.roundToInt() until b1.roundToInt()) {
@@ -197,8 +196,7 @@ object Casas {
                     (y - topo) % 4 == 3 -> cores[1]
                     emenda -> cores[1]
                     x - x0 < 3 -> cores[3]
-                    x < meio -> cores[2]
-                    else -> if (limiarBayer(x, y) < 0.4f) cores[1] else cores[2]
+                    else -> Cor.misturar(cores[2], cores[1], ((x - meio) / (x1 - x0)).coerceIn(0f, 0.5f) * 1.3f)
                 }
                 p.ponto(x, y, cor)
             }
@@ -218,8 +216,8 @@ object Casas {
                 val limite = topo + (base - topo) * 0.62f + sin(x * 0.45f) * 2.5f + ruido(x / 3, 1, 101) % 3
                 if (y > limite) continue
                 val perto = limite - y
-                val claro = y < topo || limiarBayer(x, y) > (x - (b0 + b1) / 2 + 6) / 16f
-                p.ponto(x, y, if (perto < 1.5f) NEVE[1] else if (claro) NEVE[3] else NEVE[2])
+                val sombra = if (y < topo) 0f else ((x - (b0 + b1) / 2 + 6) / 16f).coerceIn(0f, 1f)
+                p.ponto(x, y, if (perto < 1.5f) NEVE[1] else Cor.misturar(NEVE[3], NEVE[2], sombra))
             }
         }
         for (x in b0.roundToInt() + 2 until b1.roundToInt() - 1 step 4) {
@@ -455,7 +453,7 @@ object Casas {
             for (x in x0 until x1) {
                 val r = ruidoF(x / 3, y / 2, 131)
                 val luz = 0.72f - (x - x0) / (x1 - x0 + 1f) * 0.42f - f * 0.2f + (r - 0.5f) * 0.35f
-                p.ponto(x, y, tomDaRampa(PEDRA_FERRO, luz, x, y))
+                p.ponto(x, y, tomDaRampa(PEDRA_FERRO, luz))
             }
         }
         // A viga de ferro com rebites.

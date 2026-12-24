@@ -61,13 +61,13 @@ object BauDoPiaro {
             val lado = 1f - abs(x - LARGURA * 0.36f) / LARGURA
             val veio = (ruidoF(x / 5, y, 7) - 0.5f) * 0.16f
             val cor = when {
-                y < 4 -> tomDaRampa(FERRO, (if (y == 0) 0.94f else if (y == 3) 0.14f else 0.56f - y * 0.05f) * (0.75f + 0.25f * lado), x, y)
+                y < 4 -> tomDaRampa(FERRO, (if (y == 0) 0.94f else if (y == 3) 0.14f else 0.56f - y * 0.05f) * (0.75f + 0.25f * lado))
                 y == base -> FERRO[0]
-                y >= base - 2 -> tomDaRampa(FERRO, if (y == base - 2) 0.7f else 0.34f, x, y)
-                cinta(x) -> tomDaRampa(FERRO, luzDaCinta(x) * (1f - y * 0.012f), x, y, pontilhado = false)
+                y >= base - 2 -> tomDaRampa(FERRO, if (y == base - 2) 0.7f else 0.34f)
+                cinta(x) -> tomDaRampa(FERRO, luzDaCinta(x) * (1f - y * 0.012f), macio = false)
                 naTabua == 5 -> MADEIRA[0]
-                naTabua == 0 -> tomDaRampa(MADEIRA, 0.74f * lado + veio, x, y)
-                else -> tomDaRampa(MADEIRA, (0.56f - naTabua * 0.05f) * lado + veio + 0.06f, x, y)
+                naTabua == 0 -> tomDaRampa(MADEIRA, 0.74f * lado + veio)
+                else -> tomDaRampa(MADEIRA, (0.56f - naTabua * 0.05f) * lado + veio + 0.06f)
             }
             p.ponto(x, y, cor)
         }
@@ -75,7 +75,7 @@ object BauDoPiaro {
         // Os pés de ferro.
         for (x0 in listOf(3, LARGURA - 11)) {
             for (y in base until ALTURA_DO_CORPO - 1) for (x in x0 until x0 + 8) {
-                p.ponto(x, y, tomDaRampa(FERRO, if (x == x0) 0.8f else 0.42f, x, y))
+                p.ponto(x, y, tomDaRampa(FERRO, if (x == x0) 0.8f else 0.42f))
             }
         }
         // A parte de baixo da fechadura, com o buraco da chave.
@@ -83,7 +83,7 @@ object BauDoPiaro {
             val fora = y > 9 && (x - 27.5f) * (x - 27.5f) + (y - 7f) * (y - 7f) > 32f
             if (fora) continue
             val beira = x == 22 || x == 33 || y == 12
-            p.ponto(x, y, tomDaRampa(OURO, if (beira) 0.3f else 0.86f - (x - 22) * 0.045f - y * 0.02f, x, y))
+            p.ponto(x, y, tomDaRampa(OURO, if (beira) 0.3f else 0.86f - (x - 22) * 0.045f - y * 0.02f))
         }
         p.circuloCheio(27, 4, 2, ESCURO)
         p.retangulo(27, 5, 2, 5, ESCURO)
@@ -106,10 +106,10 @@ object BauDoPiaro {
             val lado = 1f - abs(x - LARGURA * 0.36f) / LARGURA * 0.9f
             val veio = (ruidoF(x / 6, y, 3) - 0.5f) * 0.16f
             val cor = when {
-                y >= ALTURA_DA_TAMPA - 3 -> tomDaRampa(FERRO, if (y == ALTURA_DA_TAMPA - 3) 0.82f else 0.4f, x, y)
-                cinta(x) -> tomDaRampa(FERRO, luzDaCinta(x) * (0.6f + luz * 0.55f), x, y, pontilhado = false)
+                y >= ALTURA_DA_TAMPA - 3 -> tomDaRampa(FERRO, if (y == ALTURA_DA_TAMPA - 3) 0.82f else 0.4f)
+                cinta(x) -> tomDaRampa(FERRO, luzDaCinta(x) * (0.6f + luz * 0.55f), macio = false)
                 y == 6 || y == 11 -> MADEIRA[0]
-                else -> tomDaRampa(MADEIRA, luz * lado + veio - 0.06f, x, y)
+                else -> tomDaRampa(MADEIRA, luz * lado + veio - 0.06f)
             }
             p.ponto(x, y, cor)
         }
@@ -127,7 +127,7 @@ object BauDoPiaro {
         for (y in 11 until ALTURA_DA_TAMPA) for (x in 22..33) {
             if (y == 11 && (x == 22 || x == 33)) continue
             val beira = x == 22 || x == 33 || y == 11
-            p.ponto(x, y, tomDaRampa(OURO, if (beira) 0.36f else 0.96f - (x - 22) * 0.05f, x, y))
+            p.ponto(x, y, tomDaRampa(OURO, if (beira) 0.36f else 0.96f - (x - 22) * 0.05f))
         }
         contornar(img, ESCURO)
         Sprite.de(img)
@@ -146,10 +146,10 @@ object BauDoPiaro {
             for (x in x0..x1) {
                 val beira = y <= 3 || x < x0 + 3 || x > x1 - 3
                 val cor = when {
-                    beira -> tomDaRampa(FERRO, if (y == 1 || x == x0) 0.86f else if (x > x1 - 2) 0.24f else 0.52f, x, y)
+                    beira -> tomDaRampa(FERRO, if (y == 1 || x == x0) 0.86f else if (x > x1 - 2) 0.24f else 0.52f)
                     else -> {
                         val fundo = 0.2f + 0.75f * k - abs(x - LARGURA / 2f) / LARGURA * 0.5f
-                        tomDaRampa(FORRO, fundo, x, y)
+                        tomDaRampa(FORRO, fundo)
                     }
                 }
                 p.ponto(x, y, cor)

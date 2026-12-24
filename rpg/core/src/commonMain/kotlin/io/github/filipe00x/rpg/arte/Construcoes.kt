@@ -38,8 +38,7 @@ object Construcoes {
                 dentro == 3 -> cores[1]
                 dentro == 0 -> if (emenda) cores[1] else cores[3]
                 emenda -> cores[1]
-                x < meio -> cores[2]
-                else -> if (limiarBayer(x, y) < 0.35f) cores[1] else cores[2]
+                else -> Cor.misturar(cores[2], cores[1], ((x - meio) / (xBase1 - xBase0)).coerceIn(0f, 0.5f) * 1.2f)
             }
         }
         p.linhaH(xTopo0.toInt() + 1, topo, (xTopo1 - xTopo0).toInt() - 1, cores[3])
@@ -467,21 +466,9 @@ object Construcoes {
         Sprite.de(img)
     }
 
-    /** Árvore de fruta do pomar, 32×36: a [Objetos.ARVORE] com maçãs. */
+    /** Árvore de fruta do pomar: a [Objetos.ARVORE] com maçãs. */
     val ARVORE_FRUTA: Sprite by lazy {
-        val base = Objetos.ARVORE
-        val img = Imagem(base.largura, base.altura)
-        for (y in 0 until base.altura) for (x in 0 until base.largura) img[x, y] = base[x, y]
-        val p = Pincel(img)
-        for (k in 0 until 9) {
-            val x = 6 + ruido(k, 1, 61) % 20
-            val y = 5 + ruido(k, 2, 61) % 17
-            if (Cor.alfa(img[x, y]) == 0 || Cor.alfa(img[x + 1, y + 1]) == 0) continue
-            p.retangulo(x, y, 2, 2, Paleta.FLOR_VERMELHA)
-            p.ponto(x + 1, y + 1, Paleta.TELHA1)
-            p.ponto(x, y, Paleta.TELHA3)
-        }
-        Sprite.de(img)
+        Plantas.variadas { Plantas.redonda(listOf(Paleta.FOLHA1, Paleta.FOLHA2, Paleta.FOLHA3, Paleta.FOLHA4), Paleta.FOLHA0, Objetos.TRONCO, it, frutas = true) }
     }
 
     // ---- O cemitério --------------------------------------------------------------------------
@@ -613,22 +600,8 @@ object Construcoes {
 
     // ---- A pedreira e a toca ----------------------------------------------------------------------
 
-    /** Rochedo, 32×32 (2×2 tiles). */
-    val ROCHEDO: Sprite by lazy {
-        val img = Imagem(32, 32)
-        val p = Pincel(img)
-        p.esfera(16f, 20f, 14f, 10f, ROCHA, brilho = -0.05f)
-        p.esfera(11f, 15f, 8f, 7f, ROCHA, brilho = 0.04f)
-        p.esfera(22f, 17f, 7f, 6f, ROCHA)
-        p.linha(14, 12, 17, 22, Paleta.PEDRA0)
-        p.linha(17, 22, 15, 27, Paleta.PEDRA0)
-        p.linha(22, 13, 24, 18, Paleta.PEDRA1)
-        p.ponto(8, 25, Paleta.FOLHA1)
-        p.ponto(9, 26, Paleta.FOLHA2)
-        contornar(img, Paleta.CONTORNO)
-        Objetos.sombra(img, 16, 30, 13, 2)
-        Sprite.de(img)
-    }
+    /** Rochedo de 2×2 tiles. */
+    val ROCHEDO: Sprite by lazy { Plantas.variadas { Plantas.rochedo(ROCHA, musgo = it != 2, semente = 5 + it * 9) } }
 
     /** Carrinho de mina com pedras, 32×24 (2×1 tiles). */
     val CARRINHO: Sprite by lazy {
@@ -763,7 +736,7 @@ object Construcoes {
 
     /**
      * A luz do dia entrando pela boca da toca, 64×32 (4 tiles de largura, no chão das duas últimas linhas):
-     * mais forte perto da saída e sumindo para dentro, em pontilhado, com tufos de capim lá fora. Mostra
+     * mais forte perto da saída e sumindo para dentro, com tufos de capim lá fora. Mostra
      * de longe por onde se sai.
      */
     val LUZ_DA_SAIDA: Sprite by lazy {
@@ -774,8 +747,8 @@ object Construcoes {
             val f = y / 31f
             val lado = (1f - abs(x - 31.5f) / 34f).coerceIn(0f, 1f)
             val d = f * f * lado
-            if (d <= 0.04f || limiarBayer(x, y) >= d) continue
-            img[x, y] = if (d > 0.55f) clara else morna
+            if (d <= 0.02f) continue
+            img[x, y] = Cor.comAlfa(Cor.misturar(morna, clara, (d * 1.6f - 0.3f).coerceIn(0f, 1f)), (d.coerceAtMost(0.9f) * 235).toInt())
         }
         val p = Pincel(img)
         // Os tufos de capim de fora, que o vento empurra para dentro.

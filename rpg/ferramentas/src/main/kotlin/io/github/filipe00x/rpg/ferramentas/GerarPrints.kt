@@ -461,6 +461,12 @@ fun main(args: Array<String>) {
         val ids = args.drop(2).ifEmpty { Mapas.TODOS.map { it.id } }
         for (id in ids) {
             val mapa = Mapas.de(id) ?: error("Não há o mapa $id")
+            val comeco = System.nanoTime()
+            val chao = mapa.terreno.desenhar()
+            val medido = System.nanoTime()
+            chao.garantir(0, 0, chao.largura, chao.altura)
+            val pintado = System.nanoTime()
+            println("  chão de $id: ${mapa.terreno.colunas}×${mapa.terreno.linhas} tiles, medido em ${(medido - comeco) / 1_000_000} ms e pintado em ${(pintado - medido) / 1_000_000} ms")
             salvar(mapaInteiro(mapa), File(destino, "mapa-$id.png"))
         }
         return
@@ -639,21 +645,10 @@ private fun fisica(amostra: Amostra, tela: Tela, foraTransparente: Boolean = fal
 /** As duas camadas de um quadro do jogo (o mundo e, por cima, a interface), no tamanho real da tela. */
 private fun doQuadro(q: io.github.filipe00x.rpg.jogo.Quadro, tela: Tela, foraTransparente: Boolean = false): BufferedImage {
     val ap = tela.aparelho
-    val mundo = q.mundo
-    val em = q.escalaDoMundo
     val saida = BufferedImage(ap.larguraPx, ap.alturaPx, BufferedImage.TYPE_INT_ARGB)
     val linha = IntArray(ap.larguraPx)
     for (y in 0 until ap.alturaPx) {
-        val iy = (y - ap.sobraY).floorDiv(ap.escala)
-        for (x in 0 until ap.larguraPx) {
-            var c = if (mundo != null) mundo[minOf(x / em, mundo.largura - 1), minOf(y / em, mundo.altura - 1)] or (0xFF shl 24) else Paleta.PRETO
-            val ix = (x - ap.sobraX).floorDiv(ap.escala)
-            if (ix in 0 until ap.largura && iy in 0 until ap.altura) {
-                val u = q.tela[ix, iy]
-                if (mundo == null) c = u or (0xFF shl 24) else if (u ushr 24 != 0) c = Cor.sobre(c, u)
-            }
-            linha[x] = c
-        }
+        for (x in 0 until ap.larguraPx) linha[x] = q.cor(ap, x, y)
         saida.setRGB(0, y, ap.larguraPx, 1, linha, 0, ap.larguraPx)
     }
     if (ap.redondo) mascaraRedonda(saida, foraTransparente)

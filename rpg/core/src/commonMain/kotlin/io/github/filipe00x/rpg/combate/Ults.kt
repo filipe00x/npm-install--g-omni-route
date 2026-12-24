@@ -1741,13 +1741,14 @@ internal class UltsDoHeroi(internal val batalha: Batalha) {
     // ---- O que a ult faz nos monstros e no herói ------------------------------------------------------
 
     /**
-     * Uma pancada da ult em [m]: [pct] da escala da ult (100% = 2,5 golpes padrão do herói), no [elemento]. A Luz
-     * bate 25% a mais em demônios e mortos-vivos. A primeira pancada para a luta um instante.
+     * Uma pancada da ult em [m]: [pct] da escala da ult (100% = 2,5 golpes padrão do herói, vezes o fator da vida
+     * dos monstros no nível do herói, para a ult continuar varrendo os lacaios), no [elemento]. A Luz bate 25% a
+     * mais em demônios e mortos-vivos. A primeira pancada para a luta um instante.
      */
     fun bater(m: Inimigo, pct: Float, elemento: Elemento = ult.elemento): Int {
         if (!m.vivo) return 0
         val luz = elemento == Elemento.LUZ && (m.especie.demonio || m.especie.mortoVivo)
-        val bruto = pct * POR_CENTO * h.forca * (if (luz) 1f + GolpesDoHeroi.LUZ else 1f)
+        val bruto = pct * POR_CENTO * h.forca * NivelDoMonstro.fatorDaVida(h.nivel) * (if (luz) 1f + GolpesDoHeroi.LUZ else 1f)
         val dano = b.danoNoMonstro(m, bruto)
         val grande = pct >= 150f
         b.ferir(m, dano, critico = grande)

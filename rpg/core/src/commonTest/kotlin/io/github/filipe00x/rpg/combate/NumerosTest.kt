@@ -77,8 +77,8 @@ class NumerosTest {
     @Test
     fun osPapeisMorremNoTempoCerto() {
         val faixas = mapOf(
-            Papel.LACAIO to 1.6f..2.4f,
-            Papel.COMUM to 6f..8.5f,
+            Papel.LACAIO to 3f..4f,
+            Papel.COMUM to 8f..10f,
             Papel.BRUTO to 11f..15.5f,
             Papel.ELITE to 26f..34f,
             Papel.CHEFE to 85f..105f,

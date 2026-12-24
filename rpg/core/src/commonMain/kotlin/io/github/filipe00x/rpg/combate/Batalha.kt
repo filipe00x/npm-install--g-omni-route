@@ -12,6 +12,7 @@ import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlin.math.sign
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.random.Random
@@ -224,7 +225,7 @@ class Lutador(
     /** Se a proficiência já liberou a forte (a primeira forte vem na proficiência 2). */
     val temForte: Boolean = true,
     /** Quanto da vida máxima cada poção cura. */
-    val curaDaPocao: Float = 0.4f,
+    val curaDaPocao: Float = Batalha.CURA_DA_POCAO,
     /** A parte do dano mágico e de fogo dos monstros que a resistência segura, de 0 a 1. */
     val resistencia: Float = 0f,
     /** A chance de cada golpe normal ser crítico, de 0 a 1 (o CRÍTICO do equipamento). */
@@ -357,7 +358,8 @@ class Inimigo(
     /** Chamado na luta por outro monstro (os corvos do espantalho): não conta para a experiência nem dá ouro. */
     val invocado: Boolean = false,
 ) {
-    val vidaMax: Int = NivelDoMonstro.vida(especie, nivel)
+    /** O invocado (o corvo que o espantalho chama) tem só [NivelDoMonstro.VIDA_DO_INVOCADO] da vida. */
+    val vidaMax: Int = (NivelDoMonstro.vida(especie, nivel) * if (invocado) NivelDoMonstro.VIDA_DO_INVOCADO else 1f).toInt().coerceAtLeast(1)
     var vida: Int = vidaMax
 
     /** Quanto o dano dele é multiplicado pelo nível: a vida de referência do nível, em centésimos. */
@@ -988,6 +990,9 @@ class Batalha(
     /** As fichas de cada pote que estão com os monstros agora, e quando saiu a última pesada. */
     private val fichasEmUso = IntArray(FichaDeAtaque.entries.size)
     private var inicioDaPesada = -99f
+
+    /** Quando cada pote volta a dar ficha, depois de receber uma de volta (veja [DESCANSO_DO_POTE]). */
+    private val poteLivreEm = FloatArray(FichaDeAtaque.entries.size)
 
     /** Quantas fichas do pote [f] estão com os monstros agora. */
     fun fichasEmUso(f: FichaDeAtaque): Int = fichasEmUso[f.ordinal]
@@ -1804,6 +1809,11 @@ class Batalha(
         if (!deFogo) {
             h.combo.levouDano()
             golpes.apanhou()
+            if (!leve && h.bebendo > 0f) {
+                // O golpe pesado tira a poção da boca: ela não se perde, mas o tempo de beber, sim (e a recarga não corre).
+                h.bebendo = 0f
+                numero(h.x, h.y - 30f, "ENGASGOU!", TipoDeNumero.AVISO)
+            }
             val parte = resto.toFloat() / h.vidaMax
             if (parte >= GOLPE_QUE_PARA) congelar(3)
             if (leve) {
@@ -1837,7 +1847,10 @@ class Batalha(
     /** O dano de um golpe do monstro: a % da vida de referência do nível dele, e a diferença de nível. */
     private fun danoDoGolpe(m: Inimigo, porcento: Float) = max(
         1,
-        (porcento * m.forca * Paridade.danoDoMonstro(Paridade.diferenca(m.nivel, heroi.nivel)) * (if (m.fraco > 0f) 1f - UltsDoHeroi.FRAQUEZA else 1f)).roundToInt(),
+        (
+            min(porcento * NivelDoMonstro.fatorDoDano(m.nivel), TETO_DO_GOLPE) * m.forca * Paridade.danoDoMonstro(Paridade.diferenca(m.nivel, heroi.nivel)) *
+                (if (m.fraco > 0f) 1f - UltsDoHeroi.FRAQUEZA else 1f)
+            ).roundToInt(),
     )
 
     /**
@@ -2124,7 +2137,7 @@ class Batalha(
         if (m.especie.papel == Papel.LACAIO) f = FichaDeAtaque.LEVE
         if (f == FichaDeAtaque.PESADA && (m.especie.papel == Papel.ELITE || m.especie.papel == Papel.CHEFE)) return true
         val k = f.ordinal
-        if (fichasEmUso[k] >= ritmo.fichas(f)) return false
+        if (fichasEmUso[k] >= fichasDoPote(f) || tempo < poteLivreEm[k]) return false
         if (f == FichaDeAtaque.PESADA && fichasEmUso[k] > 0 && tempo - inicioDaPesada < ESPACO_DAS_PESADAS) return false
         fichasEmUso[k]++
         if (f == FichaDeAtaque.PESADA) inicioDaPesada = tempo
@@ -2132,15 +2145,40 @@ class Batalha(
         return true
     }
 
+    /**
+     * Quantas fichas o pote [f] tem nesta luta: as do ritmo da região e, a partir do nível [NIVEL_DA_FICHA_A_MAIS],
+     * uma ficha leve a mais (mais pressão de perto).
+     */
+    private fun fichasDoPote(f: FichaDeAtaque): Int {
+        if (f != FichaDeAtaque.LEVE) return ritmo.fichas(f)
+        var n = ritmo.fichas(f) + if (nivelDaLuta >= NIVEL_DA_FICHA_A_MAIS) 1 else 0
+        // Os potes que ninguém vivo usa emprestam as fichas ao leve: um bando só de lacaios ataca junto.
+        for (outro in POTES_QUE_EMPRESTAM) if (inimigos.none { it.vivo && usaOPote(it, outro) }) n += ritmo.fichas(outro)
+        return n
+    }
+
+    /** Se o monstro tem algum golpe que pega ficha do pote [f] (o lacaio só pega do leve). */
+    private fun usaOPote(m: Inimigo, f: FichaDeAtaque): Boolean {
+        if (m.especie.papel == Papel.LACAIO) return f == FichaDeAtaque.LEVE
+        val proprio = m.especie.papel == Papel.ELITE || m.especie.papel == Papel.CHEFE
+        return m.especie.golpes.any { it.ficha == f && !(proprio && f == FichaDeAtaque.PESADA) }
+    }
+
+    /** O nível da luta: o do monstro mais forte do começo. */
+    private val nivelDaLuta: Int = inimigos.maxOfOrNull { it.nivel } ?: 1
+
     /** O golpe acabou (ou foi cortado): a recarga começa e a ficha volta para o pote. */
     private fun encerrarGolpe(m: Inimigo) {
         val g = m.golpe ?: return
         val i = m.especie.golpes.indexOf(g)
         if (i >= 0) {
             val folga = g.recargaMaxima - g.recarga
-            m.recargas[i] = g.recarga + if (folga > 0f) folga * sorte.nextFloat() else 0f
+            m.recargas[i] = (g.recarga + if (folga > 0f) folga * sorte.nextFloat() else 0f) * NivelDoMonstro.fatorDaRecarga(m.nivel)
         }
-        m.ficha?.let { fichasEmUso[it.ordinal]-- }
+        m.ficha?.let {
+            fichasEmUso[it.ordinal]--
+            poteLivreEm[it.ordinal] = tempo + DESCANSO_DO_POTE[it.ordinal]
+        }
         m.ficha = null
         m.golpe = null
         m.firme = false
@@ -2373,6 +2411,23 @@ class Batalha(
         if (preso || pisavel(m, m.x, m.y + my)) m.y += my
     }
 
+    /**
+     * Se andar até ([x], [y]) do jeito do [passoDoMonstro] (um eixo de cada vez, cada um só se estiver livre) deixa
+     * [m] mais longe do herói que [d] (medido como em [noCorpo]).
+     */
+    private fun afasta(m: Inimigo, x: Float, y: Float, d: Float): Boolean {
+        val preso = !pisavel(m, m.x, m.y)
+        val px = if (preso || pisavel(m, x, m.y)) x else m.x
+        val py = if (preso || pisavel(m, px, y)) y else m.y
+        return noCorpo(m, px, py) > d
+    }
+
+    /** O ponto da volta do corpo do herói (de raio [k], achatada como em [noCorpo]) no ângulo [a]. */
+    private fun pontoDoCorpo(m: Inimigo, a: Float, k: Float): Pair<Float, Float> {
+        val y = heroi.y + sin(a) * k
+        return (heroi.x + cos(a) * k) to (heroi.y + (y - heroi.y) * achatamentoDoCorpo(m, y))
+    }
+
     /** Se o monstro pode estar no ponto: quem anda e quem voa alto, como o [Campo] diz; quem voa baixo, desviando do alto. */
     private fun pisavel(m: Inimigo, x: Float, y: Float) =
         if (m.especie.voaBaixo) campo.livreVoandoBaixo(x, y) else campo.podePisar(x, y, m.especie.voa)
@@ -2459,26 +2514,24 @@ class Batalha(
                     }
                 }
             }
-            if (!pisavel(m, tx, ty) && pisavel(m, m.x, m.y)) {
-                // Preso entre o herói e o que bloqueia (uma árvore, a água, a borda): escorrega em volta do herói,
-                // pelo primeiro lado livre, aos poucos (sem pular de um lado para o outro dele).
-                val angulo = atan2(dy, dx)
-                for (giro in GIROS_DO_CORPO) {
-                    val a = angulo + giro
-                    val cx = h.x + cos(a) * k
-                    var cy = h.y + sin(a) * k
-                    cy = h.y + (cy - h.y) * achatamentoDoCorpo(m, cy)
-                    if (!pisavel(m, cx, cy) || distanciaNaZona(cx, cy) > limite) continue
-                    val ix = cx - m.x
-                    val iy = cy - m.y
-                    val falta = sqrt(ix * ix + iy * iy)
-                    val passo = min(falta, DESLIZE_NO_CORPO)
-                    tx = m.x + ix / max(falta, 0.01f) * passo
-                    ty = m.y + iy / max(falta, 0.01f) * passo
-                    break
-                }
+            // O caminho direto para fora, se ele afasta mesmo (o monstro anda um eixo de cada vez: com um lado
+            // bloqueado, só o outro conta).
+            if (afasta(m, tx, ty, d)) {
+                passoDoMonstro(m, tx - m.x, ty - m.y)
+                continue
             }
-            passoDoMonstro(m, tx - m.x, ty - m.y)
+            // Preso entre o herói e o que bloqueia (uma árvore, a água, a borda): escorrega pela volta do corpo,
+            // aos poucos, para o primeiro lado em que há lugar livre, sem nunca entrar mais nele (antes, o passo
+            // cortava por dentro da volta e, com um eixo bloqueado, ia para cima do herói).
+            val angulo = atan2(dy, dx)
+            for (giro in GIROS_DO_CORPO) {
+                val (lx, ly) = pontoDoCorpo(m, angulo + giro, k)
+                if (!pisavel(m, lx, ly) || distanciaNaZona(lx, ly) > limite) continue
+                val (sx, sy) = pontoDoCorpo(m, angulo + sign(giro) * DESLIZE_NO_CORPO / k, k)
+                if (distanciaNaZona(sx, sy) > limite || !afasta(m, sx, sy, d)) continue
+                passoDoMonstro(m, sx - m.x, sy - m.y)
+                break
+            }
         }
         // E ninguém fica fora da zona: quem passou da borda volta um pouco a cada passo.
         for (m in inimigos) {
@@ -2799,7 +2852,9 @@ class Batalha(
         val area = Aviso.Circulo(t.x, t.y, t.raio, 1f)
         efeitos += Efeito.Marca(area, demonio)
         if (area.dentro(heroi.x, heroi.y)) {
-            if (ferirHeroi(t.dano, t.x, t.y, magico = t.magico, quem = t.dono, tiro = true) && heroi.escudo == 0) heroi.queimando = Incendio.QUEIMADURA
+            if (ferirHeroi(t.dano, t.x, t.y, magico = t.magico, quem = t.dono, tiro = true) && heroi.escudo == 0) {
+                heroi.queimando = max(heroi.queimando, Incendio.QUEIMADURA_DO_TIRO)
+            }
         }
         campo.fogo.acenderEm(t.x, t.y)
     }
@@ -2976,8 +3031,13 @@ class Batalha(
         const val RACHADURA = 0.1f
 
         /** Segundos bebendo a poção, e até poder beber outra. */
-        const val DURACAO_DA_POCAO = 0.5f
-        const val RECARGA_DA_POCAO = 6f
+        /**
+         * A poção: beber leva [DURACAO_DA_POCAO] s (um golpe pesado interrompe, e ela não se perde), cura
+         * [CURA_DA_POCAO] da vida e só deixa beber outra depois de [RECARGA_DA_POCAO] s.
+         */
+        const val DURACAO_DA_POCAO = 0.8f
+        const val RECARGA_DA_POCAO = 10f
+        const val CURA_DA_POCAO = 0.3f
 
         /** O javali que bate numa pedra perde esta parte da vida. */
         const val DANO_DA_BATIDA = 0.05f
@@ -3054,11 +3114,29 @@ class Batalha(
         /** Os monstros só atacam depois disto, no começo da luta. */
         const val INICIO_DOS_ATAQUES = 0.6f
 
+        /**
+         * Um golpe de monstro nunca passa desta % da vida de referência, mesmo com o fator do dano do nível (veja
+         * [NivelDoMonstro.fatorDoDano]).
+         */
+        const val TETO_DO_GOLPE = 25f
+
+        /** A partir deste nível, o pote leve tem uma ficha a mais. */
+        const val NIVEL_DA_FICHA_A_MAIS = 15
+
         /** Abaixo desta parte da vida, a vida está baixa (a tela avisa e o relógio vibra). */
         const val VIDA_BAIXA = 0.25f
 
+        /** Os potes que emprestam as fichas ao leve quando nenhum monstro vivo os usa (veja [fichasDoPote]). */
+        private val POTES_QUE_EMPRESTAM = listOf(FichaDeAtaque.PESADA, FichaDeAtaque.TIRO)
+
         /** Com duas fichas pesadas, a segunda só sai tantos segundos depois da primeira. */
         const val ESPACO_DAS_PESADAS = 0.6f
+
+        /**
+         * Segundos que cada pote (na ordem de [FichaDeAtaque]) espera, depois de uma ficha voltar, para dar outra:
+         * com três atiradores, as bolas de fogo vinham uma atrás da outra, sem tempo de ler a próxima marca.
+         */
+        val DESCANSO_DO_POTE = floatArrayOf(0.7f, 0.25f, 0.9f)
 
         /** Os monstros pequenos ficam pelo menos a esta distância um do outro; os grandes, mais (veja [separacao]). */
         const val SEPARACAO = 14f

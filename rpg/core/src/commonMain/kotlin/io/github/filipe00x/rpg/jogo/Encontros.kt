@@ -7,6 +7,7 @@ import io.github.filipe00x.rpg.combate.Inimigo
 import io.github.filipe00x.rpg.mundo.MapaRegiao
 import io.github.filipe00x.rpg.mundo.Mapas
 import io.github.filipe00x.rpg.mundo.Regiao
+import kotlin.math.sqrt
 
 /** Um monstro de um encontro: a espécie, onde ele começa (em tiles) e se está dormindo. */
 class MonstroNoEncontro(val especie: Especie, val coluna: Float, val linha: Float, val dormindo: Boolean = false)
@@ -57,14 +58,31 @@ class Encontro(
         }
     }
 
-    /** Os monstros prontos para a luta. */
-    fun inimigos(): List<Inimigo> = postos.map {
-        Inimigo(it.especie, it.coluna * TILE, it.linha * TILE, it.dormindo, nivel ?: it.especie.nivel)
+    /**
+     * Os monstros prontos para a luta. A partir do Bosque, o bando que anda no mapa tem um a mais: um
+     * retardatário da espécie mais comum dele, que chega correndo pela borda da zona, do lado oposto ao herói.
+     */
+    fun inimigos(): List<Inimigo> {
+        val lista = postos.map { Inimigo(it.especie, it.coluna * TILE, it.linha * TILE, it.dormindo, nivel ?: it.especie.nivel) }
+        if (!id.startsWith("bando.") || regiao.numero < Encontros.REGIAO_DO_RETARDATARIO || monstros.isEmpty()) return lista
+        val especie = monstros.groupingBy { it.especie }.eachCount().maxBy { it.value }.key
+        val dc = zonaColuna - heroiColuna
+        val dl = zonaLinha - heroiLinha
+        val n = sqrt(dc * dc + dl * dl).coerceAtLeast(0.01f)
+        val c = zonaColuna + dc / n * Encontros.LONGE_DO_RETARDATARIO
+        val l = zonaLinha + dl / n * Encontros.LONGE_DO_RETARDATARIO
+        return lista + Inimigo(especie, c * TILE, l * TILE, nivel = nivel ?: especie.nivel)
     }
 }
 
 /** As lutas do jogo, por região. */
 object Encontros {
+    /** A partir desta região (pelo número), o bando tem um retardatário (veja [Encontro.inimigos]). */
+    const val REGIAO_DO_RETARDATARIO = 2
+
+    /** A quantos tiles do meio da zona o retardatário aparece (fora dela: ele entra andando). */
+    const val LONGE_DO_RETARDATARIO = 6f
+
     fun mapaDa(r: Regiao): MapaRegiao = Mapas.daRegiao(r)
 
     internal fun m(e: Especie, c: Float, l: Float, dormindo: Boolean = false) = MonstroNoEncontro(e, c, l, dormindo)
@@ -98,6 +116,9 @@ object Encontros {
             m(Especie.ESPANTALHO, 28.5f, 12.5f),
             m(Especie.DIABRETE, 27.5f, 14.5f),
         ),
+        // Todos no nível 2: com o espantalho no 5 e os diabretes no 3, o herói de nível 1 ou 2 levava o dano de
+        // quem está acima dele, e quem esquiva mal com as classes de longe quase não passava da vila.
+        nivel = 2,
         podeFugir = false, semente = 11,
     )
 }

@@ -1,6 +1,7 @@
 package io.github.filipe00x.rpg.jogo
 
 import io.github.filipe00x.rpg.arte.TipoDeArma
+import io.github.filipe00x.rpg.combate.Esquiva
 import io.github.filipe00x.rpg.itens.Atributo
 import io.github.filipe00x.rpg.itens.Atributos
 import io.github.filipe00x.rpg.mundo.Regiao
@@ -31,7 +32,10 @@ object Progressao {
 
     /** Poções que cabem na mochila. */
     const val POCOES_MAXIMAS = 5
-    const val PRECO_DA_POCAO = 20
+    const val PRECO_DA_POCAO = 30
+
+    /** Poções que o herói leva para cada luta (as outras ficam na mochila). */
+    const val POCOES_POR_LUTA = 3
 
     /** Os níveis das áreas do fim, depois das 10 regiões. */
     val NIVEIS_DO_ECLIPSE: IntRange get() = Regiao.CASTELO_DO_ECLIPSE.niveis
@@ -159,8 +163,9 @@ object Progressao {
     /** A chance de crítico do equipamento, de 0 a 1. */
     fun critico(eq: Atributos): Float = (eq[Atributo.CRITICO] / 100f).coerceIn(0f, 0.6f)
 
-    /** Os segundos para uma carga da esquiva voltar: 3 s, menos a esquiva do equipamento em %, no mínimo 1,8 s. */
-    fun recargaDaEsquiva(eq: Atributos): Float = (3f * (1f - eq[Atributo.ESQUIVA] / 100f)).coerceIn(1.8f, 3f)
+    /** Os segundos para uma carga da esquiva voltar: 3,5 s, menos a esquiva do equipamento em %, no mínimo 2 s. */
+    fun recargaDaEsquiva(eq: Atributos): Float =
+        (Esquiva.RECARGA * (1f - eq[Atributo.ESQUIVA] / 100f)).coerceIn(Esquiva.RECARGA_MINIMA, Esquiva.RECARGA)
 
     /** Quanto a velocidade do equipamento muda o passo do herói: 1 + velocidade/100, entre 0,85 e 1,2. */
     fun velocidade(eq: Atributos): Float = (1f + eq[Atributo.VELOCIDADE] / 100f).coerceIn(0.85f, 1.2f)

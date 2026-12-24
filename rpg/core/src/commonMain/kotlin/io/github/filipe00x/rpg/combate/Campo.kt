@@ -343,6 +343,9 @@ class Incendio internal constructor(private val campo: Campo) {
         /** Quem fica no fogo perde esta fração da vida máxima por segundo, e continua queimando por [QUEIMADURA] s. */
         const val DANO_POR_SEGUNDO = 0.04f
         const val QUEIMADURA = 2f
+
+        /** A bola de fogo que acerta deixa o herói queimando por menos tempo que o chão em chamas. */
+        const val QUEIMADURA_DO_TIRO = 1f
     }
 }
 

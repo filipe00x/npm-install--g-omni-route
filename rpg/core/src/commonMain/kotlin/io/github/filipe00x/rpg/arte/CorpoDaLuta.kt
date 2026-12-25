@@ -712,7 +712,7 @@ class CorpoDaLuta(aparencia: Aparencia, private val eq: Equipamento) {
             val meioY = ZERO_Y - 12f
             val alto = 1f + pose.estica
             // De lado para quem olha, o corpo que gira fica fino, mas nunca some.
-            val virado = cos(pose.volta * PoseDaLuta.GRAU).let { if (abs(it) < 0.52f) (if (it < 0f) -0.34f else 0.34f) else it }
+            val virado = cos(pose.volta * PoseDaLuta.GRAU).let { if (abs(it) < 0.52f) (if (it < 0f) -0.52f else 0.52f) else it }
             val largo = (1f - pose.estica * 0.7f) * virado
             for (y in 0 until ALTO) for (x in 0 until LARGO) {
                 val dx = (x + 0.5f - ZERO_X) / largo

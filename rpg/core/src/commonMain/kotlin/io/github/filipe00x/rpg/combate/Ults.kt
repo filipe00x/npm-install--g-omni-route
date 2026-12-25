@@ -656,6 +656,8 @@ class ImpactoDaUlt internal constructor(
     val comprimento: Float = 0f,
     val largura: Float = 0f,
     val velocidade: Float = 0f,
+    /** A vista inteira pisca com ele (o impacto principal da ult; as habilidades não piscam). */
+    val pisca: Boolean = true,
 ) : Efeito(x, y, DEPOIS_DO_IMPACTO + (if (velocidade > 0f) comprimento / velocidade else 0f)) {
     /** Segundos até a ponta da faixa chegar ao fim (0 nas outras formas). */
     val corre: Float get() = if (velocidade > 0f) comprimento / velocidade else 0f
@@ -777,9 +779,6 @@ internal class UltsDoHeroi(internal val batalha: Batalha) {
     var corvoHa = 9f
         private set
 
-    /** A primeira pancada da ult para a luta um instante; as outras, não. */
-    private var parou = false
-
     fun tem(r: Reforco) = reforcos[r.ordinal] > 0f
     fun falta(r: Reforco) = reforcos[r.ordinal]
 
@@ -870,7 +869,7 @@ internal class UltsDoHeroi(internal val batalha: Batalha) {
     }
 
     /** O ângulo da frente do herói, no chão. */
-    private fun frente(): Float = if (h.esquerda) PI.toFloat() else 0f
+    fun frente(): Float = if (h.esquerda) PI.toFloat() else 0f
 
     // ---- A carga e a mira ---------------------------------------------------------------------------
 
@@ -1137,7 +1136,7 @@ internal class UltsDoHeroi(internal val batalha: Batalha) {
     fun soltar() {
         soltouEm = b.relogio
         falta = 0f
-        parou = false
+        lances.parou = false
         if (alvo?.vivo == false) mirarSozinho()
         if (ult.mira != Mira.HEROI) h.esquerda = cos(angulo) < 0f
         h.invulneravel = max(h.invulneravel, 0.4f)
@@ -1155,7 +1154,7 @@ internal class UltsDoHeroi(internal val batalha: Batalha) {
         val hx = h.x
         val hy = h.y
         val e = ult.elemento
-        when (arma) {
+        with(lances) { when (arma) {
             Arma.FORCADO -> onda(hx, hy, 40f, Visual.GIRO) { m -> empurrar(m, hx, hy, 40f, bater(m, 150f)) }
 
             // Espadachim
@@ -1189,7 +1188,7 @@ internal class UltsDoHeroi(internal val batalha: Batalha) {
                 }
             }
             Arma.GLAIVE_LUNAR -> zona(hx, hy, 32f, 3f, 0.5f, Visual.RODA_DA_LUA, noHeroi = true, impacto = true) { z ->
-                for (m in vivos()) if (z.dentro(this, m)) {
+                for (m in dentro(z)) {
                     bater(m, 90f)
                     puxar(m, z.x, z.y, 10f)
                 }
@@ -1251,7 +1250,7 @@ internal class UltsDoHeroi(internal val batalha: Batalha) {
                         val ak = a + k
                         val comprimento = min(fx.comprimento, ateABorda(hx, hy, ak))
                         zona(hx, hy, fx.largura / 2f, 2f, 0.5f, Visual.FENDA_ACESA, angulo = ak, comprimento = comprimento) { z ->
-                            for (m in vivos()) if (z.dentro(this, m)) b.golpes.queimar(m, 1f)
+                            for (m in dentro(z)) b.golpes.queimar(m, 1f)
                         }
                     }
                 }
@@ -1266,7 +1265,7 @@ internal class UltsDoHeroi(internal val batalha: Batalha) {
             Arma.MACA_E_BROQUEL -> {
                 reforcar(Reforco.GUARDA, 2f)
                 canal(a, 90f, 30f, 2f, 2f / 6f, 0.5f, Visual.TEMPESTADE_DE_MACA) { c ->
-                    for (m in vivos()) if (naOnda(m, h.x, h.y, c.raio, c.angulo, c.abertura * GRAU)) bater(m, 70f)
+                    for (m in dentro(c)) bater(m, 70f)
                 }
             }
             Arma.MARTELO_E_ESCUDO_PIPA -> {
@@ -1287,7 +1286,7 @@ internal class UltsDoHeroi(internal val batalha: Batalha) {
                     atordoar(m, 2f)
                 }
                 zona(cx, cy, 40f, 4f, 0.5f, Visual.BRASA) { z ->
-                    for (m in vivos()) if (z.dentro(this, m)) b.golpes.queimar(m, 1f)
+                    for (m in dentro(z)) b.golpes.queimar(m, 1f)
                 }
             }
             Arma.MARTELO_DE_RAIZ_E_ESCUDO_DE_CASCA -> {
@@ -1333,8 +1332,8 @@ internal class UltsDoHeroi(internal val batalha: Batalha) {
                 for (i in 0..4) depois(i * 0.4f) { projetil(m, Visual.VIROTE, 420f) { o -> o?.let { bater(it, 90f) } } }
             }
             Arma.BESTA_DE_REPETICAO -> canal(a, 30f, 100f, 4f, 1f / 3f, 0.5f, Visual.SARAIVADA) { c ->
-                val dentro = vivos().filter { naOnda(it, h.x, h.y, c.raio, c.angulo, c.abertura * GRAU) }
-                val m = c.alvo?.takeIf { it in dentro } ?: dentro.randomOrNull(b.sorte)
+                val quem = dentro(c)
+                val m = c.alvo?.takeIf { it in quem } ?: quem.randomOrNull(b.sorte)
                 if (m != null) projetil(m, Visual.VIROTE, 450f) { o -> o?.let { bater(it, 60f) } }
             }
             Arma.BESTA_PESADA_DO_SOL -> queda(px, py, 44f, 0.6f, Visual.SOL_A_PINO) {
@@ -1396,7 +1395,7 @@ internal class UltsDoHeroi(internal val batalha: Batalha) {
             Arma.JAMBIYAS_DO_DESERTO -> {
                 h.invulneravel = max(h.invulneravel, 3f)
                 zona(hx, hy, 40f, 3f, 0.5f, Visual.AREIA, noHeroi = true, impacto = true) { z ->
-                    for (m in vivos()) if (z.dentro(this, m)) {
+                    for (m in dentro(z)) {
                         b.golpes.cegar(m, 0.6f)
                         bater(m, 60f)
                     }
@@ -1436,7 +1435,7 @@ internal class UltsDoHeroi(internal val batalha: Batalha) {
                     congelar(m, 2f)
                 }
                 zona(hx, hy, 56f, 3f, 0.25f, Visual.CHAO_GELADO) { z ->
-                    for (m in vivos()) if (z.dentro(this, m)) m.lento = max(m.lento, 0.4f)
+                    for (m in dentro(z)) m.lento = max(m.lento, 0.4f)
                 }
             }
             Arma.CAJADO_DO_SOL -> zona(hx, hy, 52f, 1f, 9f, Visual.SUPERNOVA, noHeroi = true, aoAcabar = { z ->
@@ -1446,13 +1445,13 @@ internal class UltsDoHeroi(internal val batalha: Batalha) {
                 }
             }) { }
             Arma.CAJADO_DO_DRAGAO -> canal(a, 60f, 60f, 3f, 0.25f, 0.4f, Visual.LABAREDA) { c ->
-                for (m in vivos()) if (naOnda(m, h.x, h.y, c.raio, c.angulo, c.abertura * GRAU)) {
+                for (m in dentro(c)) {
                     bater(m, 25f)
                     b.golpes.queimar(m, 2f)
                 }
             }
             Arma.CAJADO_DE_CORAL -> zona(px, py, 40f, 3f, 0.25f, Visual.REDEMOINHO, impacto = true) { z ->
-                for (m in vivos()) if (z.dentro(this, m)) {
+                for (m in dentro(z)) {
                     bater(m, 20f)
                     puxar(m, z.x, z.y, 5f)
                 }
@@ -1536,7 +1535,7 @@ internal class UltsDoHeroi(internal val batalha: Batalha) {
             Arma.GRIMORIO_DO_ECLIPSE -> zona(px, py, ABISMO_PUXA, 1f, 0.1f, Visual.ABISMO, aoAcabar = { z ->
                 onda(z.x, z.y, 36f, Visual.ABISMO, duracao = 0.16f) { m -> drenar(bater(m, 280f), 0.3f) }
             }) { z ->
-                for (m in vivos()) if (z.dentro(this, m)) puxar(m, z.x, z.y, 5f)
+                for (m in dentro(z)) puxar(m, z.x, z.y, 5f)
             }
             Arma.GRIMORIO_DE_ESCAMAS -> reforcar(Reforco.COURACA, 6f)
             Arma.GRIMORIO_DO_CORVO -> {
@@ -1544,282 +1543,27 @@ internal class UltsDoHeroi(internal val batalha: Batalha) {
                 reforcar(Reforco.CORVOS, 5f)
             }
             Arma.GRIMORIO_DE_RAIZES -> zona(px, py, 44f, 3f, 0.25f, Visual.JARDIM, impacto = true) { z ->
-                for (m in vivos()) if (z.dentro(this, m)) {
+                for (m in dentro(z)) {
                     b.golpes.prender(m, 0.35f)
                     drenar(bater(m, 15f), 0.3f)
                 }
             }
-        }
+        } }
     }
 
     // ---- As peças -----------------------------------------------------------------------------------
 
-    private fun juntar(p: PecaDaUlt) {
+    /** Os lances da ult: as peças e o que elas fazem, no elemento e na escala dela. */
+    val lances = LancesDaUlt(this)
+
+    /** Põe mais uma peça na luta: ela entra no próximo passo. */
+    fun juntar(p: PecaDaUlt) {
         novas += p
     }
 
-    private fun onda(
-        x: Float,
-        y: Float,
-        raio: Float,
-        visual: Visual,
-        angulo: Float = 0f,
-        abertura: Float = DUAS_PI,
-        duracao: Float = 0.22f,
-        elemento: Elemento = ult.elemento,
-        forte: Boolean = true,
-        aoPegar: (Inimigo) -> Unit,
-    ) {
-        juntar(OndaDaUlt(x, y, raio, angulo, abertura, visual, elemento, duracao, aoPegar))
-        b.efeitos += RestoDaUlt(x, y, raio, elemento, visual, angulo, abertura)
-        b.efeitos += ImpactoDaUlt(x, y, raio, elemento, visual, forte, angulo, abertura)
-    }
-
-    /** O impacto miúdo de um golpe que acerta (cada flecha, cada corte da dança, cada mordida). */
-    private fun impactoMiudo(m: Inimigo, raio: Float, visual: Visual) {
-        b.efeitos += ImpactoDaUlt(m.x, m.y, raio, ult.elemento, visual, forte = false)
-    }
-
-    private fun faixa(
-        x: Float,
-        y: Float,
-        angulo: Float,
-        comprimento: Float,
-        largura: Float,
-        velocidade: Float,
-        visual: Visual,
-        paraNoPrimeiro: Boolean = false,
-        volta: Boolean = false,
-        fica: Float = 0f,
-        aoPegar: (Inimigo, Float) -> Unit,
-    ) {
-        val ate = min(comprimento, ateABorda(x, y, angulo))
-        if (ate < 4f) return
-        if (paraNoPrimeiro) {
-            juntar(
-                FaixaDaUlt(x, y, angulo, ate, largura, velocidade, true, volta, visual, ult.elemento, fica) { m, ao ->
-                    b.efeitos += ImpactoDaUlt(m.x, m.y, 18f, ult.elemento, visual)
-                    aoPegar(m, ao)
-                },
-            )
-            return
-        }
-        juntar(FaixaDaUlt(x, y, angulo, ate, largura, velocidade, false, volta, visual, ult.elemento, fica, aoPegar))
-        b.efeitos += ImpactoDaUlt(
-            x, y, 0f, ult.elemento, visual, angulo = angulo, comprimento = ate, largura = max(largura, 8f), velocidade = velocidade,
-        )
-    }
-
-    /** As [faixas] da arma, saindo do herói em volta do [angulo]. */
-    private fun leque(angulo: Float, velocidade: Float, visual: Visual, aoPegar: (Inimigo) -> Unit) {
-        val fx = faixas ?: return
-        for (k in fx.angulos) faixa(h.x, h.y, angulo + k, fx.comprimento, fx.largura, velocidade, visual) { m, _ -> aoPegar(m) }
-    }
-
-    private fun queda(x: Float, y: Float, raio: Float, atraso: Float, visual: Visual, deX: Float = x, deY: Float = y, aoCair: () -> Unit) {
-        juntar(QuedaDaUlt(x, y, raio, atraso, visual, ult.elemento, deX, deY, aoCair))
-    }
-
-    private fun zona(
-        x: Float,
-        y: Float,
-        raio: Float,
-        duracao: Float,
-        tique: Float,
-        visual: Visual,
-        noHeroi: Boolean = false,
-        angulo: Float = 0f,
-        comprimento: Float = 0f,
-        impacto: Boolean = false,
-        aoAcabar: ((ZonaDaUlt) -> Unit)? = null,
-        aoTique: (ZonaDaUlt) -> Unit,
-    ) {
-        juntar(ZonaDaUlt(x, y, raio, duracao, tique, visual, ult.elemento, noHeroi, angulo, comprimento, aoAcabar, aoTique))
-        if (impacto) b.efeitos += ImpactoDaUlt(x, y, raio, ult.elemento, visual)
-    }
-
-    private fun projetil(m: Inimigo?, visual: Visual, velocidade: Float, paraX: Float = 0f, paraY: Float = 0f, aoChegar: (Inimigo?) -> Unit) {
-        val sai = h.y - 10f
-        juntar(
-            ProjetilDaUlt(h.x + if (h.esquerda) -6f else 6f, sai, m, paraX, paraY, velocidade, visual, ult.elemento) { o ->
-                if (o != null) impactoMiudo(o, 12f, visual)
-                aoChegar(o)
-            },
-        )
-    }
-
-    private fun golpes(m: Inimigo, vezes: Int, intervalo: Float, visual: Visual, aoGolpe: (Inimigo, Int) -> Unit) {
-        h.esquerda = m.x < h.x
-        // O golpe único (a machadada) estoura grande; os seguidos, cada um um pouco.
-        val raio = if (vezes == 1) 26f else 14f
-        juntar(
-            GolpesDaUlt(m, vezes, intervalo, visual, ult.elemento) { o, i ->
-                if (vezes == 1) b.efeitos += ImpactoDaUlt(o.x, o.y, raio, ult.elemento, visual) else impactoMiudo(o, raio, visual)
-                aoGolpe(o, i)
-            },
-        )
-    }
-
-    private fun salto(x: Float, y: Float, duracao: Float, altura: Float, visual: Visual, aoPousar: () -> Unit) {
-        val (px, py) = b.lugarSeguro(x, y) ?: (h.x to h.y)
-        if (abs(px - h.x) > 0.5f) h.esquerda = px < h.x
-        juntar(SaltoDaUlt(h.x, h.y, px, py, duracao, altura, visual, ult.elemento, aoPousar))
-    }
-
-    private fun corrida(angulo: Float, comprimento: Float, largura: Float, velocidade: Float, visual: Visual, aoPassar: (Inimigo) -> Unit) {
-        if (visual != Visual.RECUO) h.esquerda = cos(angulo) < 0f
-        val ate = min(comprimento, ateABorda(h.x, h.y, angulo) - 2f)
-        if (ate < 2f) return
-        juntar(CorridaDaUlt(h.x, h.y, angulo, ate, largura, velocidade, visual, ult.elemento, aoPassar))
-        if (visual != Visual.RECUO) {
-            b.efeitos += ImpactoDaUlt(
-                h.x, h.y, 0f, ult.elemento, visual, angulo = angulo, comprimento = ate, largura = max(largura, 12f), velocidade = velocidade,
-            )
-        }
-    }
-
-    private fun cadeia(
-        maximo: Int,
-        intervalo: Float,
-        teleporta: Boolean,
-        visual: Visual,
-        proximo: (Int, Inimigo?) -> Inimigo?,
-        aoSaltar: (Inimigo, Int) -> Unit,
-    ) {
-        if (maximo <= 0) return
-        if (teleporta) h.invulneravel = max(h.invulneravel, maximo * intervalo + 0.2f)
-        juntar(
-            CadeiaDaUlt(maximo, intervalo, teleporta, visual, ult.elemento, h.x, h.y - 10f, proximo) { m, i ->
-                impactoMiudo(m, 14f, visual)
-                aoSaltar(m, i)
-            },
-        )
-    }
-
-    private fun canal(
-        angulo: Float,
-        abertura: Float,
-        raio: Float,
-        duracao: Float,
-        tique: Float,
-        passo: Float,
-        visual: Visual,
-        aoTique: (CanalDaUlt) -> Unit,
-    ) {
-        juntar(CanalDaUlt(angulo, abertura, raio, duracao, tique, passo, visual, ult.elemento, alvo ?: b.alvo, aoTique))
-        b.efeitos += ImpactoDaUlt(h.x, h.y, raio, ult.elemento, visual, angulo = angulo, abertura = abertura * GRAU)
-    }
-
-    private fun marca(m: Inimigo, duracao: Float, visual: Visual, aoAcabar: (() -> Unit)? = null) {
-        juntar(MarcaNoMonstro(m, duracao, visual, ult.elemento, aoAcabar))
-        if (visual != Visual.CRAVADO) b.efeitos += ImpactoDaUlt(m.x, m.y, 18f, ult.elemento, visual)
-    }
-
-    private fun depois(segundos: Float, acao: () -> Unit) {
-        if (segundos <= 0f) acao() else juntar(AgendaDaUlt(segundos, acao))
-    }
-
-    /** As de perto: salta até o alvo, se ele está a até 60 px; senão, bate em quem estiver na frente. */
-    private fun perto(acao: (Inimigo) -> Unit) {
-        val f = forma as? FormaDaUlt.Alvo
-        val alcance = f?.salta ?: 0f
-        val m = alvo?.takeIf { it.vivo && distanciaNoChao(h.x, h.y, it.x, it.y) <= alcance + it.raio }
-            ?: vivos().filter { naOnda(it, h.x, h.y, 24f, frente(), 120f * GRAU) }.minByOrNull { distanciaNoChao(h.x, h.y, it.x, it.y) }
-            ?: return
-        val d = distanciaNoChao(h.x, h.y, m.x, m.y)
-        if (d <= m.raio + 14f) {
-            acao(m)
-            return
-        }
-        val a = anguloNoChao(h.x, h.y, m.x, m.y)
-        val chega = m.raio + 9f
-        salto(m.x - cos(a) * chega, m.y - sin(a) * chega * Aviso.ACHATAMENTO, 0.14f + d / 500f, 8f, Visual.SALTO) {
-            if (m.vivo) acao(m)
-        }
-    }
-
-    // ---- O que a ult faz nos monstros e no herói ------------------------------------------------------
-
-    /**
-     * Uma pancada da ult em [m]: [pct] da escala da ult (100% = 2,5 golpes padrão do herói, vezes o fator da vida
-     * dos monstros no nível do herói, para a ult continuar varrendo os lacaios), no [elemento]. A Luz bate 25% a
-     * mais em demônios e mortos-vivos. A primeira pancada para a luta um instante.
-     */
-    fun bater(m: Inimigo, pct: Float, elemento: Elemento = ult.elemento): Int {
-        if (!m.vivo) return 0
-        val luz = elemento == Elemento.LUZ && (m.especie.demonio || m.especie.mortoVivo)
-        val bruto = pct * POR_CENTO * h.forca * NivelDoMonstro.fatorDaVida(h.nivel) * (if (luz) 1f + GolpesDoHeroi.LUZ else 1f)
-        val dano = b.danoNoMonstro(m, bruto)
-        val grande = pct >= 150f
-        b.ferir(m, dano, critico = grande)
-        b.efeitos += AcertoDaUlt(m.x, m.y - 8f - m.altura, elemento, grande)
-        b.estatisticas.danoDaUlt += dano
-        if (!parou && grande) {
-            parou = true
-            b.congelar(4, m)
-        }
-        if (m.vivo) b.danoDePostura(m, Postura.DA_ULT * min(1f, pct / 300f))
-        return dano
-    }
-
-    private fun empurrar(m: Inimigo, deX: Float, deY: Float, distancia: Float, dano: Int) {
-        if (m.vivo) b.empurrar(m, deX, deY, distancia, dano)
-    }
-
-    /** Empurra [m] [distancia] px no [angulo] (no chão). */
-    private fun empurrarPara(m: Inimigo, angulo: Float, distancia: Float, dano: Int) {
-        empurrar(m, m.x - cos(angulo) * 10f, m.y - sin(angulo) * 10f * Aviso.ACHATAMENTO, distancia, dano)
-    }
-
-    private fun puxar(m: Inimigo, x: Float, y: Float, distancia: Float) = b.golpes.puxar(m, x, y, distancia)
-
-    private fun atordoar(m: Inimigo, segundos: Float, aviso: String = "TONTO!") {
-        if (m.vivo) b.atordoar(m, b.golpes.controle(m, segundos), aviso)
-    }
-
-    private fun congelar(m: Inimigo, segundos: Float) {
-        if (m.vivo) b.golpes.congelar(m, segundos)
-    }
-
-    private fun esfriar(m: Inimigo, segundos: Float) {
-        if (m.vivo) b.golpes.esfriar(m, segundos)
-    }
-
-    /**
-     * Uma ferida que dura: [pct] por segundo da escala da ult, por [segundos] (a mordida, o retalho, o veneno da
-     * kris, a lava). Com [contagio], a cada 2 s ela passa a 1 vizinho a até 30 px.
-     */
-    private fun ferida(m: Inimigo, pct: Float, segundos: Float, tipo: TipoDeNumero, contagio: Boolean = false) {
-        if (!m.vivo) return
-        m.feridaPorSegundo = max(m.feridaPorSegundo, pct * POR_CENTO * h.forca)
-        m.ferida = max(m.ferida, segundos)
-        m.tipoDaFerida = tipo
-        if (contagio) m.contagio = CONTAGIO
-    }
-
-    private fun drenar(dano: Int, parte: Float) {
-        if (dano > 0) curarVida(max(1, (dano * parte).roundToInt()))
-    }
-
-    private fun curar(parte: Float) = curarVida(max(1, (h.vidaMax * parte).roundToInt()))
-
-    private fun curarVida(quanto: Int) {
-        val cura = min(h.vidaMax - h.vida, quanto)
-        if (cura <= 0) return
-        h.vida += cura
-        h.curou = Batalha.PISCADA_DA_CURA
-    }
-
-    private fun escudo(parte: Float, segundos: Float) {
-        h.escudo = max(h.escudo, (h.vidaMax * parte).roundToInt())
-        h.duracaoDoEscudo = max(h.duracaoDoEscudo, segundos)
-    }
-
-    private fun reforcar(r: Reforco, segundos: Float) {
+    /** Acende o reforço [r] por [segundos] (fica o maior tempo). */
+    fun acender(r: Reforco, segundos: Float) {
         reforcos[r.ordinal] = max(reforcos[r.ordinal], segundos)
-        b.numero(h.x, h.y - 30f, NOMES_DOS_REFORCOS[r] ?: ult.nome.uppercase(), TipoDeNumero.AVISO)
-        // O reforço acende no herói: a aura estoura em volta dele.
-        if (r != Reforco.SUMIDO) b.efeitos += ImpactoDaUlt(h.x, h.y, RAIO_DA_AURA, ult.elemento, Visual.AURA)
     }
 
     /** Põe o herói ao lado de [m], do lado de onde ele vem (a dança das lâminas e os mil cortes). */
@@ -1863,7 +1607,7 @@ internal class UltsDoHeroi(internal val batalha: Batalha) {
         tiqueDoReforco += dt
         val tique = tiqueDoReforco >= TIQUE
         if (tique) tiqueDoReforco -= TIQUE
-        if (tique && tem(Reforco.SOL_INVICTO)) curar(0.03f * TIQUE)
+        if (tique && tem(Reforco.SOL_INVICTO)) lances.curar(0.03f * TIQUE)
         if (tem(Reforco.TRILHA)) {
             tiqueDaTrilha += dt
             val ultimo = trilha.lastOrNull()
@@ -1872,9 +1616,9 @@ internal class UltsDoHeroi(internal val batalha: Batalha) {
                 trilha += PontoDaTrilha(h.x, h.y)
             }
             if (tique) {
-                curar(0.02f * TIQUE)
+                lances.curar(0.02f * TIQUE)
                 for (m in vivos()) {
-                    if (trilha.any { distanciaNoChao(it.x, it.y, m.x, m.y) <= 6f + m.raio }) bater(m, 40f * TIQUE)
+                    if (trilha.any { distanciaNoChao(it.x, it.y, m.x, m.y) <= 6f + m.raio }) lances.bater(m, 40f * TIQUE)
                 }
             }
         }
@@ -1883,11 +1627,11 @@ internal class UltsDoHeroi(internal val batalha: Batalha) {
         if (tem(Reforco.PEROLA)) {
             anguloDaPerola += dt * DUAS_PI / VOLTA_DA_PEROLA
             for (k in toquesDaPerola.keys.toList()) toquesDaPerola[k] = toquesDaPerola.getValue(k) - dt
-            if (tique) curar(0.03f * TIQUE)
+            if (tique) lances.curar(0.03f * TIQUE)
             for (m in vivos()) {
                 if ((toquesDaPerola[m] ?: 0f) > 0f || distanciaNoChao(perolaX, perolaY, m.x, m.y) > 6f + m.raio) continue
                 toquesDaPerola[m] = 1f
-                bater(m, 60f)
+                lances.bater(m, 60f)
             }
         } else if (toquesDaPerola.isNotEmpty()) {
             toquesDaPerola.clear()
@@ -1902,7 +1646,7 @@ internal class UltsDoHeroi(internal val batalha: Batalha) {
                 if (m != null) {
                     corvoEm = m
                     corvoHa = 0f
-                    bater(m, 50f)
+                    lances.bater(m, 50f)
                 }
             }
         }
@@ -1916,14 +1660,14 @@ internal class UltsDoHeroi(internal val batalha: Batalha) {
                 bloqueado = 0f
                 val cx = h.x
                 val cy = h.y
-                onda(cx, cy, 40f, Visual.BASTIAO) { m ->
+                lances.onda(cx, cy, 40f, Visual.BASTIAO) { m ->
                     if (dano > 0f) {
                         val d = b.danoNoMonstro(m, dano)
                         b.ferir(m, d, critico = true)
                         b.efeitos += AcertoDaUlt(m.x, m.y - 8f - m.altura, Elemento.FISICO, grande = true)
                         b.estatisticas.danoDaUlt += d
                     }
-                    empurrar(m, cx, cy, 20f, 0)
+                    lances.empurrar(m, cx, cy, 20f, 0)
                 }
             }
             Reforco.TRILHA -> Unit
@@ -1958,14 +1702,14 @@ internal class UltsDoHeroi(internal val batalha: Batalha) {
             if (tem(Reforco.SOL_INVICTO)) {
                 val cx = h.x
                 val cy = h.y
-                onda(cx, cy, 30f, Visual.SOL, duracao = 0.16f, forte = false) { m -> bater(m, 120f, Elemento.LUZ) }
+                lances.onda(cx, cy, 30f, Visual.SOL, duracao = 0.16f, forte = false) { m -> lances.bater(m, 120f, Elemento.LUZ) }
             }
             b.numero(h.x, h.y - 26f, "0", TipoDeNumero.AVISO)
             return 0
         }
         if (tem(Reforco.COURACA)) {
             resto = max(1, (resto * 0.6f).roundToInt())
-            if (quem != null && quem.vivo) bater(quem, 80f, Elemento.TREVAS)
+            if (quem != null && quem.vivo) lances.bater(quem, 80f, Elemento.TREVAS)
         }
         if (tem(Reforco.CASCA) && quem != null && quem.vivo) b.golpes.prender(quem, 1f)
         return resto
@@ -2001,7 +1745,7 @@ internal class UltsDoHeroi(internal val batalha: Batalha) {
         h.esquerda = quem.x < h.x
         b.efeitos += Aparo(h.x + if (h.esquerda) -7f else 7f, h.y - 10f)
         b.numero(h.x, h.y - 26f, "RIPOSTA!", TipoDeNumero.PERFEITA)
-        onda(h.x, h.y, 24f, Visual.CORTE, a, 120f * GRAU, 0.1f, forte = false) { m -> bater(m, 150f) }
+        lances.onda(h.x, h.y, 24f, Visual.CORTE, a, 120f * GRAU, 0.1f, forte = false) { m -> lances.bater(m, 150f) }
     }
 
     /** O último golpe normal que soltou a luz da fúria do sol (um golpe que pega 3 solta uma vez só). */
@@ -2013,10 +1757,10 @@ internal class UltsDoHeroi(internal val batalha: Batalha) {
             golpeDoSol = golpe
             val cx = m.x
             val cy = m.y
-            onda(cx, cy, 24f, Visual.SOL, duracao = 0.12f, forte = false) { o -> bater(o, 50f, Elemento.LUZ) }
-            curar(0.02f)
+            lances.onda(cx, cy, 24f, Visual.SOL, duracao = 0.12f, forte = false) { o -> lances.bater(o, 50f, Elemento.LUZ) }
+            lances.curar(0.02f)
         }
-        if (tem(Reforco.FRENESI) && critico && m.vivo) ferida(m, FORTE, 8f, TipoDeNumero.SANGRAMENTO)
+        if (tem(Reforco.FRENESI) && critico && m.vivo) lances.ferida(m, FORTE, 8f, TipoDeNumero.SANGRAMENTO)
     }
 
     /** O golpe normal sai crítico (a mira do dragão)? E com quanto a mais de dano. */
@@ -2120,7 +1864,7 @@ internal class UltsDoHeroi(internal val batalha: Batalha) {
         /** O raio da aura que estoura em volta do herói quando um reforço acende. */
         const val RAIO_DA_AURA = 26f
 
-        private val NOMES_DOS_REFORCOS = mapOf(
+        val NOMES_DOS_REFORCOS = mapOf(
             Reforco.RIPOSTA to "RIPOSTA",
             Reforco.FURIA_IMORTAL to "IMORTAL!",
             Reforco.FURIA_DO_SOL to "FÚRIA DO SOL",

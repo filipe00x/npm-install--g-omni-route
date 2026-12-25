@@ -441,7 +441,7 @@ internal class UltsNaTela(private val batalha: Batalha, private val alturaDo: (I
     fun clarao(p: Pincel, x: Int, y: Int, largura: Int, altura: Int, suave: Boolean) {
         if (relogio - piscouEm < PISCA_DE_NOVO) return
         var e: ImpactoDaUlt? = null
-        for (f in batalha.efeitos) if (f is ImpactoDaUlt && f.forte && f.idade < CLARAO_NA_TELA) e = f
+        for (f in batalha.efeitos) if (f is ImpactoDaUlt && f.forte && f.pisca && f.idade < CLARAO_NA_TELA) e = f
         if (e == null) return
         piscouEm = relogio
         p.retangulo(x, y, largura, altura, Cor.comAlfa(tons(e.elemento)[4], if (suave) 16 else 34))

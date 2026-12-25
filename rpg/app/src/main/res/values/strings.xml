@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- O nome ainda é a sugestão do plano. -->
+    <string name="nome_do_app">Crônica dos Selos</string>
+    <string name="nome_do_heroi">Nome do herói</string>
+    <string name="ok">OK</string>
+    <string name="cancelar">Cancelar</string>
+</resources>

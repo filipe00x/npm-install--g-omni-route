@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        No relógio, deslizar para a direita é o "voltar" do jogo (na luta, abre a pausa), e não fecha o
+        app de uma vez: o jogo cuida do gesto. No título, o voltar fecha o app.
+    -->
+    <style name="Tema" parent="@android:style/Theme.DeviceDefault">
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:windowSwipeToDismiss">false</item>
+    </style>
+</resources>

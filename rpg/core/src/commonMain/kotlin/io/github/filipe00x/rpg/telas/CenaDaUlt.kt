@@ -40,6 +40,9 @@ internal class CenaDaUlt(val m: MesaDaUlt) {
     var dura = 1.1f
     var fundo = 0.58f
 
+    /** O quanto a câmera olha adiante do herói, na mira, em pixels do mapa (negativo: a coisa gigante está atrás dele). */
+    var adiante = 18f
+
     /** O quanto as duas metades da tela escorregam uma da outra, em pixels do mapa, [t] segundos depois do disparo. */
     var racha: ((Float) -> Float)? = null
 

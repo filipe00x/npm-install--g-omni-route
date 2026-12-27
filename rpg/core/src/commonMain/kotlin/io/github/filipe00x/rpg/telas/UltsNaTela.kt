@@ -11,6 +11,7 @@ import io.github.filipe00x.rpg.combate.Elemento
 import io.github.filipe00x.rpg.combate.FormaDaUlt
 import io.github.filipe00x.rpg.combate.ImpactoDaUlt
 import io.github.filipe00x.rpg.combate.Inimigo
+import io.github.filipe00x.rpg.combate.Mira
 import io.github.filipe00x.rpg.combate.Reforco
 import io.github.filipe00x.rpg.combate.RestoDaUlt
 import io.github.filipe00x.rpg.combate.TipoDeNumero
@@ -121,6 +122,12 @@ internal class UltsNaTela(private val batalha: Batalha, private val alturaDo: (I
         mesa.vista.por(x, y, largura, altura)
         impactos.topo = y
     }
+
+    /** Na carga, o quanto a câmera olha adiante do herói, em pixels do mapa; null fora dela. */
+    val adiante: Float? get() = if (!u.carregando) null else if (u.ult.mira == Mira.HEROI) 0f else cos(u.angulo) * cena.adiante
+
+    /** A ult acabou de sair: a câmera fica onde está até a cena passar, mesmo que o herói salte para longe. */
+    val seguraACamera: Boolean get() = !u.carregando && mesa.desde < SEGURA
 
     // ---- A invocação --------------------------------------------------------------------------------
 
@@ -607,6 +614,9 @@ internal class UltsNaTela(private val batalha: Batalha, private val alturaDo: (I
 
         /** Segundos de carga até a coisa gigante aparecer atrás do herói (a faixa da abertura está saindo). */
         private const val INVOCA = 0.6f
+
+        /** Por quantos segundos a câmera espera, parada, depois do disparo. */
+        private const val SEGURA = 0.9f
 
         /** O nome da ult fica na tela até tanto depois do disparo. */
         const val NOME = 0.55f

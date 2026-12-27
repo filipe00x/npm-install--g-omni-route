@@ -12,7 +12,6 @@ import io.github.filipe00x.rpg.combate.Piloto
 import io.github.filipe00x.rpg.jogo.BandoNoMapa
 import io.github.filipe00x.rpg.jogo.Bandos
 import io.github.filipe00x.rpg.mundo.ValeDoTrigo
-import kotlin.math.atan2
 
 /** O nível do herói destas lutas, e quanto os monstros têm a mais: eles aguentam a ult e ainda sobram. */
 private const val NIVEL = 28
@@ -69,7 +68,7 @@ internal fun lutaCom(arma: Arma) = CenaAnimada(
 private fun mostrar(ultEm: Float): (Batalha) -> Comando {
     val piloto = Piloto()
     var comecou = -1f
-    // Quantos passos faz que ele apertou a ult: primeiro mira no alvo, depois fica parado, para ela aparecer inteira.
+    // Quantos passos faz que ele apertou a ult: ela mira sozinha, e ele fica parado para a abertura e a cena aparecerem inteiras.
     var passos = 0
     return { b ->
         if (comecou < 0f) comecou = b.tempo
@@ -78,9 +77,8 @@ private fun mostrar(ultEm: Float): (Batalha) -> Comando {
         val alvo = b.inimigos.filter { it.vivo }.minByOrNull { (it.x - h.x) * (it.x - h.x) + (it.y - h.y) * (it.y - h.y) }
         val c = piloto.comando(b)
         when {
-            alvo != null && passos in 1..10 -> Comando(alvo = alvo, mira = atan2(alvo.y - h.y, alvo.x - h.x))
-            passos in 1..60 -> Comando.NADA
-            b.tempo - comecou >= ultEm && h.energia >= Energia.MAXIMA -> Comando(ult = true, alvo = alvo).also { passos = 1 }
+            passos in 1..75 -> Comando.NADA
+            b.tempo - comecou >= ultEm && h.energia >= Energia.MAXIMA -> Comando(ult = true).also { passos = 1 }
             else -> Comando(c.dx, c.dy, c.esquivar, alvo = alvo)
         }
     }

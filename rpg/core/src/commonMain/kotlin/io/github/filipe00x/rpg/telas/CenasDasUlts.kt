@@ -98,6 +98,7 @@ private fun CenaDaUlt.espadas() {
         }
         // Mordida do Dragão: a cabeça vermelha aparece atrás do herói e abre a boca.
         Arma.PRESA_DE_DRAGAO -> atras { p, x, y, k, t ->
+            adiante = -10f
             Colossos.chamas(p, x, y + 5f, 36f * k, 52f * k, t, cs, 3)
             runas(p, x, y, k, t, 34f, 5)
             Colossos.dragao(p, x - lado * (6f + 14f * puxa), y - 40f + 14f * (1f - k), lado, k * (0.35f + 0.65f * puxa) + 0.06f * sin(t * 9f), 0.95f * k, cs, k)
@@ -234,6 +235,7 @@ private fun CenaDaUlt.lancas() {
         // Mergulho do Dragão: o dragão de fogo olha por cima do herói antes de subir com ele.
         Arma.LANCA_DRAGAO -> {
             dura = 1.6f
+            adiante = -4f
             atras { p, x, y, k, t ->
                 ceu(p, cs[1], k, 0.55f)
                 Colossos.chamas(p, x, y + 5f, 46f * k, 66f * k, t, cs, 4)
@@ -918,6 +920,7 @@ private fun CenaDaUlt.cajados() {
         // Labareda do Dragão: o dragão enche o peito por cima do herói.
         Arma.CAJADO_DO_DRAGAO -> {
             dura = 3f
+            adiante = -14f
             fundo = 0.5f
             atras { p, x, y, k, t ->
                 val vira = if (cos(u.angulo) < 0f) -1f else 1f

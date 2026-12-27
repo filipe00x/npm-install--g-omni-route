@@ -300,16 +300,22 @@ class TelaLuta(
 
     /**
      * Com a câmera perto (no celular), quem chega na beira da zona encosta na beira da tela: a câmera escorrega para o
-     * lado dele, só o que falta para o herói e o alvo aparecerem inteiros, e volta sozinha. [cx] é metade da largura
-     * da vista.
+     * lado dele, só o que falta para o herói e o alvo aparecerem inteiros, e volta sozinha. Na ult, ela vai com o herói,
+     * um pouco adiante dele, para a cena caber inteira. [cx] é metade da largura da vista.
      */
     private fun escorregao(cx: Float): Float {
+        if (ultsNaTela.seguraACamera) return escorrega.also { escorregaEm = batalha.relogio }
         val alvo = batalha.alvo?.takeIf { it.vivo }?.x ?: h.x
         val esquerda = minOf(h.x, alvo) - batalha.zonaX - FOLGA_DO_LADO
         val direita = maxOf(h.x, alvo) - batalha.zonaX + FOLGA_DO_LADO
         val de = direita - cx
         val ate = esquerda + cx
-        val falta = if (de > ate) (de + ate) / 2f else 0f.coerceIn(de, ate)
+        val adiante = ultsNaTela.adiante
+        val falta = when {
+            adiante != null -> (h.x - batalha.zonaX + adiante).coerceIn(-NA_CENA_DA_ULT, NA_CENA_DA_ULT)
+            de > ate -> (de + ate) / 2f
+            else -> 0f.coerceIn(de, ate)
+        }
         val passou = (batalha.relogio - escorregaEm).coerceIn(0f, 0.1f)
         escorregaEm = batalha.relogio
         escorrega += (falta - escorrega) * (passou * 6f).coerceAtMost(1f)
@@ -325,6 +331,7 @@ class TelaLuta(
      * fica sem isso.
      */
     private fun subidaPeloChefe(ap: Aparelho, cy: Float): Float {
+        if (ultsNaTela.seguraACamera) return subida.also { subidaEm = batalha.relogio }
         val fimDoAlvo = if (ap.redondo) FIM_DO_ALVO_NO_RELOGIO else ap.margemTopo + Aparelho.TOPO_DA_LUTA
         val livre = ap.yNoMundo(fimDoAlvo, ap.escalaDaLuta).toFloat()
         var falta = 0f
@@ -333,6 +340,8 @@ class TelaLuta(
             if (!m.vivo || alto <= CABECA) continue
             falta = maxOf(falta, livre - (cy + m.y - m.altura - alto - batalha.zonaY))
         }
+        // A cena da ult sobe bem mais que o herói: com ele no alto da zona, a câmera sobe também.
+        if (ultsNaTela.adiante != null) falta = maxOf(falta, (batalha.zonaY - h.y) * 0.5f)
         val passou = (batalha.relogio - subidaEm).coerceIn(0f, 0.1f)
         subidaEm = batalha.relogio
         subida += (falta.coerceAtMost(SUBIDA_MAXIMA) - subida) * (passou * 4f).coerceAtMost(1f)
@@ -2157,6 +2166,9 @@ class TelaLuta(
 
         /** Quem está na beira da zona aparece com tanto espaço dos lados, em pixels do mundo (veja [escorregao]). */
         private const val FOLGA_DO_LADO = 17f
+
+        /** O mais longe que a câmera vai para o lado na cena da ult, em pixels do mundo. */
+        private const val NA_CENA_DA_ULT = 46f
 
         /** A caixa do alvo no alto do relógio, na interface, com o nome que coube nela. */
         internal class CaixaDoAlvo(val x: Int, val y: Int, val largura: Int, val nome: String)

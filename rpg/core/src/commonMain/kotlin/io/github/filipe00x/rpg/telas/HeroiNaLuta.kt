@@ -31,6 +31,7 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
+import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -39,8 +40,8 @@ import kotlin.math.sqrt
 
 /**
  * O herói da luta em movimento: a cada instante, escolhe a pose dele (o golpe, a habilidade, a ult, a esquiva, a dor, a
- * poção, a corrida, a guarda) e emenda uma na outra. Quem desenha pergunta daqui a figura, o lado, onde estão a mão e a
- * ponta da arma, e o rastro que ela deixa.
+ * poção, a corrida, a guarda). A troca é seca, de um desenho para o outro, como em todo mundo no mapa. Quem desenha
+ * pergunta daqui a figura, o lado, onde estão a mão e a ponta da arma, e o rastro que ela deixa.
  */
 internal class HeroiNaLuta(private val batalha: Batalha, aparencia: Aparencia, equipamento: Equipamento) {
     val corpo: CorpoDaLuta by lazy { CorpoDaLuta(aparencia, equipamento) }
@@ -49,9 +50,6 @@ internal class HeroiNaLuta(private val batalha: Batalha, aparencia: Aparencia, e
     private val f: FamiliaDeArma get() = h.ataque.familia
 
     // ---- O que ele lembra de um quadro para o outro ----------------------------------------------
-
-    /** A pose que estava na tela: as que não são de golpe chegam aos poucos na nova. */
-    private var mostrada: PoseDaLuta? = null
 
     /** As pernas da corrida, em radianos, e quanto ele já está correndo (0 parado, 1 correndo). */
     private var fase = 0f
@@ -69,15 +67,20 @@ internal class HeroiNaLuta(private val batalha: Batalha, aparencia: Aparencia, e
     private var pousouHa = 9f
     private var saltava = false
 
-    /** A poeira dos passos. */
-    class Poeira(val x: Float, val y: Float, val semente: Int) {
+    /** A poeira que o corpo levanta: no arranque da esquiva, na queda de um salto e na pancada do 3º golpe. */
+    class Poeira(val x: Float, val y: Float, val lado: Int) {
         var idade = 0f
     }
 
     val poeiras = ArrayList<Poeira>()
-    private var passos = 0
+    private var bateu: GolpeDoHeroi? = null
 
-    /** Anda [dt] segundos: as pernas, a poeira e a passagem de uma pose para a outra. */
+    private fun levanta(x: Float, y: Float) {
+        poeiras += Poeira(x, y, -1)
+        poeiras += Poeira(x, y, 1)
+    }
+
+    /** Anda [dt] segundos: as pernas e a poeira. */
     fun acompanhar(dt: Float) {
         val dx = h.x - antesX
         val dy = (h.y - antesY) / Aviso.ACHATAMENTO
@@ -86,67 +89,64 @@ internal class HeroiNaLuta(private val batalha: Batalha, aparencia: Aparencia, e
         antesY = h.y
         val anda = h.andando && andou > 0.05f
         if (anda) {
-            val antes = (fase / PI.toFloat()).toInt()
             fase += min(andou, 6f) / PASSADA * 2f * PI.toFloat()
             // Andar para o lado das costas do alvo é recuar, sem virar.
             if (abs(dx) > 0.2f) paraTras = (dx < 0f) != h.esquerda
-            if ((fase / PI.toFloat()).toInt() != antes) poeiras += Poeira(h.x - dx * 2f, h.y, passos++)
         }
         correndo = (correndo + (if (anda) dt else -dt) * 9f).coerceIn(0f, 1f)
         val arranca = h.arrancada > 0f
         if (arranca && !arrancava) {
             esquivouHa = 0f
             esquivouParaTras = abs(h.arrancadaX) > 0.2f && (h.arrancadaX < 0f) != h.esquerda
-            for (k in 0..2) poeiras += Poeira(h.x + (k - 1) * 4f, h.y, passos++)
+            levanta(h.x, h.y)
         }
         arrancava = arranca
         esquivouHa += dt
         val salta = batalha.ults.pecas.any { it is SaltoDaUlt }
-        if (saltava && !salta) pousouHa = 0f
+        if (saltava && !salta) {
+            pousouHa = 0f
+            levanta(h.x, h.y)
+        }
         saltava = salta
+        // O passo do 3º golpe bate no chão.
+        val g = batalha.golpeDoHeroi
+        if (g != null && g !== bateu && g.terceiro && g.quadro >= g.contato) {
+            bateu = g
+            if (!g.ataque.aDistancia) levanta(h.x + if (h.esquerda) -6f else 6f, h.y)
+        }
         pousouHa += dt
         if (batalha.vitoria && h.vivo) venceuHa = max(0f, venceuHa) + dt
         if (!h.vivo) caiuHa += dt
         for (p in poeiras) p.idade += dt
         poeiras.removeAll { it.idade > POEIRA }
-        val (pose, direta) = decidir()
-        val antiga = mostrada?.semVoltas()
-        mostrada = if (direta || antiga == null) pose else antiga.ate(pose, min(1f, dt * EMENDA))
-    }
-
-    /** A pose de agora. */
-    fun pose(): PoseDaLuta {
-        val (pose, direta) = decidir()
-        return if (direta) pose else mostrada ?: pose
     }
 
     // ---- Quem manda na pose ----------------------------------------------------------------------
 
-    /** A pose que vale agora, e se ela entra na hora (os golpes) ou aos poucos (o resto). */
-    private fun decidir(): Pair<PoseDaLuta, Boolean> {
+    /** A pose de agora. */
+    fun pose(): PoseDaLuta {
         val t = batalha.relogio
-        if (!h.vivo) return Movimentos.caindo(f, (caiuHa / QUEDA).coerceIn(0f, 1f)) to true
-        if (batalha.pulinho > 0f) return Movimentos.entrando(f, 1f - batalha.pulinho / Batalha.PULINHO) to true
-        daUlt()?.let { return it to true }
-        val pernas = if (correndo > 0f) Movimentos.correndo(f, fase, paraTras) else null
+        if (!h.vivo) return Movimentos.caindo(f, (caiuHa / QUEDA).coerceIn(0f, 1f))
+        if (batalha.pulinho > 0f) return Movimentos.entrando(f, 1f - batalha.pulinho / Batalha.PULINHO)
+        daUlt()?.let { return it }
+        val pernas = if (correndo > 0.4f) Movimentos.correndo(f, fase, paraTras) else null
         val g = batalha.golpeDoHeroi
         if (g != null && batalha.golpeQuadro >= 0) {
             val pose = doGolpe(g, quadroDe(g))
             // Andando, os braços golpeiam e as pernas correm.
-            return (if (pernas != null && correndo > 0.5f && pose.pulo == 0f && pose.volta == 0f) pose.comPernasDe(pernas) else pose) to true
+            return if (pernas != null && pose.pulo == 0f && pose.volta == 0f) pose.comPernasDe(pernas) else pose
         }
-        if (venceuHa >= 0f) return Movimentos.vitoria(f, venceuHa) to false
-        if (esquivouHa < ROLAMENTO) return Movimentos.esquivando(f, esquivouHa / ROLAMENTO, esquivouParaTras) to true
-        if (h.apanhou > 0f || h.empurrado > 0f) return Movimentos.apanhando(f, 1f - h.apanhou / Batalha.PISCADA_DO_HEROI) to true
+        if (venceuHa >= 0f) return Movimentos.vitoria(f, venceuHa)
+        if (esquivouHa < ROLAMENTO) return Movimentos.esquivando(f, esquivouHa / ROLAMENTO, esquivouParaTras)
+        if (h.apanhou > 0f || h.empurrado > 0f) return Movimentos.apanhando(f, 1f - h.apanhou / Batalha.PISCADA_DO_HEROI)
         if (h.bebendo > 0f) {
             val pose = Movimentos.bebendo(f, 1f - h.bebendo / Batalha.DURACAO_DA_POCAO)
-            return (if (pernas != null) pose.comPernasDe(pernas) else pose) to false
+            return if (pernas != null) pose.comPernasDe(pernas) else pose
         }
-        val parado = if (h.vida < h.vidaMax * POUCA_VIDA) Movimentos.cansado(f, t) else Movimentos.parado(f, t)
-        return (if (pernas == null) parado else parado.ate(pernas, correndo)) to false
+        return pernas ?: if (h.vida < h.vidaMax * POUCA_VIDA) Movimentos.cansado(f, t) else Movimentos.parado(f, t)
     }
 
-    /** O quadro do golpe [g], com a parte quebrada: a pose anda lisa mesmo quando a luta roda a 60 quadros. */
+    /** O quadro do golpe [g], com a parte quebrada. */
     private fun quadroDe(g: GolpeDoHeroi): Float = g.idade * 30f
 
     private var movimentoDe: Pair<AtaqueDaArma, Int>? = null
@@ -164,10 +164,8 @@ internal class HeroiNaLuta(private val batalha: Batalha, aparencia: Aparencia, e
     private fun doGolpe(g: GolpeDoHeroi, q: Float): PoseDaLuta {
         val pose = movimentoDo(g).em(q)
         val voando = batalha.tiros.any { it.golpe === g && it.tipo == TipoDeTiro.MACHADO }
-        // A arma aponta para o alvo mais em cima ou mais embaixo na tela: aos poucos no preparo, e toda no contato.
-        val c = g.contato.toFloat()
-        val peso = if (q < c) q / c else 1f - ((q - c - 4f) / 6f).coerceIn(0f, 1f)
-        val certa = if (pose.volta != 0f) pose else pose.apontada(elevacao(g.angulo) * peso)
+        // A arma aponta para o alvo mais em cima ou mais embaixo na tela, do começo ao fim do golpe.
+        val certa = if (pose.volta % 360f != 0f) pose else pose.apontada(elevacao(g.angulo))
         return if (voando) certa.copy(semArma = true) else certa
     }
 
@@ -228,8 +226,8 @@ internal class HeroiNaLuta(private val batalha: Batalha, aparencia: Aparencia, e
 
     // ---- O desenho -------------------------------------------------------------------------------
 
-    /** O desenho de agora, para o herói, os ecos e os contornos. */
-    fun figura(pose: PoseDaLuta): Figura = corpo.figura(pose)
+    /** O desenho de agora, para o herói, os ecos e os contornos: ele já vem virado para o lado certo. */
+    fun figura(pose: PoseDaLuta, esquerda: Boolean = h.esquerda): Figura = corpo.figura(pose, esquerda)
 
     /** Onde o corpo fica, com o avanço e o pulo da pose, para os pés em ([x], [y]). */
     fun xDo(pose: PoseDaLuta, x: Int): Int = x + (if (h.esquerda) -pose.avanca else pose.avanca).roundToInt()
@@ -246,64 +244,57 @@ internal class HeroiNaLuta(private val batalha: Batalha, aparencia: Aparencia, e
         return (xDo(pose, x) + s * a.x * c).roundToInt() to (yDo(pose, y) + a.y).roundToInt()
     }
 
-    /** O rastro da arma no golpe de agora, com os pés em ([x], [y]): o pedaço que passa [atras] do herói ou o da frente. */
+    /**
+     * O rastro da arma no golpe de agora, com os pés em ([x], [y]). [atras] é só a metade do anel de uma volta que passa por
+     * trás do corpo; o resto se desenha depois dele.
+     */
     fun rastro(p: Pincel, x: Int, y: Int, atras: Boolean) {
         val g = batalha.golpeDoHeroi ?: return
         val a = g.ataque
         if (a.forma != FormaDoAtaque.ARCO && a.forma != FormaDoAtaque.CIRCULO && a.forma != FormaDoAtaque.LINHA) return
-        val q = quadroDe(g)
-        val c = g.contato.toFloat()
         val t = if (g.terceiro) a.terceiro else null
         if (t == Terceiro.ARREMESSO) return
-        // As estocadas têm o risco delas; a varrida, o giro e a pancada, a faixa da lâmina.
-        val gira = t == Terceiro.GIRO || t == Terceiro.RODOPIO
-        val varre = a.forma != FormaDoAtaque.LINHA || gira || t == Terceiro.CEIFA || t == Terceiro.REVIRADA
-        if (!varre) {
-            if (!atras) estocada(p, g, q, x, y)
+        val q = floor(quadroDe(g) + 0.01f)
+        val c = g.contato.toFloat()
+        val tons = tonsDe(a)
+        if (t == Terceiro.GIRO || t == Terceiro.RODOPIO) {
+            val giro = t == Terceiro.GIRO
+            rastro.volta(p, x, y, h.esquerda, tons, q, if (giro) c - 4f else c - 1f, if (giro) c - 1f else 10f, atras, some = !giro) { doGolpe(g, it) }
+            if (!giro) return
+        }
+        if (atras) return
+        val preparo = doGolpe(g, c - 1f)
+        val contato = doGolpe(g, c)
+        if (a.forma == FormaDoAtaque.LINHA && t != Terceiro.CEIFA && t != Terceiro.REVIRADA || t == Terceiro.ESTOCADA_DUPLA) {
+            val longa = t == Terceiro.ESTOCADA_LONGA
+            // As duas estocadas seguidas da rapieira: a primeira sai três quadros antes do contato.
+            val idade = if (t == Terceiro.ESTOCADA_DUPLA && q < c) q - 3f else q - c
+            rastro.estocada(p, mao(contato, x, y), ponta(contato, x, y), tons, idade, if (longa) 11f else 6f)
+            if (t == Terceiro.TRES_PONTAS) for (d in floatArrayOf(-0.35f, 0.35f)) {
+                val dx = cos(g.angulo + d)
+                val dy = sin(g.angulo + d) * EfeitosDeGolpe.ACHATAMENTO
+                RastroDaArma.lente(p, x + dx * 12f, y - 8f + dy * 12f, x + dx * 38f, y - 8f + dy * 38f, tons, idade)
+            }
             return
         }
-        val inicio = if (gira) 1.8f else c - 1.6f
-        val fim = when (t) {
-            Terceiro.GIRO -> c + 1.4f
-            Terceiro.RODOPIO -> 11f
-            else -> c + 2.6f
-        }
-        val alcance = when (t) {
-            Terceiro.GIRO -> 24f
-            Terceiro.RODOPIO -> 26f
-            Terceiro.CEIFA -> 32f
-            else -> a.alcance + 4f
-        }
-        val noContato = corpo.pontaEm(movimentoDo(g).em(c))
-        val alem = (alcance - noContato.x).coerceIn(1.5f, 10f)
-        val pose = { q2: Float -> doGolpe(g, q2) }
-        val duracao = if (g.terceiro) 7f else RastroDaArma.DURACAO
-        val segunda = corpo.duas && g.posicao == 2
-        rastro.desenhar(p, x, y, h.esquerda, a.cor1, a.cor2, q, inicio, fim, alem, atras, segunda, gira, duracao, pose)
-        if (corpo.duas && t != null) rastro.desenhar(p, x, y, h.esquerda, a.cor2, a.cor1, q, inicio, fim, alem, atras, true, gira, duracao, pose)
+        val martelo = a.familia == FamiliaDeArma.MARTELO
+        val adagas = corpo.duas
+        // A pancada do escudo é um empurrão reto: quem conta é o corpo.
+        if (martelo && g.posicao == 2) return
+        val grosso = if (adagas) 3 else if (a.familia == FamiliaDeArma.MACHADO || martelo || g.terceiro) 6 else 5
+        if (!adagas || g.posicao != 2) rastro.corte(p, x, y, h.esquerda, tons, q - c, preparo, contato, grosso, curto = martelo)
+        if (adagas && g.posicao != 1) rastro.corte(p, x, y, h.esquerda, tons, q - c, preparo, contato, grosso, segunda = true)
     }
 
-    /** O risco da estocada: um raio que sai da mão, passa da ponta e afina até sumir, com o ar furado na frente dele. */
-    private fun estocada(p: Pincel, g: GolpeDoHeroi, q: Float, x: Int, y: Int) {
-        val a = g.ataque
-        val c = g.contato.toFloat()
-        val k = (q - c + 1f) / 6f
-        if (k < 0f || k >= 1f) return
-        val pose = doGolpe(g, max(q, c))
-        val (mx, my) = ponta(pose, x, y, 0.15f)
-        val alcance = (if (g.terceiro && a.terceiro == Terceiro.ESTOCADA_LONGA) a.alcanceDoTerceiro else a.alcance) + 7f
-        val leque = if (g.terceiro && a.terceiro == Terceiro.TRES_PONTAS) listOf(-0.17f, 0f, 0.17f) else listOf(0f)
-        for (d in leque) {
-            val ang = g.angulo + d
-            val fx = x + cos(ang) * (alcance + 4f)
-            val fy = y - 11f + sin(ang) * (alcance + 4f) * EfeitosDeGolpe.ACHATAMENTO
-            EfeitosDeGolpe.raio(p, mx.toFloat(), my.toFloat(), fx, fy, (if (g.terceiro) 4.6f else 3.4f) * (1f - k), a.cor1, a.cor2, (255 * (1f - k * k)).toInt())
-            // O ar furado: um anel de lado, na ponta, que abre e some.
-            if (k in 0.15f..0.85f) {
-                val r = 2f + (if (g.terceiro) 9f else 6f) * k
-                Cinema.anel(p, fx.roundToInt(), fy.roundToInt(), r * 0.45f, r, 1.2f, Cor.comAlfa(a.cor1, (230 * (1f - k)).toInt()))
-            }
+    private var tons: TonsDoGolpe? = null
+    private var tonsDaArma: AtaqueDaArma? = null
+
+    private fun tonsDe(a: AtaqueDaArma): TonsDoGolpe {
+        if (tonsDaArma !== a) {
+            tonsDaArma = a
+            tons = TonsDoGolpe.de(a.cor1, a.cor2)
         }
+        return tons!!
     }
 
     /** O frasco da poção na outra mão, enquanto ele bebe. */
@@ -322,27 +313,38 @@ internal class HeroiNaLuta(private val batalha: Batalha, aparencia: Aparencia, e
         p.ponto(mx - 1, my - 5, Paleta.BRANCO)
     }
 
-    /** A poeira dos passos, no chão. */
-    fun poeira(p: Pincel) {
+    /** A poeira no chão: três desenhos cheios, cada vez menores, no tom claro do chão ([cor]) e no escuro dele. */
+    fun poeira(p: Pincel, cor: (x: Int, y: Int) -> Pair<Int, Int>) {
         for (d in poeiras) {
-            val k = d.idade / POEIRA
-            val alfa = (150 * (1f - k)).toInt()
-            for (i in 0..1) {
-                val lado = (d.semente * 7 + i * 5) % 5 - 2
-                p.circuloCheio((d.x + lado * (1f + k * 2f)).roundToInt(), (d.y - 1f - k * 4f - i).roundToInt(), if (k < 0.6f) 1 + i else 1, Cor.comAlfa(COR_DA_POEIRA, alfa))
+            val k = (d.idade * 30f / 3f).toInt()
+            val x = (d.x + d.lado * (4f + d.idade * 34f)).roundToInt()
+            val y = (d.y - d.idade * 10f).roundToInt()
+            val (clara, escura) = cor(d.x.roundToInt(), d.y.roundToInt())
+            when (k) {
+                0 -> {
+                    p.circuloCheio(x, y - 1, 2, escura)
+                    p.circuloCheio(x - d.lado * 2, y - 2, 2, clara)
+                    p.linhaH(x - 1, y - 3, 2, clara)
+                }
+                1 -> {
+                    p.circuloCheio(x, y - 1, 1, escura)
+                    p.circuloCheio(x - d.lado * 3, y - 2, 1, clara)
+                    p.ponto(x + d.lado * 2, y - 3, clara)
+                }
+                2 -> {
+                    p.retangulo(x, y - 2, 2, 1, clara)
+                    p.ponto(x - d.lado * 3, y - 3, clara)
+                }
             }
         }
     }
 
     companion object {
         /** Do chão ao alto da cabeça, em guarda. */
-        const val ALTURA = 28
+        const val ALTURA = 23
 
         /** Quantos pixels ele anda em dois passos. */
         private const val PASSADA = 21f
-
-        /** Quão depressa uma pose vira a outra, por segundo, fora dos golpes. */
-        private const val EMENDA = 20f
 
         /** Quanto dura o rolamento da esquiva (a arrancada é mais curta: ele acaba de levantar depois dela). */
         private const val ROLAMENTO = 0.3f
@@ -350,9 +352,8 @@ internal class HeroiNaLuta(private val batalha: Batalha, aparencia: Aparencia, e
         private const val POUSO = 0.4f
         private const val POUCA_VIDA = 0.2f
         private const val ELEVACAO = 60f
-        private const val POEIRA = 0.4f
+        private const val POEIRA = 0.3f
 
-        private val COR_DA_POEIRA = Cor.rgb(0xE0D0A8)
         private val VIDRO = Cor.rgb(0xD8ECF4)
         private val CONTORNO_DO_VIDRO = Cor.rgb(0x1A1420)
     }

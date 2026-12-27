@@ -10,9 +10,13 @@ import io.github.filipe00x.rpg.arte.TILE
 import io.github.filipe00x.rpg.arte.limiarBayer
 import io.github.filipe00x.rpg.arte.ruido
 import io.github.filipe00x.rpg.arte.ruidoF
+import io.github.filipe00x.rpg.combate.AnelDoGolpe
+import io.github.filipe00x.rpg.combate.Aparo
 import io.github.filipe00x.rpg.combate.Aviso
 import io.github.filipe00x.rpg.combate.Batalha
 import io.github.filipe00x.rpg.combate.Campo
+import io.github.filipe00x.rpg.combate.Corda
+import io.github.filipe00x.rpg.combate.Cravada
 import io.github.filipe00x.rpg.combate.Efeito
 import io.github.filipe00x.rpg.combate.Energia
 import io.github.filipe00x.rpg.combate.Especie
@@ -21,10 +25,13 @@ import io.github.filipe00x.rpg.combate.Estado
 import io.github.filipe00x.rpg.combate.Execucao
 import io.github.filipe00x.rpg.combate.Incendio
 import io.github.filipe00x.rpg.combate.Inimigo
+import io.github.filipe00x.rpg.combate.JeitoDaPancada
 import io.github.filipe00x.rpg.combate.Municao
 import io.github.filipe00x.rpg.combate.Pancada
 import io.github.filipe00x.rpg.combate.Paridade
+import io.github.filipe00x.rpg.combate.Particulas
 import io.github.filipe00x.rpg.combate.TipoDeNumero
+import io.github.filipe00x.rpg.combate.TipoDeParticula
 import io.github.filipe00x.rpg.combate.TipoDeTiro
 import io.github.filipe00x.rpg.combate.Tiro
 import io.github.filipe00x.rpg.gfx.CamadaDeLuz
@@ -34,6 +41,7 @@ import io.github.filipe00x.rpg.gfx.Fontes
 import io.github.filipe00x.rpg.gfx.Imagem
 import io.github.filipe00x.rpg.gfx.Pincel
 import io.github.filipe00x.rpg.gfx.Sprite
+import io.github.filipe00x.rpg.jogo.Direcao
 import io.github.filipe00x.rpg.jogo.Quadro
 import io.github.filipe00x.rpg.mundo.TipoDeObjeto
 import kotlin.math.PI
@@ -142,6 +150,11 @@ class TelaLuta(
             tremorY = 0
         }
         lutador.acompanhar(segundos)
+        // O chão responde a cada passo: poeira, folhinhas, pegadas.
+        if (h.vivo) passos.andou(h, h.x, h.y, if (abs(dx) > abs(dy)) (if (dx < 0f) Direcao.ESQUERDA else Direcao.DIREITA) else if (dy < 0f) Direcao.CIMA else Direcao.BAIXO, t)
+        for (m in batalha.inimigos) if (m.vivo && !m.especie.voa) passos.andou(m, m.x, m.y, if (m.esquerda) Direcao.ESQUERDA else Direcao.DIREITA, t)
+        // Tapado, ele aparece aos poucos por cima de quem o tapa; e some aos poucos.
+        aparece = (aparece + (if (tapado) segundos else -segundos) / DEMORA_A_APARECER).coerceIn(0f, 1f)
         vidaDoHeroi.passo(fracao(h.vida, h.vidaMax), segundos)
         val alvo = batalha.alvo
         if (alvo !== alvoDaBarra) {
@@ -210,8 +223,12 @@ class TelaLuta(
     /** O herói em movimento: a pose de cada instante, com o corpo, a mão e a arma de verdade. */
     private val lutador = HeroiNaLuta(batalha, aparencia, equipamento)
 
+    /** O que prende cada um ao chão: as sombras, a grama na frente das botas, as pegadas e a poeira dos passos. */
+    private val noChao = NoChaoDoMapa(batalha.mapa)
+    private val passos = PassosNoChao(batalha.mapa)
+
     /** O golpe normal quadro a quadro: o que acende na arma, os rastros, os tiros e os efeitos das armas. */
-    private val golpesNaTela = GolpesNaTela(batalha, lutador)
+    private val golpesNaTela = GolpesNaTela(batalha, lutador, noChao)
 
     /** A ult quadro a quadro: a carga, a forma no chão, o disparo, o que fica depois e os reforços. */
     private val ultsNaTela = UltsNaTela(batalha) { m -> Bichos.de(m.especie).altura }
@@ -368,7 +385,7 @@ class TelaLuta(
         for (m in batalha.ults.pegos.sortedBy { it.y }) {
             if (!m.vivo) continue
             if (pisca) contorno(p, figuraDo(m), m.x.roundToInt(), (m.y - m.altura).roundToInt() - Bichos.saltinho(m), m.esquerda, Paleta.BRANCO)
-            monstro(p, m)
+            monstro(p, m, solto = true)
         }
         val (hx, hy, altura) = ondeEstaOHeroi()
         val x = hx.roundToInt()
@@ -376,7 +393,7 @@ class TelaLuta(
         ultsNaTela.atrasDoHeroi(p, x, y)
         val pose = lutador.pose()
         contorno(p, lutador.figura(pose), lutador.xDo(pose, x), lutador.yDo(pose, y), h.esquerda, ultsNaTela.cores[if (pisca) 4 else 3])
-        heroi(p)
+        heroi(p, solto = true)
         ultsNaTela.naFrenteDoHeroi(p, x, y)
     }
 
@@ -399,11 +416,12 @@ class TelaLuta(
             }
         }
         zona(p)
-        lutador.poeira(p)
-        p.brilhando(BRILHO_DOS_GOLPES) {
-            golpesNaTela.chao(p)
-            ultsNaTela.chao(p)
-        }
+        passos.noChao(p, t)
+        lutador.poeira(p, noChao::poeiraDe)
+        p.brilhando(if (h.ataque.acende) BRILHO_DOS_GOLPES else 0f) { golpesNaTela.chao(p) }
+        p.brilhando(BRILHO_DOS_GOLPES) { ultsNaTela.chao(p) }
+        // Os anéis abrem rente ao chão: quem está em pé fica na frente deles.
+        for (e in batalha.efeitos) if (noRasDoChao(e)) p.brilhando(luzDo(e)) { if (e is Efeito.Onda) onda(p, e) else golpesNaTela.efeito(p, e) }
         for (a in batalha.avisos) aviso(p, a)
         batalha.alvo?.let { m -> if (m.estado != Estado.DORMINDO) anelDoAlvo(p, m) }
         sombras(p)
@@ -481,14 +499,13 @@ class TelaLuta(
     }
 
     /**
-     * A luz deste quadro: a do mapa, com as sombras de quem luta e as lanternas dele; fora da zona, o mundo escurece aos
-     * poucos ("fora da arena"), e os tiros e os fogos acendem o chão em volta.
+     * A luz deste quadro: a do mapa, com as lanternas dele; fora da zona, o mundo escurece aos poucos ("fora da arena"), e os
+     * tiros e os fogos acendem o chão em volta. As sombras de quem luta são do chão ([sombras]): na luz, elas escureceriam
+     * também as botas de quem pisa nelas.
      */
     private fun iluminar(l: CamadaDeLuz, v: Vista) {
         iluminacao.comecar(l, v.camera, v.largura, v.altura, t, vinheta = 0.12f)
         val (hx, hy, altura) = ondeEstaOHeroi()
-        iluminacao.sombraDeQuemAnda(l, hx, hy)
-        for (m in batalha.inimigos) if (m.vivo) iluminacao.sombraDeQuemAnda(l, m.x, m.y, (m.raio / 7f).coerceIn(0.7f, 2.4f))
         val (cx, cy, r) = zonaAberta()
         if (r >= 2f) {
             val w = 1f / r
@@ -675,20 +692,28 @@ class TelaLuta(
         anel(p, x, y, rx, ry, Paleta.DESTAQUE, tracejado = true)
     }
 
+    /** As sombras de quem luta, com a silhueta da pose e a inclinação das sombras das árvores; quem voa só faz uma mancha. */
     private fun sombras(p: Pincel) {
-        val sombra = Cor.comAlfa(Paleta.PRETO, 80)
-        val (hx, hy, _) = ondeEstaOHeroi()
-        p.elipseCheia(hx.roundToInt(), hy.roundToInt(), 6, 2, sombra)
+        val escuro = iluminacao::naSombra
         for (m in batalha.inimigos) {
             if (!m.vivo) continue
-            val (rx, ry) = Bichos.sombra(m.especie, m.altura + Bichos.saltinho(m))
-            // Ao apanhar, a sombra fica 2 pixels mais larga por 1 quadro.
-            val largura = if (noPrimeiroQuadroDoGolpe(m)) rx + 1 else rx
-            p.elipseCheia(m.x.roundToInt(), m.y.roundToInt(), largura, ry, sombra)
+            val x = m.x.roundToInt()
+            val y = m.y.roundToInt()
+            val alto = (m.altura + GolpesNaTela.revirada(m)).roundToInt() + Bichos.saltinho(m)
+            // Ao apanhar, a sombra fica mais larga por 1 quadro: ele foi esmagado.
+            val base = Bichos.sombra(m.especie, 0f).first + if (noPrimeiroQuadroDoGolpe(m)) 1.5f else 0.5f
+            if (m.especie.voa) noChao.contato(p, x + 0.5f, y + 0.4f, maxOf(4f, base - alto / 6f), 0.36f)
+            else noChao.sombra(p, figuraDo(m), x, y, m.esquerda, alto, base, jaEscuro = escuro)
         }
         for (tiro in batalha.tiros) {
-            if (tiro.tipo == TipoDeTiro.BOLA_DE_FOGO) p.elipseCheia(tiro.x.roundToInt(), tiro.y.roundToInt(), 3, 1, sombra)
+            if (tiro.tipo == TipoDeTiro.BOLA_DE_FOGO) noChao.contato(p, tiro.x, tiro.y, 3.5f, 0.3f)
         }
+        val (hx, hy, altura) = ondeEstaOHeroi()
+        val pose = lutador.pose()
+        noChao.sombra(
+            p, lutador.figura(pose), lutador.xDo(pose, hx.roundToInt()), hy.roundToInt(), h.esquerda, (altura + pose.pulo).roundToInt(),
+            silhueta = !h.escondido && !batalha.ults.sumido, jaEscuro = escuro,
+        )
     }
 
     /** Tudo o que fica em pé no mapa e entra na fila de quem está mais na frente. */
@@ -702,30 +727,9 @@ class TelaLuta(
             if (abs(e.idade - idade) > QUADRO) continue
             add(Ator(e.y.roundToInt() - 1) { eco(p, e.x, e.y, e.esquerda, quadros) })
         }
-        // O herói vai por cima de quem está colado na frente dele (um pouco abaixo na tela), com um contorno claro:
-        // ele e o golpe da arma nunca somem atrás de um monstro.
-        var frente = h.y.roundToInt()
-        heroiCoberto = false
-        for (m in batalha.inimigos) {
-            if (!m.vivo || !cobreOHeroi(m)) continue
-            heroiCoberto = true
-            frente = maxOf(frente, m.y.roundToInt() + 1)
-        }
-        add(Ator(frente) { heroi(p) })
+        // Cada um na sua vez, do fundo para a frente; no empate, o herói passa na frente do monstro.
         for (m in batalha.inimigos) if (m.vivo) add(Ator(m.y.roundToInt()) { monstro(p, m) })
-    }
-
-    /** Algum monstro está colado no herói: o herói vai por cima dele, com o contorno claro. */
-    private var heroiCoberto = false
-
-    /** Se o desenho de [m] passa por cima do herói: ele está na frente (mais abaixo) e colado nele. */
-    private fun cobreOHeroi(m: Inimigo): Boolean {
-        val dy = m.y - h.y
-        // Atrás de um chefe de área, o herói sumiria inteiro: o corpo dele cobre mais longe.
-        val b = Bichos.de(m.especie)
-        val abaixo = maxOf(COBRE_ABAIXO, b.altura.toFloat())
-        val aoLado = maxOf(COBRE_AO_LADO, (b.atras + b.frente) / 2f + 6f)
-        return dy >= -2f && dy < abaixo && abs(m.x - h.x) < aoLado
+        add(Ator(h.y.roundToInt()) { heroi(p) })
     }
 
     /** As chamas de um tile: três línguas de fogo que tremem, crescem no começo e baixam no fim. */
@@ -778,10 +782,10 @@ class TelaLuta(
         p.ponto(x + 2, y + 1, Cor.comAlfa(FOGO[0], 160))
     }
 
-    /** Uma cópia da arrancada: o herói rolando, azulado e transparente, cada vez mais apagado. */
+    /** Uma cópia da arrancada: a silhueta do herói rolando, azulada e fraca, cada vez mais apagada. */
     private fun eco(p: Pincel, x: Float, y: Float, esquerda: Boolean, quadros: Int) {
         val pose = lutador.pose()
-        lutador.figura(pose).desenhar(p, x.roundToInt(), lutador.yDo(pose, y.roundToInt()), esquerda, Cor.comAlfa(ECO, if (quadros <= 2) 130 else 75))
+        lutador.figura(pose).desenhar(p, x.roundToInt(), lutador.yDo(pose, y.roundToInt()), esquerda, Cor.comAlfa(ECO, if (quadros <= 2) 90 else 50))
     }
 
     /**
@@ -797,7 +801,8 @@ class TelaLuta(
         return Triple(x, y, sin(f * PI.toFloat()) * ALTURA_DO_PULINHO)
     }
 
-    private fun heroi(p: Pincel) {
+    /** O herói, na vez dele: o rastro da arma e o que passa na frente das botas vão junto. [solto], sem o chão (na carga da ult). */
+    private fun heroi(p: Pincel, solto: Boolean = false) {
         val (hx, hy, altura) = ondeEstaOHeroi()
         val x = hx.roundToInt()
         var y = (hy - altura).roundToInt()
@@ -809,31 +814,30 @@ class TelaLuta(
         val esquerda = h.esquerda
         val fx = lutador.xDo(pose, x)
         val fy = lutador.yDo(pose, y)
-        // A parte do giro que passa por trás dele.
-        if (g != null) p.brilhando(BRILHO_DO_RASTRO) { lutador.rastro(p, x, y, atras = true) }
+        // Só a magia e os elementos têm luz própria; o aço, não.
+        val luzDoRastro = if (h.ataque.acende) BRILHO_DO_RASTRO else 0f
+        // A parte da volta que passa por trás dele.
+        if (g != null) p.brilhando(luzDoRastro) { lutador.rastro(p, x, y, atras = true) }
         val esconderijo = escondido()
-        // Apanhando, 1 quadro branco e depois o contorno pisca de vermelho (o corpo e a arma continuam à vista);
-        // bebendo a poção, 2 quadros verdes. Escondido, fica apagado, só com o contorno claro.
+        // Apanhando, 1 quadro branco, e depois o corpo pisca avermelhado; bebendo a poção, 2 quadros verdes. Escondido, fica
+        // apagado, só com o contorno claro.
         val tinta = when {
             h.apanhou > Batalha.PISCADA_DO_HEROI - QUADRO -> Paleta.BRANCO
             h.curou > 0f -> Paleta.VIDA
             else -> null
         }
-        val vermelho = h.apanhou > 0f && tinta == null && (t * 30f).toInt() % 2 == 0
         if (esconderijo != null || batalha.ults.sumido) {
             furtivo(p, figura, fx, fy, esquerda)
         } else {
-            when {
-                vermelho -> contorno(p, figura, fx, fy, esquerda, APANHOU)
-                heroiCoberto -> contorno(p, figura, fx, fy, esquerda, CONTORNO_DO_HEROI)
-            }
             figura.desenhar(p, fx, fy, esquerda, tinta)
+            if (h.apanhou > 0f && tinta == null && (t * 30f).toInt() % 4 < 2) figura.desenhar(p, fx, fy, esquerda, Cor.comAlfa(APANHOU, 120))
         }
+        if (g != null) p.brilhando(luzDoRastro) { lutador.rastro(p, x, y, atras = false) }
         lutador.frasco(p, pose, x, y)
-        if (g != null && batalha.golpeQuadro >= 0) p.brilhando(BRILHO_DOS_GOLPES) { golpesNaTela.naMao(p, g, pose, x, y) }
+        if (g != null && batalha.golpeQuadro >= 0) p.brilhando(if (h.ataque.acende) BRILHO_DOS_GOLPES else 0f) { golpesNaTela.naMao(p, g, pose, x, y) }
         when (esconderijo) {
             Solo.TRIGO -> trigoNaFrente(p, x, y)
-            null -> Unit
+            null -> if (!solto && altura + pose.pulo < 1f) pes(p, fx, hy.roundToInt(), 7)
             else -> arbustoNaFrente(p, x, y)
         }
         if (h.escudo > 0) anel(p, x, y - 10, 11, 13, Cor.comAlfa(ESCUDO, 150 + (40 * sin(t * 8f)).toInt()))
@@ -843,7 +847,69 @@ class TelaLuta(
             val (bx, by) = lutador.ponta(pose, x, y)
             brilho(p, bx, by)
         }
+        if (!solto) corpoNaTela.lembrar(p, figura, fx, fy, esquerda)
     }
+
+    /** O que o chão põe na frente dos pés de quem está em ([x], [y]): os fios de grama, o trigo ou a água rasa. */
+    private fun pes(p: Pincel, x: Int, y: Int, meia: Int) {
+        when {
+            passos.noMato(x.toFloat(), y.toFloat()) -> passos.matoNaFrente(p, x, y, t, meia + 1)
+            passos.naAgua(x.toFloat(), y.toFloat()) -> passos.aguaNaFrente(p, x, y, t, meia - 2)
+            else -> noChao.grama(p, x, y, meia)
+        }
+    }
+
+    /**
+     * O corpo do herói como ficou na imagem na vez dele. Depois que todos passaram, dá para saber quanto dele alguém tapou (um
+     * monstro, uma árvore, uma casa), e mostrar só essa parte.
+     */
+    private class CorpoNaTela {
+        private var figura: Figura? = null
+        private var x0 = 0
+        private var y0 = 0
+        private var espelhar = false
+        private var cores = IntArray(0)
+
+        fun lembrar(p: Pincel, f: Figura, x: Int, y: Int, esquerda: Boolean) {
+            val s = f.sprite
+            figura = f
+            x0 = f.esquerdaEm(x, esquerda)
+            y0 = y - f.pesY
+            espelhar = esquerda != f.olhaParaEsquerda
+            if (cores.size < s.largura * s.altura) cores = IntArray(s.largura * s.altura)
+            cada { px, py, i -> cores[i] = p.ler(px, py) }
+        }
+
+        fun esquecer() {
+            figura = null
+        }
+
+        /** Que parte do corpo mudou de cor desde que ele foi desenhado, de 0 a 1. */
+        fun tapado(p: Pincel): Float {
+            var todos = 0
+            var mudou = 0
+            cada { px, py, i ->
+                todos++
+                if (p.ler(px, py) != cores[i]) mudou++
+            }
+            return if (todos == 0) 0f else mudou / todos.toFloat()
+        }
+
+        /** Pinta de [cor], chapada, só o que está tapado. */
+        fun mostrar(p: Pincel, cor: Int) = cada { px, py, i -> if (p.ler(px, py) != cores[i]) p.ponto(px, py, cor) }
+
+        private inline fun cada(faz: (Int, Int, Int) -> Unit) {
+            val s = figura?.sprite ?: return
+            for (sy in 0 until s.altura) for (sx in 0 until s.largura) {
+                if (s[if (espelhar) s.largura - 1 - sx else sx, sy] ushr 24 == 0) continue
+                faz(x0 + sx, y0 + sy, sy * s.largura + sx)
+            }
+        }
+    }
+
+    private val corpoNaTela = CorpoNaTela()
+    private var tapado = false
+    private var aparece = 0f
 
     /** Onde o herói está escondido: no trigo ([Solo.TRIGO]), num arbusto ([Solo.GRAMA]) ou em lugar nenhum (null). */
     private fun escondido(): Solo? {
@@ -920,7 +986,7 @@ class TelaLuta(
         }
     }
 
-    private fun monstro(p: Pincel, m: Inimigo) {
+    private fun monstro(p: Pincel, m: Inimigo, solto: Boolean = false) {
         val f = figuraDo(m)
         val alto = Bichos.de(m.especie).altura
         var x = m.x.roundToInt()
@@ -976,6 +1042,7 @@ class TelaLuta(
         if (tinta == null) Bichos.aro(p, f, x, y, m.esquerda, batalha.mapa.ambientacao.penumbra)
         f.desenhar(p, x, y, m.esquerda, tinta)
         if (acordado && tinta == null) Bichos.porCima(p, m.especie, x, y, m.esquerda, t, m.nivel)
+        if (!solto && !m.especie.voa && m.altura + GolpesNaTela.revirada(m) < 1f && Bichos.saltinho(m) == 0) pes(p, x, m.y.roundToInt(), Bichos.sombra(m.especie, 0f).first + 1)
         // O brilho de aviso do golpe leve, no olho; a gota de suor do descanso, a hora de punir.
         if (m.brilho) brilho(p, x + frente * 4, y - alto + 3, m.especie.demonio)
         if (m.estado == Estado.DESCANSANDO) suor(p, x - frente * 5, y - alto - 2)
@@ -1074,21 +1141,23 @@ class TelaLuta(
 
     /** Tiros, golpes, ondas, impactos, moedas e as estrelas de quem está tonto, por cima de tudo. */
     private fun porCima(p: Pincel) {
+        // Primeiro, o herói que alguém tapou: a silhueta dele, chapada e fraca, por cima de quem está na frente.
+        val quanto = if (h.vivo) corpoNaTela.tapado(p) else 0f
+        tapado = quanto > if (tapado) POUCO_TAPADO else BEM_TAPADO
+        if (aparece > 0f && quanto > 0f) corpoNaTela.mostrar(p, Cor.comAlfa(ATRAS_DE_ALGUEM, (ALFA_DE_TRAS * aparece).toInt()))
+        corpoNaTela.esquecer()
+        passos.porCima(p, t)
         p.brilhando(BRILHO_DOS_GOLPES) {
             for (tiro in batalha.tiros) if (tiro.golpe == null && !tiro.doHeroi) tiro(p, tiro)
         }
-        p.brilhando(BRILHO_DOS_TIROS) { for (tiro in batalha.tiros) if (tiro.golpe != null || tiro.doHeroi) tiro(p, tiro) }
-        val g = batalha.golpeDoHeroi
-        if (g != null) p.brilhando(BRILHO_DO_RASTRO) {
-            val (hx, hy, altura) = ondeEstaOHeroi()
-            golpesNaTela.rastro(p, g, hx.roundToInt(), (hy - altura).roundToInt())
+        for (tiro in batalha.tiros) if (tiro.golpe != null || tiro.doHeroi) {
+            p.brilhando(if (tiro.golpe?.ataque?.acende != false) BRILHO_DOS_TIROS else 0f) { tiro(p, tiro) }
         }
+        batalha.golpeDoHeroi?.let { golpesNaTela.rastro(p, it) }
         for (e in batalha.efeitos) {
-            // A fumaça, as penas e as moedas não têm luz própria; o resto ilumina o chão em volta.
-            val apagado = e is Efeito.Penas || e is Efeito.Moeda || e is Efeito.Fumaca || e is Efeito.Puf || e is Efeito.Morte
-            p.brilhando(if (apagado) 0f else if (e is Pancada) BRILHO_DO_RASTRO else BRILHO_DOS_GOLPES) { when (e) {
+            if (noRasDoChao(e)) continue
+            p.brilhando(luzDo(e)) { when (e) {
                 is Efeito.Corte -> corte(p, e)
-                is Efeito.Onda -> onda(p, e)
                 is Efeito.Impacto -> impacto(p, e)
                 is Efeito.Penas -> penas(p, e)
                 is Efeito.Moeda -> moeda(p, e)
@@ -1104,6 +1173,17 @@ class TelaLuta(
         for (m in batalha.inimigos) if (m.vivo && m.estado == Estado.TONTO) estrelas(p, m)
         // As marcas de perigo ficam sempre à vista: a borda delas vai por cima dos efeitos.
         for (a in batalha.avisos) bordaDoAviso(p, a)
+    }
+
+    private fun noRasDoChao(e: Efeito) = e is Efeito.Onda || e is AnelDoGolpe
+
+    /** Quanto um efeito ilumina em volta: a magia, o fogo e o crítico, sim; o aço, a terra, as penas e a fumaça, não. */
+    private fun luzDo(e: Efeito): Float = when (e) {
+        is Efeito.Penas, is Efeito.Moeda, is Efeito.Fumaca, is Efeito.Puf, is Efeito.Morte, is Aparo, is Cravada, is Corda -> 0f
+        is Pancada -> if (e.jeito == JeitoDaPancada.MAGIA || e.critico) BRILHO_DO_RASTRO else 0f
+        is AnelDoGolpe -> if (h.ataque.acende) BRILHO_DO_RASTRO else 0f
+        is Particulas -> if (e.tipo in COM_LUZ) BRILHO_DOS_GOLPES else 0f
+        else -> BRILHO_DOS_GOLPES
     }
 
     /** Só a borda da marca, por cima dos efeitos (a marca inteira fica no chão, embaixo de todos). */
@@ -2114,12 +2194,20 @@ class TelaLuta(
         /** Segundos em que um aviso ainda é novo: um mais importante que saia junto toma o lugar dele. */
         private const val AVISO_NOVO = 0.35f
 
-        /** Quem está até tantos pixels abaixo e ao lado do herói passa por cima do desenho dele. */
-        private const val COBRE_ABAIXO = 26f
-        private const val COBRE_AO_LADO = 18f
+        /**
+         * Com mais desta parte do corpo tapada, a silhueta do herói aparece por cima de quem está na frente, e fica até ele sair
+         * quase todo de trás. Ela leva [DEMORA_A_APARECER] s para aparecer e para sumir.
+         */
+        private const val BEM_TAPADO = 0.25f
+        private const val POUCO_TAPADO = 0.15f
+        private const val DEMORA_A_APARECER = 0.2f
+        private const val ALFA_DE_TRAS = 115
+        private val ATRAS_DE_ALGUEM = Cor.rgb(0x9CB4E8)
 
-        /** O contorno claro do herói quando um monstro está colado na frente dele. */
-        private const val CONTORNO_DO_HEROI = 0xFFF4EED8.toInt()
+        /** As partículas do golpe que têm luz própria. */
+        private val COM_LUZ = setOf(
+            TipoDeParticula.BRASAS, TipoDeParticula.FLOCO, TipoDeParticula.LUZ, TipoDeParticula.DRENO, TipoDeParticula.CURA,
+        )
 
         /** A vida perdida fica branca este tempo na barra e depois escorre em [ESCORRE] s. */
         private const val ESPERA_DA_VIDA = 0.2f

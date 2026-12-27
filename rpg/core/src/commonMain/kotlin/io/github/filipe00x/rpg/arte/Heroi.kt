@@ -235,6 +235,22 @@ internal class CamadasDoHeroi(
     val mao: Imagem,
 )
 
+/**
+ * As partes do boneco do mapa, cada uma na sua imagem de 20×22, sem contorno e já com a pele e o cabelo escolhidos (veja
+ * [Heroi.partesDoMapa]). O corpo da luta ([CorpoDaLuta]) mexe cada uma por si.
+ */
+internal class PartesDoMapa(
+    val capa: Imagem?,
+    /** O rosto, com o alto da cabeça pintado de cabelo, e a nuca, que é ele visto de trás. */
+    val rosto: Imagem,
+    val nuca: Imagem,
+    val botas: Imagem,
+    val peito: Imagem,
+    /** O cabelo e o que vai na cabeça, por cima do peito: de frente e de costas. */
+    val cabelo: Imagem,
+    val cabeloDeCostas: Imagem,
+)
+
 /** Monta os desenhos do herói com a aparência e o equipamento. */
 object Heroi {
     const val LARGURA = DesenhosDoHeroi.LARGURA
@@ -442,6 +458,47 @@ object Heroi {
         }
         for (i in img.pixels.indices) aparencia.trocas[img.pixels[i]]?.let { img.pixels[i] = it }
         return img
+    }
+
+    /** O boneco do mapa em partes, na mesma ordem de camadas de [corpoNoMapa], sem a arma das costas. */
+    internal fun partesDoMapa(aparencia: Aparencia, eq: Equipamento): PartesDoMapa {
+        val d = DesenhosDoMapa
+        fun parte(pintar: Pincel.(Imagem) -> Unit): Imagem {
+            val img = Imagem(d.LARGURA, d.ALTURA)
+            Pincel(img).pintar(img)
+            for (i in img.pixels.indices) aparencia.trocas[img.pixels[i]]?.let { img.pixels[i] = it }
+            return img
+        }
+        fun Pincel.por(peca: Peca?) {
+            if (peca != null) sprite(peca.sprite, peca.x, peca.y)
+        }
+        val cabeca = eq.cabeca?.conjunto?.mapa
+        val peito = eq.peito?.conjunto?.mapa
+        val chapeu = cabeca == null && peito == null && aparencia.roupa == RoupaInicial.LAVRADOR
+        val rosto = if (aparencia.genero == Genero.HEROINA) d.ROSTO_FEMININO else d.ROSTO
+        val fechada = cabeca != null && cabeca.escondeCabeloAte >= CABECA_FECHADA
+        fun daCabeca(deCostas: Boolean) = parte { img ->
+            por(if (deCostas) nuca(rosto) else rosto)
+            for (y in rosto.y until TESTA) for (x in rosto.x until rosto.x + rosto.sprite.largura) {
+                if (Cor.alfa(rosto.sprite[x - rosto.x, y - rosto.y]) == 0) continue
+                if (fechada) img[x, y] = Cor.TRANSPARENTE else if (!deCostas) img[x, y] = Cor.rgb(DesenhosDoHeroi.CABELO_PADRAO[2])
+            }
+        }
+        val y0 = cabeca?.escondeCabeloAte ?: if (chapeu) d.CHAPEU_LAVRADOR_ESCONDE else 0
+        fun porCima(deCostas: Boolean) = parte {
+            recortado(0, y0, d.LARGURA, d.ALTURA - y0) { por(aparencia.penteado.mapa) }
+            val daCabeca = if (deCostas) eq.cabeca?.conjunto?.let { CostasDaCabeca.de(it) } else cabeca?.cabeca
+            por(daCabeca ?: if (chapeu) d.CHAPEU_LAVRADOR else null)
+        }
+        return PartesDoMapa(
+            capa = eq.capa?.let { c -> parte { por(c.conjunto.mapa.capa) } },
+            rosto = daCabeca(false),
+            nuca = daCabeca(true),
+            botas = parte { por(eq.pes?.conjunto?.mapa?.botas ?: d.SAPATOS) },
+            peito = parte { por(peito?.peito ?: aparencia.roupa.mapa) },
+            cabelo = porCima(false),
+            cabeloDeCostas = porCima(true),
+        )
     }
 
     /** A primeira linha da testa, no desenho do mapa: acima dela só há cabelo. */

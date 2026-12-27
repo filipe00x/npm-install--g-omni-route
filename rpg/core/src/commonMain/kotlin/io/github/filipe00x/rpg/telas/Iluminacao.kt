@@ -115,6 +115,9 @@ internal class Iluminacao(private val mapa: MapaRegiao) {
         luz.vinheta(largura, altura, vinheta)
     }
 
+    /** Quanto a sombra de um objeto do mapa já escurece o ponto ([x], [y]), de 0 a 1, na luz do último [comecar]. */
+    fun naSombra(x: Int, y: Int): Float = sombras?.em(x, y) ?: 0f
+
     /** As sombras das nuvens, que passam devagar pelo chão. */
     private fun nuvens(luz: CamadaDeLuz, clima: Clima, t: Float, ceu: LuzDoCeu) {
         val (corte, forca) = when (clima) {
@@ -185,6 +188,6 @@ internal class Iluminacao(private val mapa: MapaRegiao) {
     companion object {
         /** Um céu de nuvens que se repete sem emenda. */
         private val NUVEM = RuidoLiso(128, 32, 907, 3)
-        private val SOMBRA_DE_DENTRO = Cor.rgb(0x3C3450)
+        val SOMBRA_DE_DENTRO = Cor.rgb(0x3C3450)
     }
 }

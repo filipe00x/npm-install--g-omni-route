@@ -223,6 +223,9 @@ internal val CENAS_ANIMADAS = listOf(
     },
 )
 
+/** Com `inteiro`, cada quadro sai no tamanho da tela de verdade, pixel por pixel. */
+private var INTEIRO = false
+
 /**
  * As duas camadas de um quadro numa imagem só. Sem o mundo, é a própria tela lógica; com ele, a imagem fica do tamanho
  * do mapa ou, quando [real], do tamanho real da tela (no celular, metade dele).
@@ -230,14 +233,14 @@ internal val CENAS_ANIMADAS = listOf(
 internal fun junto(q: Quadro, ap: Aparelho, real: Boolean = false): Imagem {
     if (q.mundo == null) return Imagem(q.tela.largura, q.tela.altura).also { q.tela.pixels.copyInto(it.pixels) }
     // Numa conversa, o mundo e a interface têm pixels do mesmo tamanho.
-    val passo = if (real) (if (ap.redondo) 1 else 2) else if (q.escalaDoMundo == ap.escala) ap.escala else ap.escalaDoMundo
+    val passo = if (INTEIRO) 1 else if (real) (if (ap.redondo) 1 else 2) else if (q.escalaDoMundo == ap.escala) ap.escala else ap.escalaDoMundo
     val img = Imagem(ap.larguraPx / passo, ap.alturaPx / passo)
     for (y in 0 until img.altura) for (x in 0 until img.largura) img[x, y] = q.cor(ap, x * passo + passo / 2, y * passo + passo / 2)
     return img
 }
 
 /**
- * `run --args="cena pasta nome… [relogio] [relogio-pequeno] [celular] [celular-baixo] [filme] [tempo]"`: a folha de cada
+ * `run --args="cena pasta nome… [relogio] [relogio-pequeno] [celular] [celular-baixo] [filme] [tempo] [inteiro]"`: a folha de cada
  * cena pedida (sem nenhuma, de todas), nos aparelhos pedidos (sem nenhum, no relógio e no celular). Com `filme`, grava
  * também o GIF; com `tempo`, mede quanto custa um quadro.
  */
@@ -257,10 +260,15 @@ internal fun gerarCenas(destino: File, partida: () -> Partida, pedidos: List<Str
         val nome = "${cena.nome}-$aparelho"
         var f = cena.preparar(ap, partida)
         var t = 0f
-        val quadros = cena.instantes.map { ate ->
+        val quadros = cena.instantes.mapIndexed { i, ate ->
             while (t + PASSO <= ate + 0.001f) {
                 f.andar(PASSO)
                 t += PASSO
+            }
+            if ("inteiro" in pedidos) {
+                INTEIRO = true
+                salvar(folhaDeQuadros(listOf(f.quadro(real = true)), 1, 1, false), File(destino, "inteiro-$nome-$i.png"))
+                INTEIRO = false
             }
             f.quadro()
         }

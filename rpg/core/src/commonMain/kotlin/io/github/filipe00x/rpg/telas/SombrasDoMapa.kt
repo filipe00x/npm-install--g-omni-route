@@ -61,7 +61,7 @@ internal class SombrasDoMapa(private val mapa: MapaRegiao, passageiros: List<Obj
 
     private fun projetar(o: ObjetoNoMapa, curta: Boolean = false) {
         val s = o.sprite
-        val deitada = if (curta) 0.28f else PARA_O_LADO
+        val deitada = if (curta) DE_DENTRO else PARA_O_LADO
         val forca = if (curta) 70 else CHEIA
         if (o.larguraTiles >= 3 && o.tipo == TipoDeObjeto.CASA || o.larguraTiles >= 4) {
             // Um prédio: a planta dele arrastada pela altura das paredes.
@@ -135,6 +135,9 @@ internal class SombrasDoMapa(private val mapa: MapaRegiao, passageiros: List<Obj
         /** Quanto a sombra anda por pixel de altura da coisa: para a direita e para a frente. */
         const val PARA_O_LADO = 0.5f
         const val PARA_A_FRENTE = 0.17f
+
+        /** Dentro de um prédio, a luz vem mais do alto: a sombra anda menos para o lado. */
+        const val DE_DENTRO = 0.28f
         private const val CHEIA = 110
     }
 }

@@ -240,7 +240,7 @@ internal fun junto(q: Quadro, ap: Aparelho, real: Boolean = false): Imagem {
 }
 
 /**
- * `run --args="cena pasta nome… [relogio] [relogio-pequeno] [celular] [celular-baixo] [filme] [tempo] [inteiro]"`: a folha de cada
+ * `run --args="cena pasta nome… [relogio] [relogio-pequeno] [celular] [celular-baixo] [filme] [quadros] [tempo] [inteiro]"`: a folha de cada
  * cena pedida (sem nenhuma, de todas), nos aparelhos pedidos (sem nenhum, no relógio e no celular). Com `filme`, grava
  * também o GIF; com `tempo`, mede quanto custa um quadro.
  */
@@ -282,6 +282,15 @@ internal fun gerarCenas(destino: File, partida: () -> Partida, pedidos: List<Str
                 f.quadro(real = true)
             }
             gravarFilme(filme, if (filme[0].largura > 220) 1 else 2, ap.redondo, 15, File(destino, "cena-$nome.gif"))
+        }
+        if ("quadros" in pedidos) {
+            // Os quadros soltos, 30 por segundo e com todas as cores, para montar um filme fora daqui.
+            f = cena.preparar(ap, partida)
+            val pasta = File(destino, "quadros-$nome").apply { deleteRecursively(); mkdirs() }
+            repeat((cena.segundos * 30).toInt()) { i ->
+                f.andar(PASSO)
+                salvar(folhaDeQuadros(listOf(f.quadro(real = true)), 1, 1, false), File(pasta, "%03d.png".format(i)))
+            }
         }
         if ("tempo" in pedidos) {
             // A cena inteira, depois de aquecer: o tempo médio de um quadro, o dos piores e em que segundo eles estão.

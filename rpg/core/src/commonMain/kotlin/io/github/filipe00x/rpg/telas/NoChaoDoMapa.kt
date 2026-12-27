@@ -14,16 +14,35 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
+ * Alguém em pé no mapa neste quadro: o desenho dele, com os pés em ([x], [y]) no chão e o corpo [alto] pixels acima. [base]
+ * é o meio da largura da sombra de contato (null mede a passada do desenho); quem [voa] só faz uma mancha no chão.
+ */
+internal class EmPe(
+    val figura: Figura, val x: Int, val y: Int, val esquerda: Boolean, val alto: Int = 0, val base: Float? = null, val voa: Boolean = false,
+)
+
+/**
  * O que prende alguém ao chão do mapa: a sombra de contato, do tamanho da passada; a sombra deitada, com a silhueta da pose
  * e a mesma inclinação e força da das árvores; e os fios de grama que passam na frente da sola. Sem isso, um desenho parece
  * colado por cima do cenário.
  */
 internal class NoChaoDoMapa(private val mapa: MapaRegiao) {
     private val mascara = ByteArray(LARGO * ALTO)
-    private val ceu = LuzDoCeu.de(mapa.terreno.bioma)
+
+    /** A luz da hora: a do lugar, de dia, ou a da cena (o entardecer, a noite). */
+    var ceu: LuzDoCeu = LuzDoCeu.de(mapa.terreno.bioma)
+        set(valor) {
+            if (valor === field) return
+            field = valor
+            tinta = tintaDe(valor)
+        }
 
     /** Quanto a sombra escurece cada cor do chão: o mesmo tanto que a das árvores, ou, lá dentro, a dos móveis. */
-    private val tinta = if (mapa.interior) Cor.misturar(Cor.rgb(0xFFFFFF), Iluminacao.SOMBRA_DE_DENTRO, 0.34f) else Cor.misturar(Cor.rgb(0xFFFFFF), ceu.sombra, ceu.forcaDaSombra * 0.84f)
+    private var tinta = tintaDe(ceu)
+
+    private fun tintaDe(c: LuzDoCeu): Int =
+        if (mapa.interior) Cor.misturar(BRANCO, Iluminacao.SOMBRA_DE_DENTRO, 0.34f) else Cor.misturar(BRANCO, c.sombra, c.forcaDaSombra * 0.84f)
+
     private val paraOLado = if (mapa.interior) SombrasDoMapa.DE_DENTRO else SombrasDoMapa.PARA_O_LADO
 
     /** As duas pontas da passada de [f], em pixels a partir do pé dela, com o desenho virado para a [esquerda] ou não. */
@@ -51,6 +70,12 @@ internal class NoChaoDoMapa(private val mapa: MapaRegiao) {
         val meio = base ?: max(6.5f, (b - a) / 2f + 1.5f)
         val cx = if (base != null) x + 0.5f else x + (a + b) / 2f + 0.5f
         contato(p, cx, y + 0.4f, max(3f, meio - alto / 4f), 0.5f * (1f - min(0.5f, alto / 40f)))
+    }
+
+    /** As sombras de [e]: a silhueta deitada e o contato, ou, para quem voa, só uma mancha embaixo dele. */
+    fun sombra(p: Pincel, e: EmPe, jaEscuro: (Int, Int) -> Float = { _, _ -> 0f }) {
+        if (e.voa) contato(p, e.x + 0.5f, e.y + 0.4f, max(4f, (e.base ?: 6f) - e.alto / 6f), 0.36f)
+        else sombra(p, e.figura, e.x, e.y, e.esquerda, e.alto, e.base, jaEscuro = jaEscuro)
     }
 
     /** A sombra de contato: dois tons de escuro, um dentro do outro. */
@@ -161,6 +186,7 @@ internal class NoChaoDoMapa(private val mapa: MapaRegiao) {
         const val ALTO = 24
         const val MEIO = 48
         const val MARGEM = 2
+        val BRANCO = Cor.rgb(0xFFFFFF)
         val ESCURO = Cor.rgb(0x0C1420)
         val PO = Cor.rgb(0xE0D0A8)
     }

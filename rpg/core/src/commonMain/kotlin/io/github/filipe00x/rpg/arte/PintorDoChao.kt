@@ -624,7 +624,7 @@ internal class PintorDoChao(private val t: Terreno) {
         val desgaste = largo(x, y) * 0.35f + medio(x, y) * 0.18f + (sorte % 9 - 4) * 0.02f
         val meio = if (clara) 1.42f else 1.02f
         // A rachadura: um risco quebrado que atravessa uma quina da laje.
-        val racha = sorte % 11 == 0 && (px - py * 2 / 3 - 3 == (py / 4) % 2) && py < 12
+        val racha = sorte % 29 == 0 && (px - py * 2 / 3 - 3 == (py / 4) % 2) && py < 12
         return pedra.em(
             when {
                 px == TILE - 1 || py == TILE - 1 -> 0.28f

@@ -73,6 +73,10 @@ internal class LuzDoCeu(
  */
 internal class Iluminacao(private val mapa: MapaRegiao) {
     private val ceu = LuzDoCeu.de(mapa.terreno.bioma)
+
+    /** O céu do último [comecar]: a sombra de quem anda tem a cor e a força da das árvores. */
+    var ceuDeAgora: LuzDoCeu = ceu
+        private set
     private var sombras: SombrasDoMapa? = null
     private var doQue: Any? = null
 
@@ -101,11 +105,13 @@ internal class Iluminacao(private val mapa: MapaRegiao) {
         ceu: LuzDoCeu = this.ceu,
     ) {
         val fora = !mapa.interior
+        ceuDeAgora = ceu
         luz.comecar(camera.esquerda, camera.topo, if (fora) ceu.ambiente else Paleta.BRANCO, penumbra / 255f, corDoVeu)
         val doChao = sombras(passageiros)
         if (fora) {
             nuvens(luz, clima, t, ceu)
             luz.escurecer(ceu.sombra) { x, y -> doChao.em(x, y) * ceu.forcaDaSombra }
+            daMata(luz, camera, largura, altura, ceu)
             luz.sol(largura, altura, ceu.sol, ceu.forcaDoSol)
             if (ceu.raios > 0f) raios(luz, t, altura, camera, ceu)
         } else {
@@ -117,6 +123,14 @@ internal class Iluminacao(private val mapa: MapaRegiao) {
 
     /** Quanto a sombra de um objeto do mapa já escurece o ponto ([x], [y]), de 0 a 1, na luz do último [comecar]. */
     fun naSombra(x: Int, y: Int): Float = sombras?.em(x, y) ?: 0f
+
+    /** Fora do mapa, a mata vai ficando escura: dá para ver que ali não se passa, e o olho volta para dentro. */
+    private fun daMata(luz: CamadaDeLuz, camera: Camera, largura: Int, altura: Int, ceu: LuzDoCeu) {
+        val w = mapa.chao.largura
+        val h = mapa.chao.altura
+        if (Arredores.de(mapa, camera, largura, altura) == null) return
+        luz.escurecer(ceu.sombra) { x, y -> (Arredores.distancia(x, y, w, h) / 80f).coerceAtMost(1f) * 0.72f }
+    }
 
     /** As sombras das nuvens, que passam devagar pelo chão. */
     private fun nuvens(luz: CamadaDeLuz, clima: Clima, t: Float, ceu: LuzDoCeu) {
@@ -177,12 +191,6 @@ internal class Iluminacao(private val mapa: MapaRegiao) {
             val pisca = 1f + 0.05f * sin(t * 9f + i * 2.3f) + 0.03f * sin(t * 17f + i)
             luz.luz(l.x.toFloat(), l.y.toFloat(), r * 1.12f, if (l.cor == 0) Paleta.BRANCO else l.cor, 1f, if (l.cor == 0) 0f else clarao * pisca)
         }
-    }
-
-    /** A sombra de quem anda: deitada para a direita, no chão. */
-    fun sombraDeQuemAnda(luz: CamadaDeLuz, x: Float, y: Float, tamanho: Float = 1f) {
-        if (mapa.interior) luz.sombra(x + 1f, y + 1f, 8f * tamanho, 4f * tamanho, 0.4f)
-        else luz.sombra(x + 6f * tamanho, y + 1f, 11f * tamanho, 4.5f * tamanho, 0.42f)
     }
 
     companion object {

@@ -119,17 +119,17 @@ class CenaViva(
                 l, iluminacao, luz, mapa, tempo, doFogo, w, h, cam, luzes + palco.luzes, palco.heroi.x.roundToInt(), palco.heroi.y.roundToInt(),
                 palco.fogo.valor, palco.noite.valor,
             )
-            for (e in gente) if (e.visivel && !e.voa) iluminacao.sombraDeQuemAnda(l, e.x, e.y)
         }
         VistaDoMapa.desenhar(
             p, mapa, 0, 0, w, h, cam, heroi = null,
             noChao = { q ->
                 vida.noChao(q, doFogo, w, h, cam)
-                palco.sombras(q)
+                palco.sombras(q, iluminacao.ceuDeAgora, iluminacao::naSombra)
             },
             atores = palco.atores(p, comHeroi = !noFeixe) + vida.atores(p, doFogo, w, h, cam) +
                 (if (emChamas) focos.atores(p, doFogo, cam, w, h, gente, palco.fogo.valor) else emptyList()),
             porCima = { q ->
+                palco.passosPorCima(q)
                 vida.porCima(q, doFogo, w, h, cam)
                 if (emChamas && palco.fogo.valor > 0.05f) focos.fumacas(q, doFogo, cam, w, h, palco.fogo.valor)
             },

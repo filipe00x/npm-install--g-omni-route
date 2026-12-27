@@ -1,6 +1,7 @@
 package io.github.filipe00x.rpg.telas
 
 import io.github.filipe00x.rpg.arte.Bicho
+import io.github.filipe00x.rpg.arte.Figura
 import io.github.filipe00x.rpg.arte.Figurino
 import io.github.filipe00x.rpg.arte.Gesto
 import io.github.filipe00x.rpg.arte.Heroi
@@ -213,15 +214,38 @@ class EmCena internal constructor(
         else -> 0f
     }
 
+    /** O quadro do desenho no segundo [t]. */
+    private fun quadroEm(t: Float): Int = when {
+        solene -> (t * QUADROS_POR_SEGUNDO).toInt()
+        // Quem voa bate as asas o tempo todo; ferido, não.
+        voa -> if (caido) CAIDO else (t * BATIDAS_POR_SEGUNDO).toInt()
+        velocidade > 0f -> (tempoAndando * velocidade / TILE * 2.2f).toInt()
+        caido -> 0
+        else -> Andar.parado(t, quem?.ordinal ?: 3)
+    }
+
+    /** Se está de pé (ou andando) no chão, inteiro: só assim faz a sombra do corpo e pisa na grama. */
+    internal val noChao: Boolean get() = !voa && !arremessado && !lembranca && desfeito <= 0f
+
+    // A figura do quadro de agora, para a sombra: só é desenhada de novo quando ele muda.
+    private var figuraDeAgora: Figura? = null
+    private var quadroDaFigura = 0
+    private var direcaoDaFigura = Direcao.BAIXO
+
+    /** O desenho dele no segundo [t], sem tinta, recortado numa folha: é dele que sai a silhueta da sombra. */
+    internal fun figura(t: Float): Figura {
+        val quadro = quadroEm(t)
+        val f = figuraDeAgora
+        if (f != null && quadro == quadroDaFigura && direcao == direcaoDaFigura) return f
+        quadroDaFigura = quadro
+        direcaoDaFigura = direcao
+        val folha = Imagem(FOLHA, FOLHA)
+        desenho(Pincel(folha), FOLHA / 2, FOLHA - 8, direcao, quadro, null)
+        return Figura(Sprite.de(folha), FOLHA / 2, FOLHA - 8).also { figuraDeAgora = it }
+    }
+
     internal fun desenhar(p: Pincel, t: Float, tremor: Int = 0, tinta: Int? = null) {
-        val quadro = when {
-            solene -> (t * QUADROS_POR_SEGUNDO).toInt()
-            // Quem voa bate as asas o tempo todo; ferido, não.
-            voa -> if (caido) CAIDO else (t * BATIDAS_POR_SEGUNDO).toInt()
-            velocidade > 0f -> (tempoAndando * velocidade / TILE * 2.2f).toInt()
-            caido -> 0
-            else -> Andar.parado(t, quem?.ordinal ?: 3)
-        }
+        val quadro = quadroEm(t)
         val flutua = if (voa && !caido) sin(t * 5f + lugarX) * 1.6f else 0f
         // Quem caiu ofega: o corpo sobe e desce um pixel.
         val ofega = if (caido && !voa && sin(t * 4.5f) > 0.3f) 1 else 0
@@ -354,6 +378,8 @@ class Palco(
     val emCena: List<EmCena> get() = gente.values.filter { it.visivel } + extras.filter { it.visivel }
 
     private val campo by lazy { Campo.de(mapa) }
+    private val chao = NoChaoDoMapa(mapa)
+    private val passos = PassosNoChao(mapa)
 
     /** Segundos desde que o palco se abriu. */
     var t = 0f
@@ -665,6 +691,7 @@ class Palco(
         heroi.atualizar(dt)
         for (a in gente.values) a.atualizar(dt)
         for (a in extras) a.atualizar(dt)
+        for (e in listOf(heroi) + gente.values + extras) if (e.visivel && e.noChao && e.noAr() < 1f) passos.andou(e, e.x, e.y, e.direcao, t)
         extras.removeAll { !it.visivel }
         efeitos.removeAll { t - it.inicio >= it.duracao }
         val k = (pressaDoFoco * dt).coerceAtMost(1f)
@@ -687,14 +714,36 @@ class Palco(
         if (heroi.visivel) heroi.desenhar(p, tempoDoFogo)
     }
 
-    internal fun sombras(p: Pincel) {
+    /** As sombras de quem está em cena, na luz de [ceu], e o que o chão responde aos passos. [jaEscuro]: veja [NoChaoDoMapa]. */
+    internal fun sombras(p: Pincel, ceu: LuzDoCeu, jaEscuro: (Int, Int) -> Float) {
+        chao.ceu = ceu
+        passos.noChao(p, t)
         for (e in listOf(heroi) + gente.values + extras) {
-            if (!e.visivel || e.desfeito >= 1f || e.lembranca) continue
-            val longe = (e.noAr() / 12f).coerceIn(0f, 0.6f)
-            val r = ((if (e.solene) 13 else 5) * (1f - longe)).roundToInt()
-            p.elipseCheia(e.x.roundToInt(), e.y.roundToInt() + 1, r, if (e.solene) 4 else 2, Cor.comAlfa(Paleta.PRETO, (76 * (1f - longe)).toInt()))
+            if (!e.visivel || e.desfeito >= 1f || e.lembranca || passos.noMato(e.x, e.y) || passos.naAgua(e.x, e.y)) continue
+            val x = e.x.roundToInt()
+            val y = e.y.roundToInt()
+            val alto = e.noAr().roundToInt()
+            if (e.noChao) chao.sombra(p, e.figura(tempoDoFogo), x, y, esquerda = false, alto, if (e.caido) 9f else null, jaEscuro = jaEscuro)
+            else chao.contato(p, x + 0.5f, y + 0.4f, maxOf(3.5f, 8f - alto / 6f), 0.36f * (1f - e.desfeito))
         }
         for (f in efeitos) if (f.camada == CamadaDoPalco.CHAO) f.desenho(p, t - f.inicio)
+    }
+
+    /** As folhinhas e as gotas que saltam dos pés de quem anda. */
+    internal fun passosPorCima(p: Pincel) = passos.porCima(p, t)
+
+    /** O que o chão põe na frente dos pés de [e]: os fios de grama, o trigo ou a água rasa. */
+    private fun pes(p: Pincel, e: EmCena) {
+        // De joelhos, o corpo já está baixo: nada passa na frente dele.
+        if (!e.noChao || e.caido || e.noAr() > 1f) return
+        val x = e.x.roundToInt()
+        val y = e.y.roundToInt()
+        when {
+            // Numa cena, o trigo só cobre as botas: quem fala tem de aparecer.
+            passos.noMato(e.x, e.y) -> passos.matoNaFrente(p, x, y, t, alto = 3)
+            passos.naAgua(e.x, e.y) -> passos.aguaNaFrente(p, x, y, t)
+            else -> chao.grama(p, x, y, if (e.solene) 13 else 7)
+        }
     }
 
     internal fun atores(p: Pincel, comHeroi: Boolean = true): List<Ator> = buildList {
@@ -704,6 +753,7 @@ class Palco(
             add(Ator(e.y.roundToInt() + 3) {
                 val fala = e === falando && escrevendo && !e.andando && (t * 7f).toInt() % 2 == 0
                 if (fala) p.deslocado(0, -1) { e.desenhar(p, tempoDoFogo) } else e.desenhar(p, tempoDoFogo)
+                pes(p, e)
             })
         }
         for (f in efeitos) if (f.camada == CamadaDoPalco.MEIO) add(Ator(f.base) { f.desenho(p, t - f.inicio) })
@@ -762,7 +812,7 @@ class Palco(
         fun de(andar: Andar): Desenho = { p, x, y, direcao, quadro, tinta -> andar.desenhar(p, x, y, direcao, quadro, tinta) }
 
         /** O desenho de uma figura que só tem um lado (um bicho, um demônio). */
-        fun de(f: io.github.filipe00x.rpg.arte.Figura): Desenho = { p, x, y, direcao, _, tinta ->
+        fun de(f: Figura): Desenho = { p, x, y, direcao, _, tinta ->
             f.desenhar(p, x, y, esquerda = direcao == Direcao.ESQUERDA, tinta = tinta)
         }
 

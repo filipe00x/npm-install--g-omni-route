@@ -75,15 +75,17 @@ internal class Tocaia(val missao: Missao) {
 
     /**
      * Quem aparece agora, para a fila do mapa. O herói está em ([hx], [hy]); [prontos], ele já disse "Lutar" e eles se
-     * armam para o golpe.
+     * armam para o golpe. Cada um entra também em [emPe], para a sombra dele, e [pes] põe a grama na frente dos pés.
      */
-    fun atores(p: Pincel, hx: Float, hy: Float, prontos: Boolean, penumbra: Int, aparece: (Float, Float) -> Boolean): List<Ator> = vultos.mapNotNull { v ->
+    fun atores(
+        p: Pincel, emPe: MutableList<EmPe>, hx: Float, hy: Float, prontos: Boolean, penumbra: Int, pes: (Int, Int, Int) -> Unit, aparece: (Float, Float) -> Boolean,
+    ): List<Ator> = vultos.mapNotNull { v ->
         if (!aparece(v.x, v.y)) return@mapNotNull null
         // Os escondidos saltam um depois do outro.
         val surgiu = if (!v.escondido || prontos) SURGE else if (saiu < 0f) -1f else saiu - ESPERA - v.fase * 0.16f
         if (surgiu < 0f) return@mapNotNull null
         val (x, y, andando) = lugar(v)
-        Ator((y + 3f).toInt()) { desenhar(p, v, x, y, andando, surgiu, hx, hy, prontos, penumbra) }
+        Ator((y + 3f).toInt(), desenhar(p, v, x, y, andando, surgiu, hx, hy, prontos, penumbra, emPe, pes))
     }
 
     /** [valor] entre [de] e [ate]; se os monstros não cabem (e [de] passa de [ate]), o meio deles. */
@@ -107,7 +109,10 @@ internal class Tocaia(val missao: Missao) {
         return Triple(v.x + (k - 0.5f) * PASSEIO, v.y, k > 0f && k < 1f)
     }
 
-    private fun desenhar(p: Pincel, v: Vulto, x: Float, y: Float, andando: Boolean, surgiu: Float, hx: Float, hy: Float, prontos: Boolean, penumbra: Int) {
+    private fun desenhar(
+        p: Pincel, v: Vulto, x: Float, y: Float, andando: Boolean, surgiu: Float, hx: Float, hy: Float, prontos: Boolean, penumbra: Int,
+        emPe: MutableList<EmPe>, pes: (Int, Int, Int) -> Unit,
+    ): () -> Unit {
         val e = v.especie
         val jeito = Bichos.jeito(e)
         val bicho = Bichos.de(e)
@@ -141,14 +146,17 @@ internal class Tocaia(val missao: Missao) {
             v.dormindo -> 0
             else -> Cinema.fase(viu - v.fase * 0.07f, 0f, 0.3f).let { k -> (sin(k * PI.toFloat()) * 5f).roundToInt() }
         }
-        val (rx, ry) = Bichos.sombra(e, voo.toFloat())
-        p.elipseCheia(px, py + 1, rx, ry, Bichos.SOMBRA)
-        if (v.escondido && surgiu < SURGE) poeira(p, px, py, surgiu, bicho.base)
-        if (gesto != Gesto.DORMINDO) Bichos.porBaixo(p, e, px, py, t)
-        Bichos.aro(p, f, px, py - voo - salto, esquerda, penumbra)
-        // Quem salta do esconderijo é só um vulto escuro no começo; as cores vêm no alto do pulo.
-        f.desenhar(p, px, py - voo - salto, esquerda, if (v.escondido && surgiu < SALTO * 0.4f) ESCURO else null)
-        if (gesto != Gesto.DORMINDO) Bichos.porCima(p, e, px, py - voo - salto, esquerda, t, v.fase + 3)
+        val largo = Bichos.sombra(e, 0f).first
+        emPe += EmPe(f, px, py, esquerda, voo + salto, largo + 0.5f, voa = voo > 0)
+        return {
+            if (v.escondido && surgiu < SURGE) poeira(p, px, py, surgiu, bicho.base)
+            if (gesto != Gesto.DORMINDO) Bichos.porBaixo(p, e, px, py, t)
+            Bichos.aro(p, f, px, py - voo - salto, esquerda, penumbra)
+            // Quem salta do esconderijo é só um vulto escuro no começo; as cores vêm no alto do pulo.
+            f.desenhar(p, px, py - voo - salto, esquerda, if (v.escondido && surgiu < SALTO * 0.4f) ESCURO else null)
+            if (gesto != Gesto.DORMINDO) Bichos.porCima(p, e, px, py - voo - salto, esquerda, t, v.fase + 3)
+            if (voo + salto == 0) pes(px, py, largo + 1)
+        }
     }
 
     /** A terra (e as folhas) que voam quando ele sai de onde estava. */

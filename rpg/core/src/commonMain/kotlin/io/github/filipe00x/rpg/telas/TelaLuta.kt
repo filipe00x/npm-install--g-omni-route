@@ -153,8 +153,7 @@ class TelaLuta(
         // O chão responde a cada passo: poeira, folhinhas, pegadas.
         if (h.vivo) passos.andou(h, h.x, h.y, if (abs(dx) > abs(dy)) (if (dx < 0f) Direcao.ESQUERDA else Direcao.DIREITA) else if (dy < 0f) Direcao.CIMA else Direcao.BAIXO, t)
         for (m in batalha.inimigos) if (m.vivo && !m.especie.voa) passos.andou(m, m.x, m.y, if (m.esquerda) Direcao.ESQUERDA else Direcao.DIREITA, t)
-        // Tapado, ele aparece aos poucos por cima de quem o tapa; e some aos poucos.
-        aparece = (aparece + (if (tapado) segundos else -segundos) / DEMORA_A_APARECER).coerceIn(0f, 1f)
+        corpoNaTela.passar(segundos)
         vidaDoHeroi.passo(fracao(h.vida, h.vidaMax), segundos)
         val alvo = batalha.alvo
         if (alvo !== alvoDaBarra) {
@@ -356,13 +355,11 @@ class TelaLuta(
         val v = vista(ap)
         vistaDeAgora = v
         p.luz?.let { iluminar(it, v) }
-        // Fora do mapa, a mata fechada (ou a rocha): aparece quando a câmera passa da borda.
-        VistaDoMapa.mata(p, batalha.mapa, 0, 0, v.largura, v.altura, v.camera)
         VistaDoMapa.desenhar(
             p, batalha.mapa, 0, 0, v.largura, v.altura, v.camera, heroi = null,
             noChao = { q -> chao(q) }, atores = atores(p), porCima = { q -> porCima(q) },
             trocar = { o -> vida.aoVento(o, t) },
-            tempo = t,
+            tempo = t, arredores = true,
         )
         // O clarão da ult: a vista inteira pisca na cor dela (mais fraco sem o tremor).
         p.recortado(0, 0, v.largura, v.altura) { ultsNaTela.clarao(p, 0, 0, v.largura, v.altura, suave = !tremorDaTela) }
@@ -859,57 +856,8 @@ class TelaLuta(
         }
     }
 
-    /**
-     * O corpo do herói como ficou na imagem na vez dele. Depois que todos passaram, dá para saber quanto dele alguém tapou (um
-     * monstro, uma árvore, uma casa), e mostrar só essa parte.
-     */
-    private class CorpoNaTela {
-        private var figura: Figura? = null
-        private var x0 = 0
-        private var y0 = 0
-        private var espelhar = false
-        private var cores = IntArray(0)
-
-        fun lembrar(p: Pincel, f: Figura, x: Int, y: Int, esquerda: Boolean) {
-            val s = f.sprite
-            figura = f
-            x0 = f.esquerdaEm(x, esquerda)
-            y0 = y - f.pesY
-            espelhar = esquerda != f.olhaParaEsquerda
-            if (cores.size < s.largura * s.altura) cores = IntArray(s.largura * s.altura)
-            cada { px, py, i -> cores[i] = p.ler(px, py) }
-        }
-
-        fun esquecer() {
-            figura = null
-        }
-
-        /** Que parte do corpo mudou de cor desde que ele foi desenhado, de 0 a 1. */
-        fun tapado(p: Pincel): Float {
-            var todos = 0
-            var mudou = 0
-            cada { px, py, i ->
-                todos++
-                if (p.ler(px, py) != cores[i]) mudou++
-            }
-            return if (todos == 0) 0f else mudou / todos.toFloat()
-        }
-
-        /** Pinta de [cor], chapada, só o que está tapado. */
-        fun mostrar(p: Pincel, cor: Int) = cada { px, py, i -> if (p.ler(px, py) != cores[i]) p.ponto(px, py, cor) }
-
-        private inline fun cada(faz: (Int, Int, Int) -> Unit) {
-            val s = figura?.sprite ?: return
-            for (sy in 0 until s.altura) for (sx in 0 until s.largura) {
-                if (s[if (espelhar) s.largura - 1 - sx else sx, sy] ushr 24 == 0) continue
-                faz(x0 + sx, y0 + sy, sy * s.largura + sx)
-            }
-        }
-    }
-
+    /** O herói coberto por alguém: a silhueta dele. */
     private val corpoNaTela = CorpoNaTela()
-    private var tapado = false
-    private var aparece = 0f
 
     /** Onde o herói está escondido: no trigo ([Solo.TRIGO]), num arbusto ([Solo.GRAMA]) ou em lugar nenhum (null). */
     private fun escondido(): Solo? {
@@ -1142,10 +1090,7 @@ class TelaLuta(
     /** Tiros, golpes, ondas, impactos, moedas e as estrelas de quem está tonto, por cima de tudo. */
     private fun porCima(p: Pincel) {
         // Primeiro, o herói que alguém tapou: a silhueta dele, chapada e fraca, por cima de quem está na frente.
-        val quanto = if (h.vivo) corpoNaTela.tapado(p) else 0f
-        tapado = quanto > if (tapado) POUCO_TAPADO else BEM_TAPADO
-        if (aparece > 0f && quanto > 0f) corpoNaTela.mostrar(p, Cor.comAlfa(ATRAS_DE_ALGUEM, (ALFA_DE_TRAS * aparece).toInt()))
-        corpoNaTela.esquecer()
+        corpoNaTela.porCima(p, mostra = h.vivo)
         passos.porCima(p, t)
         p.brilhando(BRILHO_DOS_GOLPES) {
             for (tiro in batalha.tiros) if (tiro.golpe == null && !tiro.doHeroi) tiro(p, tiro)
@@ -2193,16 +2138,6 @@ class TelaLuta(
 
         /** Segundos em que um aviso ainda é novo: um mais importante que saia junto toma o lugar dele. */
         private const val AVISO_NOVO = 0.35f
-
-        /**
-         * Com mais desta parte do corpo tapada, a silhueta do herói aparece por cima de quem está na frente, e fica até ele sair
-         * quase todo de trás. Ela leva [DEMORA_A_APARECER] s para aparecer e para sumir.
-         */
-        private const val BEM_TAPADO = 0.25f
-        private const val POUCO_TAPADO = 0.15f
-        private const val DEMORA_A_APARECER = 0.2f
-        private const val ALFA_DE_TRAS = 115
-        private val ATRAS_DE_ALGUEM = Cor.rgb(0x9CB4E8)
 
         /** As partículas do golpe que têm luz própria. */
         private val COM_LUZ = setOf(

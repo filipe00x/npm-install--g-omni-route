@@ -8,9 +8,9 @@ import kotlin.math.sqrt
  * divisão (quando a tela não é múltipla da escala) vira uma borda preta em volta.
  *
  * O mapa e a luta têm duas camadas: o **mundo** (o mapa, os monstros e os efeitos), numa imagem só dele, e a
- * **interface** por cima, transparente, na [escala] de sempre. No mapa, os pixels do mundo são menores
- * ([escalaDoMundo]), para a câmera mostrar mais terreno. Na luta do celular eles são maiores
- * ([escalaDaLuta]): a câmera chega perto, e a arena enche a largura da tela.
+ * **interface** por cima, transparente, na [escala] de sempre. No mapa do relógio, os pixels do mundo são menores
+ * ([escalaDoMundo]), para a câmera mostrar mais terreno; no do celular, são do tamanho dos da interface. Na luta do
+ * celular eles são maiores ([escalaDaLuta]): a câmera chega perto, e a arena enche a largura da tela.
  */
 class Aparelho private constructor(
     val nome: String,
@@ -34,11 +34,11 @@ class Aparelho private constructor(
     val sobraY get() = (alturaPx - altura * escala) / 2
 
     /**
-     * Quantas vezes o mundo da luta é ampliado: uma a menos que a interface. No relógio de 44 mm, o
-     * mundo tem 240×240 pixels (15 tiles de lado), em vez dos 160 da interface; no celular de 1080 px de
-     * largura, 270 pixels de largura em vez de 216.
+     * Quantas vezes o mapa é ampliado. No relógio, uma a menos que a interface: no de 44 mm, o mundo tem 240×240 pixels
+     * (15 tiles de lado), em vez dos 160 da interface. No celular, as mesmas da interface e das cenas: um pixel do mapa tem o
+     * tamanho de um das letras, e num de 1080 px de largura cabem 13 tiles e meio de lado a lado.
      */
-    val escalaDoMundo get() = maxOf(1, escala - 1)
+    val escalaDoMundo get() = if (redondo) maxOf(1, escala - 1) else escala
 
     /**
      * Quantas vezes o mundo é ampliado na luta. No relógio, como no mapa: a zona já enche o círculo. No celular,

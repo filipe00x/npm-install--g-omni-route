@@ -74,6 +74,8 @@ object VistaDoMapa {
         passageiros: List<ObjetoNoMapa> = emptyList(),
         /** A hora, para a água e o trigal se mexerem; null desenha o chão parado. */
         tempo: Float? = null,
+        /** Se a câmera pode passar da borda: fora do mapa, o chão continua por baixo da mata que o cerca (veja [Arredores]). */
+        arredores: Boolean = false,
     ) {
         val objetos = if (passageiros.isEmpty()) mapa.objetos else mapa.objetos + passageiros
         // Só os objetos que aparecem na câmera: o mapa grande tem centenas deles.
@@ -85,6 +87,7 @@ object VistaDoMapa {
             return ox < x0 + largura && ox + s.largura > x0 && oy < y0 + altura && oy + s.altura > y0
         }
         fun desenhoDe(o: ObjetoNoMapa): Sprite = trocar?.invoke(o) ?: o.sprite
+        val emVolta = if (arredores) Arredores.de(mapa, camera, largura, altura) else null
         p.recortado(x, y, largura, altura) {
             p.deslocado(x - camera.esquerda, y - camera.topo) {
                 mapa.chao.garantir(x0, y0, x0 + largura, y0 + altura)
@@ -95,8 +98,10 @@ object VistaDoMapa {
                     val s = desenhoDe(o)
                     if (aparece(o, s)) p.sprite(s, o.coluna * TILE + (o.larguraTiles * TILE - s.largura) / 2, o.baseY - s.altura)
                 }
+                emVolta?.chao(p)
                 noChao(p)
                 val itens = mutableListOf<Triple<Int, Int, () -> Unit>>()
+                emVolta?.arvores { s, ox, base -> itens += Triple(base, 0) { p.sprite(s, ox, base - s.altura) } }
                 for (o in objetos) {
                     if (o.noChao) continue
                     val s = desenhoDe(o)
@@ -112,71 +117,6 @@ object VistaDoMapa {
                 porCima(p)
             }
         }
-    }
-
-    /**
-     * Fora do mapa, a mata fechada: o chão de folhas escuras e as árvores em fileiras desencontradas. Num
-     * lugar fechado (a Toca), a rocha maciça. Só desenha alguma coisa quando a câmera passa da borda do mapa.
-     */
-    fun mata(p: Pincel, mapa: MapaRegiao, x: Int, y: Int, largura: Int, altura: Int, camera: Camera) {
-        val mapaL = mapa.chao.largura
-        val mapaA = mapa.chao.altura
-        val esq = camera.esquerda
-        val topo = camera.topo
-        if (esq >= 0 && topo >= 0 && esq + largura <= mapaL && topo + altura <= mapaA) return
-        val colunas = mapaL / TILE
-        val linhas = mapaA / TILE
-        val c0 = esq.floorDiv(TILE) - 2
-        val c1 = (esq + largura).floorDiv(TILE) + 1
-        val l0 = topo.floorDiv(TILE) - 2
-        val l1 = (topo + altura).floorDiv(TILE) + 1
-        fun fora(c: Int, l: Int) = c < 0 || l < 0 || c >= colunas || l >= linhas
-        val bioma = mapa.terreno.bioma
-        if (mapa.interior) {
-            // Num lugar fechado, a rocha maciça; no Altar dos Céus, o céu.
-            val cor = if (bioma.textura == Textura.NUVEM) bioma.abismo[1] else bioma.topoDaParede
-            p.recortado(x, y, largura, altura) {
-                p.deslocado(x - esq, y - topo) {
-                    for (l in l0..l1) for (c in c0..c1) if (fora(c, l)) p.retangulo(c * TILE, l * TILE, TILE, TILE, cor)
-                }
-            }
-            return
-        }
-        p.recortado(x, y, largura, altura) {
-            p.deslocado(x - esq, y - topo) {
-                // O chão da mata, de um ladrilho pronto (desenhar ponto a ponto custaria caro no relógio).
-                val chao = chaoDaMata(bioma)
-                for (l in l0..l1) for (c in c0..c1) {
-                    if (!fora(c, l)) continue
-                    p.recortado(c * TILE, l * TILE, TILE, TILE) {
-                        p.imagem(chao, (c * TILE).floorDiv(chao.largura) * chao.largura, (l * TILE).floorDiv(chao.altura) * chao.altura)
-                    }
-                }
-                val arvore = Natureza.arvoreDe(bioma.beira.arvoredo)
-                for (l in l0..l1) for (c in c0..c1) {
-                    if (!fora(c, l) || (c + l).mod(2) != 0) continue
-                    val dx = ruido(c, l, 5).mod(5) - 2
-                    val s = Plantas.variacao(arvore, c, l)
-                    p.sprite(s, c * TILE + TILE / 2 - s.largura / 2 + dx, (l + 1) * TILE - s.altura)
-                }
-            }
-        }
-    }
-
-    /** O chão de folhas da mata de cada bioma, 64×64, que se repete. */
-    private val chaosDaMata = mutableMapOf<Bioma, Imagem>()
-
-    private fun chaoDaMata(b: Bioma): Imagem = chaosDaMata.getOrPut(b) {
-        val tons = b.beira.chao
-        val img = Imagem(64, 64)
-        // Folhas caídas umas por cima das outras, com o escuro nos vãos.
-        val folhas = Pedras(64, 5, 4, 31, .95f)
-        for (yy in 0 until 64) for (xx in 0 until 64) {
-            val sorte = folhas.sorte(xx, yy)
-            val base = if (sorte < 0.5f) tons[0] else if (sorte < 0.88f) tons[1] else tons[2]
-            img[xx, yy] = Cor.misturar(base, tons[0], if (folhas.beira(xx, yy) < 0.7f) 0.8f else 0.25f - folhas.luz(xx, yy) * 0.25f)
-        }
-        img
     }
 
     /** O herói com a sombra, em coordenadas do mapa. */

@@ -1,6 +1,7 @@
 package io.github.filipe00x.rpg.telas
 
 import io.github.filipe00x.rpg.arte.Construcoes
+import io.github.filipe00x.rpg.arte.Figura
 import io.github.filipe00x.rpg.arte.Gesto
 import io.github.filipe00x.rpg.arte.Interface
 import io.github.filipe00x.rpg.arte.Paleta
@@ -41,7 +42,7 @@ class Andar(
     /** A primeira linha das pernas: daí para cima, o corpo desce um pixel quando solta o ar. */
     private val cintura: Int = pesY - 4,
 ) {
-    private val soltandoOAr by lazy { ombrosBaixos(frente[0]) to ombrosBaixos(costas[0]) }
+    private val soltandoOAr by lazy { Figura(ombrosBaixos(frente[0]), pesX, pesY) to Figura(ombrosBaixos(costas[0]), pesX, pesY) }
 
     private fun ombrosBaixos(s: Sprite): Sprite {
         val img = Imagem(s.largura, s.altura)
@@ -49,18 +50,19 @@ class Andar(
         return Sprite.de(img)
     }
 
-    /** Desenha o [quadro] do andar (ou [SOLTANDO_O_AR]) virado para a [direcao], com os pés em ([x], [y]). */
-    fun desenhar(p: Pincel, x: Int, y: Int, direcao: Direcao, quadro: Int, tinta: Int? = null) {
-        val lista = if (direcao == Direcao.CIMA) costas else frente
-        val s = when {
-            quadro != SOLTANDO_O_AR -> lista[quadro.mod(lista.size)]
-            direcao == Direcao.CIMA -> soltandoOAr.second
-            else -> soltandoOAr.first
-        }
-        val espelhar = direcao == Direcao.ESQUERDA
-        val px = if (espelhar) s.largura - 1 - pesX else pesX
-        p.sprite(s, x - px, y - pesY, espelhar, tinta)
+    private val deFrente by lazy { frente.map { Figura(it, pesX, pesY) } }
+    private val deCostas by lazy { costas.map { Figura(it, pesX, pesY) } }
+
+    /** O desenho do [quadro] do andar (ou [SOLTANDO_O_AR]) para a [direcao]; para a esquerda, é o da direita espelhado. */
+    fun figura(direcao: Direcao, quadro: Int): Figura = when {
+        quadro == SOLTANDO_O_AR -> if (direcao == Direcao.CIMA) soltandoOAr.second else soltandoOAr.first
+        direcao == Direcao.CIMA -> deCostas[quadro.mod(costas.size)]
+        else -> deFrente[quadro.mod(frente.size)]
     }
+
+    /** Desenha o [quadro] do andar virado para a [direcao], com os pés em ([x], [y]). */
+    fun desenhar(p: Pincel, x: Int, y: Int, direcao: Direcao, quadro: Int, tinta: Int? = null) =
+        figura(direcao, quadro).desenhar(p, x, y, direcao == Direcao.ESQUERDA, tinta)
 
     companion object {
         /** O quadro de quem está parado, com os ombros um pixel mais baixos. */
@@ -172,6 +174,13 @@ class TelaExploracao(
     private val passos = PassosNoChao(ex.mapa)
     private val passarinhos = Passarinhos(ex.mapa)
     private val iluminacao = Iluminacao(ex.mapa)
+    private val chao = NoChaoDoMapa(ex.mapa)
+
+    /** Quem está em pé neste quadro: cada um faz a sombra dele no chão. */
+    private val emPe = ArrayList<EmPe>()
+
+    /** O herói atrás de uma árvore, de uma casa ou de alguém: a silhueta dele. */
+    private val corpoNaTela = CorpoNaTela()
 
     /** Segundos que o herói está parado sem fazer nada: ele começa a olhar em volta. */
     private var parado = 0f
@@ -189,6 +198,7 @@ class TelaExploracao(
         for (m in ex.moradores) if (!m.oculto && perto(m.andarilho.x, m.andarilho.y)) passos.andou(m, m.andarilho.x, m.andarilho.y, m.andarilho.direcao, t)
         for (b in ex.bandos) if (perto(b.andarilho.x, b.andarilho.y)) passos.andou(b, b.andarilho.x, b.andarilho.y, b.andarilho.direcao, t)
         passarinhos.atualizar(t, h.x, h.y)
+        corpoNaTela.passar(segundos)
         virada = (virada + (if (enquadrar != null) segundos else -segundos) / VIRADA_DA_CAMERA).coerceIn(0f, 1f)
     }
 
@@ -274,12 +284,12 @@ class TelaExploracao(
         val v = vista(ap)
         p.retangulo(0, 0, v.largura, v.altura, Paleta.PRETO)
         p.luz?.let { iluminar(it, v) }
-        VistaDoMapa.mata(p, ex.mapa, 0, 0, v.largura, v.altura, v.camera)
         val baus = ex.mapa.pontos.filter { it.id in abertos }.map { it.coluna to it.linha }.toSet()
         VistaDoMapa.desenhar(
             p, ex.mapa, 0, 0, v.largura, v.altura, v.camera, heroi = null,
             noChao = { q -> noChao(q, v) }, atores = atores(p, v),
             porCima = { q ->
+                corpoNaTela.porCima(q)
                 passos.porCima(q, t)
                 vida.porCima(q, t, v.largura, v.altura, v.camera)
                 vida.incendios(q, ex.incendios, t, v.largura, v.altura, v.camera)
@@ -295,7 +305,7 @@ class TelaExploracao(
                 }
             },
             passageiros = ex.passageiros.map { it.objeto },
-            tempo = t,
+            tempo = t, arredores = true,
         )
         val amb = ex.mapa.ambientacao
         Ambiente.clima(p, amb.clima, t, v.largura, v.altura, v.camera)
@@ -306,19 +316,9 @@ class TelaExploracao(
         if (emboscada >= 0f) clarao(p, v)
     }
 
-    /** A luz deste quadro: o céu e as sombras do mapa, a sombra de quem anda e tudo o que tem luz própria. */
+    /** A luz deste quadro: o céu, as sombras do mapa e tudo o que tem luz própria. */
     private fun iluminar(l: CamadaDeLuz, v: Vista) {
         iluminacao.comecar(l, v.camera, v.largura, v.altura, t, passageiros = ex.passageiros.map { it.objeto })
-        fun sombra(x: Float, y: Float, tamanho: Float = 1f) {
-            val dx = x - v.camera.esquerda
-            val dy = y - v.camera.topo
-            if (dx > -20f && dy > -20f && dx < v.largura + 20f && dy < v.altura + 20f) iluminacao.sombraDeQuemAnda(l, x, y, tamanho)
-        }
-        val (hx, hy) = pesDoHeroi()
-        sombra(hx, hy)
-        comitiva?.let { fila -> for (s in fila.gente) sombra(s.x, s.y) }
-        for (m in ex.moradores) if (!m.oculto) sombra(m.andarilho.x, m.andarilho.y)
-        for (b in ex.bandos) if (!b.disfarcado) sombra(b.andarilho.x, b.andarilho.y, 1.2f)
         iluminacao.acender(l, luzes(), t)
     }
 
@@ -354,17 +354,17 @@ class TelaExploracao(
         passos.noChao(p, t)
         marca(p)
         achado?.noChao(p)
-        // As sombras de quem anda: embaixo de tudo o que fica em pé.
-        val (hx, hy) = pesDoHeroi()
-        sombra(p, hx, hy, 5)
-        comitiva?.let { fila -> for (s in fila.gente) sombra(p, s.x, s.y, 5) }
-        for (m in ex.moradores) if (!m.oculto) sombra(p, m.andarilho.x, m.andarilho.y, if (m.morador.crianca) 4 else 5)
+        // As sombras de quem anda: embaixo de tudo o que fica em pé. No mato alto e dentro da água, o chão não se vê.
+        for (e in emPe) if (!passos.noMato(e.x.toFloat(), e.y.toFloat()) && !passos.naAgua(e.x.toFloat(), e.y.toFloat())) chao.sombra(p, e, iluminacao::naSombra)
     }
 
-    private fun sombra(p: Pincel, x: Float, y: Float, raio: Int) {
-        // No mato alto e dentro da água, o chão não se vê.
-        if (passos.noMato(x, y) || passos.naAgua(x, y)) return
-        p.elipseCheia(x.roundToInt(), y.roundToInt() + 1, raio, 2, SOMBRA)
+    /** O que o chão põe na frente dos pés de quem está em ([x], [y]): os fios de grama, o trigo ou a água rasa. */
+    private fun pes(p: Pincel, x: Int, y: Int, meia: Int) {
+        when {
+            passos.noMato(x.toFloat(), y.toFloat()) -> passos.matoNaFrente(p, x, y, t, meia + 1)
+            passos.naAgua(x.toFloat(), y.toFloat()) -> passos.aguaNaFrente(p, x, y, t, meia - 2)
+            else -> chao.grama(p, x, y, meia)
+        }
     }
 
     /** O lugar tocado: um anel que fecha e, depois, um losango pulsando até o herói chegar. */
@@ -393,22 +393,25 @@ class TelaExploracao(
     /** Quem fica em pé no mapa, na fila de quem está mais na frente: o herói, os moradores, os bandos e a vila viva. */
     private fun atores(p: Pincel, v: Vista): List<Ator> {
         val lista = mutableListOf<Ator>()
+        emPe.clear()
         fun aparece(x: Float, y: Float, folga: Int = 40) =
             x > v.camera.esquerda - folga && x < v.camera.esquerda + v.largura + folga &&
                 y > v.camera.topo - folga && y < v.camera.topo + v.altura + folga + 30
 
         /** Alguém com os pés em ([x], [y]), [sobe] pixels no ar; no mato alto, as pernas somem nele. */
-        fun gente(andar: Andar, x: Float, y: Float, sobe: Int, direcao: Direcao, quadro: Int) {
+        fun gente(andar: Andar, x: Float, y: Float, sobe: Int, direcao: Direcao, quadro: Int, heroi: Boolean = false) {
+            val e = EmPe(andar.figura(direcao, quadro), x.roundToInt(), y.roundToInt(), direcao == Direcao.ESQUERDA, sobe)
+            emPe += e
             lista += Ator((y + 3f).toInt()) {
-                andar.desenhar(p, x.roundToInt(), y.roundToInt() - sobe, direcao, quadro)
-                if (passos.noMato(x, y)) passos.matoNaFrente(p, x.roundToInt(), y.roundToInt(), t)
-                if (passos.naAgua(x, y)) passos.aguaNaFrente(p, x.roundToInt(), y.roundToInt(), t)
+                e.figura.desenhar(p, e.x, e.y - sobe, e.esquerda)
+                if (sobe <= 1) pes(p, e.x, e.y, 7)
+                if (heroi) corpoNaTela.lembrar(p, e.figura, e.x, e.y - sobe, e.esquerda)
             }
         }
 
         val h = ex.heroi
         val (hx, hy) = pesDoHeroi()
-        gente(andarDoHeroi, hx, hy, achado?.pulo() ?: 0, direcaoDoHeroi(), if (h.andando) h.quadro else Andar.parado(t, 0))
+        gente(andarDoHeroi, hx, hy, achado?.pulo() ?: 0, direcaoDoHeroi(), if (h.andando) h.quadro else Andar.parado(t, 0), heroi = true)
         comitiva?.let { fila ->
             for ((i, s) in fila.gente.withIndex()) gente(s.andar, s.x, s.y, 0, s.direcao, if (s.andando) s.quadro else Andar.parado(t, i + 1))
         }
@@ -421,10 +424,11 @@ class TelaExploracao(
         achado?.let { a -> lista += Ator(a.chaoDoBau) { a.luz(p) } }
         for (b in ex.bandos) {
             val a = b.andarilho
-            if (!aparece(a.x, a.y)) continue
-            lista += Ator((a.y + 3f).toInt()) { bando(p, b) }
+            if (aparece(a.x, a.y)) bando(p, b, lista)
         }
-        for (tocaia in tocaias) lista += tocaia.atores(p, hx, hy, prontos = emboscada >= 0f, penumbra = ex.mapa.ambientacao.penumbra) { x, y -> aparece(x, y, 70) }
+        for (tocaia in tocaias) {
+            lista += tocaia.atores(p, emPe, hx, hy, prontos = emboscada >= 0f, penumbra = ex.mapa.ambientacao.penumbra, pes = { x, y, meia -> pes(p, x, y, meia) }) { x, y -> aparece(x, y, 70) }
+        }
         lista += vida.atores(p, t, v.largura, v.altura, v.camera)
         lista += passarinhos.atores(p, t, v.largura, v.altura, v.camera)
         return lista
@@ -455,8 +459,8 @@ class TelaExploracao(
     /** Quanto a câmera já foi até [enquadrado], de 0 a 1. */
     private var virada = 0f
 
-    /** Um bando: até três dos monstros dele, juntos; quem voa, voa por cima, com a sombra no chão. */
-    private fun bando(p: Pincel, b: BandoNoMapa) {
+    /** Um bando: até três dos monstros dele, juntos, cada um no seu lugar da [fila]; quem voa, voa por cima, com a sombra no chão. */
+    private fun bando(p: Pincel, b: BandoNoMapa, fila: MutableList<Ator>) {
         val a = b.andarilho
         val ax = a.x.roundToInt()
         val ay = a.y.roundToInt()
@@ -497,16 +501,15 @@ class TelaExploracao(
                 assustado && b.alerta < 0.2f -> 3
                 else -> 0
             }
-            val (rx, ry) = Bichos.sombra(e, sobe.toFloat())
-            p.elipseCheia(x, y + 1, rx, ry, SOMBRA)
-            if (!dormindo) Bichos.porBaixo(p, e, x, y, t)
             val f = Bichos.de(e)[gesto]
-            Bichos.aro(p, f, x, y - sobe, esquerda, ex.mapa.ambientacao.penumbra)
-            f.desenhar(p, x, y - sobe, esquerda)
-            if (!dormindo) Bichos.porCima(p, e, x, y - sobe, esquerda, t, i + 1)
-            if (!e.voa && sobe == 0) {
-                if (passos.noMato(x.toFloat(), y.toFloat())) passos.matoNaFrente(p, x, y, t, meia = 10)
-                if (passos.naAgua(x.toFloat(), y.toFloat())) passos.aguaNaFrente(p, x, y, t, meia = 9)
+            val largo = Bichos.sombra(e, 0f).first
+            emPe += EmPe(f, x, y, esquerda, sobe, largo + 0.5f, voa = jeito == Jeito.VOA || jeito == Jeito.BOIA)
+            fila += Ator(y + 3) {
+                if (!dormindo) Bichos.porBaixo(p, e, x, y, t)
+                Bichos.aro(p, f, x, y - sobe, esquerda, ex.mapa.ambientacao.penumbra)
+                f.desenhar(p, x, y - sobe, esquerda)
+                if (!dormindo) Bichos.porCima(p, e, x, y - sobe, esquerda, t, i + 1)
+                if (!e.voa && sobe == 0) pes(p, x, y, largo + 1)
             }
         }
     }
@@ -521,9 +524,9 @@ class TelaExploracao(
         Bichos.de(m.especie).altura + voo - (m.dl * espacoDo(b) * 0.6f).roundToInt()
     }
 
-    /** Quantos pixels separam os monstros de um bando: os grandes andam mais afastados. */
+    /** Quantos pixels separam os monstros de um bando: os largos andam mais afastados, para um não cobrir o outro. */
     private fun espacoDo(b: BandoNoMapa): Float =
-        (b.bando.monstros.take(3).map { Bichos.de(it.especie).base }.average().toFloat() * 1.1f).coerceIn(6f, 13f)
+        (b.bando.monstros.take(3).map { m -> Bichos.de(m.especie).let { it.atras + it.frente } }.average().toFloat() * 0.62f).coerceIn(8f, 22f)
 
     /** O clarão da emboscada: a tela pisca branca duas vezes, as linhas de ação correm para o herói, e o golpe corta a tela. */
     private fun clarao(p: Pincel, v: Vista) {
@@ -916,7 +919,6 @@ class TelaExploracao(
         /** A altura de quem anda, em pixels do mapa: a seta do foco fica por cima. */
         private const val ALTURA_DE_QUEM_ANDA = 24f
 
-        private val SOMBRA = Cor.comAlfa(Paleta.PRETO, 70)
 
         /** Segundos que a câmera leva do herói até os monstros. */
         private const val VIRADA_DA_CAMERA = 0.55f

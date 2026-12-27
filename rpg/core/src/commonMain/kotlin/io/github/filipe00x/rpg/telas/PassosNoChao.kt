@@ -147,19 +147,19 @@ internal class PassosNoChao(private val mapa: MapaRegiao) {
 
     /**
      * O mato alto na frente das pernas de quem está em ([x], [y]), com [meia] pixels para cada lado: o próprio chão,
-     * desenhado por cima, com as pontas balançando.
+     * desenhado por cima, com as pontas balançando. Ele cobre [alto] pixels do corpo.
      */
-    fun matoNaFrente(p: Pincel, x: Int, y: Int, t: Float, meia: Int = 8) {
+    fun matoNaFrente(p: Pincel, x: Int, y: Int, t: Float, meia: Int = 8, alto: Int = ALTURA_DO_MATO) {
         val chao = mapa.chao
         for (dx in -meia..meia) {
             val px = x + dx
             // Nas pontas do corpo o mato é mais baixo: ninguém fica dentro de um retângulo.
             val beira = if (abs(dx) > meia - 2) 1 else 0
-            val alto = ALTURA_DO_MATO - beira + ruido(px, 3, 29).mod(3) + if (sin(t * 5f + px * 0.6f) > 0.4f) 1 else 0
+            val ate = y - (alto - beira + ruido(px, 3, 29).mod(3) + if (sin(t * 5f + px * 0.6f) > 0.4f) 1 else 0)
             if (mapa.terreno[px.floorDiv(TILE), (y - 1).floorDiv(TILE)] != Solo.TRIGO) continue
-            for (py in y - alto..y + 1) {
+            for (py in ate..y + 1) {
                 if (px !in 0 until chao.largura || py !in 0 until chao.altura) continue
-                p.ponto(px, py, if (py == y - alto) mapa.terreno.bioma.mato[3] else chao[px, py])
+                p.ponto(px, py, if (py == ate) mapa.terreno.bioma.mato[3] else chao[px, py])
             }
         }
     }

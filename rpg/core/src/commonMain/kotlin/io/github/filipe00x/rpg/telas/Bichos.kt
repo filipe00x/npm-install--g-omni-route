@@ -224,7 +224,4 @@ internal object Bichos {
     /** A partir de quanta penumbra os corpos ganham o [aro], e a cor dele. */
     private const val ESCURO_DEMAIS = 60
     private val ARO = Cor.comAlfa(Cor.rgb(0xB4B0CC), 120)
-
-    /** A cor das sombras no mapa. */
-    val SOMBRA = Cor.comAlfa(Paleta.PRETO, 70)
 }

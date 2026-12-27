@@ -44,6 +44,18 @@ class Pincel(val alvo: Imagem, val camada: Boolean = false) {
         l.brilho(x + dx + l.cameraX, y + dy + l.cameraY, raio, raio, cor, forca)
     }
 
+    /** Um disco que engole a luz em volta de ([x], [y]): o eclipse continua preto no meio da coroa acesa. */
+    fun breu(x: Float, y: Float, raio: Float) {
+        val l = luz ?: return
+        l.tapar(x + dx + l.cameraX, y + dy + l.cameraY, raio)
+    }
+
+    /** Um disco com luz própria em volta de ([x], [y]): o sol aparece com as cores dele, sem o escuro do mundo nem o clarão dos outros. */
+    fun aceso(x: Float, y: Float, raio: Float) {
+        val l = luz ?: return
+        l.tapar(x + dx + l.cameraX, y + dy + l.cameraY, raio, aceso = true)
+    }
+
     /** Limita o desenho a um retângulo, em coordenadas da imagem. */
     fun recortar(x: Int, y: Int, largura: Int, altura: Int) {
         recX0 = maxOf(0, x)
@@ -118,6 +130,14 @@ class Pincel(val alvo: Imagem, val camada: Boolean = false) {
         val i = ay * alvo.largura + ax
         alvo.pixels[i] = if (a == 0xFF) cor else misturar(alvo.pixels[i], cor, a)
         if (brilho > 0f) luz?.irradiar(ax, ay, cor, a * brilho)
+    }
+
+    /** O mesmo [ponto], que não solta luz nem dentro de [brilhando]: a fumaça no meio do fogo. */
+    fun pontoApagado(x: Int, y: Int, cor: Int) {
+        val antes = brilho
+        brilho = 0f
+        ponto(x, y, cor)
+        brilho = antes
     }
 
     /** A [cor] translúcida, de opacidade [a], por cima do [fundo]. */

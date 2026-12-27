@@ -4,7 +4,6 @@ import io.github.filipe00x.rpg.arte.Aparencia
 import io.github.filipe00x.rpg.arte.Arma
 import io.github.filipe00x.rpg.arte.Construcoes
 import io.github.filipe00x.rpg.arte.CorDoCabelo
-import io.github.filipe00x.rpg.arte.Elenco
 import io.github.filipe00x.rpg.arte.Empunhada
 import io.github.filipe00x.rpg.arte.Equipamento
 import io.github.filipe00x.rpg.arte.FigurasDosChefes
@@ -45,7 +44,6 @@ import io.github.filipe00x.rpg.telas.Figurantes.DIABRETE
 import io.github.filipe00x.rpg.telas.Figurantes.ESPANTALHO
 import io.github.filipe00x.rpg.telas.Figurantes.GALINHA
 import io.github.filipe00x.rpg.telas.Figurantes.JAVALI
-import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.roundToInt

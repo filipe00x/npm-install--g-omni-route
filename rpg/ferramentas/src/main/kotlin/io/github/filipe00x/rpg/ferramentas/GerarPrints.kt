@@ -559,6 +559,18 @@ fun main(args: Array<String>) {
         gerarSequencias(File(args.getOrNull(1) ?: "build/sequencias").apply { mkdirs() }, args.drop(2)) { img, arquivo -> salvar(img, arquivo) }
         return
     }
+    if (args.firstOrNull() == "ults") {
+        gerarUlts(File(args.getOrNull(1) ?: "build/ults").apply { mkdirs() }, args.drop(2)) { img, arquivo -> salvar(img, arquivo) }
+        return
+    }
+    if (args.firstOrNull() == "criaturas") {
+        gerarCriaturas(File(args.getOrNull(1) ?: "build/criaturas").apply { mkdirs() }) { img, arquivo -> salvar(img, arquivo) }
+        return
+    }
+    if (args.firstOrNull() == "gigante") {
+        gerarGigantes(File(args.getOrNull(1) ?: "build/gigante").apply { mkdirs() }, args.drop(2)) { img, arquivo -> salvar(img, arquivo) }
+        return
+    }
     if (args.firstOrNull() == "poses") {
         gerarPoses(File(args.getOrNull(1) ?: "build/poses").apply { mkdirs() }, args.drop(2)) { img, arquivo -> salvar(img, arquivo) }
         return

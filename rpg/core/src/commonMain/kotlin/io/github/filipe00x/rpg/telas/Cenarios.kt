@@ -1,19 +1,13 @@
 package io.github.filipe00x.rpg.telas
 
-import io.github.filipe00x.rpg.arte.Bioma
-import io.github.filipe00x.rpg.arte.Natureza
 import io.github.filipe00x.rpg.arte.Paleta
-import io.github.filipe00x.rpg.arte.Pedras
 import io.github.filipe00x.rpg.arte.Personagens
-import io.github.filipe00x.rpg.arte.Plantas
 import io.github.filipe00x.rpg.arte.TILE
-import io.github.filipe00x.rpg.arte.Textura
 import io.github.filipe00x.rpg.arte.esfera
 import io.github.filipe00x.rpg.arte.limiarBayer
 import io.github.filipe00x.rpg.arte.ruido
 import io.github.filipe00x.rpg.arte.tomDaRampa
 import io.github.filipe00x.rpg.gfx.Cor
-import io.github.filipe00x.rpg.gfx.Imagem
 import io.github.filipe00x.rpg.gfx.Pincel
 import io.github.filipe00x.rpg.gfx.Sprite
 import io.github.filipe00x.rpg.mundo.MapaRegiao

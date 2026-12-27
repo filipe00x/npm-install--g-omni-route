@@ -1695,7 +1695,7 @@ class Batalha(
     }
 
     /**
-     * A ult: com a energia cheia, a luta para e a tela escurece [CARGA_DA_ULT] s (o arco élfico, 1 s), menos o
+     * A ult: com a energia cheia, a luta para e a tela escurece [CARGA_DA_ULT] s (o arco élfico, [CARGA_DO_ARCO_ELFICO]), menos o
      * herói, que carrega; a forma da ult aparece no chão, na mira. Mirando, a carga espera até [CARGA_MAXIMA]. Depois
      * ela sai com a forma e o que a arma faz (veja [UltsDoHeroi]). Devolve se começou.
      */
@@ -3101,11 +3101,11 @@ class Batalha(
         const val CAMERA_LENTA = 0.3f
 
         /** Segundos de tela escura antes da ult sair (a do arco élfico mira por 1 s). */
-        const val CARGA_DA_ULT = 0.5f
-        const val CARGA_DO_ARCO_ELFICO = 1f
+        const val CARGA_DA_ULT = 1.25f
+        const val CARGA_DO_ARCO_ELFICO = 1.6f
 
         /** Mirando, a carga da ult pode durar até tanto, e cada mexida na mira deixa pelo menos [JANELA_DA_MIRA]. */
-        const val CARGA_MAXIMA = 1.5f
+        const val CARGA_MAXIMA = 2.6f
         const val JANELA_DA_MIRA = 0.4f
 
         /** Golpes de 8% da vida ou mais param a luta e vibram; de 15%, vibram mais. */

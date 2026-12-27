@@ -32,6 +32,63 @@ private const val VEZES = 3
 private const val COLUNAS = 6
 private const val LINHAS = 7
 
+/** Os instantes da folha da ult na tela inteira: na carga, desde o toque; depois, desde o disparo. */
+private val NA_CARGA = listOf(0.07f, 0.2f, 0.45f, 0.7f, 0.9f, 1.05f, 1.2f)
+private val NO_DISPARO = listOf(0.034f, 0.07f, 0.1f, 0.17f, 0.25f, 0.35f, 0.5f, 0.7f, 1f, 1.4f, 2f)
+
+/**
+ * `run --args="ults pasta ARMA… [relogio] [3,7]"`: a ult na tela inteira do aparelho, do toque ao que sobra no chão, um
+ * quadro em cada instante de [NA_CARGA] e de [NO_DISPARO].
+ */
+internal fun gerarUlts(destino: File, pedidos: List<String>, salvar: (BufferedImage, File) -> Unit) {
+    val relogio = "relogio" in pedidos
+    val ap = if (relogio) Aparelho.relogio(480) else Aparelho.celular(1080, 2400, barraDeStatusPx = 63, barraDeGestosPx = 48)
+    val divide = if (relogio) 1.5f else 3.5f
+    // `3,7,8`: também estes quadros da folha, no tamanho de verdade.
+    val inteiros = pedidos.filter { it.first().isDigit() }.flatMap { p -> p.split(',').map { it.toInt() } }.toSet()
+    val armas = pedidos.filter { it.uppercase() == it && it.first().isLetter() }.map { Arma.valueOf(it) }.ifEmpty { Arma.entries.toList() }
+    for (arma in armas) {
+        val tela = sequenciaDe(arma, false)
+        val b = tela.batalha
+        val alvo = b.inimigos.first()
+        repeat(40) { passo(tela, Comando(dx = if (abs(alvo.x - b.heroi.x) > b.heroi.ataque.alcance.coerceAtMost(60f) * 0.8f + alvo.raio) 1f else 0f, alvo = alvo)) }
+        val w = (ap.larguraPx / divide).toInt()
+        val h = if (relogio) (ap.alturaPx / divide).toInt() else (1580 / divide).toInt()
+        val total = NA_CARGA.size + NO_DISPARO.size
+        val colunas = 6
+        val folha = BufferedImage(colunas * (w + 4), (total + colunas - 1) / colunas * (h + 4), BufferedImage.TYPE_INT_RGB)
+        fun fotografar(i: Int) {
+            val foto = tela.compor(ap)
+            if (inteiros.contains(i)) {
+                val inteira = BufferedImage(foto.largura, foto.altura, BufferedImage.TYPE_INT_RGB)
+                inteira.setRGB(0, 0, foto.largura, foto.altura, foto.pixels, 0, foto.largura)
+                salvar(inteira, File(destino, "ult-${arma.name.lowercase()}-${"%02d".format(i)}${if (relogio) "-relogio" else ""}.png"))
+            }
+            for (y in 0 until h) for (x in 0 until w) {
+                folha.setRGB(i % colunas * (w + 4) + x, i / colunas * (h + 4) + y, foto[((x + 0.5f) * divide).toInt(), ((y + 0.5f) * divide).toInt()])
+            }
+        }
+        // Se a luta está parada num acerto, a ult espera ela voltar.
+        var espera = 0
+        do passo(tela, Comando(ult = true)) while (b.ultCarregando <= 0f && espera++ < 20)
+        val comecou = b.relogio
+        var i = 0
+        while (b.ultCarregando > 0f && i < NA_CARGA.size) {
+            if (b.relogio - comecou >= NA_CARGA[i] - 0.018f) fotografar(i++)
+            passo(tela, Comando.NADA)
+        }
+        while (b.ultCarregando > 0f) passo(tela, Comando.NADA)
+        i = NA_CARGA.size
+        var t = 0f
+        while (i < total && t < 3f) {
+            if (t >= NO_DISPARO[i - NA_CARGA.size] - 0.034f) fotografar(i++)
+            passo(tela, Comando.NADA)
+            t += 1f / 30f
+        }
+        salvar(folha, File(destino, "ult-${arma.name.lowercase()}${if (relogio) "-relogio" else ""}.png"))
+    }
+}
+
 /**
  * `run --args="sequencia pasta [golpes|simples|forte|ult] ARMA…"`: a luta do celular quadro a quadro, de perto, com o
  * herói batendo em três monstros parados. É a folha para conferir cada animação: a pose, o rastro, o acerto e o que sobra.

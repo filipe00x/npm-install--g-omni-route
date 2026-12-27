@@ -7,7 +7,6 @@ import io.github.filipe00x.rpg.arte.Equipamento
 import io.github.filipe00x.rpg.arte.Plantas
 import io.github.filipe00x.rpg.arte.TILE
 import io.github.filipe00x.rpg.arte.Terreno
-import io.github.filipe00x.rpg.gfx.Imagem
 import io.github.filipe00x.rpg.gfx.Sprite
 import io.github.filipe00x.rpg.historia.Personagem
 

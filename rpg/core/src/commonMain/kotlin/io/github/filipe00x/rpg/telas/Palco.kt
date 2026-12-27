@@ -4,7 +4,6 @@ import io.github.filipe00x.rpg.arte.Bicho
 import io.github.filipe00x.rpg.arte.Figura
 import io.github.filipe00x.rpg.arte.Figurino
 import io.github.filipe00x.rpg.arte.Gesto
-import io.github.filipe00x.rpg.arte.Heroi
 import io.github.filipe00x.rpg.arte.Monstros
 import io.github.filipe00x.rpg.arte.Paleta
 import io.github.filipe00x.rpg.arte.TILE

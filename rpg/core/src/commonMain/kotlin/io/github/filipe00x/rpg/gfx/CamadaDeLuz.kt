@@ -52,6 +52,12 @@ class CamadaDeLuz(larguraDoMundo: Int, alturaDoMundo: Int) {
     private val eb = FloatArray(n)
     private val rascunho = FloatArray(n)
 
+    /** O quanto (0 a 1) o que brilha também acende o que está em volta: com o mundo escuro das ults, a luz do golpe clareia o chão. */
+    private var acende = 0f
+
+    /** Os discos que não recebem luz dos outros (x, y e raio de cada um, em pixels do mapa, e 1 se o disco tem luz própria). */
+    private val tapados = ArrayList<Float>()
+
     // O retângulo da grade onde algo brilhou: só ele, com uma folga em volta, precisa ser espalhado.
     private var brilhoK0 = largura
     private var brilhoK1 = -1
@@ -83,6 +89,8 @@ class CamadaDeLuz(larguraDoMundo: Int, alturaDoMundo: Int) {
         veuR = Cor.vermelho(corDoVeu) / 255f
         veuG = Cor.verde(corDoVeu) / 255f
         veuB = Cor.azul(corDoVeu) / 255f
+        acende = 0f
+        tapados.clear()
         if (brilhoK1 >= 0) {
             er.fill(0f)
             eg.fill(0f)
@@ -127,15 +135,23 @@ class CamadaDeLuz(larguraDoMundo: Int, alturaDoMundo: Int) {
             media(canal, rascunho, raio, canto, passo = 1, linha = k1 - k0 + 1, entre = largura, linhas = j1 - j0 + 1)
             media(rascunho, canal, raio, canto, passo = largura, linha = j1 - j0 + 1, entre = 1, linhas = k1 - k0 + 1)
         }
+        val soma = 1f - 0.6f * acende
         for (j in j0..j1) for (i in j * largura + k0..j * largura + k1) {
             val m = maxOf(er[i], eg[i], eb[i])
             if (m < 0.002f) continue
             // Onde brilha muito, a soma satura: a cor não pode virar toda branca.
-            val k = forca / (m + 0.6f)
+            val k = forca * soma / (m + 0.6f)
             sr[i] += er[i] * k
             sg[i] += eg[i] * k
             sb[i] += eb[i] * k
             veu[i] *= 1f - minOf(0.85f, m * 1.5f)
+            if (acende > 0f) {
+                // A luz colorida tinge: a grama perto do fogo fica cor de brasa, e não verde-limão.
+                val q = minOf(1f, m * 1.6f) * acende
+                vr[i] += (1f - TINGE * (1f - er[i] / m) - vr[i]).coerceAtLeast(0f) * q
+                vg[i] += (1f - TINGE * (1f - eg[i] / m) - vg[i]).coerceAtLeast(0f) * q
+                vb[i] += (1f - TINGE * (1f - eb[i] / m) - vb[i]).coerceAtLeast(0f) * q
+            }
         }
     }
 
@@ -178,6 +194,18 @@ class CamadaDeLuz(larguraDoMundo: Int, alturaDoMundo: Int) {
                 vb[i] *= 1f - f * b
             }
         }
+    }
+
+    /**
+     * O mundo inteiro escurece para a [cor], o tanto que [quanto] (0 a 1) disser: a hora de uma ult. Daí em diante as luzes
+     * mandam nas cores, como de noite, e o que brilha acende o que está em volta tingindo mais do que somando: o desenho do
+     * golpe não estoura para o branco.
+     */
+    fun anoitecer(cor: Int, quanto: Float) {
+        if (quanto <= 0f) return
+        escurecer(cor) { _, _ -> quanto }
+        escuroInicial = maxOf(escuroInicial, quanto)
+        acende = maxOf(acende, quanto)
     }
 
     /** Abre o véu de cada ponto: [quanto] (0 a 1) é a parte dele que some. */
@@ -234,6 +262,7 @@ class CamadaDeLuz(larguraDoMundo: Int, alturaDoMundo: Int) {
         val b = Cor.azul(cor) / 255f
         val maior = maxOf(r, g, b, 0.01f)
         val quente = 0.62f * forca * (0.2f + 0.8f * escuroInicial)
+        val claro = forca * clarao * (1f - 0.55f * acende)
         noCirculo(x, y, raio, raio * ACHATADO) { i, f ->
             val k = suave(minOf(1f, f * 1.25f)) * forca
             veu[i] = maxOf(0f, veu[i] - veuInicial * k)
@@ -242,7 +271,7 @@ class CamadaDeLuz(larguraDoMundo: Int, alturaDoMundo: Int) {
             vr[i] = (vr[i] + (1f - vr[i]).coerceAtLeast(0f) * k) * (1f - q * (1f - r / maior))
             vg[i] = (vg[i] + (1f - vg[i]).coerceAtLeast(0f) * k) * (1f - q * (1f - g / maior))
             vb[i] = (vb[i] + (1f - vb[i]).coerceAtLeast(0f) * k) * (1f - q * (1f - b / maior))
-            val c = f * f * forca * clarao
+            val c = f * f * claro
             sr[i] += c * r
             sg[i] += c * g
             sb[i] += c * b
@@ -263,6 +292,17 @@ class CamadaDeLuz(larguraDoMundo: Int, alturaDoMundo: Int) {
             // O que brilha também aparece no escuro.
             veu[i] *= 1f - minOf(1f, c * forca)
         }
+    }
+
+    /**
+     * O disco de [raio] px em ([x], [y]) não recebe o clarão de ninguém: o que é preto continua preto. [aceso]: ele tem luz
+     * própria, e aparece com as cores do desenho mesmo com o mundo escuro.
+     */
+    fun tapar(x: Float, y: Float, raio: Float, aceso: Boolean = false) {
+        tapados += x
+        tapados += y
+        tapados += raio
+        tapados += if (aceso) 1f else 0f
     }
 
     /** Uma sombra macia no chão, puxando de leve para o azul. */
@@ -318,6 +358,21 @@ class CamadaDeLuz(larguraDoMundo: Int, alturaDoMundo: Int) {
     /** Fecha o quadro: passa as contas para as duas imagens. */
     fun fechar() {
         if (brilhoK1 >= 0) espalhar()
+        for (t in 0 until tapados.size step 4) {
+            val aceso = tapados[t + 3]
+            noCirculo(tapados[t], tapados[t + 1], tapados[t + 2], tapados[t + 2]) { i, f ->
+                val k = minOf(1f, f * 5f)
+                val sobra = 1f - 0.92f * k
+                sr[i] *= sobra
+                sg[i] *= sobra
+                sb[i] *= sobra
+                val q = k * aceso
+                veu[i] *= 1f - q
+                vr[i] += (1f - vr[i]) * q
+                vg[i] += (1f - vg[i]) * q
+                vb[i] += (1f - vb[i]) * q
+            }
+        }
         for (i in 0 until n) {
             val v = veu[i]
             val a = 1f - v
@@ -378,6 +433,9 @@ class CamadaDeLuz(larguraDoMundo: Int, alturaDoMundo: Int) {
         /** Os raios dos dois halos do que brilha, em pontos da grade. */
         private const val ESTREITO = 1
         private const val LARGO = 4
+
+        /** O quanto a cor do que brilha manda no chão que ele acende. */
+        private const val TINGE = 0.62f
 
         /** O quanto a soma das luzes se comprime. */
         private const val JOELHO = 0.95f

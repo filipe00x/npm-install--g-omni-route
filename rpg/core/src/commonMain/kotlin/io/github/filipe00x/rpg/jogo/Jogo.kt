@@ -15,7 +15,6 @@ import io.github.filipe00x.rpg.arte.Penteado
 import io.github.filipe00x.rpg.arte.Retratos
 import io.github.filipe00x.rpg.arte.RoupaInicial
 import io.github.filipe00x.rpg.arte.TILE
-import io.github.filipe00x.rpg.arte.Tier
 import io.github.filipe00x.rpg.arte.TipoDeArma
 import io.github.filipe00x.rpg.arte.TomDePele
 import io.github.filipe00x.rpg.combate.Aviso
@@ -51,7 +50,6 @@ import io.github.filipe00x.rpg.itens.Efeitos
 import io.github.filipe00x.rpg.itens.Espaco
 import io.github.filipe00x.rpg.itens.Item
 import io.github.filipe00x.rpg.itens.ItemDeArma
-import io.github.filipe00x.rpg.itens.ItemDeArmadura
 import io.github.filipe00x.rpg.itens.Loja
 import io.github.filipe00x.rpg.mundo.MapaRegiao
 import io.github.filipe00x.rpg.mundo.Mapas

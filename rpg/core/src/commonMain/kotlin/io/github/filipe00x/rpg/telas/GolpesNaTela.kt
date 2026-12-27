@@ -31,7 +31,6 @@ import io.github.filipe00x.rpg.gfx.Cor
 import io.github.filipe00x.rpg.gfx.Pincel
 import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min

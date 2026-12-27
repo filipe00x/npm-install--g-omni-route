@@ -149,7 +149,7 @@ class UltsTest {
         // Os de escudo enchem o escudo.
         val b = Batalha(campo, heroi(Arma.MARTELO_E_PAVES_LUNAR), listOf(boneco(-40f, 0f)), zonaRaio = 200f)
         comecar(b, null)
-        esperar(b, 1f)
+        esperar(b, Batalha.CARGA_DA_ULT + 0.5f)
         assertEquals((b.heroi.vidaMax * 0.5f).roundToInt(), b.heroi.escudo)
     }
 

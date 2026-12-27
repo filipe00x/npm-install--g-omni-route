@@ -11,7 +11,6 @@ import io.github.filipe00x.rpg.combate.Aviso
 import io.github.filipe00x.rpg.combate.Batalha
 import io.github.filipe00x.rpg.combate.CadeiaDaUlt
 import io.github.filipe00x.rpg.combate.CanalDaUlt
-import io.github.filipe00x.rpg.combate.CorDoRastro
 import io.github.filipe00x.rpg.combate.CorridaDaUlt
 import io.github.filipe00x.rpg.combate.FamiliaDeArma
 import io.github.filipe00x.rpg.combate.FormaDaUlt
@@ -214,7 +213,7 @@ internal class HeroiNaLuta(private val batalha: Batalha, aparencia: Aparencia, e
             p is SaltoDaUlt -> return if (p.visual == Visual.RECUO) Movimentos.gesto(GestoDaLuta.RECUO, f).em(GestoDaLuta.RECUO.contato + p.fracao * 4f - 1f).copy(pulo = 0f) else Movimentos.saltando(f, p.fracao)
             p is CorridaDaUlt && !p.chegou -> return Movimentos.investindo(f, p.andou / PASSADA * 2f * PI.toFloat())
             p is CadeiaDaUlt && p.teleporta -> return Movimentos.gesto(GestoDaLuta.DANCA, f).em(GestoDaLuta.DANCA.contato + (p.idade * 30f) % 9f)
-            p is GolpesDaUlt -> return Movimentos.gesto(GestoDaLuta.DANCA, f).em(GestoDaLuta.DANCA.contato + (p.idade * 30f) % 9f)
+            p is GolpesDaUlt && !p.soltou -> return Movimentos.gesto(GestoDaLuta.DANCA, f).em(GestoDaLuta.DANCA.contato + (p.idade * 30f) % 9f)
             p is CanalDaUlt -> return Movimentos.gesto(GestoDaLuta.SOPRO, f).em(GestoDaLuta.SOPRO.contato + (p.idade * 30f) % 12f)
             p is ZonaDaUlt && p.noHeroi && p.visual == Visual.TEMPESTADE_DE_MACA -> return Movimentos.gesto(GestoDaLuta.GIRO, f).em(5f + (p.idade * 24f) % 6f)
         }

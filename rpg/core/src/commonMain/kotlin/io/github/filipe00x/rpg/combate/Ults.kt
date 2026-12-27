@@ -175,7 +175,7 @@ class FaixaDaUlt internal constructor(
     val angulo: Float,
     val comprimento: Float,
     val largura: Float,
-    private val velocidade: Float,
+    val velocidade: Float,
     val paraNoPrimeiro: Boolean,
     val volta: Boolean,
     visual: Visual,
@@ -388,9 +388,12 @@ class GolpesDaUlt internal constructor(
     visual: Visual,
     elemento: Elemento,
     private val aoGolpe: (Inimigo, Int) -> Unit,
-) : PecaDaUlt(visual, elemento, (vezes - 1) * intervalo + DEPOIS) {
+) : PecaDaUlt(visual, elemento, (vezes - 1) * intervalo + DEPOIS + SOME) {
     var feitos = 0
         private set
+
+    /** O herói já está livre: daqui em diante a peça só fica para o desenho sumir. */
+    val soltou: Boolean get() = idade >= duracao - SOME
 
     /** Segundos desde o último golpe, para o desenho do corte. */
     val desdeOUltimo: Float get() = idade - (feitos - 1) * intervalo
@@ -406,6 +409,9 @@ class GolpesDaUlt internal constructor(
 
     companion object {
         const val DEPOIS = 0.2f
+
+        /** Segundos que o desenho do último golpe ainda leva para se desfazer. */
+        const val SOME = 0.45f
     }
 }
 
@@ -658,7 +664,7 @@ class ImpactoDaUlt internal constructor(
     val velocidade: Float = 0f,
     /** A vista inteira pisca com ele (o impacto principal da ult; as habilidades não piscam). */
     val pisca: Boolean = true,
-) : Efeito(x, y, DEPOIS_DO_IMPACTO + (if (velocidade > 0f) comprimento / velocidade else 0f)) {
+) : Efeito(x, y, (if (forte) SHOW_DO_IMPACTO else DEPOIS_DO_IMPACTO) + (if (velocidade > 0f) comprimento / velocidade else 0f)) {
     /** Segundos até a ponta da faixa chegar ao fim (0 nas outras formas). */
     val corre: Float get() = if (velocidade > 0f) comprimento / velocidade else 0f
 }
@@ -678,6 +684,9 @@ const val RESTO = 1.4f
 /** Segundos em que a forma da ult fica cheia de luz no impacto; [DEPOIS_DO_IMPACTO], até o que voa cair. */
 const val IMPACTO = 0.22f
 const val DEPOIS_DO_IMPACTO = 0.5f
+
+/** Segundos do impacto principal de uma ult na tela, até a última fumaça. */
+const val SHOW_DO_IMPACTO = 1.15f
 
 /** Segundos que a cratera do meteoro fica no chão. */
 const val CRATERA = 4f
@@ -753,6 +762,10 @@ internal class UltsDoHeroi(internal val batalha: Batalha) {
     var soltouEm = -9f
         private set
 
+    /** O instante do disparo no tempo da luta ([Batalha.tempo], que para nas pancadas, como as peças da ult). */
+    var soltouNoTempo = -99f
+        private set
+
     // ---- O que dura -----------------------------------------------------------------------------
 
     val pecas = mutableListOf<PecaDaUlt>()
@@ -787,7 +800,7 @@ internal class UltsDoHeroi(internal val batalha: Batalha) {
 
     /** O herói está preso à ult (saltando, correndo, dançando entre os alvos, golpeando de perto). */
     val ocupado: Boolean get() = pecas.any {
-        it is SaltoDaUlt || (it is CorridaDaUlt && !it.chegou) || (it is CadeiaDaUlt && it.teleporta) || it is GolpesDaUlt
+        it is SaltoDaUlt || (it is CorridaDaUlt && !it.chegou) || (it is CadeiaDaUlt && it.teleporta) || (it is GolpesDaUlt && !it.soltou)
     }
 
     /** Um canal está aberto: o herói não dá golpes normais. */
@@ -1135,6 +1148,7 @@ internal class UltsDoHeroi(internal val batalha: Batalha) {
     /** A carga acabou: a ult sai, com a forma e a mira de agora. */
     fun soltar() {
         soltouEm = b.relogio
+        soltouNoTempo = b.tempo
         falta = 0f
         lances.parou = false
         if (alvo?.vivo == false) mirarSozinho()

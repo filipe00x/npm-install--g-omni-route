@@ -375,8 +375,9 @@ class SensacaoTest {
             b.passo(1f / 30)
             desenhar()
         }
+        // A carga inteira e o que vem logo depois dela.
         b.passo(Batalha.PASSO, Comando(ult = true))
-        repeat(20) {
+        repeat(((Batalha.CARGA_DA_ULT + 0.4f) * 30).toInt()) {
             b.passo(1f / 30)
             desenhar()
         }

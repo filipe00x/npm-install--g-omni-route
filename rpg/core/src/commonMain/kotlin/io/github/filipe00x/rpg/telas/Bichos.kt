@@ -4,13 +4,11 @@ import io.github.filipe00x.rpg.arte.Bicho
 import io.github.filipe00x.rpg.arte.Figura
 import io.github.filipe00x.rpg.arte.Gesto
 import io.github.filipe00x.rpg.arte.Monstros
-import io.github.filipe00x.rpg.arte.Paleta
 import io.github.filipe00x.rpg.combate.Especie
 import io.github.filipe00x.rpg.combate.Estado
 import io.github.filipe00x.rpg.combate.Inimigo
 import io.github.filipe00x.rpg.gfx.Cor
 import io.github.filipe00x.rpg.gfx.Pincel
-import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.max

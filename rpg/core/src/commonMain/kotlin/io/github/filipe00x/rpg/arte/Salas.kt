@@ -1,7 +1,6 @@
 package io.github.filipe00x.rpg.arte
 
 import io.github.filipe00x.rpg.gfx.Cor
-import io.github.filipe00x.rpg.gfx.Pincel
 import io.github.filipe00x.rpg.gfx.Sprite
 import kotlin.math.cos
 import kotlin.math.sin

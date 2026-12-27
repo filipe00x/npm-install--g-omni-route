@@ -23,6 +23,7 @@ import io.github.filipe00x.rpg.combate.Especie
 import io.github.filipe00x.rpg.combate.Esquiva
 import io.github.filipe00x.rpg.combate.Estado
 import io.github.filipe00x.rpg.combate.Execucao
+import io.github.filipe00x.rpg.combate.ImpactoDaUlt
 import io.github.filipe00x.rpg.combate.Incendio
 import io.github.filipe00x.rpg.combate.Inimigo
 import io.github.filipe00x.rpg.combate.JeitoDaPancada
@@ -50,6 +51,7 @@ import kotlin.math.atan2
 import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.floor
+import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
@@ -154,6 +156,13 @@ class TelaLuta(
         if (h.vivo) passos.andou(h, h.x, h.y, if (abs(dx) > abs(dy)) (if (dx < 0f) Direcao.ESQUERDA else Direcao.DIREITA) else if (dy < 0f) Direcao.CIMA else Direcao.BAIXO, t)
         for (m in batalha.inimigos) if (m.vivo && !m.especie.voa) passos.andou(m, m.x, m.y, if (m.esquerda) Direcao.ESQUERDA else Direcao.DIREITA, t)
         corpoNaTela.passar(segundos)
+        val u = batalha.ults
+        if (u.comecouEm != aberturaDe) {
+            aberturaDe = u.comecouEm
+            abertura.comecar()
+        }
+        // Quem mira precisa ver o chão: a faixa sai na hora.
+        if (u.carregando && u.mirou) abertura.sair(batalha.relogio - u.comecouEm)
         vidaDoHeroi.passo(fracao(h.vida, h.vidaMax), segundos)
         val alvo = batalha.alvo
         if (alvo !== alvoDaBarra) {
@@ -231,6 +240,10 @@ class TelaLuta(
 
     /** A ult quadro a quadro: a carga, a forma no chão, o disparo, o que fica depois e os reforços. */
     private val ultsNaTela = UltsNaTela(batalha) { m -> Bichos.de(m.especie).altura }
+
+    /** A abertura da ult: a faixa com o herói gigante e o nome do golpe, na interface. */
+    private val abertura = AberturaDaUlt(aparencia, equipamento, batalha.ults.ult, ultsNaTela.cores)
+    private var aberturaDe = -1f
 
     /**
      * No celular, o dedo que mira a ult, arrastado a partir do botão dela (na interface), ou null. Na volta ao
@@ -354,13 +367,21 @@ class TelaLuta(
     fun desenharMundo(p: Pincel, ap: Aparelho) {
         val v = vista(ap)
         vistaDeAgora = v
-        p.luz?.let { iluminar(it, v) }
+        ultsNaTela.olhar(v.camera.esquerda, v.camera.topo, v.largura, v.altura)
+        val impacto = if (tremorDaTela) ultsNaTela.quadroDeImpacto() else null
+        ultsNaTela.passouOQuadro()
+        p.luz?.let { if (impacto == null) iluminar(it, v) else it.comecar(v.camera.esquerda, v.camera.topo) }
+        if (impacto != null) {
+            p.recortado(0, 0, v.largura, v.altura) { quadroDeImpacto(p, v, impacto.first, impacto.second) }
+            return
+        }
         VistaDoMapa.desenhar(
             p, batalha.mapa, 0, 0, v.largura, v.altura, v.camera, heroi = null,
             noChao = { q -> chao(q) }, atores = atores(p), porCima = { q -> porCima(q) },
             trocar = { o -> vida.aoVento(o, t) },
             tempo = t, arredores = true,
         )
+        ultsNaTela.rachadura()?.let { (y, d) -> rachar(p, v, v.yNoMundo(y), d) }
         // O clarão da ult: a vista inteira pisca na cor dela (mais fraco sem o tremor).
         p.recortado(0, 0, v.largura, v.altura) { ultsNaTela.clarao(p, 0, 0, v.largura, v.altura, suave = !tremorDaTela) }
         // A ult carregando: o mundo escurece e para; por cima do escuro, a forma da ult no chão, as marcas de
@@ -376,6 +397,10 @@ class TelaLuta(
 
     /** Por cima do escuro da carga, nas coordenadas do mapa. */
     private fun cargaDaUlt(p: Pincel) {
+        val (hx, hy, altura) = ondeEstaOHeroi()
+        val x = hx.roundToInt()
+        val y = (hy - altura).roundToInt()
+        p.brilhando(BRILHO_DA_INVOCACAO) { ultsNaTela.invocarAtras(p, x, y) }
         ultsNaTela.previa(p)
         for (a in batalha.avisos) bordaDoAviso(p, a)
         val pisca = (batalha.relogio * 15f).toInt() % 2 == 0
@@ -384,14 +409,49 @@ class TelaLuta(
             if (pisca) contorno(p, figuraDo(m), m.x.roundToInt(), (m.y - m.altura).roundToInt() - Bichos.saltinho(m), m.esquerda, Paleta.BRANCO)
             monstro(p, m, solto = true)
         }
-        val (hx, hy, altura) = ondeEstaOHeroi()
-        val x = hx.roundToInt()
-        val y = (hy - altura).roundToInt()
         ultsNaTela.atrasDoHeroi(p, x, y)
         val pose = lutador.pose()
         contorno(p, lutador.figura(pose), lutador.xDo(pose, x), lutador.yDo(pose, y), h.esquerda, ultsNaTela.cores[if (pisca) 4 else 3])
         heroi(p, solto = true)
         ultsNaTela.naFrenteDoHeroi(p, x, y)
+        p.brilhando(BRILHO_DA_INVOCACAO) { ultsNaTela.invocarNaFrente(p, x, y) }
+    }
+
+    /**
+     * O quadro de impacto: na pancada principal da ult, a tela vira duas cores por um instante, com as linhas que saem dela
+     * e quem luta em silhueta. [qual] 1: figuras pretas no claro; 2: figuras acesas no escuro.
+     */
+    private fun quadroDeImpacto(p: Pincel, v: Vista, qual: Int, e: ImpactoDaUlt) {
+        val cs = ultsNaTela.cores
+        val fundo = if (qual == 1) Cor.misturar(cs[4], Paleta.BRANCO, 0.5f) else Cor.misturar(cs[0], Paleta.PRETO, 0.5f)
+        val figura = if (qual == 1) Cor.misturar(cs[0], Paleta.PRETO, 0.6f) else cs[4]
+        p.retangulo(0, 0, v.largura, v.altura, fundo)
+        val meio = if (e.comprimento > 0f) e.comprimento * 0.5f else 0f
+        val x = v.xNoMundo(e.x + cos(e.angulo) * meio)
+        val y = v.yNoMundo(e.y - 8f + sin(e.angulo) * meio * Aviso.ACHATAMENTO)
+        Cinema.linhasDeAcao(p, x, y, v.largura, v.altura, qual + 4, 1f, if (qual == 1) cs[1] else cs[3])
+        val raio = if (e.comprimento > 0f) 44f else e.raio * (if (qual == 1) 1.5f else 1.15f)
+        Gigantes.estrelao(p, x.toFloat(), y.toFloat(), raio, 13, qual * 0.4f, if (qual == 1) Paleta.BRANCO else cs[4], if (qual == 1) cs[3] else cs[2])
+        p.deslocado(-v.camera.esquerda, -v.camera.topo) {
+            for (m in batalha.inimigos.sortedBy { it.y }) {
+                if (m.vivo) figuraDo(m).desenhar(p, m.x.roundToInt(), (m.y - m.altura).roundToInt() - Bichos.saltinho(m), m.esquerda, figura)
+            }
+            val (hx, hy, altura) = ondeEstaOHeroi()
+            val pose = lutador.pose()
+            lutador.figura(pose).desenhar(p, lutador.xDo(pose, hx.roundToInt()), lutador.yDo(pose, (hy - altura).roundToInt()), h.esquerda, figura)
+        }
+    }
+
+    /** O corte que atravessa a tela: tudo acima da linha [y] escorrega [d] pixels para um lado, e tudo abaixo, para o outro. */
+    private fun rachar(p: Pincel, v: Vista, y: Int, d: Int) {
+        val img = p.alvo
+        val largura = min(v.largura, img.largura)
+        val linha = IntArray(largura)
+        for (yy in 0 until min(v.altura, img.altura)) {
+            val vai = if (yy < y) d else -d
+            for (x in 0 until largura) linha[x] = img[(x - vai).coerceIn(0, largura - 1), yy]
+            for (x in 0 until largura) img[x, yy] = linha[x]
+        }
     }
 
     /** O contorno de 1 pixel de [f] na [cor]: a figura pintada nos 4 vizinhos, para ir embaixo da de verdade. */
@@ -528,6 +588,8 @@ class TelaLuta(
         }
         val fogo = batalha.campo.fogo
         for ((c, lin) in fogo.focos) l.luz(c * TILE + 8f, lin * TILE + 6f, 30f, BRASA, 0.8f, 0.3f * (fogo.aceso(c, lin) / Incendio.DURACAO).coerceIn(0.3f, 1f))
+        // A ult manda na luz enquanto o golpe dela está no ar.
+        ultsNaTela.iluminar(l)
     }
 
     /**
@@ -1357,7 +1419,10 @@ class TelaLuta(
     /** Desenha a interface, transparente, por cima do mundo (use um [Pincel] com camada). */
     fun desenhar(p: Pincel, ap: Aparelho) {
         if (ap.redondo) relogio(p, ap) else celular(p, ap)
+        if (aberturaNaTela()) abertura.desenhar(p, ap, batalha.relogio - batalha.ults.comecouEm, h.esquerda, if (ap.redondo) ap.altura else yDoPainel(ap))
     }
+
+    private fun aberturaNaTela(): Boolean = batalha.ults.let { it.carregando && abertura.naTela(batalha.relogio - it.comecouEm) }
 
     /**
      * O ponto do mapa embaixo do ponto ([xMundo], [yMundo]) da camada do mundo (um toque no chão, que a
@@ -1661,7 +1726,7 @@ class TelaLuta(
         // o mais que pode e nunca desce até a zona da luta (veja [caixaDoAlvo]). Na ult, o nome dela toma o lugar.
         val (nome, alvo) = nomeDoAlvo()
         if (ultsNaTela.nomeAparece()) {
-            nomeDaUltNoRelogio(p, ap)
+            if (!aberturaNaTela()) nomeDaUltNoRelogio(p, ap)
         } else if (alvo != null) {
             val m = Fontes.mini
             val n = NivelNaTela.de(alvo.nivel, h.nivel)
@@ -1872,7 +1937,7 @@ class TelaLuta(
         val (nome, alvo) = nomeDoAlvo()
         val fonte = Fontes.normal
         val m = Fontes.mini
-        val nomeDaUlt = ultsNaTela.nome(p, w / 2, topo + 10, w - 44, 2)
+        val nomeDaUlt = aberturaNaTela() || ultsNaTela.nome(p, w / 2, topo + 10, w - 44, 2)
         if (alvo != null && !nomeDaUlt) {
             val n = NivelNaTela.de(alvo.nivel, h.nivel)
             val larguraAlvo = maxOf(92, fonte.largura(nome) + n.largura(fonte, "Nv ") + 16)
@@ -2195,6 +2260,9 @@ class TelaLuta(
 
         /** Quanto os golpes, os tiros e as magias iluminam em volta deles. */
         private const val BRILHO_DOS_GOLPES = 0.7f
+
+        /** A coisa gigante que a ult chama, atrás do herói, no escuro da carga. */
+        private const val BRILHO_DA_INVOCACAO = 0.4f
 
         /** O rastro da lâmina e o estouro do acerto são claros e grandes: iluminam menos, para não virarem uma mancha branca. */
         private const val BRILHO_DO_RASTRO = 0.28f

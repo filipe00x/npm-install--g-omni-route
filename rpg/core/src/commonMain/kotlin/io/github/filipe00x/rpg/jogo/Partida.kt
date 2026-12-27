@@ -123,8 +123,8 @@ class Partida(var aparencia: Aparencia) {
     fun proficiencia(t: TipoDeArma = tipo): Int = proficiencias[t] ?: 1
     fun uso(t: TipoDeArma = tipo): Int = usos[t] ?: 0
 
-    /** A montagem do tipo de arma: a escolhida, se ainda vale, ou a primeira simples e a primeira forte. */
-    fun montagem(t: TipoDeArma = tipo): Montagem = montagens[t]?.takeIf { it.valeCom(proficiencia(t)) } ?: Montagem.inicial(t)
+    /** A montagem do tipo de arma: a escolhida, se ainda vale, ou as duas habilidades da própria arma. */
+    fun montagem(t: TipoDeArma = tipo): Montagem = montagens[t]?.takeIf { it.valeCom(proficiencia(t)) } ?: Montagem.DA_ARMA
 
     fun montar(t: TipoDeArma, m: Montagem) {
         montagens[t] = m
@@ -310,7 +310,8 @@ class Partida(var aparencia: Aparencia) {
             proficiencias[t]?.let { linha("proficiencia.${t.name}", it) }
             usos[t]?.takeIf { it > 0 }?.let { linha("uso.${t.name}", it) }
             montagens[t]?.let { m ->
-                linha("montagem.${t.name}", "${Habilidades.simples(t).indexOf(m.simples)},${Habilidades.fortes(t).indexOf(m.forte)}")
+                // −1 é a da própria arma. (A chave antiga, "montagem", era de quando a arma não tinha habilidades suas.)
+                if (m.simples != null || m.forte != null) linha("escolha.${t.name}", "${Habilidades.simples(t).indexOf(m.simples)},${Habilidades.fortes(t).indexOf(m.forte)}")
             }
         }
         linha("regiao", regiao.name)
@@ -389,10 +390,10 @@ class Partida(var aparencia: Aparencia) {
             for (t in TipoDeArma.entries) {
                 v["proficiencia.${t.name}"]?.toIntOrNull()?.let { p.proficiencias[t] = it.coerceIn(1, Progressao.PROFICIENCIA_MAXIMA) }
                 v["uso.${t.name}"]?.toIntOrNull()?.let { p.usos[t] = it.coerceAtLeast(0) }
-                v["montagem.${t.name}"]?.split(',')?.let { partes ->
+                v["escolha.${t.name}"]?.split(',')?.let { partes ->
                     val s = Habilidades.simples(t).getOrNull(partes.getOrNull(0)?.toIntOrNull() ?: -1)
                     val f = Habilidades.fortes(t).getOrNull(partes.getOrNull(1)?.toIntOrNull() ?: -1)
-                    if (s != null && f != null) p.montagens[t] = Montagem(s, f)
+                    p.montagens[t] = Montagem(s, f)
                 }
             }
             p.regiao = enum(Regiao.entries.toTypedArray(), "regiao", Regiao.VALE_DO_TRIGO)

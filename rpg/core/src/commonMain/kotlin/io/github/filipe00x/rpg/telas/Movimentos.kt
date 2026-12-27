@@ -481,6 +481,12 @@ object Movimentos {
                 c to estende.copy(maoX = 13f, maoY = 2.2f, arma = 112f), c + 2 to estende.copy(maoX = 11f, maoY = 6f, arma = 137f, inclina = 20f, capa = 45f, onda = 1.6f),
                 fim - 5 to g.copy(maoX = 8f, maoY = 7f, arma = 157f, inclina = 15f, desce = 5.4f, peF = 7.8f, peT = -5.2f, capa = 18f, avanca = 2f), fim to g,
             )
+            // O corte que volta: a lâmina sai de baixo, de onde o primeiro parou, e sobe rasgando até o alto da frente.
+            GestoDaLuta.REVES -> Movimento(
+                0 to g.copy(maoX = 8f, maoY = 7f, arma = 157f, inclina = 15f, desce = 5.4f, peF = 7.8f, peT = -5.2f, capa = 18f), 2 to g.copy(maoX = 4f, maoY = 8f, arma = 180f, inclina = 8f, desce = 7.6f, peF = 5.2f, peT = -7.8f, capa = -10f),
+                c to estende.copy(maoX = 12f, maoY = -5f, arma = 45f, inclina = 15f, desce = 1f, estica = 0.05f, peT = -10.4f), c + 2 to estende.copy(maoX = 9f, maoY = -10f, arma = 0f, inclina = 6f, desce = 1f, capa = 45f, onda = 1.6f),
+                fim - 4 to g.copy(maoX = 5f, maoY = -9f, arma = -22f, inclina = 0f, desce = 1f, peF = 7.8f, peT = -5.2f, capa = 18f, avanca = 2f), fim to g,
+            )
             // Encolhe, e roda como um pião.
             GestoDaLuta.GIRO -> Movimento(
                 0 to g.copy(maoX = -3f, maoY = 4.5f, arma = -90f, inclina = -16f, desce = 3.2f, peF = 0f, peT = -7.8f), 2 to g.copy(maoX = -3f, maoY = 4.5f, arma = -90f, inclina = -8f, desce = 7.6f, peF = 2.6f, peT = -7.8f, capa = -10f),

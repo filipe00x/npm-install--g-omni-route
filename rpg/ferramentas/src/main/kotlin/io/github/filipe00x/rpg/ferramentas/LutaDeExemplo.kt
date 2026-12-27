@@ -14,7 +14,6 @@ import io.github.filipe00x.rpg.combate.Especie
 import io.github.filipe00x.rpg.combate.Habilidades
 import io.github.filipe00x.rpg.combate.Inimigo
 import io.github.filipe00x.rpg.combate.Lutador
-import io.github.filipe00x.rpg.combate.Montagem
 import io.github.filipe00x.rpg.combate.Piloto
 import io.github.filipe00x.rpg.itens.Efeitos
 import io.github.filipe00x.rpg.mundo.ValeDoTrigo
@@ -70,7 +69,7 @@ internal object LutaDeExemplo {
     fun batalha(): Batalha {
         val heroi = Lutador(
             "Caio", 5, TipoDeArma.ESPADA, vidaMax = 400, magiaMax = 15, x = 200f, y = 252f,
-            recargaSimples = 6f, recargaForte = 10f, recargaPeito = 12f,
+            recargaPeito = 12f, arma = Arma.ESPADA_LONGA,
         )
         heroi.energia = ENERGIA_INICIAL
         val monstros = listOf(
@@ -81,16 +80,16 @@ internal object LutaDeExemplo {
         return Batalha(ValeDoTrigo.mapa, heroi, monstros, zonaX = 236f, zonaY = 292f, semente = 7)
     }
 
-    /** A tela da luta, com as habilidades iniciais do Espadachim, a ult da espada longa e o peito do cavaleiro. */
+    /** A tela da luta, com as duas habilidades e a ult da espada longa e o peito do cavaleiro. */
     fun tela(b: Batalha, aparencia: Aparencia): TelaLuta {
         val tipo = TipoDeArma.ESPADA
-        val montagem = Montagem.inicial(tipo)
+        val h = b.heroi
         val ult = Habilidades.ultDa(Arma.ESPADA_LONGA)
         val peito = Efeitos.doConjunto(Conjunto.CAVALEIRO).peito
         return TelaLuta(
             b, aparencia, EQUIPAMENTO, tipo.classe,
-            HabilidadeNoBotao(montagem.simples.nome, IconesDasHabilidades.de(montagem.simples)),
-            HabilidadeNoBotao(montagem.forte.nome, IconesDasHabilidades.de(montagem.forte)),
+            HabilidadeNoBotao(h.simples.nome, IconesDasHabilidades.de(h.simples)),
+            HabilidadeNoBotao(h.forte.nome, IconesDasHabilidades.de(h.forte)),
             HabilidadeNoBotao(ult.nome, IconesDasHabilidades.de(ult)),
             HabilidadeNoBotao(peito.nome, Interface.ARMADURA),
         )

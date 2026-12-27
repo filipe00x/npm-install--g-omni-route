@@ -105,19 +105,31 @@ class Piloto(
                 dy = it.second
             }
         }
-        if (perfil != PerfilDoPiloto.PERFEITO && entraEmGolpe(b, golpes, dx, dy, alvo)) {
+        if ((perfil != PerfilDoPiloto.PERFEITO || h.esquiva.cargas == 0) && entraEmGolpe(b, golpes, dx, dy, alvo)) {
             // Espera o golpe sair dando um passo para trás (parado, a Batalha o levaria até o alvo).
             val m = alvo ?: b.alvo
             dx = if (m != null) h.x - m.x else -dx
             dy = if (m != null) h.y - m.y else -dy
         }
 
+        // Quem joga sem errar, com a esquiva gasta, sai andando de dentro do golpe.
+        if (perfil == PerfilDoPiloto.PERFEITO && h.esquiva.cargas == 0) {
+            saiAndando(b, golpes)?.let {
+                dx = it.first
+                dy = it.second
+            }
+        }
+
         val ult = h.ultPronta && b.ults.valeAPena() && decide(b, Botao.ULT)
-        val forte = !ult && h.faltaForte <= 0f && h.magia >= Batalha.CUSTO_FORTE && perto(b, Batalha.RAIO_DA_FORTE) >= 2 &&
-            decide(b, Botao.FORTE)
-        val m = b.alvo
-        val simples = !ult && !forte && h.faltaSimples <= 0f && h.magia >= Batalha.CUSTO_SIMPLES &&
-            m != null && b.aoAlcance(m, extra = 8f) && decide(b, Botao.SIMPLES)
+        // Juntando força para um golpe, ele fica parado: andar cancela.
+        if (b.habilidades.atual?.preparando == true) {
+            dx = 0f
+            dy = 0f
+        }
+        // Também não se joga em cima de um golpe que está para sair.
+        val calma = perfil != PerfilDoPiloto.PERFEITO || golpes.none { g -> g.falta <= PRESSENTE && pegaria(b, g, alvo ?: b.alvo) }
+        val forte = !ult && calma && b.habilidades.valeAPena(forte = true) && decide(b, Botao.FORTE)
+        val simples = !ult && calma && !forte && b.habilidades.valeAPena(forte = false) && decide(b, Botao.SIMPLES)
         val peito = h.recargaPeito > 0f && h.faltaPeito <= 0f && h.escudo == 0 && h.esquiva.cargas == 0 && ameacado(b, golpes)
         val pocao = h.pocoes > 0 && h.vida * 100 < h.vidaMax * perfil.pocaoCom
         return Comando(dx, dy, simples = simples, forte = forte, ult = ult, peito = peito, pocao = pocao, alvo = alvo)
@@ -158,11 +170,6 @@ class Piloto(
                 ?.let { return it }
         }
         return b.inimigos.filter { it.vivo }.minByOrNull { distancia(h.x, h.y, it.x, it.y) }
-    }
-
-    /** Quantos monstros acordados estão a até [raio] pixels (mais o tamanho deles). */
-    private fun perto(b: Batalha, raio: Float) = b.inimigos.count {
-        it.vivo && it.estado != Estado.DORMINDO && distancia(b.heroi.x, b.heroi.y, it.x, it.y) <= raio + it.raio
     }
 
     /** Se algum golpe que ele viu está para acertar o herói. */
@@ -246,6 +253,32 @@ class Piloto(
         val x = h.x + mx / n * OLHA_A_FRENTE
         val y = h.y + my / n * OLHA_A_FRENTE
         return golpes.any { g -> viu(b, g) && !g.aviso.dentro(h.x, h.y) && g.aviso.dentro(x, y) }
+    }
+
+    /** Dentro de um golpe que está para sair, a direção da saída mais curta em que dá para pisar. */
+    private fun saiAndando(b: Batalha, golpes: List<Golpe>): Pair<Float, Float>? {
+        val h = b.heroi
+        val golpe = golpes.filter { it.aviso.dentro(h.x, h.y) }.minByOrNull { it.falta } ?: return null
+        val (sx, sy) = saida(golpe.aviso, h)
+        for (giro in GIROS) {
+            val c = cos(giro)
+            val s = sin(giro)
+            val dx = sx * c - sy * s
+            val dy = sx * s + sy * c
+            if (b.campo.podePisar(h.x + dx * PASSO_PARA_TRAS, h.y + dy * PASSO_PARA_TRAS)) return dx to dy
+        }
+        return null
+    }
+
+    /** Se [g] pega o herói onde ele está ou no caminho até [m] (as habilidades de perto escorregam até o alvo). */
+    private fun pegaria(b: Batalha, g: Golpe, m: Inimigo?): Boolean {
+        val h = b.heroi
+        if (g.aviso.dentro(h.x, h.y)) return true
+        if (m == null) return false
+        val d = distancia(h.x, h.y, m.x, m.y)
+        if (d < 1f || d > DE_LONGE) return false
+        for (i in 1..4) if (g.aviso.dentro(h.x + (m.x - h.x) * i / 5f, h.y + (m.y - h.y) * i / 5f)) return true
+        return false
     }
 
     /**
@@ -341,6 +374,9 @@ class Piloto(
     companion object {
         /** Ele esquiva quando faltam até tantos segundos para o golpe: dentro da janela da esquiva perfeita. */
         const val ESPERA = 0.15f
+
+        /** O PERFEITO não começa uma habilidade quando um golpe que o pegaria sai em até tantos segundos. */
+        private const val PRESSENTE = 0.35f
 
         /** O PERFEITO bebe a poção com menos que esta porcentagem da vida. */
         const val POCAO_COM = 35

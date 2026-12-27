@@ -2,23 +2,25 @@ package io.github.filipe00x.rpg.ferramentas
 
 import io.github.filipe00x.rpg.arte.Arma
 import io.github.filipe00x.rpg.arte.TipoDeArma
+import io.github.filipe00x.rpg.combate.Batalha
 import io.github.filipe00x.rpg.combate.Energia
 import io.github.filipe00x.rpg.combate.Habilidades
 
 /**
  * Escreve o docs/HABILIDADES.md a partir dos dados do jogo: como funcionam os botões da luta e a
- * energia, as 6 habilidades de cada classe e a ult de cada arma. Assim o documento nunca fica
- * diferente do jogo.
+ * energia, as duas habilidades e a ult de cada arma e as 6 habilidades de cada classe. Assim o documento
+ * nunca fica diferente do jogo.
  */
 fun documentoDasHabilidades(): String = buildString {
     val tipos = TipoDeArma.entries
     val daClasse = tipos.sumOf { Habilidades.daClasse(it).size }
     val ults = Arma.entries.size
+    val daArma = 2 * Arma.entries.size
     val armas = Arma.entries.count { it.temTier }
     val profs = Habilidades.PROFICIENCIAS
     fun recargas(l: List<Int>) = "${l.min()} a ${l.max()} s"
-    val simples = tipos.flatMap { Habilidades.simples(it) }.map { it.recarga }
-    val fortes = tipos.flatMap { Habilidades.fortes(it) }.map { it.recarga }
+    val simples = tipos.flatMap { Habilidades.simples(it) }.map { it.recarga } + Arma.entries.map { Habilidades.daArma(it).simples.recarga }
+    val fortes = tipos.flatMap { Habilidades.fortes(it) }.map { it.recarga } + Arma.entries.map { Habilidades.daArma(it).forte.recarga }
 
     linha("# Habilidades")
     linha()
@@ -32,8 +34,8 @@ fun documentoDasHabilidades(): String = buildString {
     tabela(
         listOf("Botão", "De onde vem", "Como volta"),
         listOf(
-            listOf("**Simples**", "Da classe: 1 entre as 3 simples", "Recarga de ${recargas(simples)}"),
-            listOf("**Forte**", "Da classe: 1 entre as 3 fortes", "Recarga de ${recargas(fortes)}"),
+            listOf("**Simples**", "Da arma: cada uma tem a sua (ou 1 das 3 simples da classe)", "Recarga de ${recargas(simples)}"),
+            listOf("**Forte**", "Da arma: cada uma tem a sua (ou 1 das 3 fortes da classe)", "Recarga de ${recargas(fortes)}"),
             listOf("**Ult**", "Da arma: cada uma tem a sua", "Barra de energia"),
             listOf("**Ativa do peito**", "Da peça de peito (veja [EQUIPAMENTO.md](EQUIPAMENTO.md))", "Recarga da habilidade"),
             listOf("**Esquiva**", "Todos têm", "Recarga curta"),
@@ -41,17 +43,20 @@ fun documentoDasHabilidades(): String = buildString {
         ),
     )
     linha()
+    linha("- **As da arma.** Cada uma das $armas armas, e o forcado, tem uma habilidade simples e uma forte só dela, que valem desde o primeiro dia. Trocar de arma troca as duas, e a ult junto.")
+    linha("- **A mira.** A habilidade vai no monstro escolhido, se ele está ao alcance, ou no mais perto. Sem ninguém ao alcance ela não sai e não gasta nada. As que o herói usa em si mesmo saem sempre.")
+    linha("- **A magia.** Uma simples gasta ${Batalha.CUSTO_SIMPLES} de magia e uma forte, ${Batalha.CUSTO_FORTE}. Bater enche a magia de volta. Se a esquiva interrompe a habilidade antes do primeiro golpe, a magia e a recarga voltam.")
     linha("- **Proficiência.** As 6 habilidades de cada classe se liberam com a proficiência com o tipo da arma: ${juntarNumeros(profs)}, alternando simples e forte. A proficiência sobe usando a arma.")
-    linha("- **A montagem.** Antes da luta, no campo de treino do Piaro, o herói escolhe 1 simples e 1 forte entre as que já liberou. Durante a luta não dá para trocar.")
-    linha("- **Movimento.** Cada classe tem uma forte que também leva o herói pelo campo (uma investida, um salto, um teleporte), marcada com ➜ nas tabelas. Ela serve também para escapar dos ataques marcados no chão.")
+    linha("- **A montagem.** Antes da luta, no campo de treino do Piaro, o herói pode trocar as da arma por 1 simples e 1 forte da classe, entre as que já liberou. Durante a luta não dá para trocar.")
+    linha("- **Movimento.** As que também levam o herói pelo campo (uma investida, um salto, um teleporte) estão marcadas com ➜ nas tabelas. Elas servem também para escapar dos ataques marcados no chão.")
     linha("- **A ult.** Cada uma das $armas armas tem a sua ult, e o forcado também: trocar de arma troca a ult. Ela não tem recarga: gasta a barra de energia inteira.")
     linha("- **A energia.** A barra vai de 0 a ${Energia.MAXIMA} e enche com o que o herói faz na luta. Cheia, o botão da ult acende. A energia que sobra fica para a próxima luta, então dá para guardar a ult para um chefe.")
     linha()
     tabela(
         listOf("O que acontece", "Energia"),
         listOf(
-            listOf("Um golpe que acerta", "+${Energia.POR_GOLPE}"),
-            listOf("Uma habilidade que acerta (a da classe ou a do peito), uma vez por uso", "+${Energia.POR_HABILIDADE}"),
+            listOf("Cada ${Energia.GOLPES_POR_PONTO} golpes que acertam", "+${Energia.POR_GOLPE}"),
+            listOf("Cada monstro que uma habilidade acerta, até ${Energia.ALVOS_DA_HABILIDADE} por uso", "+${Energia.POR_HABILIDADE}"),
             listOf("Um ataque marcado no chão de que o herói escapa, saindo da área ou com a esquiva", "+${Energia.POR_DESVIO}"),
             listOf("Dano sofrido", "+1 a cada ${Energia.VIDA_POR_PONTO}% da vida máxima"),
         ),
@@ -61,9 +66,28 @@ fun documentoDasHabilidades(): String = buildString {
     linha("Numa luta de uns 45 s, com 45 golpes, 9 habilidades que acertam, 3 desvios e 30% da vida perdida, o herói ganha $exemplo de energia: mais ou menos uma ult por luta.")
     linha()
 
+    linha("## As $daArma habilidades das armas")
+    linha()
+    val doForcado = Habilidades.daArma(Arma.FORCADO)
+    linha("Duas por arma: a simples primeiro, a forte depois. ➜ move o herói. As do forcado são **${doForcado.simples.nome}** (${doForcado.simples.recarga} s): ${doForcado.simples.descricao.replaceFirstChar { it.lowercase() }} E **${doForcado.forte.nome}** (${doForcado.forte.recarga} s): ${doForcado.forte.descricao.replaceFirstChar { it.lowercase() }}")
+    linha()
+    for (tipo in tipos) {
+        linha("### ${tipo.classe} (${tipo.nome.lowercase()})")
+        linha()
+        tabela(
+            listOf("Arma", "Espaço", "Habilidade", "Recarga", "O que faz"),
+            Arma.entries.filter { it.temTier && it.tipo == tipo }.flatMap { a ->
+                Habilidades.daArma(a).let { listOf(it.simples, it.forte) }.map { h ->
+                    listOf(a.nome, h.espaco.nome, "**${h.nome}**" + if (h.movimento) " ➜" else "", "${h.recarga} s", h.descricao)
+                }
+            },
+        )
+        linha()
+    }
+
     linha("## As $daClasse habilidades das classes")
     linha()
-    linha("Em ordem de proficiência. ➜ move o herói.")
+    linha("Elas servem com qualquer arma da classe, no lugar das da arma. Em ordem de proficiência. ➜ move o herói.")
     linha()
     for (tipo in tipos) {
         linha("### ${tipo.classe} (${tipo.nome.lowercase()})")

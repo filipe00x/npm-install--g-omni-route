@@ -8,8 +8,11 @@ import io.github.filipe00x.rpg.arte.Interface
 import io.github.filipe00x.rpg.arte.Paleta
 import io.github.filipe00x.rpg.arte.TipoDeArma
 import io.github.filipe00x.rpg.arte.contornarColorido
+import io.github.filipe00x.rpg.combate.Batalha
 import io.github.filipe00x.rpg.combate.Energia
+import io.github.filipe00x.rpg.combate.EspacoDeHabilidade
 import io.github.filipe00x.rpg.combate.HabilidadeDaClasse
+import io.github.filipe00x.rpg.combate.HabilidadeDeLuta
 import io.github.filipe00x.rpg.combate.Habilidades
 import io.github.filipe00x.rpg.combate.Montagem
 import io.github.filipe00x.rpg.gfx.Cor
@@ -31,11 +34,12 @@ enum class EspacoDaMontagem(val rotulo: String) {
 }
 
 /**
- * A montagem para a luta, no campo de treino do Piaro. O herói leva 4 botões: a simples e a forte,
- * escolhidas entre as 3 de cada espaço da classe (as que a proficiência ainda não liberou ficam com
- * cadeado), a ult, que vem da arma, e a ativa, que vem do peito. Para trocar a ult ou a ativa,
- * troca-se a peça. [espaco] é a aba aberta e [selecionado], a opção marcada nela. No relógio, a
- * coroa troca a opção e um toque no nome abre a descrição ([detalhes]).
+ * A montagem para a luta, no campo de treino do Piaro. O herói leva 4 botões: a simples e a forte, a
+ * ult, que vem da arma, e a ativa, que vem do peito. A simples e a forte começam sendo as da própria arma,
+ * a primeira opção de cada aba, e podem dar lugar às 3 de cada espaço da classe (as que a proficiência
+ * ainda não liberou ficam com cadeado). Para trocar a ult ou a ativa, troca-se a peça. [espaco] é a aba
+ * aberta e [selecionado], a opção marcada nela. No relógio, a coroa troca a opção e um toque no nome abre a
+ * descrição ([detalhes]).
  */
 class TelaHabilidades(
     val aparencia: Aparencia,
@@ -71,24 +75,32 @@ class TelaHabilidades(
         val ficha: List<Dado>,
     )
 
-    private fun daClasse(h: HabilidadeDaClasse, emUso: HabilidadeDaClasse): Opcao {
+    /** A que vai para a luta em cada um dos dois botões: a escolhida, se a proficiência já a libera, ou a da arma. */
+    private val valendo = if (montagem.valeCom(proficiencia)) montagem else Montagem.DA_ARMA
+    private val simples: HabilidadeDeLuta = valendo.simplesCom(arma)
+    private val forte: HabilidadeDeLuta = valendo.forteCom(arma)
+
+    /** A primeira opção é a da própria [arma]; as outras 3, as da classe, que servem para qualquer arma do tipo. */
+    private fun deLuta(h: HabilidadeDeLuta): Opcao {
+        val daClasse = h is HabilidadeDaClasse
         val liberada = h.proficiencia <= proficiencia
         return Opcao(
             h.nome, IconesDasHabilidades.de(h),
             "${h.espaco.nome.uppercase()} · ${h.recarga} S" + if (h.movimento) " · MOVE" else "",
-            h.descricao, liberada, emUso = h == emUso && liberada, origem = "PROF. ${h.proficiencia}",
+            h.descricao, liberada, emUso = h == simples || h == forte, origem = if (daClasse) "PROF. ${h.proficiencia}" else "DA ARMA",
             ficha = listOfNotNull(
                 Dado("RECARGA", "${h.recarga} S"),
-                Dado("LIBERA NA", "PROFICIÊNCIA ${h.proficiencia}", alerta = !liberada),
+                Dado("MAGIA", "${if (h.espaco == EspacoDeHabilidade.SIMPLES) Batalha.CUSTO_SIMPLES else Batalha.CUSTO_FORTE}"),
+                if (daClasse) Dado("LIBERA NA", "PROFICIÊNCIA ${h.proficiencia}", alerta = !liberada) else Dado("VEM DE", arma.nome.uppercase()),
                 if (h.movimento) Dado("MOVIMENTO", "TAMBÉM LEVA O HERÓI") else null,
             ),
         )
     }
 
-    /** As opções da aba aberta: 3 nas da classe, 1 na da ult e 1 (ou nenhuma) na do peito. */
+    /** As opções da aba aberta: a da arma e 3 da classe nas de luta, 1 na da ult e 1 (ou nenhuma) na do peito. */
     val opcoes: List<Opcao> = when (espaco) {
-        EspacoDaMontagem.SIMPLES -> Habilidades.simples(tipo).map { daClasse(it, montagem.simples) }
-        EspacoDaMontagem.FORTE -> Habilidades.fortes(tipo).map { daClasse(it, montagem.forte) }
+        EspacoDaMontagem.SIMPLES -> (listOf(Habilidades.daArma(arma).simples) + Habilidades.simples(tipo)).map(::deLuta)
+        EspacoDaMontagem.FORTE -> (listOf(Habilidades.daArma(arma).forte) + Habilidades.fortes(tipo)).map(::deLuta)
         EspacoDaMontagem.ULT -> listOf(
             Opcao(
                 ult.nome, IconesDasHabilidades.de(ult), "ULT · ENERGIA", ult.descricao, liberada = true, emUso = true,
@@ -152,21 +164,15 @@ class TelaHabilidades(
         for ((i, e) in EspacoDaMontagem.entries.withIndex()) {
             val bx = cx + (2 * i - 3) * passo / 2
             val escolhido = e == espaco
-            // Um espaço ainda fechado (a forte antes da proficiência 2, o peito sem peça) fica escuro, com cadeado.
+            // Um espaço ainda fechado (o peito sem peça) fica escuro, com cadeado.
             fun trancado() {
                 Interface.botaoRedondo(p, bx, cy, raio, NADA, destaque = escolhido)
                 p.circuloCheio(bx, cy, raio - 2, Cor.comAlfa(Paleta.PRETO, 120))
                 p.sprite(Interface.CADEADO, bx - Interface.CADEADO.largura / 2, cy - Interface.CADEADO.altura / 2)
             }
             when (e) {
-                EspacoDaMontagem.SIMPLES, EspacoDaMontagem.FORTE -> {
-                    val h = if (e == EspacoDaMontagem.SIMPLES) montagem.simples else montagem.forte
-                    if (h.proficiencia <= proficiencia) {
-                        Interface.botaoRedondo(p, bx, cy, raio, IconesDasHabilidades.de(h), destaque = escolhido)
-                    } else {
-                        trancado()
-                    }
-                }
+                EspacoDaMontagem.SIMPLES -> Interface.botaoRedondo(p, bx, cy, raio, IconesDasHabilidades.de(simples), destaque = escolhido)
+                EspacoDaMontagem.FORTE -> Interface.botaoRedondo(p, bx, cy, raio, IconesDasHabilidades.de(forte), destaque = escolhido)
                 EspacoDaMontagem.ULT -> {
                     if (escolhido) p.circuloCheio(bx, cy, raio + 3, Paleta.DESTAQUE)
                     Interface.botaoDaUlt(p, bx, cy, raio, IconesDasHabilidades.de(ult), 1f)
@@ -383,9 +389,9 @@ class TelaHabilidades(
             if (marcada) p.retangulo(8, ly, w - 16, linha, Paleta.JANELA_FUNDO_CLARO)
             val ic = o.icone
             p.sprite(ic, 10 + (11 - ic.largura) / 2, ly + (linha - ic.altura) / 2)
-            val daClasse = espaco == EspacoDaMontagem.SIMPLES || espaco == EspacoDaMontagem.FORTE
+            val deLuta = espaco == EspacoDaMontagem.SIMPLES || espaco == EspacoDaMontagem.FORTE
             val (direita, corDireita) = when {
-                o.emUso -> (if (daClasse) "EM USO" else o.origem) to Paleta.DESTAQUE
+                o.emUso -> (if (deLuta) "EM USO" else o.origem) to Paleta.DESTAQUE
                 !o.liberada -> o.origem to Paleta.VIDA_INIMIGO
                 else -> o.etiqueta.substringAfter("· ").substringBefore(" ·") to Paleta.TEXTO_APAGADO
             }

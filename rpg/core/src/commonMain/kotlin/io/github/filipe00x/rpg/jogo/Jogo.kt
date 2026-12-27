@@ -1088,13 +1088,12 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
             magiaMax = p.magiaMax,
             x = inicio?.first ?: (encontro.heroiColuna * TILE),
             y = inicio?.second ?: (encontro.heroiLinha * TILE),
-            recargaSimples = montagem.simples.recarga.toFloat(),
-            recargaForte = montagem.forte.recarga.toFloat(),
+            simples = montagem.simples,
+            forte = montagem.forte,
             recargaPeito = ativa?.recarga?.toFloat() ?: 0f,
             pocoes = min(p.pocoes, Progressao.POCOES_POR_LUTA),
             forca = Progressao.forca(p.nivel, p.tipo, p.atributos),
             defesa = Progressao.defesa(p.atributos, p.nivel),
-            temForte = montagem.forte.proficiencia <= p.proficiencia(),
             curaDaPocao = Batalha.CURA_DA_POCAO * if (p.tem(Companheiro.BERTA)) 1.5f else 1f,
             resistencia = Progressao.resistencia(p.atributos, p.nivel),
             chanceDeCritico = Progressao.critico(p.atributos),
@@ -1128,8 +1127,8 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
         private val ult = Habilidades.ultDa(p.equipamento.arma?.arma ?: Arma.FORCADO)
         val tela = TelaLuta(
             batalha, p.aparencia, p.equipamento, nomeDaClasse(p),
-            HabilidadeNoBotao(montagem.simples.nome, IconesDasHabilidades.de(montagem.simples)),
-            HabilidadeNoBotao(montagem.forte.nome, IconesDasHabilidades.de(montagem.forte)),
+            HabilidadeNoBotao(heroi.simples.nome, IconesDasHabilidades.de(heroi.simples)),
+            HabilidadeNoBotao(heroi.forte.nome, IconesDasHabilidades.de(heroi.forte)),
             HabilidadeNoBotao(ult.nome, IconesDasHabilidades.de(ult)),
             ativa?.let { HabilidadeNoBotao(it.nome, Interface.ARMADURA) },
         )
@@ -2916,11 +2915,12 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
 
         private fun emUso(): Int {
             val m = p.montagem()
+            // A primeira opção é a da própria arma; as da classe vêm depois.
             return when (espaco) {
-                EspacoDaMontagem.SIMPLES -> Habilidades.simples(p.tipo).indexOf(m.simples)
-                EspacoDaMontagem.FORTE -> Habilidades.fortes(p.tipo).indexOf(m.forte)
+                EspacoDaMontagem.SIMPLES -> Habilidades.simples(p.tipo).indexOf(m.simples) + 1
+                EspacoDaMontagem.FORTE -> Habilidades.fortes(p.tipo).indexOf(m.forte) + 1
                 else -> 0
-            }.coerceAtLeast(0)
+            }
         }
 
         override fun desenhar(p: Pincel) = tela().desenhar(p, ap)
@@ -2954,9 +2954,11 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
             val t = p.tipo
             val m = p.montagem()
             val prof = p.proficiencia()
-            val h = when (espaco) {
-                EspacoDaMontagem.SIMPLES -> Habilidades.simples(t).getOrNull(sel)
-                EspacoDaMontagem.FORTE -> Habilidades.fortes(t).getOrNull(sel)
+            val arma = p.equipamento.arma?.arma ?: Arma.FORCADO
+            // [h] nula é a da própria arma, a primeira da lista.
+            val (h, emUso) = when (espaco) {
+                EspacoDaMontagem.SIMPLES -> Habilidades.simples(t).getOrNull(sel - 1) to m.simples
+                EspacoDaMontagem.FORTE -> Habilidades.fortes(t).getOrNull(sel - 1) to m.forte
                 EspacoDaMontagem.ULT -> {
                     avisar("A ult vem da arma: troque a arma para trocar.")
                     return
@@ -2965,15 +2967,16 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
                     avisar("A ativa vem da peça de peito.")
                     return
                 }
-            } ?: return
+            }
             when {
-                h.proficiencia > prof -> avisar("Libera na proficiência ${h.proficiencia}.")
-                h == m.simples || h == m.forte -> avisar("Já está na luta.")
+                h != null && h.proficiencia > prof -> avisar("Libera na proficiência ${h.proficiencia}.")
+                h == emUso -> avisar("Já está na luta.")
                 else -> {
                     val nova = if (espaco == EspacoDaMontagem.SIMPLES) Montagem(h, m.forte) else Montagem(m.simples, h)
                     p.montar(t, nova)
                     salvar()
-                    avisar("${h.nome} vai para a luta.")
+                    val vai = if (espaco == EspacoDaMontagem.SIMPLES) nova.simplesCom(arma) else nova.forteCom(arma)
+                    avisar("${vai.nome} vai para a luta.")
                 }
             }
         }

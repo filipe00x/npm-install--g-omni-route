@@ -338,9 +338,10 @@ internal class GolpesDoHeroi(private val b: Batalha) {
             FormaDoAtaque.FEIXE -> feixe(g)
             FormaDoAtaque.MAO -> mao(g)
         }
-        // Atacar revela onde ele está: a emboscada vale só para o primeiro golpe.
+        // Atacar revela onde ele está: a emboscada vale só para o primeiro golpe, e a sombra se desfaz.
         h.revelado = Batalha.REVELADO
         h.escondidoHa = 0f
+        b.ults.apagar(Reforco.SOMBRA)
     }
 
     /** O crítico, a emboscada e a carga do arco élfico: decididos no contato. */
@@ -910,10 +911,7 @@ internal class GolpesDoHeroi(private val b: Batalha) {
                 }
                 Propriedade.SANGRAR -> sangrar(m)
                 Propriedade.ENCHARCAR -> {
-                    m.encharcado = Batalha.ENCHARCADO
-                    m.queimando = 0f
-                    m.queimaDaArma = 0f
-                    b.efeitos += Particulas(m.x, m.y - 10f, TipoDeParticula.GOTA_AZUL, CorDoRastro.AZUL)
+                    encharcar(m)
                     b.empurrinho(m, h.x, h.y)
                 }
                 Propriedade.RACHAR -> {
@@ -922,10 +920,7 @@ internal class GolpesDoHeroi(private val b: Batalha) {
                     b.efeitos += Particulas(m.x, m.y - 8f, TipoDeParticula.RACHADURA, CorDoRastro.PRETO)
                 }
                 Propriedade.PRENDER -> prender(m, a.prende)
-                Propriedade.VENENO -> {
-                    m.envenenado = 6f
-                    b.efeitos += Particulas(m.x, m.y - 12f, TipoDeParticula.BOLHA, CorDoRastro.VERDE)
-                }
+                Propriedade.VENENO -> envenenar(m)
                 Propriedade.CEGAR -> cegar(m, 1f)
             }
             if (!m.vivo) return
@@ -956,10 +951,23 @@ internal class GolpesDoHeroi(private val b: Batalha) {
         b.efeitos += Particulas(m.x, m.y - 12f - m.altura, TipoDeParticula.FLOCO, CorDoRastro.AZUL_GELO)
     }
 
-    private fun sangrar(m: Inimigo) {
+    internal fun sangrar(m: Inimigo) {
         m.sangramentos = min(3, m.sangramentos + 1)
         m.sangrando = 4f
         b.efeitos += Particulas(m.x, m.y - 10f, TipoDeParticula.GOTA_VERMELHA, CorDoRastro.VERMELHO)
+    }
+
+    /** Encharcado: o fogo apaga nele, e o raio pega melhor. */
+    internal fun encharcar(m: Inimigo) {
+        m.encharcado = Batalha.ENCHARCADO
+        m.queimando = 0f
+        m.queimaDaArma = 0f
+        b.efeitos += Particulas(m.x, m.y - 10f, TipoDeParticula.GOTA_AZUL, CorDoRastro.AZUL)
+    }
+
+    internal fun envenenar(m: Inimigo) {
+        m.envenenado = 6f
+        b.efeitos += Particulas(m.x, m.y - 12f, TipoDeParticula.BOLHA, CorDoRastro.VERDE)
     }
 
     /** Preso: não anda, mas ainda bate. Na elite e no chefe, vale a metade. */
@@ -1020,6 +1028,8 @@ internal class GolpesDoHeroi(private val b: Batalha) {
         m.cego = max(0f, m.cego - dt)
         m.revirado = max(0f, m.revirado - dt)
         m.congelado = max(0f, m.congelado - dt)
+        m.desprotegido = max(0f, m.desprotegido - dt)
+        m.medo = max(0f, m.medo - dt)
         m.marcado = max(0f, m.marcado - dt)
         if (m.marcado == 0f) m.marca = 0f
         m.rachado = max(0f, m.rachado - dt)

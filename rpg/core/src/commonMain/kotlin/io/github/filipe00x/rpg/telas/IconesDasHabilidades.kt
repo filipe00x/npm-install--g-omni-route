@@ -4,7 +4,7 @@ import io.github.filipe00x.rpg.arte.Interface
 import io.github.filipe00x.rpg.arte.TipoDeArma
 import io.github.filipe00x.rpg.combate.EspacoDeHabilidade
 import io.github.filipe00x.rpg.combate.Habilidade
-import io.github.filipe00x.rpg.combate.HabilidadeDaClasse
+import io.github.filipe00x.rpg.combate.HabilidadeDeLuta
 import io.github.filipe00x.rpg.combate.Ult
 import io.github.filipe00x.rpg.gfx.Sprite
 
@@ -30,7 +30,7 @@ object IconesDasHabilidades {
     val comIconeProprio: Set<String> get() = PROPRIOS.keys
 
     fun de(h: Habilidade): Sprite = PROPRIOS[h.nome] ?: when (h) {
-        is HabilidadeDaClasse -> if (h.espaco == EspacoDeHabilidade.SIMPLES) Interface.HABILIDADE_SIMPLES else Interface.HABILIDADE_FORTE
+        is HabilidadeDeLuta -> if (h.espaco == EspacoDeHabilidade.SIMPLES) Interface.HABILIDADE_SIMPLES else Interface.HABILIDADE_FORTE
         is Ult -> Interface.ULT
     }
 

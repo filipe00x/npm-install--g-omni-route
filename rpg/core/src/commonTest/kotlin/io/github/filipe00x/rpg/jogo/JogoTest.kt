@@ -432,12 +432,14 @@ class JogoTest {
             assertTrue(j.voltar())
             assertEquals("mapa", j.nomeDoModo)
 
-            // A cabana do Piaro: a segunda simples ainda está presa; com o uso da arma, ela libera.
+            // A cabana do Piaro: a da própria arma já vem em uso; a segunda da classe ainda está presa e, com o uso, libera.
             j.irAo("cabana")
             assertEquals("treino", j.nomeDoModo)
+            j.toque(Toque.Confirmar)
+            assertEquals("Já está na luta.", j.avisoAgora)
             val segunda = Habilidades.simples(p.tipo)[1]
             assertTrue(segunda.proficiencia > p.proficiencia())
-            j.girar(1)
+            j.girar(2)
             j.toque(Toque.Confirmar)
             assertEquals("Libera na proficiência ${segunda.proficiencia}.", j.avisoAgora)
             p.usarArma(p.tipo, (p.proficiencia() until segunda.proficiencia).sumOf { Progressao.usoPara(it) })

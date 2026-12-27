@@ -3,7 +3,7 @@ package io.github.filipe00x.rpg.combate
 import io.github.filipe00x.rpg.arte.Arma
 import io.github.filipe00x.rpg.arte.TipoDeArma
 
-/** Os dois espaços das habilidades da classe. A ult não entra aqui: ela vem da arma. */
+/** Os dois espaços das habilidades de luta, um para cada botão. A ult não entra aqui: ela tem o botão dela. */
 enum class EspacoDeHabilidade(val nome: String) {
     /** Golpes do dia a dia, com recarga curta (4 a 6 s). */
     SIMPLES("Simples"),
@@ -16,18 +16,47 @@ enum class EspacoDeHabilidade(val nome: String) {
 sealed class Habilidade(val nome: String, val descricao: String)
 
 /**
- * Uma habilidade da classe. As porcentagens comparam com um ataque normal, e [recarga] está em
- * segundos. [proficiencia] é o nível de proficiência com o tipo de arma que a libera.
+ * Uma habilidade que sai de um dos dois botões da luta. As porcentagens comparam com um ataque normal, e [recarga]
+ * está em segundos. [proficiencia] é o nível de proficiência com o tipo de arma que a libera.
  */
-class HabilidadeDaClasse(
+sealed class HabilidadeDeLuta(
     nome: String,
     descricao: String,
     val espaco: EspacoDeHabilidade,
     val proficiencia: Int,
     val recarga: Int,
-    /** Habilidade de movimento: chega perto ou foge. Toda classe tem uma, entre as fortes. */
-    val movimento: Boolean = false,
-) : Habilidade(nome, descricao)
+    /** Habilidade de movimento: chega perto ou foge. */
+    val movimento: Boolean,
+) : Habilidade(nome, descricao) {
+    /** O que o herói faz com o corpo e o que acontece em cada golpe dela. */
+    internal abstract val coreografia: Coreografia
+}
+
+/** Uma habilidade da classe: serve com qualquer arma do tipo. Toda classe tem uma de movimento, entre as fortes. */
+class HabilidadeDaClasse(
+    nome: String,
+    descricao: String,
+    espaco: EspacoDeHabilidade,
+    proficiencia: Int,
+    recarga: Int,
+    movimento: Boolean = false,
+) : HabilidadeDeLuta(nome, descricao, espaco, proficiencia, recarga, movimento) {
+    internal override val coreografia: Coreografia by lazy { EfeitosDasClasses.de(this) }
+}
+
+/** Uma habilidade que é só da [arma]: trocar de arma troca a habilidade. Ela vale desde o primeiro dia. */
+class HabilidadeDaArma internal constructor(
+    nome: String,
+    descricao: String,
+    espaco: EspacoDeHabilidade,
+    recarga: Int,
+    movimento: Boolean,
+    val arma: Arma,
+    internal override val coreografia: Coreografia,
+) : HabilidadeDeLuta(nome, descricao, espaco, proficiencia = 1, recarga, movimento)
+
+/** As duas habilidades de uma arma: a rápida e a forte. */
+class HabilidadesDaArma internal constructor(val simples: HabilidadeDaArma, val forte: HabilidadeDaArma)
 
 /**
  * A ult de uma arma. Não tem recarga: gasta a [Energia] inteira. Ela tem uma [forma] no chão, com tamanho, uma
@@ -73,29 +102,34 @@ object Energia {
 }
 
 /**
- * O que o herói leva para a luta: uma simples e uma forte, escolhidas entre as que a proficiência
- * já liberou. A ult vem da arma e a habilidade ativa, da peça de peito.
+ * O que o herói leva para a luta: uma simples e uma forte. Sem escolha (null), vale a da própria arma, que muda com
+ * ela; no lugar dela pode ir uma da classe, entre as que a proficiência já liberou. A ult vem da arma e a habilidade
+ * ativa, da peça de peito.
  */
-class Montagem(val simples: HabilidadeDaClasse, val forte: HabilidadeDaClasse) {
+class Montagem(val simples: HabilidadeDaClasse? = null, val forte: HabilidadeDaClasse? = null) {
     init {
-        require(simples.espaco == EspacoDeHabilidade.SIMPLES) { "${simples.nome} não é simples" }
-        require(forte.espaco == EspacoDeHabilidade.FORTE) { "${forte.nome} não é forte" }
+        require(simples == null || simples.espaco == EspacoDeHabilidade.SIMPLES) { "${simples?.nome} não é simples" }
+        require(forte == null || forte.espaco == EspacoDeHabilidade.FORTE) { "${forte?.nome} não é forte" }
     }
 
     /** Se as duas já estão liberadas para quem tem essa proficiência. */
-    fun valeCom(proficiencia: Int) = simples.proficiencia <= proficiencia && forte.proficiencia <= proficiencia
+    fun valeCom(proficiencia: Int) = (simples?.proficiencia ?: 0) <= proficiencia && (forte?.proficiencia ?: 0) <= proficiencia
+
+    /** A habilidade de cada botão com a [arma] na mão. */
+    fun simplesCom(arma: Arma): HabilidadeDeLuta = simples ?: Habilidades.daArma(arma).simples
+    fun forteCom(arma: Arma): HabilidadeDeLuta = forte ?: Habilidades.daArma(arma).forte
 
     companion object {
-        /** A primeira simples e a primeira forte da classe. */
-        fun inicial(t: TipoDeArma) = Montagem(Habilidades.simples(t).first(), Habilidades.fortes(t).first())
+        /** As duas da arma, seja qual for. */
+        val DA_ARMA = Montagem()
     }
 }
 
 /**
- * As habilidades de cada classe e a ult de cada arma. Cada classe tem 3 simples e 3 fortes, que a
- * proficiência libera nesta ordem: simples no 1, forte no 2, simples no 4, forte no 6, simples no
- * 8 e forte no 10. A primeira classe começa com proficiência 2, então já sai do treino com uma de
- * cada. As 70 armas (e o forcado) têm cada uma a sua ult: trocar de arma troca a ult.
+ * As habilidades de cada arma e de cada classe, e a ult de cada arma. As 70 armas (e o forcado) têm cada uma as
+ * suas duas habilidades e a sua ult: trocar de arma troca as três. Cada classe tem ainda 3 simples e 3 fortes, que
+ * podem ir no lugar das da arma; a proficiência as libera nesta ordem: simples no 1, forte no 2, simples no 4,
+ * forte no 6, simples no 8 e forte no 10.
  */
 object Habilidades {
     /** Os níveis de proficiência que liberam as habilidades da classe, na ordem. */
@@ -111,8 +145,14 @@ object Habilidades {
     /** As que já estão liberadas com essa proficiência. */
     fun liberadas(t: TipoDeArma, proficiencia: Int) = daClasse(t).filter { it.proficiencia <= proficiencia }
 
+    /** As duas habilidades da arma. */
+    fun daArma(a: Arma): HabilidadesDaArma = HabilidadesDasArmas.de(a)
+
     /** A ult da arma. */
     fun ultDa(a: Arma): Ult = ULTS.getValue(a)
+
+    /** A arma que representa o [tipo] quando ninguém diz qual é: a mais simples dele. */
+    fun armaBasica(tipo: TipoDeArma): Arma = Arma.entries.first { it.tipo == tipo && it != Arma.FORCADO }
 
     // ---- As classes -------------------------------------------------------------------------
 

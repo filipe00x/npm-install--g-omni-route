@@ -80,8 +80,11 @@ sealed class FormaDaUlt {
     }
 }
 
-/** Como a tela desenha cada parte da ult (o desenho fica em telas/UltsNaTela). */
-enum class Visual {
+/**
+ * Como a tela desenha cada parte da ult (o desenho fica em telas/UltsNaTela) e das habilidades ([daHabilidade]: são
+ * menores, e o desenho fica em telas/HabilidadesNaTela).
+ */
+enum class Visual(val daHabilidade: Boolean = false) {
     // As ondas e os leques
     GIRO, CORTE, COLUNA, LAVA, RAIZES, CEIFA, RODA_DA_LUA, RAIAR, FAROL, INVERNO, PAGINAS, ESTOURO, EXPLOSAO,
     TROVAO, LUZ, ESPINHOS, ABISMO, BASTIAO, SOL,
@@ -110,12 +113,59 @@ enum class Visual {
 
     // Nos monstros
     OLHO, CORRENTES, CRAVADO,
+
+    // ---- As das habilidades. O desenho dá a forma; o elemento, a matéria (a chama, o cristal, a folha, o luar). ----
+
+    // Os cortes e o que se abre em volta
+    TALHO(true), CRUZ(true), RODA(true), GARRA(true), PISAO(true), SOPRO(true), GRITO(true), ESTOURO_MIUDO(true), BROTA(true),
+    CLARAO(true), BOCA(true),
+
+    // As retas
+    ESTOQUE(true), JATO(true), LUA_QUE_CORRE(true), FENDA_VIVA(true), GIRA_E_VOLTA(true), BANDO(true), MARE(true), AVANCO(true),
+
+    // O que voa
+    FLECHA_MIUDA(true), VIROTE_MIUDO(true), FACA_MIUDA(true), BOLA(true), LASCA(true), BOLHA(true), FOLHA(true), CORVO_MIUDO(true),
+    PENA(true), PETALA(true), ESTRELINHA(true), PEROLA_MIUDA(true), ESCAMA_MIUDA(true), ELO(true), SETA(true), SOL_QUE_ROLA(true),
+    CABECA_DE_FOGO(true),
+
+    // O que cai (ou vem voando da mão do herói)
+    FLECHA_QUE_CAI(true), LANCA_QUE_CAI(true), GRANIZO(true), COMETA(true), LUA_QUE_CAI(true), ESTRELA_QUE_CAI(true),
+    RAIO_MIUDO(true), BOMBA(true), BOLA_DE_FERRO(true), REDE(true), LAVA_QUE_SOBE(true), FARDO(true), VIROTE_DE_LUZ(true),
+
+    // O que fica
+    ARMADILHA(true), MINA(true), NUVEM(true), CANTEIRO(true), CIRCULO(true), MASTRO(true), CEM_OLHOS(true), PLANTA(true),
+    POCA(true), MURO(true), CHUVA(true), RODOPIO(true), BRASEIRO(true), FACAS_EM_VOLTA(true),
+
+    // No herói e nos monstros
+    CURA(true), SUMICO(true), MORDIDA_MIUDA(true), BICADA(true), RETICULO(true), GRILHOES(true), RICOCHETE(true), FAISCA(true),
 }
 
-/** Os reforços que as ults deixam no herói por um tempo. */
+/** Os reforços que as ults e as habilidades deixam no herói por um tempo. */
 enum class Reforco {
     RIPOSTA, FURIA_IMORTAL, FURIA_DO_SOL, FRENESI, MIRA_DO_DRAGAO, BASTIAO, MURALHA, SOL_INVICTO, ESPELHO, CASCA,
     COURACA, MILAGRE, GUARDA, TRILHA, PEROLA, CORVOS, SUMIDO,
+
+    // Os das habilidades
+    /** Segura os golpes de frente e responde a cada um. */
+    GUARDA_ALTA,
+
+    /** As pontas para fora: quem bate de perto se espeta, e nada empurra o herói. */
+    LANCAS,
+
+    /** Bate mais forte e mais rápido. */
+    GRITO,
+
+    /** Leva metade do dano. */
+    FORTALEZA,
+
+    /** Leva 10% a menos de dano. */
+    PRECE,
+
+    /** Os monstros o perdem de vista, e o próximo golpe é crítico. */
+    SOMBRA,
+
+    /** Nada o toca, e ele passa por dentro dos monstros. */
+    NEVOA,
 }
 
 // ---- As partes da ult ----------------------------------------------------------------------------
@@ -289,6 +339,8 @@ class ZonaDaUlt internal constructor(
     val angulo: Float = 0f,
     val comprimento: Float = 0f,
     private val aoAcabar: ((ZonaDaUlt) -> Unit)? = null,
+    /** O herói está fazendo a zona com o corpo (a tempestade, o rodopio): enquanto ela dura, ele não dá golpes normais. */
+    val canaliza: Boolean = noHeroi && visual != Visual.SUPERNOVA,
     private val aoTique: (ZonaDaUlt) -> Unit,
 ) : PecaDaUlt(visual, elemento, duracao) {
     var x = x
@@ -387,6 +439,8 @@ class GolpesDaUlt internal constructor(
     val intervalo: Float,
     visual: Visual,
     elemento: Elemento,
+    /** É o herói quem bate, e ele fica preso ao alvo; senão (o corvo que bica), ele segue livre. */
+    val prende: Boolean = true,
     private val aoGolpe: (Inimigo, Int) -> Unit,
 ) : PecaDaUlt(visual, elemento, (vezes - 1) * intervalo + DEPOIS + SOME) {
     var feitos = 0
@@ -607,6 +661,45 @@ class MarcaNoMonstro internal constructor(
     }
 }
 
+/**
+ * Uma armadilha no chão, em ([x], [y]): leva [arma] s para ficar pronta, espera [espera] s e dispara uma vez, no
+ * primeiro monstro que chegar a [raio] px. Ela vem voando de ([deX], [deY]), a mão do herói.
+ */
+class ArmadilhaDaUlt internal constructor(
+    val x: Float,
+    val y: Float,
+    val raio: Float,
+    val arma: Float,
+    espera: Float,
+    visual: Visual,
+    elemento: Elemento,
+    val deX: Float,
+    val deY: Float,
+    private val aoDisparar: (ArmadilhaDaUlt) -> Unit,
+) : PecaDaUlt(visual, elemento, arma + espera) {
+    /** Há quantos segundos ela disparou, ou −1. */
+    var disparou = -1f
+        private set
+    val pronta: Boolean get() = idade >= arma
+
+    override fun passo(u: UltsDoHeroi, dt: Float) {
+        idade += dt
+        if (disparou >= 0f) {
+            disparou += dt
+        } else if (pronta && u.vivos().any { it.altura < 8f && u.noCirculo(it, x, y, raio) }) {
+            disparou = 0f
+            duracao = idade + DEPOIS
+            aoDisparar(this)
+        }
+        if (idade >= duracao) acabou = true
+    }
+
+    companion object {
+        /** Segundos que ela ainda aparece, fechada, depois de disparar. */
+        const val DEPOIS = 0.5f
+    }
+}
+
 /** Uma ação marcada para daqui a [atraso] s (os golpes da ceifa tripla, as flechas do abate). Não aparece. */
 internal class AgendaDaUlt(atraso: Float, private val acao: () -> Unit) : PecaDaUlt(Visual.LUZ, Elemento.FISICO, atraso) {
     override fun passo(u: UltsDoHeroi, dt: Float) {
@@ -800,11 +893,11 @@ internal class UltsDoHeroi(internal val batalha: Batalha) {
 
     /** O herói está preso à ult (saltando, correndo, dançando entre os alvos, golpeando de perto). */
     val ocupado: Boolean get() = pecas.any {
-        it is SaltoDaUlt || (it is CorridaDaUlt && !it.chegou) || (it is CadeiaDaUlt && it.teleporta) || (it is GolpesDaUlt && !it.soltou)
+        it is SaltoDaUlt || (it is CorridaDaUlt && !it.chegou) || (it is CadeiaDaUlt && it.teleporta) || (it is GolpesDaUlt && it.prende && !it.soltou)
     }
 
     /** Um canal está aberto: o herói não dá golpes normais. */
-    val canalizando: Boolean get() = pecas.any { it is CanalDaUlt || (it is ZonaDaUlt && it.noHeroi && it.visual != Visual.SUPERNOVA) }
+    val canalizando: Boolean get() = pecas.any { it is CanalDaUlt || (it is ZonaDaUlt && it.canaliza) }
 
     /** O passo do herói agora (os canais e a supernova o deixam lento). */
     val passoDoHeroi: Float get() {
@@ -812,15 +905,16 @@ internal class UltsDoHeroi(internal val batalha: Batalha) {
         for (c in pecas) {
             if (c is CanalDaUlt) p = min(p, c.passoDoHeroi)
             if (c is ZonaDaUlt && c.visual == Visual.SUPERNOVA) p = min(p, 0.5f)
+            if (c is ZonaDaUlt && c.visual == Visual.RODOPIO) p = min(p, 0.7f)
         }
-        return p
+        return if (tem(Reforco.NEVOA)) p * 1.5f else p
     }
 
-    /** Quantas vezes mais rápido ele bate (a fúria imortal e o frenesi). */
-    val rapidez: Float get() = if (tem(Reforco.FURIA_IMORTAL) || tem(Reforco.FRENESI)) 2f else 1f
+    /** Quantas vezes mais rápido ele bate (a fúria imortal, o frenesi e o grito de guerra). */
+    val rapidez: Float get() = if (tem(Reforco.FURIA_IMORTAL) || tem(Reforco.FRENESI)) 2f else if (tem(Reforco.GRITO)) 1.3f else 1f
 
-    /** O herói sumiu (as facas): fica apagado. */
-    val sumido: Boolean get() = tem(Reforco.SUMIDO)
+    /** O herói sumiu (as facas, a sombra, a névoa): fica apagado. */
+    val sumido: Boolean get() = tem(Reforco.SUMIDO) || tem(Reforco.SOMBRA) || tem(Reforco.NEVOA)
 
     // ---- As contas de forma -------------------------------------------------------------------------
 
@@ -1527,6 +1621,7 @@ internal class UltsDoHeroi(internal val batalha: Batalha) {
             // Mago das Sombras
             Arma.LIVRO_DE_FIVELAS -> onda(hx, hy, 80f, Visual.PAGINAS, a, 90f * GRAU, 0.3f) { m ->
                 m.fraco = max(m.fraco, 8f)
+                m.fraqueza = max(m.fraqueza, UltsDoHeroi.FRAQUEZA)
                 b.golpes.marcar(m, 8f, 0.2f)
                 b.efeitos += AcertoDaUlt(m.x, m.y - 8f - m.altura, e, grande = false)
             }
@@ -1580,6 +1675,11 @@ internal class UltsDoHeroi(internal val batalha: Batalha) {
         reforcos[r.ordinal] = max(reforcos[r.ordinal], segundos)
     }
 
+    /** Apaga o reforço [r] antes da hora. */
+    fun apagar(r: Reforco) {
+        reforcos[r.ordinal] = 0f
+    }
+
     /** Põe o herói ao lado de [m], do lado de onde ele vem (a dança das lâminas e os mil cortes). */
     fun aoLadoDe(m: Inimigo) {
         val a = anguloNoChao(h.x, h.y, m.x, m.y)
@@ -1618,6 +1718,7 @@ internal class UltsDoHeroi(internal val batalha: Batalha) {
             reforcos[r.ordinal] = max(0f, antes - dt)
             if (reforcos[r.ordinal] == 0f) acabouOReforco(r)
         }
+        if (tem(Reforco.NEVOA)) h.invulneravel = max(h.invulneravel, 0.1f)
         tiqueDoReforco += dt
         val tique = tiqueDoReforco >= TIQUE
         if (tique) tiqueDoReforco -= TIQUE
@@ -1721,6 +1822,17 @@ internal class UltsDoHeroi(internal val batalha: Batalha) {
             b.numero(h.x, h.y - 26f, "0", TipoDeNumero.AVISO)
             return 0
         }
+        val deBraco = quem != null && quem.vivo && !deTiro && distanciaNoChao(h.x, h.y, quem.x, quem.y) <= DE_PERTO + quem.raio
+        // A guarda alta segura de frente e responde; as lanças espetam quem encosta, e o golpe passa.
+        if (tem(Reforco.GUARDA_ALTA) && frente) {
+            b.efeitos += Aparo(h.x + if (h.esquerda) -7f else 7f, h.y - 10f)
+            b.numero(h.x, h.y - 26f, "0", TipoDeNumero.AVISO)
+            if (deBraco) responder(quem, 100f)
+            return 0
+        }
+        if (tem(Reforco.LANCAS) && deBraco) responder(quem, 80f)
+        if (tem(Reforco.FORTALEZA)) resto = max(1, (resto * 0.5f).roundToInt())
+        if (tem(Reforco.PRECE)) resto = max(1, (resto * 0.9f).roundToInt())
         if (tem(Reforco.COURACA)) {
             resto = max(1, (resto * 0.6f).roundToInt())
             if (quem != null && quem.vivo) lances.bater(quem, 80f, Elemento.TREVAS)
@@ -1760,6 +1872,15 @@ internal class UltsDoHeroi(internal val batalha: Batalha) {
         b.efeitos += Aparo(h.x + if (h.esquerda) -7f else 7f, h.y - 10f)
         b.numero(h.x, h.y - 26f, "RIPOSTA!", TipoDeNumero.PERFEITA)
         lances.onda(h.x, h.y, 24f, Visual.CORTE, a, 120f * GRAU, 0.1f, forte = false) { m -> lances.bater(m, 150f) }
+    }
+
+    /** O troco das habilidades de defesa: um golpe de [pct]% (na escala das habilidades) em [quem] bateu. */
+    private fun responder(quem: Inimigo?, pct: Float) {
+        if (quem == null || !quem.vivo) return
+        val a = h.ataque
+        b.efeitos += Pancada(quem.x, quem.y - 9f * quem.especie.porte - quem.altura, atan2(quem.y - h.y, quem.x - h.x), a.jeito, a.cor1, a.cor2, 1.2f)
+        b.ferir(quem, b.danoNoMonstro(quem, pct * LancesDaHabilidade.POR_CENTO * h.forca), critico = false)
+        if (quem.vivo) b.danoDePostura(quem, Postura.DA_HABILIDADE * 0.5f)
     }
 
     /** O último golpe normal que soltou a luz da fúria do sol (um golpe que pega 3 solta uma vez só). */
@@ -1803,6 +1924,7 @@ internal class UltsDoHeroi(internal val batalha: Batalha) {
      */
     fun estados(m: Inimigo, dt: Float): Boolean {
         m.fraco = max(0f, m.fraco - dt)
+        if (m.fraco == 0f) m.fraqueza = 0f
         m.olhado = max(0f, m.olhado - dt)
         m.confuso = max(0f, m.confuso - dt)
         if (m.ferida <= 0f) {
@@ -1844,6 +1966,9 @@ internal class UltsDoHeroi(internal val batalha: Batalha) {
 
         /** O monstro fraco (a página proibida) causa tanto a menos. */
         const val FRAQUEZA = 0.3f
+
+        /** Com o grito de guerra, o herói bate tanto a mais (e mais rápido, veja [rapidez]). */
+        const val NO_GRITO = 0.3f
 
         /** Os corvos fazem o monstro errar tanto dos golpes. */
         const val CONFUSAO = 0.3f

@@ -563,6 +563,10 @@ fun main(args: Array<String>) {
         gerarUlts(File(args.getOrNull(1) ?: "build/ults").apply { mkdirs() }, args.drop(2)) { img, arquivo -> salvar(img, arquivo) }
         return
     }
+    if (args.firstOrNull() == "habilidades") {
+        gerarHabilidadesNaLuta(File(args.getOrNull(1) ?: "build/habilidades").apply { mkdirs() }, args.drop(2)) { img, arquivo -> salvar(img, arquivo) }
+        return
+    }
     if (args.firstOrNull() == "criaturas") {
         gerarCriaturas(File(args.getOrNull(1) ?: "build/criaturas").apply { mkdirs() }) { img, arquivo -> salvar(img, arquivo) }
         return

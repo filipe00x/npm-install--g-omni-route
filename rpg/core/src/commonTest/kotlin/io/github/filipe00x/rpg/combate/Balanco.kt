@@ -1,5 +1,6 @@
 package io.github.filipe00x.rpg.combate
 
+import io.github.filipe00x.rpg.arte.Arma
 import io.github.filipe00x.rpg.arte.LinhaDeArmadura
 import io.github.filipe00x.rpg.arte.TILE
 import io.github.filipe00x.rpg.arte.TipoDeArma
@@ -20,15 +21,17 @@ internal fun atributosDePar(nivel: Int, tipo: TipoDeArma, linha: LinhaDeArmadura
 
 /**
  * Um herói de teste no [nivel], com a arma do [tipo] e a armadura da [linha] no tier de par, montado com as
- * contas de [Progressao] como o jogo monta. Sem [montagem], usa a primeira simples e a primeira forte.
+ * contas de [Progressao] como o jogo monta. Sem [montagem], usa as duas habilidades da própria arma ([arma], ou a
+ * primeira do tipo).
  */
 internal fun heroiDePar(
     nivel: Int,
     tipo: TipoDeArma,
     linha: LinhaDeArmadura,
-    montagem: Montagem = Montagem.inicial(tipo),
+    montagem: Montagem = Montagem.DA_ARMA,
     x: Float = 0f,
     y: Float = 0f,
+    arma: Arma? = null,
 ): Lutador {
     val eq = atributosDePar(nivel, tipo, linha)
     val magiaMax = Progressao.magiaMaxima(nivel, eq)
@@ -37,14 +40,15 @@ internal fun heroiDePar(
         vidaMax = Progressao.vidaMaxima(nivel, eq),
         magiaMax = magiaMax,
         x = x, y = y,
-        recargaSimples = montagem.simples.recarga.toFloat(),
-        recargaForte = montagem.forte.recarga.toFloat(),
+        simples = montagem.simples,
+        forte = montagem.forte,
         forca = Progressao.forca(nivel, tipo, eq),
         defesa = Progressao.defesa(eq, nivel),
         resistencia = Progressao.resistencia(eq, nivel),
         chanceDeCritico = Progressao.critico(eq),
         velocidade = Progressao.velocidade(eq),
         recargaDaEsquiva = Progressao.recargaDaEsquiva(eq),
+        arma = arma,
     ).also { it.magia = magiaMax / 2 }
 }
 

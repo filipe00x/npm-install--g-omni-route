@@ -199,13 +199,13 @@ class TelasTest {
                     arma = Empunhada(arma, Tier.T4),
                 )
                 for (prof in listOf(1, 10)) for (e in EspacoDaMontagem.entries) {
-                    val tela0 = TelaHabilidades(aparencia, eq, prof, Montagem.inicial(tipo), e, 0)
+                    val tela0 = TelaHabilidades(aparencia, eq, prof, Montagem.DA_ARMA, e, 0)
                     for (i in if (tela0.opcoes.isEmpty()) listOf(0) else tela0.opcoes.indices) {
-                        val tela = TelaHabilidades(aparencia, eq, prof, Montagem.inicial(tipo), e, i)
+                        val tela = TelaHabilidades(aparencia, eq, prof, Montagem.DA_ARMA, e, i)
                         for (ap in celulares) assertTudoDesenhado(desenhar(ap) { tela.desenhar(it, ap) }, "Habilidades", ap)
                         for (ap in relogios) {
                             desenhar(ap) { tela.desenhar(it, ap) }
-                            desenhar(ap) { TelaHabilidades(aparencia, eq, prof, Montagem.inicial(tipo), e, i, detalhes = true).desenhar(it, ap) }
+                            desenhar(ap) { TelaHabilidades(aparencia, eq, prof, Montagem.DA_ARMA, e, i, detalhes = true).desenhar(it, ap) }
                         }
                     }
                 }
@@ -216,13 +216,19 @@ class TelasTest {
     @Test
     fun habilidadesMostraOQueAProficienciaLibera() {
         val eq = Equipamento(arma = Empunhada(Arma.ESPADA_LONGA, Tier.T4))
-        val m = Montagem.inicial(TipoDeArma.ESPADA)
+        val m = Montagem.DA_ARMA
+        // A da própria arma vem primeiro, sempre liberada, e é a que está em uso até o jogador escolher outra.
         val fortes = TelaHabilidades(aparencia, eq, 6, m, EspacoDaMontagem.FORTE, 0).opcoes
-        assertEquals(listOf(true, true, false), fortes.map { it.liberada })
-        assertEquals(listOf(true, false, false), fortes.map { it.emUso })
+        assertEquals(Habilidades.daArma(Arma.ESPADA_LONGA).forte.nome, fortes.first().nome)
+        assertEquals(listOf(true, true, true, false), fortes.map { it.liberada })
+        assertEquals(listOf(true, false, false, false), fortes.map { it.emUso })
+        val daClasse = Montagem(forte = Habilidades.fortes(TipoDeArma.ESPADA)[1])
+        assertEquals(listOf(false, false, true, false), TelaHabilidades(aparencia, eq, 6, daClasse, EspacoDaMontagem.FORTE, 0).opcoes.map { it.emUso })
+        // Se a proficiência ainda não libera a escolhida, vale a da arma.
+        assertEquals(listOf(true, false, false, false), TelaHabilidades(aparencia, eq, 1, daClasse, EspacoDaMontagem.FORTE, 0).opcoes.map { it.emUso })
         // Sem peito, a aba do peito fica vazia; sem arma, a ult é a do forcado.
         assertTrue(TelaHabilidades(aparencia, eq, 6, m, EspacoDaMontagem.PEITO, 0).opcoes.isEmpty())
-        val semArma = TelaHabilidades(aparencia, Equipamento(), 1, Montagem.inicial(TipoDeArma.LANCA), EspacoDaMontagem.ULT, 0)
+        val semArma = TelaHabilidades(aparencia, Equipamento(), 1, Montagem.DA_ARMA, EspacoDaMontagem.ULT, 0)
         assertEquals(Habilidades.ultDa(Arma.FORCADO).nome, semArma.opcoes.single().nome)
     }
 

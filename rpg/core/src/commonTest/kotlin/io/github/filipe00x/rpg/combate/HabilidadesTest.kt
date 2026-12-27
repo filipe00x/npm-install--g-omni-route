@@ -76,12 +76,15 @@ class HabilidadesTest {
     @Test
     fun aMontagemSoUsaOQueAProficienciaLiberou() {
         for (t in TipoDeArma.entries) {
-            val inicial = Montagem.inicial(t)
-            assertEquals(1, inicial.simples.proficiencia)
-            assertEquals(2, inicial.forte.proficiencia)
-            // A primeira classe começa com proficiência 2: já dá para levar as duas.
-            assertTrue(inicial.valeCom(2))
-            assertFalse(inicial.valeCom(1))
+            // As da própria arma valem desde o começo, com qualquer arma do tipo.
+            assertTrue(Montagem.DA_ARMA.valeCom(1))
+            for (a in Arma.entries.filter { it.tipo == t }) {
+                assertEquals(Habilidades.daArma(a).simples, Montagem.DA_ARMA.simplesCom(a))
+                assertEquals(Habilidades.daArma(a).forte, Montagem.DA_ARMA.forteCom(a))
+            }
+            val primeiras = Montagem(Habilidades.simples(t).first(), Habilidades.fortes(t).first())
+            assertTrue(primeiras.valeCom(2))
+            assertFalse(primeiras.valeCom(1))
             val ultima = Montagem(Habilidades.simples(t).last(), Habilidades.fortes(t).last())
             assertFalse(ultima.valeCom(9))
             assertTrue(ultima.valeCom(10))

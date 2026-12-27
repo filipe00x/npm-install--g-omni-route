@@ -10,7 +10,10 @@ import io.github.filipe00x.rpg.combate.AtaqueDaArma
 import io.github.filipe00x.rpg.combate.Batalha
 import io.github.filipe00x.rpg.combate.Comando
 import io.github.filipe00x.rpg.combate.Energia
+import io.github.filipe00x.rpg.combate.EspacoDeHabilidade
 import io.github.filipe00x.rpg.combate.Especie
+import io.github.filipe00x.rpg.combate.HabilidadeDaClasse
+import io.github.filipe00x.rpg.combate.HabilidadeDeLuta
 import io.github.filipe00x.rpg.combate.Habilidades
 import io.github.filipe00x.rpg.combate.Inimigo
 import io.github.filipe00x.rpg.combate.Lutador
@@ -141,31 +144,81 @@ internal fun gerarSequencias(destino: File, pedidos: List<String>, salvar: (Buff
     }
 }
 
+/** Os quadros da luta (1/30 s) que entram na fila de cada habilidade, contados do toque no botão. */
+private val NA_FILA = listOf(3, 5, 7, 9, 11, 13, 16, 20, 25, 31, 40, 55)
+
+/** O pedaço do mapa de cada célula das filas. */
+private const val FILA_LARGA = 100
+private const val FILA_ALTA = 80
+
+/**
+ * `run --args="habilidades pasta [classe] ARMA…"`: as duas habilidades de cada arma (com `classe`, as seis da classe
+ * dela), uma fila para cada uma, nos quadros de [NA_FILA]: `hab-<arma>.png`.
+ */
+internal fun gerarHabilidadesNaLuta(destino: File, pedidos: List<String>, salvar: (BufferedImage, File) -> Unit) {
+    val ap = Aparelho.celular(1080, 2400, barraDeStatusPx = 63, barraDeGestosPx = 48)
+    val vezes = 2
+    val armas = pedidos.filter { it.uppercase() == it }.map { Arma.valueOf(it) }.ifEmpty { Arma.entries.toList() }
+    for (arma in armas) {
+        val quais: List<HabilidadeDeLuta> = if ("classe" in pedidos) Habilidades.daClasse(arma.tipo) else Habilidades.daArma(arma).let { listOf(it.simples, it.forte) }
+        val folha = BufferedImage(NA_FILA.size * (FILA_LARGA * vezes + 4), quais.size * (FILA_ALTA * vezes + 4), BufferedImage.TYPE_INT_RGB)
+        for ((n, hab) in quais.withIndex()) {
+            val simples = hab.espaco == EspacoDeHabilidade.SIMPLES
+            val tela = sequenciaDe(arma, false, if (hab !is HabilidadeDaClasse) Montagem.DA_ARMA else if (simples) Montagem(simples = hab) else Montagem(forte = hab))
+            val b = tela.batalha
+            val h = b.heroi
+            val alvo = b.inimigos.first()
+            h.vida = h.vidaMax / 2
+            val perto = h.ataque.alcance.coerceAtMost(60f) * 0.8f + alvo.raio
+            repeat(36) { passo(tela, Comando(dx = if (abs(alvo.x - h.x) > perto) 1f else 0f, alvo = alvo)) }
+            // Espera o golpe normal acabar, para a fila só ter a habilidade.
+            var espera = 0
+            while (b.golpeDoHeroi != null && espera++ < 40) passo(tela, Comando(dx = -0.01f, alvo = alvo))
+            val meioX = (h.x + alvo.x) / 2f + 4f
+            val meioY = h.y - 12f
+            var i = 0
+            for (q in 1..NA_FILA.last()) {
+                passo(tela, Comando(alvo = alvo, simples = simples && q <= 2, forte = !simples && q <= 2))
+                if (q != NA_FILA[i]) continue
+                val foto = tela.compor(ap)
+                val (camX, camY) = tela.noMapa(ap, 0f, 0f)
+                val e = ap.escalaDaLuta.toFloat() / vezes
+                for (y in 0 until FILA_ALTA * vezes) for (x in 0 until FILA_LARGA * vezes) {
+                    val fx = ((meioX - camX) * ap.escalaDaLuta + (x - FILA_LARGA * vezes / 2) * e).toInt()
+                    val fy = ((meioY - camY) * ap.escalaDaLuta + (y - FILA_ALTA * vezes / 2) * e).toInt()
+                    if (foto.dentro(fx, fy)) folha.setRGB(i * (FILA_LARGA * vezes + 4) + x, n * (FILA_ALTA * vezes + 4) + y, foto[fx, fy])
+                }
+                i++
+            }
+        }
+        salvar(folha, File(destino, "hab-${if ("classe" in pedidos) "classe-" else ""}${arma.name.lowercase()}.png"))
+    }
+}
+
 private fun passo(tela: TelaLuta, c: Comando) {
     tela.batalha.passo(1f / 30f, c)
     tela.acompanhar(1f / 30f)
 }
 
 /** Um herói descansado, com a [arma], na frente de três bonecos de treino que não caem. */
-private fun sequenciaDe(arma: Arma, inicial: Boolean): TelaLuta {
+private fun sequenciaDe(arma: Arma, inicial: Boolean, montagem: Montagem = Montagem.DA_ARMA): TelaLuta {
     val tipo = arma.tipo
     val eq = if (inicial) Equipamento(arma = Empunhada(arma)) else Equipamento.completo(conjuntoDa(tipo), Tier.T3, arma)
     val x = 30 * 16f
     val y = 25 * 16f + 8f
     // Quem atira fica longe, para o tiro aparecer no caminho.
     val d = if (AtaqueDaArma.de(arma).alcance >= 60f) 32f else 0f
-    val h = Lutador("Teste", 28, tipo, vidaMax = 4000, magiaMax = 60, x = x, y = y, arma = arma)
+    val h = Lutador("Teste", 28, tipo, vidaMax = 4000, magiaMax = 60, x = x, y = y, simples = montagem.simples, forte = montagem.forte, arma = arma)
     h.energia = Energia.MAXIMA
     val b = Batalha(
         ValeDoTrigo.mapa, h,
         listOf(Inimigo(Especie.BONECO, x + d + 44f, y, nivel = 60), Inimigo(Especie.BONECO, x + d + 58f, y - 20f, nivel = 60), Inimigo(Especie.BONECO, x + d + 56f, y + 18f, nivel = 60)),
         zonaX = x + d + 26f, zonaY = y, semente = 5,
     )
-    val m = Montagem.inicial(tipo)
     val ult = Habilidades.ultDa(arma)
     return TelaLuta(
         b, Aparencia("Teste"), eq, tipo.classe,
-        HabilidadeNoBotao(m.simples.nome, IconesDasHabilidades.de(m.simples)), HabilidadeNoBotao(m.forte.nome, IconesDasHabilidades.de(m.forte)),
+        HabilidadeNoBotao(h.simples.nome, IconesDasHabilidades.de(h.simples)), HabilidadeNoBotao(h.forte.nome, IconesDasHabilidades.de(h.forte)),
         HabilidadeNoBotao(ult.nome, IconesDasHabilidades.de(ult)), HabilidadeNoBotao("", Interface.ARMADURA),
     )
 }

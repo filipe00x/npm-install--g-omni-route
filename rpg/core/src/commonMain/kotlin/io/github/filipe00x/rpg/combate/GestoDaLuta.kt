@@ -4,9 +4,12 @@ package io.github.filipe00x.rpg.combate
  * O jeito de o herói fazer uma habilidade (ou a ult): em que quadro ela sai ([contato]) e quantos dura ([quadros]), em
  * quadros de 1/30 s. As poses de cada gesto ficam na tela (veja `Movimentos.gesto`); aqui fica o tempo, que é regra.
  */
-enum class GestoDaLuta(val contato: Int, val quadros: Int) {
+enum class GestoDaLuta(val contato: Int, val quadros: Int, vararg outros: Int) {
     /** Um corte largo, com o corpo inteiro. */
     CORTE(6, 17),
+
+    /** O corte que volta: a lâmina sobe de baixo para cima. Vem logo atrás de um [CORTE]. */
+    REVES(5, 16),
 
     /** Roda como um pião, com a arma esticada. */
     GIRO(5, 20),
@@ -15,7 +18,7 @@ enum class GestoDaLuta(val contato: Int, val quadros: Int) {
     ESTOCADA(6, 16),
 
     /** Três estocadas seguidas, nos quadros 5, 9 e 13. */
-    TRES_ESTOCADAS(5, 20),
+    TRES_ESTOCADAS(5, 20, 9, 13),
 
     /** Corre curvado, com a arma na frente. */
     INVESTIDA(5, 17),
@@ -59,12 +62,16 @@ enum class GestoDaLuta(val contato: Int, val quadros: Int) {
     /** Ajoelha e reza. */
     REZA(9, 22),
 
-    /** Um corte atrás do outro. */
-    DANCA(4, 24),
+    /** Um corte atrás do outro, a cada três quadros. */
+    DANCA(4, 24, 7, 10, 13),
 
     /** Agacha e arma alguma coisa no chão. */
     ARMAR(7, 17),
 
     /** Some aqui e aparece ali. */
     PASSO(3, 11),
+    ;
+
+    /** Todos os quadros em que ele acerta, na ordem. */
+    val contatos: List<Int> = listOf(contato) + outros.toList()
 }

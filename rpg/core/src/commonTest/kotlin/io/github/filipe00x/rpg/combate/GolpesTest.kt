@@ -97,9 +97,10 @@ class GolpesTest {
         assertTrue(javali.brilho, "nos últimos 0,2 s, o olho brilha")
         assertTrue(b.avisos.isEmpty())
 
-        // O piloto perfeito esquiva a chifrada no último instante: é uma esquiva perfeita.
+        // O piloto perfeito esquiva a chifrada no último instante: é uma esquiva perfeita. (Sem magia, para ele não
+        // sair do lugar com uma habilidade.)
         val outro = Inimigo(Especie.JAVALI, meio(4), meio(2))
-        val c = Batalha(campoAberto, heroi(meio(4) + 18f, meio(2)), listOf(outro))
+        val c = Batalha(campoAberto, heroi(meio(4) + 18f, meio(2)).also { it.magia = 0 }, listOf(outro))
         val piloto = Piloto(listOf(Piloto.Ordem(0f)))
         while (outro.estado != Estado.DESCANSANDO && c.tempo < 3f) c.passo(Batalha.PASSO, piloto.comando(c))
         assertEquals(c.heroi.vidaMax, c.heroi.vida)

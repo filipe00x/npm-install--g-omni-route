@@ -32,6 +32,9 @@ internal abstract class Lances(val u: UltsDoHeroi, val elemento: Elemento) {
     /** O impacto pisca a vista inteira (só o da ult). */
     protected open val pisca: Boolean get() = true
 
+    /** O nome do reforço sobe em cima do herói (nas habilidades, o nome delas já aparece). */
+    protected open val anuncia: Boolean get() = true
+
     /** O dano bruto de 1%, já com a força do herói. */
     abstract val umPorCento: Float
 
@@ -127,9 +130,10 @@ internal abstract class Lances(val u: UltsDoHeroi, val elemento: Elemento) {
         impacto: Boolean = false,
         elemento: Elemento = this.elemento,
         aoAcabar: ((ZonaDaUlt) -> Unit)? = null,
+        canaliza: Boolean = noHeroi && visual != Visual.SUPERNOVA,
         aoTique: (ZonaDaUlt) -> Unit,
     ) {
-        u.juntar(ZonaDaUlt(x, y, raio, duracao, tique, visual, elemento, noHeroi, angulo, comprimento, aoAcabar, aoTique))
+        u.juntar(ZonaDaUlt(x, y, raio, duracao, tique, visual, elemento, noHeroi, angulo, comprimento, aoAcabar, canaliza, aoTique))
         if (impacto) impacto(x, y, raio, visual, elemento = elemento)
     }
 
@@ -156,11 +160,11 @@ internal abstract class Lances(val u: UltsDoHeroi, val elemento: Elemento) {
         )
     }
 
-    fun golpes(m: Inimigo, vezes: Int, intervalo: Float, visual: Visual, aoGolpe: (Inimigo, Int) -> Unit) {
-        h.esquerda = m.x < h.x
+    fun golpes(m: Inimigo, vezes: Int, intervalo: Float, visual: Visual, prende: Boolean = true, aoGolpe: (Inimigo, Int) -> Unit) {
+        if (prende) h.esquerda = m.x < h.x
         // O golpe único (a machadada) estoura grande; os seguidos, cada um um pouco.
         u.juntar(
-            GolpesDaUlt(m, vezes, intervalo, visual, elemento) { o, i ->
+            GolpesDaUlt(m, vezes, intervalo, visual, elemento, prende) { o, i ->
                 if (vezes == 1) impacto(o.x, o.y, 26f, visual) else impactoMiudo(o, 14f, visual)
                 aoGolpe(o, i)
             },
@@ -308,8 +312,8 @@ internal abstract class Lances(val u: UltsDoHeroi, val elemento: Elemento) {
     /** Acende o reforço [r] no herói por [segundos]: o nome sobe e a aura estoura em volta dele. */
     fun reforcar(r: Reforco, segundos: Float) {
         u.acender(r, segundos)
-        b.numero(h.x, h.y - 30f, UltsDoHeroi.NOMES_DOS_REFORCOS[r] ?: nome.uppercase(), TipoDeNumero.AVISO)
-        if (r != Reforco.SUMIDO) impacto(h.x, h.y, UltsDoHeroi.RAIO_DA_AURA, Visual.AURA)
+        if (anuncia) b.numero(h.x, h.y - 30f, UltsDoHeroi.NOMES_DOS_REFORCOS[r] ?: nome.uppercase(), TipoDeNumero.AVISO)
+        if (r != Reforco.SUMIDO && r != Reforco.SOMBRA && r != Reforco.NEVOA) impacto(h.x, h.y, UltsDoHeroi.RAIO_DA_AURA, Visual.AURA)
     }
 
     companion object {

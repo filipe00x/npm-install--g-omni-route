@@ -88,9 +88,9 @@ internal object EfeitosDasClasses {
             },
 
             // ---- Guardião ----
-            "Golpe de Escudo" to e(FISICO, perto(INVESTIDA)) { no(100f, Visual.ESTOURO_MIUDO, 15f) { m, _ -> atordoar(m, 1f) } },
+            "Golpe de Escudo" to e(FISICO, perto(INVESTIDA)) { no(100f, Visual.BROQUEL, 15f) { m, _ -> atordoar(m, 1f) } },
             "Carga de Escudo" to e(FISICO, longe(INVESTIDA, ate = 90f)) {
-                avancar(80f, 94f, 24f, Visual.AVANCO, alem = 0f) { m, d ->
+                avancar(80f, 94f, 24f, Visual.ESCUDADA, alem = 0f) { m, d ->
                     empurrar(m, h.x, h.y, 30f, d)
                     atordoar(m, 1f)
                 }
@@ -141,7 +141,7 @@ internal object EfeitosDasClasses {
             },
             "Rolamento com Rede" to e(FISICO, longe(RECUO, ate = 85f)) {
                 recuar(45f)
-                cai(40f, px, py, 20f, 0.4f, Visual.REDE, Visual.ESTOURO_MIUDO, daMao = true) { m, _ -> prender(m, 2f) }
+                cai(40f, px, py, 20f, 0.4f, Visual.REDE, Visual.MALHA, daMao = true) { m, _ -> prender(m, 2f) }
             },
             "Tiro na Fraqueza" to e(FISICO, longe(TIRO)) { tiro(if ((alvo?.marcado ?: 0f) > 0f) 250f else 150f, Visual.VIROTE_MIUDO, 480f) },
             "Campo Minado" to e(FOGO, emMim(ARMAR, Uso.DEFESA)) {
@@ -259,7 +259,7 @@ internal object EfeitosDasClasses {
                 for ((i, m) in repartidos(3, 90f).withIndex()) depois(i * 0.07f) { tiro(60f, Visual.SETA, 280f, m) }
             },
             "Medo" to e(TREVAS, emVolta(GRITO, 46f)) {
-                onda(h.x, h.y, 46f, Visual.GRITO, duracao = 0.24f, resto = 0f) { m ->
+                onda(h.x, h.y, 46f, Visual.ASSOMBRO, duracao = 0.24f, resto = 0f) { m ->
                     marcar(m, 2f, 0.2f)
                     assustar(m, 2f)
                 }

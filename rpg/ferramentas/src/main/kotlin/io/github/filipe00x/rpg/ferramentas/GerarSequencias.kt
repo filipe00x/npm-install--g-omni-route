@@ -168,12 +168,13 @@ internal fun gerarHabilidadesNaLuta(destino: File, pedidos: List<String>, salvar
             val b = tela.batalha
             val h = b.heroi
             val alvo = b.inimigos.first()
+            for (m in b.inimigos) m.amansar()
             h.vida = h.vidaMax / 2
             val perto = h.ataque.alcance.coerceAtMost(60f) * 0.8f + alvo.raio
             repeat(36) { passo(tela, Comando(dx = if (abs(alvo.x - h.x) > perto) 1f else 0f, alvo = alvo)) }
             // Espera o golpe normal acabar, para a fila só ter a habilidade.
             var espera = 0
-            while (b.golpeDoHeroi != null && espera++ < 40) passo(tela, Comando(dx = -0.01f, alvo = alvo))
+            while (b.golpeDoHeroi != null && espera < 40) passo(tela, Comando(dx = if (espera++ % 2 == 0) -0.01f else 0.01f, alvo = alvo))
             val meioX = (h.x + alvo.x) / 2f + 4f
             val meioY = h.y - 12f
             var i = 0

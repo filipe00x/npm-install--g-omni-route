@@ -106,10 +106,11 @@ class TelaHabilidades(
                 ult.nome, IconesDasHabilidades.de(ult), "ULT · ENERGIA", ult.descricao, liberada = true, emUso = true,
                 origem = "DA ARMA",
                 ficha = listOf(
+                    Dado("POR SEGUNDO", "+${Energia.POR_SEGUNDO}"),
                     Dado("POR GOLPE", "+${Energia.POR_GOLPE}"),
                     Dado("POR HABILIDADE", "+${Energia.POR_HABILIDADE}"),
                     Dado("POR ESQUIVA", "+${Energia.POR_DESVIO}"),
-                    Dado("POR DANO SOFRIDO", "+1 A CADA ${Energia.VIDA_POR_PONTO}% DA VIDA"),
+                    Dado("POR ${Energia.VIDA_POR_PONTO}% DE VIDA PERDIDA", "+1"),
                 ),
             ),
         )

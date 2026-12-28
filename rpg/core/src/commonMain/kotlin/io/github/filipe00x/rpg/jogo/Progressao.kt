@@ -163,7 +163,7 @@ object Progressao {
     /** A chance de crítico do equipamento, de 0 a 1. */
     fun critico(eq: Atributos): Float = (eq[Atributo.CRITICO] / 100f).coerceIn(0f, 0.6f)
 
-    /** Os segundos para uma carga da esquiva voltar: 3,5 s, menos a esquiva do equipamento em %, no mínimo 2 s. */
+    /** Os segundos para uma carga da esquiva voltar: 1 s, menos a esquiva do equipamento em %, no mínimo 0,6 s. */
     fun recargaDaEsquiva(eq: Atributos): Float =
         (Esquiva.RECARGA * (1f - eq[Atributo.ESQUIVA] / 100f)).coerceIn(Esquiva.RECARGA_MINIMA, Esquiva.RECARGA)
 

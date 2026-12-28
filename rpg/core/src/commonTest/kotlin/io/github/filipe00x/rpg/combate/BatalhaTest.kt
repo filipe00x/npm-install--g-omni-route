@@ -56,14 +56,47 @@ class BatalhaTest {
         // O javali marca a investida no chão, em linha reta até o herói; ele espera o último instante.
         passarAte(b) { javali.estado == Estado.PREPARANDO && javali.faltaParaOGolpe <= 0.15f }
         assertTrue(javali.aviso()!!.dentro(b.heroi.x, b.heroi.y))
+        val antes = b.heroi.energia
         b.passo(Batalha.PASSO, Comando(0f, 1f, esquivar = true))
         assertTrue(b.lento > 0f, "a esquiva perfeita deixa o mundo lento")
         assertTrue(b.heroi.critico, "e o próximo golpe é crítico")
-        assertEquals(Esquiva.ENERGIA_PERFEITA, b.heroi.energia)
+        // O segundo de luta que fechou neste passo também pode dar o ponto dele.
+        assertTrue(b.heroi.energia - antes in Esquiva.ENERGIA_PERFEITA..Esquiva.ENERGIA_PERFEITA + Energia.POR_SEGUNDO)
         assertTrue(b.efeitos.any { it is Efeito.Numero && it.texto == "PERFEITA!" })
         // A investida passa direto por onde ele estava.
         passarAte(b) { javali.estado == Estado.DESCANSANDO }
         assertEquals(b.heroi.vidaMax, b.heroi.vida)
+    }
+
+    /** Com 5 esquivas dá para ir e voltar dentro da mesma área; a energia do desvio só vem na primeira. */
+    @Test
+    fun oMesmoGolpeSoDaAEnergiaDoDesvioUmaVez() {
+        val javali = Inimigo(Especie.JAVALI, meio(2), meio(2))
+        val b = Batalha(mapa(campoAberto), heroi(meio(7), meio(2)), listOf(javali))
+        passarAte(b) { javali.estado == Estado.PREPARANDO }
+        assertTrue(javali.faltaParaOGolpe > Esquiva.JANELA_PERFEITA)
+        val antes = b.heroi.energia
+        var esquivas = 0
+        // Para a frente e para trás, sem sair da linha da investida.
+        while (esquivas < 3 && javali.faltaParaOGolpe > Esquiva.JANELA_PERFEITA) {
+            if (b.heroi.arrancada <= 0f && javali.aviso()!!.dentro(b.heroi.x, b.heroi.y)) {
+                b.passo(Batalha.PASSO, Comando(if (esquivas % 2 == 0) -1f else 1f, 0f, esquivar = true))
+                esquivas++
+            } else {
+                b.passo(Batalha.PASSO)
+            }
+        }
+        assertTrue(esquivas >= 2, "só esquivou $esquivas vez(es)")
+        assertTrue(b.heroi.energia - antes in Energia.POR_DESVIO..Energia.POR_DESVIO + 2 * Energia.POR_SEGUNDO, "ganhou ${b.heroi.energia - antes}")
+    }
+
+    /** A barra da ult enche sozinha com o tempo, mesmo sem acertar nada. */
+    @Test
+    fun aBarraDaUltEncheComOTempoDeLuta() {
+        val longe = Inimigo(Especie.JAVALI, meio(2), meio(2), dormindo = true)
+        val b = Batalha(mapa(campoAberto), heroi(meio(7), meio(2)), listOf(longe))
+        while (b.tempo < 10f) b.passo(Batalha.PASSO, Comando(1f, 0f))
+        assertTrue(b.heroi.energia >= 9 * Energia.POR_SEGUNDO, "em 10 s: ${b.heroi.energia}")
     }
 
     @Test

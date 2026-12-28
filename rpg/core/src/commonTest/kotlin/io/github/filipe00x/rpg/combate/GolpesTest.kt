@@ -44,8 +44,9 @@ class GolpesTest {
     private fun heroi(x: Float, y: Float) = Lutador("Teste", 5, TipoDeArma.ESPADA, vidaMax = 400, magiaMax = 15, x = x, y = y)
 
     /**
-     * No Vale, cada pote tem uma ficha: com dois javalis, dois corvos e dois diabretes, nunca há mais de um
-     * golpe de cada pote ao mesmo tempo, o pote sempre bate com quem segura a ficha e, no fim, todas voltam.
+     * No Vale, cada pote tem uma ficha: com dois javalis, dois corvos e um diabrete, nunca há mais de um golpe de
+     * cada pote ao mesmo tempo, o pote sempre bate com quem segura a ficha e, no fim, todas voltam. Só quando
+     * morrem todos os que usavam um pote é que a ficha dele passa para o pote leve.
      */
     @Test
     fun nuncaHaMaisAtacantesQueFichas() {
@@ -64,11 +65,13 @@ class GolpesTest {
         )
         val piloto = Piloto(perfil = PerfilDoPiloto.MEDIO, semente = 5)
         var esperaram = false
+        fun alguemUsa(f: FichaDeAtaque) = b.inimigos.any { m -> m.vivo && m.especie.papel != Papel.LACAIO && m.especie.golpes.any { it.ficha == f } }
         while (!b.acabou && b.tempo < 120f) {
             b.passo(Batalha.PASSO, piloto.comando(b))
             for (f in FichaDeAtaque.entries) {
                 val comFicha = b.inimigos.count { it.vivo && it.ficha == f }
-                assertTrue(comFicha <= Ritmo.VALE.fichas(f), "$comFicha monstros com a ficha $f em ${b.tempo} s")
+                val emprestadas = if (f != FichaDeAtaque.LEVE) 0 else listOf(FichaDeAtaque.PESADA, FichaDeAtaque.TIRO).count { !alguemUsa(it) }
+                assertTrue(comFicha <= Ritmo.VALE.fichas(f) + emprestadas, "$comFicha monstros com a ficha $f em ${b.tempo} s")
                 assertEquals(comFicha, b.fichasEmUso(f), "o pote $f não bate em ${b.tempo} s")
             }
             for (m in b.inimigos) {

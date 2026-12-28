@@ -32,6 +32,10 @@ internal abstract class Lances(val u: UltsDoHeroi, val elemento: Elemento) {
     /** O impacto pisca a vista inteira (só o da ult). */
     protected open val pisca: Boolean get() = true
 
+    /** Qual golpe da sequência está saindo, e quantos ela tem. */
+    protected open val vez: Int get() = 0
+    protected open val vezes: Int get() = 1
+
     /** O nome do reforço sobe em cima do herói (nas habilidades, o nome delas já aparece). */
     protected open val anuncia: Boolean get() = true
 
@@ -56,7 +60,7 @@ internal abstract class Lances(val u: UltsDoHeroi, val elemento: Elemento) {
         velocidade: Float = 0f,
         elemento: Elemento = this.elemento,
     ) {
-        b.efeitos += ImpactoDaUlt(x, y, raio, elemento, visual, forte, angulo, abertura, comprimento, largura, velocidade, pisca)
+        b.efeitos += ImpactoDaUlt(x, y, raio, elemento, visual, forte, angulo, abertura, comprimento, largura, velocidade, pisca, vez, vezes)
     }
 
     /** O impacto miúdo de um golpe que acerta (cada flecha, cada corte da dança, cada mordida). */

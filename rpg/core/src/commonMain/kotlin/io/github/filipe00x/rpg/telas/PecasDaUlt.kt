@@ -49,7 +49,13 @@ internal class MesaDaUlt(val batalha: Batalha, val cores: IntArray, val alturaDo
     val vista = VistaDaUlt()
     val impactos = ImpactosDaUlt({ tons(it) }, { batalha.relogio })
 
-    fun tons(e: Elemento) = if (e == Elemento.FISICO || e == u.ult.elemento) cores else CoresDaUlt.de(e)
+    /** As cores do aço desta arma, para as habilidades físicas de quem tem a ult de um elemento. */
+    private val doAco: IntArray by lazy { if (u.ult.elemento == Elemento.FISICO) cores else CoresDaUlt.daUlt(u.arma, Elemento.FISICO) }
+
+    fun tons(e: Elemento) = if (e == u.ult.elemento) cores else if (e == Elemento.FISICO) doAco else CoresDaUlt.de(e)
+
+    /** Os pedaços que cada elemento solta; o forcado, em vez de faíscas, solta palha. */
+    fun graoDe(e: Elemento): Grao = if (e == Elemento.FISICO && u.arma == Arma.FORCADO) Grao.PALHA else Grao.de(e)
 
     /** Segundos de luta desde o disparo, no mesmo tempo das peças (que para nas pancadas). */
     val desde: Float get() = if (u.soltouEm >= 0f) batalha.tempo - u.soltouNoTempo else 99f
@@ -94,9 +100,13 @@ internal class PecasDaUlt(private val m: MesaDaUlt) {
     private val vista get() = m.vista
     private val impactos get() = m.impactos
 
+    /** As peças das habilidades, que têm desenho próprio e tamanho menor. */
+    val miudas = HabilidadesNaTela(m, this)
+
     // ---- Rente ao chão ------------------------------------------------------------------------------------
 
     fun noChao(p: Pincel, peca: PecaDaUlt) {
+        if (peca.visual.daHabilidade) return miudas.noChao(p, peca)
         when (peca) {
             is ZonaDaUlt -> zonaNoChao(p, peca)
             is QuedaDaUlt -> if (!peca.caiu) alvoDaQueda(p, peca)
@@ -198,7 +208,7 @@ internal class PecasDaUlt(private val m: MesaDaUlt) {
     }
 
     /** Uma fenda de lava que corre no [angulo] até [ate] px: a beira escura, a lava e o fio branco que anda. */
-    private fun fenda(p: Pincel, x0: Float, y0: Float, angulo: Float, ate: Float, cs: IntArray, forca: Float, semente: Int) {
+    fun fenda(p: Pincel, x0: Float, y0: Float, angulo: Float, ate: Float, cs: IntArray, forca: Float, semente: Int) {
         if (ate < 2f || forca <= 0.02f) return
         val ux = cos(angulo)
         val uy = sin(angulo)
@@ -232,6 +242,7 @@ internal class PecasDaUlt(private val m: MesaDaUlt) {
     // ---- Por cima de todos --------------------------------------------------------------------------------
 
     fun porCima(p: Pincel, peca: PecaDaUlt) {
+        if (peca.visual.daHabilidade) return miudas.porCima(p, peca)
         when (peca) {
             is OndaDaUlt -> onda(p, peca)
             is FaixaDaUlt -> faixa(p, peca)
@@ -810,6 +821,7 @@ internal class PecasDaUlt(private val m: MesaDaUlt) {
 
     /** O que cada peça acende em volta, com o mundo escuro. */
     fun luz(l: CamadaDeLuz, peca: PecaDaUlt) {
+        if (peca.visual.daHabilidade) return miudas.luz(l, peca)
         val cs = m.tons(peca.elemento)
         when (peca) {
             is FaixaDaUlt -> l.luz(peca.xEm(peca.frente), peca.yEm(peca.frente) - 6f, 46f, cs[4], sobra(peca), 0.3f)

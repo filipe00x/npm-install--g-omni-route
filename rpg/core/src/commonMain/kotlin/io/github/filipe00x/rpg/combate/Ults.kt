@@ -120,8 +120,15 @@ enum class Visual(val daHabilidade: Boolean = false) {
     TALHO(true), CRUZ(true), RODA(true), GARRA(true), PISAO(true), SOPRO(true), GRITO(true), ESTOURO_MIUDO(true), BROTA(true),
     CLARAO(true), BOCA(true),
 
+    // As que têm um desenho só delas
+    CAUDA(true), GONGO(true), FACHO(true), LOTUS(true), CONCHA(true), POLVORA(true), NASCENTE(true), VENTO_DE_PENAS(true),
+    ASA_DE_FOGO(true), ASSOMBRO(true), BROQUEL(true), ROSEIRA(true), PALHEIRO(true), MALHA(true), BOLA_CAIDA(true),
+
     // As retas
-    ESTOQUE(true), JATO(true), LUA_QUE_CORRE(true), FENDA_VIVA(true), GIRA_E_VOLTA(true), BANDO(true), MARE(true), AVANCO(true),
+    ESTOQUE(true), JATO(true), LUA_QUE_CORRE(true), FENDA_VIVA(true), GIRA_E_VOLTA(true), BANDO(true), MARE(true),
+
+    // O que leva o herói
+    AVANCO(true), ESCUDADA(true), CARRO_DO_SOL(true), PULO(true),
 
     // O que voa
     FLECHA_MIUDA(true), VIROTE_MIUDO(true), FACA_MIUDA(true), BOLA(true), LASCA(true), BOLHA(true), FOLHA(true), CORVO_MIUDO(true),
@@ -379,7 +386,7 @@ class ProjetilDaUlt internal constructor(
     alvo: Inimigo?,
     val paraX: Float,
     val paraY: Float,
-    private val velocidade: Float,
+    val velocidade: Float,
     visual: Visual,
     elemento: Elemento,
     private val aoChegar: (Inimigo?) -> Unit,
@@ -757,6 +764,9 @@ class ImpactoDaUlt internal constructor(
     val velocidade: Float = 0f,
     /** A vista inteira pisca com ele (o impacto principal da ult; as habilidades não piscam). */
     val pisca: Boolean = true,
+    /** Nas habilidades de vários golpes: qual deles é este, a partir de 0, e quantos são. */
+    val vez: Int = 0,
+    val vezes: Int = 1,
 ) : Efeito(x, y, (if (forte) SHOW_DO_IMPACTO else DEPOIS_DO_IMPACTO) + (if (velocidade > 0f) comprimento / velocidade else 0f)) {
     /** Segundos até a ponta da faixa chegar ao fim (0 nas outras formas). */
     val corre: Float get() = if (velocidade > 0f) comprimento / velocidade else 0f

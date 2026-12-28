@@ -1,6 +1,7 @@
 package io.github.filipe00x.rpg.telas
 
 import io.github.filipe00x.rpg.arte.Paleta
+import io.github.filipe00x.rpg.combate.Elemento
 import io.github.filipe00x.rpg.combate.Reforco
 import io.github.filipe00x.rpg.combate.UltsDoHeroi
 import io.github.filipe00x.rpg.gfx.CamadaDeLuz
@@ -50,7 +51,10 @@ internal class ReforcosDaUlt(private val m: MesaDaUlt) {
         Reforco.MIRA_DO_DRAGAO -> CoresDaUlt.FOGO
         Reforco.MURALHA -> CoresDaUlt.LUA
         Reforco.CASCA -> CoresDaUlt.NATUREZA
-        Reforco.COURACA, Reforco.CORVOS -> CoresDaUlt.TREVAS
+        Reforco.COURACA, Reforco.CORVOS, Reforco.SOMBRA, Reforco.NEVOA -> CoresDaUlt.TREVAS
+        Reforco.GRITO -> CoresDaUlt.SANGUE
+        Reforco.PRECE -> CoresDaUlt.LUZ
+        Reforco.GUARDA_ALTA, Reforco.LANCAS, Reforco.FORTALEZA -> m.tons(Elemento.FISICO)
         else -> m.cores
     }
 
@@ -71,6 +75,15 @@ internal class ReforcosDaUlt(private val m: MesaDaUlt) {
                 Reforco.COURACA -> Colossos.chamas(p, hx, hy + 4f, 15f * k, 40f * k, relogio * 0.8f, cs, 2)
                 Reforco.CASCA -> raizes(p, hx, hy, cs, k, atras = true)
                 Reforco.MILAGRE -> Cinema.circulo(p, hx.roundToInt(), h.y.roundToInt(), 15f, ACH, relogio, k * 0.6f, Cor.comAlfa(cs[4], 170), Cor.comAlfa(cs[3], 120), 8)
+                // A raiva do grito de guerra: labaredas vermelhas, baixas, que não tapam a luta.
+                Reforco.GRITO -> p.brilhando(0.2f) { Colossos.chamas(p, hx, hy + 3f, 12f * k, 25f * k, relogio * 1.1f, cs, 4) }
+                Reforco.PRECE -> {
+                    Colossos.fachos(p, hx, hy - 12f, 5f, 27f * k, 9, relogio * 0.7f, Cor.comAlfa(cs[3], 105))
+                    Cinema.circulo(p, hx.roundToInt(), h.y.roundToInt(), 16f, ACH, relogio, k, Cor.comAlfa(cs[4], 200), Cor.comAlfa(cs[3], 140), 5)
+                }
+                Reforco.SOMBRA -> p.brilhando(0f) { Colossos.chamas(p, hx, hy + 4f, 12f * k, 27f * k, relogio * 0.6f, cs, 6) }
+                Reforco.NEVOA -> nevoa(p, hx, hy, cs, k, atras = true)
+                Reforco.FORTALEZA -> muro(p, k, atras = true)
                 else -> Unit
             }
             roda(p, r, hx, hy, cs, k, atras = true)
@@ -126,6 +139,12 @@ internal class ReforcosDaUlt(private val m: MesaDaUlt) {
                 }
                 Reforco.PEROLA -> perola(p, cs, k)
                 Reforco.SUMIDO -> Gigantes.poeirao(p, h.x, h.y, 13f, (relogio * 1.1f) % 0.6f, 0.6f, FUMACA, (relogio * 1.1f / 0.6f).toInt(), 6)
+                Reforco.GUARDA_ALTA -> guarda(p, hx, hy, cs, k)
+                Reforco.GRITO -> p.brilhando(0.2f) { Colossos.chamas(p, hx, hy + 5f, 11f * k, 7f * k, relogio, cs, 12) }
+                Reforco.PRECE -> sobem(p, Grao.LUZ, hx, hy, cs, k, 9)
+                Reforco.SOMBRA -> p.brilhando(0f) { sobem(p, Grao.SOMBRA, hx, hy, cs, k, 8) }
+                Reforco.NEVOA -> nevoa(p, hx, hy, cs, k, atras = false)
+                Reforco.FORTALEZA -> muro(p, k, atras = false)
                 else -> Unit
             }
             roda(p, r, hx, hy, cs, k, atras = false)
@@ -144,6 +163,7 @@ internal class ReforcosDaUlt(private val m: MesaDaUlt) {
             Reforco.COURACA -> 7 to -2.2f
             Reforco.CORVOS -> 6 to 2.4f
             Reforco.CASCA -> 6 to 1.4f
+            Reforco.LANCAS -> 7 to 0f
             else -> return
         }
         val ataca = if (r == Reforco.CORVOS) u.corvoEm?.takeIf { it.vivo && u.corvoHa < 0.25f } else null
@@ -154,6 +174,13 @@ internal class ReforcosDaUlt(private val m: MesaDaUlt) {
             val c = cos(a)
             when (r) {
                 Reforco.RIPOSTA -> Gigantes.arma(p, u.arma, cs, hx + c * 25f * k, hy + 2f + s * 11f, c * 0.25f, 0.33f * k, c > 0f)
+                // As lanças cravadas em volta, de ponta para fora.
+                Reforco.LANCAS -> p.brilhando(0f) {
+                    val x = h.x + c * 15f
+                    val y = h.y + s * 11f
+                    Gigantes.arma(p, u.arma, cs, x, y + 2f, c * 0.95f, 0.29f * k, c > 0f)
+                    p.pontoApagado(x.roundToInt(), y.roundToInt() + 3, Cor.comAlfa(Paleta.PRETO, 130))
+                }
                 Reforco.BASTIAO, Reforco.MURALHA -> Gigantes.escudo(p, u.arma, cs, hx + c * 25f * k, hy - 10f + s * 10f, (if (r == Reforco.BASTIAO) 0.42f else 0.4f) * k)
                 Reforco.ESPELHO, Reforco.COURACA -> Colossos.escama(
                     p, hx + c * 21f * k, hy - 12f + s * 8f + 9f * sin(i * 2.3f), 4.2f, cs, (i + (relogio * 10f).toInt()) % n == 0,
@@ -176,6 +203,54 @@ internal class ReforcosDaUlt(private val m: MesaDaUlt) {
                     Colossos.corvo(p, x, y, if (s > 0f) -1f else 1f, sin(relogio * 20f + i * 1.3f), 0.34f, m.negro, k)
                 }
             }
+        }
+    }
+
+    /** A guarda alta: o arco de aço na frente do herói, com o brilho que corre por ele. */
+    private fun guarda(p: Pincel, hx: Float, hy: Float, cs: IntArray, k: Float) = p.brilhando(0f) {
+        val a = if (m.lado > 0f) 0f else PI.toFloat()
+        val r = 17f + sin(relogio * 7f)
+        for (i in 0..1) p.arco(hx + m.lado * 2f, hy - 11f, r - i * 4f, (r - i * 4f) * 1.12f, (if (i == 0) 3.6f else 1.6f) * k, a, 1.05f, cs[if (i == 0) 3 else 4])
+        val f = (relogio * 1.4f) % 1f
+        val b = a + m.lado * (f * 2f - 1f) * 0.9f
+        Cinema.estrela(p, (hx + m.lado * 2f + cos(b) * r).roundToInt(), (hy - 11f + sin(b) * r * 1.12f).roundToInt(), 3, cs[4])
+    }
+
+    /** A fortaleza: um anel de ameias de pedra que sobe do chão em volta do herói. */
+    private fun muro(p: Pincel, k: Float, atras: Boolean) = p.brilhando(0f) {
+        val n = 10
+        val lugares = (0 until n).map { it * Cinema.VOLTA / n + 0.31f }.filter { (sin(it) < 0f) == atras }.sortedBy { sin(it) }
+        for (a in lugares) {
+            val x = (h.x + cos(a) * 17f).roundToInt()
+            val y = (h.y + sin(a) * 12f).roundToInt() + 2
+            val alto = (11f * k).roundToInt()
+            if (alto < 2) continue
+            p.retangulo(x - 4, y - alto, 9, alto, Gigantes.PEDRA_FUNDA)
+            p.retangulo(x - 3, y - alto + 1, 7, alto - 2, Gigantes.PEDRA)
+            p.retangulo(x - 3, y - alto + 1, 7, 2, Gigantes.PEDRA_CLARA)
+            if (alto > 7) p.linhaH(x - 3, y - alto / 2 + 1, 7, Gigantes.PEDRA_FUNDA)
+            if (alto > 7) p.ponto(x, y - alto / 2 + 2, Gigantes.PEDRA_FUNDA)
+        }
+    }
+
+    /** A névoa em que o herói vira: bolotas que dão a volta nele, umas atrás, outras na frente. */
+    private fun nevoa(p: Pincel, hx: Float, hy: Float, cs: IntArray, k: Float, atras: Boolean) = p.brilhando(0f) {
+        bolotas.limpar()
+        for (i in 0 until 13) {
+            val a = i * Cinema.VOLTA * 0.382f + relogio * 1.6f
+            if ((sin(a) < 0f) != atras) continue
+            val d = 6f + 9f * Cinema.sorte(i, 3)
+            bolotas.por(hx + cos(a) * d, hy - 4f - 17f * Cinema.sorte(i, 4) + sin(a) * 5f, (5f + 3.4f * Cinema.sorte(i, 5) + sin(relogio * 4f + i)) * k, 0.5f)
+        }
+        bolotas.pintar(p, intArrayOf(cs[1], cs[1], cs[2], cs[2], cs[3]), alfa = if (atras) 0.85f else 0.62f, volume = 0.4f)
+    }
+
+    /** Pedaços de luz ou de sombra que sobem em volta do herói. */
+    private fun sobem(p: Pincel, g: Grao, hx: Float, hy: Float, cs: IntArray, k: Float, quantos: Int) {
+        for (i in 0 until quantos) {
+            val f = (relogio * 0.9f + Cinema.sorte(i, 7)) % 1f
+            val a = Cinema.sorte(i, 8) * Cinema.VOLTA
+            Pedacos.um(p, g, hx + cos(a) * 14f + sin(f * 6f + i) * 1.6f, hy + sin(a) * 8f - 30f * f, 0f, -1f, max(f, 1f - k), i, cs, 0.8f)
         }
     }
 
@@ -231,11 +306,13 @@ internal class ReforcosDaUlt(private val m: MesaDaUlt) {
         acesos { r, cs, k, _ ->
             when (r) {
                 Reforco.PEROLA -> l.luz(u.perolaX, u.perolaY - 8f, 40f, cs[4], 0.8f * k, 0.35f)
-                Reforco.SUMIDO, Reforco.MILAGRE, Reforco.GUARDA -> Unit
+                Reforco.SUMIDO, Reforco.MILAGRE, Reforco.GUARDA, Reforco.GUARDA_ALTA, Reforco.LANCAS, Reforco.FORTALEZA, Reforco.SOMBRA, Reforco.NEVOA, Reforco.GRITO -> Unit
                 else -> l.luz(h.x, h.y - 12f, 46f + 4f * abs(sin(relogio * 8f)), cs[3], 0.7f * k, max(0.12f, 0.24f * k))
             }
         }
     }
+
+    private val bolotas = Bolotas(14)
 
     private companion object {
         const val ACH = 0.7f

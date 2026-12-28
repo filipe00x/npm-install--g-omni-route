@@ -4,6 +4,7 @@ import io.github.filipe00x.rpg.arte.Arma
 import io.github.filipe00x.rpg.arte.TipoDeArma
 import io.github.filipe00x.rpg.combate.Batalha
 import io.github.filipe00x.rpg.combate.Energia
+import io.github.filipe00x.rpg.combate.Esquiva
 import io.github.filipe00x.rpg.combate.Habilidades
 
 /**
@@ -38,7 +39,7 @@ fun documentoDasHabilidades(): String = buildString {
             listOf("**Forte**", "Da arma: cada uma tem a sua (ou 1 das 3 fortes da classe)", "Recarga de ${recargas(fortes)}"),
             listOf("**Ult**", "Da arma: cada uma tem a sua", "Barra de energia"),
             listOf("**Ativa do peito**", "Da peça de peito (veja [EQUIPAMENTO.md](EQUIPAMENTO.md))", "Recarga da habilidade"),
-            listOf("**Esquiva**", "Todos têm", "Recarga curta"),
+            listOf("**Esquiva**", "Todos têm", "${Esquiva.CARGAS} cargas; cada uma volta em ${Esquiva.RECARGA.toInt()} s"),
             listOf("**Poção**", "Da bolsa", "Uma por vez, enquanto houver"),
         ),
     )
@@ -55,15 +56,16 @@ fun documentoDasHabilidades(): String = buildString {
     tabela(
         listOf("O que acontece", "Energia"),
         listOf(
-            listOf("Cada ${Energia.GOLPES_POR_PONTO} golpes que acertam", "+${Energia.POR_GOLPE}"),
+            listOf("Cada segundo de luta", "+${Energia.POR_SEGUNDO}"),
+            listOf("Cada golpe normal que acerta", "+${Energia.POR_GOLPE}"),
             listOf("Cada monstro que uma habilidade acerta, até ${Energia.ALVOS_DA_HABILIDADE} por uso", "+${Energia.POR_HABILIDADE}"),
-            listOf("Um ataque marcado no chão de que o herói escapa, saindo da área ou com a esquiva", "+${Energia.POR_DESVIO}"),
+            listOf("Um ataque marcado no chão de que o herói escapa com a esquiva (na hora certa, a perfeita)", "+${Energia.POR_DESVIO} (+${Esquiva.ENERGIA_PERFEITA})"),
             listOf("Dano sofrido", "+1 a cada ${Energia.VIDA_POR_PONTO}% da vida máxima"),
         ),
     )
     linha()
-    val exemplo = Energia.ganho(golpes = 45, habilidades = 9, desvios = 3, vidaPerdidaPorCento = 30)
-    linha("Numa luta de uns 45 s, com 45 golpes, 9 habilidades que acertam, 3 desvios e 30% da vida perdida, o herói ganha $exemplo de energia: mais ou menos uma ult por luta.")
+    val exemplo = Energia.ganho(segundos = 40, golpes = 60, habilidades = 12, desvios = 6, vidaPerdidaPorCento = 40)
+    linha("Numa luta de uns 40 s, com 60 golpes, 12 monstros acertados por habilidades, 6 desvios e 40% da vida perdida, o herói ganha $exemplo de energia: duas ults por luta, quase três.")
     linha()
 
     linha("## As $daArma habilidades das armas")

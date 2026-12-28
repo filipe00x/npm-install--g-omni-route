@@ -115,7 +115,8 @@ class GolpeDoMonstro(
 
 /**
  * O ritmo de uma região: quantas fichas cada pote tem e quanto o preparo dos golpes marcados é multiplicado.
- * No começo do jogo as marcas duram mais e só um monstro ataca de cada vez; no fim, vêm mais juntos.
+ * No Vale as marcas duram mais e só um golpe pesado vem de cada vez; do Bosque em diante podem vir dois, um
+ * logo depois do outro (o herói tem cinco esquivas para isso), e no fim do jogo vêm mais juntos.
  */
 class Ritmo(val pesadas: Int, val leves: Int, val tiros: Int, val preparo: Float) {
     /** Quantas fichas o pote tem. */
@@ -130,15 +131,15 @@ class Ritmo(val pesadas: Int, val leves: Int, val tiros: Int, val preparo: Float
         val LIVRE = Ritmo(99, 99, 99, 1f)
 
         val VALE = Ritmo(1, 1, 1, 1.2f)
-        val BOSQUE = Ritmo(1, 2, 1, 1.1f)
+        val BOSQUE = Ritmo(2, 2, 1, 1.1f)
 
         /** O ritmo das lutas da [regiao]. */
         fun da(regiao: Regiao): Ritmo = when (regiao.numero) {
             1 -> VALE
             2 -> BOSQUE
-            3, 4, 5 -> Ritmo(1, 2, 2, 1f)
-            6, 7, 8 -> Ritmo(2, 2, 2, 0.95f)
-            else -> Ritmo(2, 3, 2, 0.9f)
+            3, 4, 5 -> Ritmo(2, 2, 2, 1f)
+            6, 7, 8 -> Ritmo(2, 3, 2, 0.95f)
+            else -> Ritmo(3, 3, 2, 0.9f)
         }
     }
 }

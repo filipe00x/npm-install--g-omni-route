@@ -104,7 +104,7 @@ internal const val PAINEL_DA_LUTA = 158
  *
  * O herói anda com o direcional (no relógio, tocando no chão) e ataca sozinho o monstro mais perto, ou o
  * que o jogador tocar. Os botões usam a simples, a forte, a ult (com a barra de energia na borda), a
- * esquiva (com 2 cargas), a habilidade do peito ([peito], só com uma armadura no peito) e a poção.
+ * esquiva (com 5 cargas), a habilidade do peito ([peito], só com uma armadura no peito) e a poção.
  */
 class TelaLuta(
     val batalha: Batalha,
@@ -903,6 +903,11 @@ class TelaLuta(
         if (g != null) p.brilhando(luzDoRastro) { lutador.rastro(p, x, y, atras = false) }
         lutador.frasco(p, pose, x, y)
         if (g != null && batalha.golpeQuadro >= 0) p.brilhando(if (h.ataque.acende) BRILHO_DOS_GOLPES else 0f) { golpesNaTela.naMao(p, g, pose, x, y) }
+        batalha.habilidades.atual?.let { a ->
+            val e = a.coreografia.elemento
+            p.brilhando(Pedacos.luzDe(e) * 0.5f) { lutador.rastroDaHabilidade(p, a, x, y, ultsNaTela.tons(e)) }
+            ultsNaTela.naArma(p, a, lutador.fonte(a, pose, x, y))
+        }
         when (esconderijo) {
             Solo.TRIGO -> trigoNaFrente(p, x, y)
             null -> if (!solto && altura + pose.pulo < 1f) pes(p, fx, hy.roundToInt(), 7)
@@ -1814,21 +1819,28 @@ class TelaLuta(
         Interface.botaoRedondo(p, cx, cy, raio, icone, fracao, ceil(falta).toInt())
     }
 
-    /** A esquiva, com as 2 cargas em cima: cheias, douradas; a que está voltando enche aos poucos. */
+    /**
+     * A esquiva, com as cargas num arco por cima do botão: cheias, douradas; a que está voltando enche aos poucos
+     * e, quando chega, pisca branca.
+     */
     private fun esquiva(p: Pincel, cx: Int, cy: Int, raio: Int) {
         val e = h.esquiva
         val semCarga = e.cargas == 0
-        Interface.botaoRedondo(p, cx, cy, raio, Interface.ESQUIVA, if (semCarga) e.falta / Esquiva.RECARGA else 0f, ceil(e.falta).toInt(), destaque = true)
+        val volta = if (e.falta > 0f) 1f - e.falta / e.recarga else 0f
+        Interface.botaoRedondo(p, cx, cy, raio, Interface.ESQUIVA, if (semCarga) 1f - volta else 0f, ceil(e.falta).toInt(), destaque = true)
+        val longe = raio + 4f
+        val passo = ESPACO_DAS_CARGAS / longe
+        val acabouDeVoltar = e.falta > 0f && e.recarga - e.falta < BRILHO_DA_CARGA
         for (i in 0 until Esquiva.CARGAS) {
-            val x = cx - 4 + i * 8
-            val y = cy - raio - 4
-            val cheia = i < e.cargas
-            val enchendo = i == e.cargas && e.falta > 0f
+            val a = (i - (Esquiva.CARGAS - 1) / 2f) * passo
+            val x = (cx + sin(a) * longe).roundToInt()
+            val y = (cy - cos(a) * longe).roundToInt()
             p.retangulo(x - 2, y - 1, 5, 3, Paleta.PRETO)
             p.retangulo(x - 1, y - 2, 3, 5, Paleta.PRETO)
             val cor = when {
-                cheia -> Paleta.DESTAQUE
-                enchendo -> Cor.misturar(Paleta.BARRA_VAZIA, Paleta.DESTAQUE, 1f - e.falta / Esquiva.RECARGA)
+                i == e.cargas - 1 && acabouDeVoltar -> Paleta.BRANCO
+                i < e.cargas -> Paleta.DESTAQUE
+                i == e.cargas -> Cor.misturar(Paleta.BARRA_VAZIA, Paleta.DESTAQUE, volta * 0.7f)
                 else -> Paleta.BARRA_VAZIA
             }
             p.linhaH(x - 1, y, 3, cor)
@@ -2231,6 +2243,12 @@ class TelaLuta(
          */
         private const val ABERTURA_DA_ZONA = 0.3f
         private const val EXCLAMACAO = 0.5f
+
+        /** Pixels entre uma carga da esquiva e a outra, no arco por cima do botão. */
+        private const val ESPACO_DAS_CARGAS = 6.4f
+
+        /** Segundos que a carga que acabou de voltar fica branca. */
+        private const val BRILHO_DA_CARGA = 0.12f
 
         /** O herói a até [AVISO_DA_BORDA] pixels da borda: o trecho do anel a ±[TRECHO_DA_BORDA] dele pisca de vermelho. */
         private const val AVISO_DA_BORDA = 10f

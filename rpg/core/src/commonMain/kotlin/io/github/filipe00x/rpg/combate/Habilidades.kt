@@ -78,26 +78,31 @@ class Ult(
 object Energia {
     const val MAXIMA = 100
 
-    /** A cada [GOLPES_POR_PONTO] ataques normais que acertam. */
+    /** A barra também enche sozinha, um pouco por segundo de luta. */
+    const val POR_SEGUNDO = 1
+
+    /** Cada ataque normal que acerta. */
     const val POR_GOLPE = 1
-    const val GOLPES_POR_PONTO = 2
 
     /** Cada monstro que uma habilidade acerta, até [ALVOS_DA_HABILIDADE] por uso. */
-    const val POR_HABILIDADE = 2
+    const val POR_HABILIDADE = 4
     const val ALVOS_DA_HABILIDADE = 3
 
-    /** Cada esquiva que tira o herói de dentro de uma área marcada (a perfeita dá [Esquiva.ENERGIA_PERFEITA]). */
+    /**
+     * Cada golpe marcado de que a esquiva tira o herói, uma vez por golpe (a perfeita dá
+     * [Esquiva.ENERGIA_PERFEITA]).
+     */
     const val POR_DESVIO = 3
 
     /** Ganha 1 de energia a cada tantos % da vida máxima que perde. */
-    const val VIDA_POR_PONTO = 2
+    const val VIDA_POR_PONTO = 1
 
     /**
-     * Quanto a barra ganha com o que aconteceu na luta, sem passar do máximo. [habilidades] conta os monstros
-     * acertados pelas habilidades.
+     * Quanto a barra ganha com o que aconteceu em tantos [segundos] de luta, sem passar do máximo. [habilidades]
+     * conta os monstros acertados pelas habilidades.
      */
-    fun ganho(golpes: Int, habilidades: Int, desvios: Int, vidaPerdidaPorCento: Int): Int =
-        golpes / GOLPES_POR_PONTO * POR_GOLPE + habilidades * POR_HABILIDADE + desvios * POR_DESVIO +
+    fun ganho(segundos: Int, golpes: Int, habilidades: Int, desvios: Int, vidaPerdidaPorCento: Int): Int =
+        segundos * POR_SEGUNDO + golpes * POR_GOLPE + habilidades * POR_HABILIDADE + desvios * POR_DESVIO +
             vidaPerdidaPorCento / VIDA_POR_PONTO
 }
 

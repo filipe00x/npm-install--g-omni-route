@@ -18,6 +18,7 @@ import io.github.filipe00x.rpg.combate.FormaDoAtaque
 import io.github.filipe00x.rpg.combate.GestoDaLuta
 import io.github.filipe00x.rpg.combate.GolpeDoHeroi
 import io.github.filipe00x.rpg.combate.GolpesDaUlt
+import io.github.filipe00x.rpg.combate.HabilidadeEmCurso
 import io.github.filipe00x.rpg.combate.Mira
 import io.github.filipe00x.rpg.combate.SaltoDaUlt
 import io.github.filipe00x.rpg.combate.Terceiro
@@ -129,6 +130,10 @@ internal class HeroiNaLuta(private val batalha: Batalha, aparencia: Aparencia, e
         if (batalha.pulinho > 0f) return Movimentos.entrando(f, 1f - batalha.pulinho / Batalha.PULINHO)
         daUlt()?.let { return it }
         val pernas = if (correndo > 0.4f) Movimentos.correndo(f, fase, paraTras) else null
+        batalha.habilidades.atual?.let { a ->
+            val pose = daHabilidade(a)
+            return if (pernas != null && pose.pulo == 0f && pose.volta == 0f) pose.comPernasDe(pernas) else pose
+        }
         val g = batalha.golpeDoHeroi
         if (g != null && batalha.golpeQuadro >= 0) {
             val pose = doGolpe(g, quadroDe(g))
@@ -174,6 +179,53 @@ internal class HeroiNaLuta(private val batalha: Batalha, aparencia: Aparencia, e
         return ((graus.coerceIn(-ELEVACAO, ELEVACAO)) / 12f).roundToInt() * 12f
     }
 
+    // ---- As habilidades --------------------------------------------------------------------------
+
+    private var gestoFeito: GestoDaLuta? = null
+    private var movimentoDoGesto: Movimento? = null
+
+    /** A pose de um gesto no quadro [q]. */
+    private fun doGesto(gesto: GestoDaLuta, q: Float): PoseDaLuta {
+        val m = movimentoDoGesto?.takeIf { gestoFeito == gesto } ?: Movimentos.gesto(gesto, f).also {
+            movimentoDoGesto = it
+            gestoFeito = gesto
+        }
+        return m.em(q)
+    }
+
+    /** A pose da habilidade que está saindo: o gesto dela, virado para o alvo; no preparo, ele treme juntando força. */
+    private fun daHabilidade(a: HabilidadeEmCurso): PoseDaLuta =
+        if (a.preparando) Movimentos.carregando(a.gestoAgora, f, batalha.relogio) else noGesto(a, a.noGesto * 30f)
+
+    private fun noGesto(a: HabilidadeEmCurso, q: Float): PoseDaLuta {
+        val pose = doGesto(a.gestoAgora, q)
+        return if (a.gestoAgora in MIRADOS && pose.volta % 360f == 0f) pose.apontada(elevacao(a.angulo)) else pose
+    }
+
+    /**
+     * O rastro da lâmina nos gestos que cortam o ar de cima a baixo, nos tons [cs] do elemento: a habilidade tem o corte
+     * grande dela, e este é o que liga a arma a ele.
+     */
+    fun rastroDaHabilidade(p: Pincel, a: HabilidadeEmCurso, x: Int, y: Int, cs: IntArray) {
+        if (a.preparando || f == FamiliaDeArma.ARCO || f == FamiliaDeArma.BESTA || f == FamiliaDeArma.GRIMORIO) return
+        val g = a.gestoAgora
+        if (g != GestoDaLuta.CORTE && g != GestoDaLuta.REVES && g != GestoDaLuta.PANCADA && g != GestoDaLuta.CRAVAR) return
+        val c = g.contato.toFloat()
+        val q = floor(a.noGesto * 30f + 0.01f) - c
+        if (q < -1f || q > 6f) return
+        val tons = TonsDoGolpe(cs[4], cs[3], cs[2])
+        val grosso = if (corpo.duas) 4 else if (a.forte) 7 else 5
+        rastro.corte(p, x, y, h.esquerda, tons, q, noGesto(a, c - 1f), noGesto(a, c), grosso, curto = f == FamiliaDeArma.MARTELO)
+        if (corpo.duas) rastro.corte(p, x, y, h.esquerda, tons, q, noGesto(a, c - 1f), noGesto(a, c), grosso, segunda = true)
+    }
+
+    /** De onde a habilidade sai: a mão que joga, a mão livre de quem segura o livro, o arco, ou a ponta da arma. */
+    fun fonte(a: HabilidadeEmCurso, pose: PoseDaLuta, x: Int, y: Int): Pair<Int, Int> = when {
+        a.gestoAgora == GestoDaLuta.LANCAMENTO || a.gestoAgora == GestoDaLuta.ARMAR -> outraMao(pose, x, y)
+        f == FamiliaDeArma.GRIMORIO || f == FamiliaDeArma.ARCO -> outraMao(pose, x, y)
+        else -> ponta(pose, x, y)
+    }
+
     // ---- A ult -----------------------------------------------------------------------------------
 
     /** O gesto de cada ult, pela forma dela e pela arma. */
@@ -211,14 +263,15 @@ internal class HeroiNaLuta(private val batalha: Batalha, aparencia: Aparencia, e
         val desde = (t - u.soltouEm) * 30f
         for (p in u.pecas) when {
             p is SaltoDaUlt -> return if (p.visual == Visual.RECUO) Movimentos.gesto(GestoDaLuta.RECUO, f).em(GestoDaLuta.RECUO.contato + p.fracao * 4f - 1f).copy(pulo = 0f) else Movimentos.saltando(f, p.fracao)
-            p is CorridaDaUlt && !p.chegou -> return Movimentos.investindo(f, p.andou / PASSADA * 2f * PI.toFloat())
+            p is CorridaDaUlt && !p.chegou -> return if (p.visual == Visual.RECUO) doGesto(GestoDaLuta.RECUO, GestoDaLuta.RECUO.contato + 4f * p.andou / p.comprimento)
+            else Movimentos.investindo(f, p.andou / PASSADA * 2f * PI.toFloat())
             p is CadeiaDaUlt && p.teleporta -> return Movimentos.gesto(GestoDaLuta.DANCA, f).em(GestoDaLuta.DANCA.contato + (p.idade * 30f) % 9f)
-            p is GolpesDaUlt && !p.soltou -> return Movimentos.gesto(GestoDaLuta.DANCA, f).em(GestoDaLuta.DANCA.contato + (p.idade * 30f) % 9f)
+            p is GolpesDaUlt && p.prende && !p.soltou -> return Movimentos.gesto(GestoDaLuta.DANCA, f).em(GestoDaLuta.DANCA.contato + (p.idade * 30f) % 9f)
             p is CanalDaUlt -> return Movimentos.gesto(GestoDaLuta.SOPRO, f).em(GestoDaLuta.SOPRO.contato + (p.idade * 30f) % 12f)
-            p is ZonaDaUlt && p.noHeroi && p.visual == Visual.TEMPESTADE_DE_MACA -> return Movimentos.gesto(GestoDaLuta.GIRO, f).em(5f + (p.idade * 24f) % 6f)
+            p is ZonaDaUlt && p.noHeroi && (p.visual == Visual.TEMPESTADE_DE_MACA || p.visual == Visual.RODOPIO) -> return Movimentos.gesto(GestoDaLuta.GIRO, f).em(5f + (p.idade * 24f) % 6f)
         }
         // Depois de um salto, a arma está cravada no chão por um instante.
-        if (pousouHa < POUSO && desde < 90f) return Movimentos.pousando(f, pousouHa * 30f)
+        if (pousouHa < POUSO && (desde < 90f || batalha.golpeDoHeroi == null && batalha.habilidades.atual == null)) return Movimentos.pousando(f, pousouHa * 30f)
         val q = gestoDaUlt.contato + desde
         return if (desde >= 0f && q < gestoDaUlt.quadros) Movimentos.gesto(gestoDaUlt, f).em(q) else null
     }
@@ -352,6 +405,12 @@ internal class HeroiNaLuta(private val batalha: Batalha, aparencia: Aparencia, e
         private const val POUCA_VIDA = 0.2f
         private const val ELEVACAO = 60f
         private const val POEIRA = 0.3f
+
+        /** Os gestos que apontam para o alvo; os outros são para o céu, para o chão ou para o corpo dele. */
+        private val MIRADOS = setOf(
+            GestoDaLuta.CORTE, GestoDaLuta.REVES, GestoDaLuta.ESTOCADA, GestoDaLuta.TRES_ESTOCADAS, GestoDaLuta.INVESTIDA, GestoDaLuta.ARREMESSO, GestoDaLuta.LANCAMENTO,
+            GestoDaLuta.TIRO, GestoDaLuta.LANCAR, GestoDaLuta.SOPRO, GestoDaLuta.RECUO,
+        )
 
         private val VIDRO = Cor.rgb(0xD8ECF4)
         private val CONTORNO_DO_VIDRO = Cor.rgb(0x1A1420)

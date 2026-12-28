@@ -9,6 +9,7 @@ import io.github.filipe00x.rpg.combate.ClaraoDaUlt
 import io.github.filipe00x.rpg.combate.Efeito
 import io.github.filipe00x.rpg.combate.Elemento
 import io.github.filipe00x.rpg.combate.FormaDaUlt
+import io.github.filipe00x.rpg.combate.HabilidadeEmCurso
 import io.github.filipe00x.rpg.combate.ImpactoDaUlt
 import io.github.filipe00x.rpg.combate.Inimigo
 import io.github.filipe00x.rpg.combate.Mira
@@ -115,7 +116,10 @@ internal class UltsNaTela(private val batalha: Batalha, private val alturaDo: (I
     private val reforcos = ReforcosDaUlt(mesa)
     private val cena = cenaDa(mesa)
 
-    private fun tons(e: Elemento) = mesa.tons(e)
+    fun tons(e: Elemento) = mesa.tons(e)
+
+    /** O que se junta na arma antes do primeiro golpe da habilidade [a], em [onde]. */
+    fun naArma(p: Pincel, a: HabilidadeEmCurso, onde: Pair<Int, Int>) = pecas.miudas.naArma(p, a, onde.first.toFloat(), onde.second.toFloat())
 
     /** Diz que pedaço do mapa a tela mostra neste quadro, em pixels do mapa: o céu das ults desce do alto dele. */
     fun olhar(x: Int, y: Int, largura: Int, altura: Int) {
@@ -435,7 +439,7 @@ internal class UltsNaTela(private val batalha: Batalha, private val alturaDo: (I
     fun efeito(p: Pincel, e: Efeito): Boolean {
         when (e) {
             is AcertoDaUlt -> acerto(p, e)
-            is ImpactoDaUlt -> impactos.porCima(p, e)
+            is ImpactoDaUlt -> if (e.visual.daHabilidade) pecas.miudas.impactos.porCima(p, e) else impactos.porCima(p, e)
             is ClaraoDaUlt -> {
                 val cs = tons(e.elemento)
                 val x = e.x.roundToInt()
@@ -504,7 +508,7 @@ internal class UltsNaTela(private val batalha: Batalha, private val alturaDo: (I
     fun quadroDeImpacto(): Pair<Int, ImpactoDaUlt>? {
         if (u.carregando || quadroDe == u.soltouEm) return null
         var e: ImpactoDaUlt? = null
-        for (f in batalha.efeitos) if (f is ImpactoDaUlt && f.forte && f.idade < QUADRO && (f.raio >= 20f || f.comprimento > 0f)) e = f
+        for (f in batalha.efeitos) if (f is ImpactoDaUlt && f.forte && f.pisca && f.idade < QUADRO && (f.raio >= 20f || f.comprimento > 0f)) e = f
         if (e == null) return null
         if (e.idade >= QUADRO / 2f) {
             // O segundo fecha o par; se o jogo pular quadros, ele também serve de fim.
@@ -516,7 +520,7 @@ internal class UltsNaTela(private val batalha: Batalha, private val alturaDo: (I
 
     /** Passou do quadro de impacto: as pancadas seguintes desta ult não piscam mais. */
     fun passouOQuadro() {
-        if (!u.carregando && quadroDe != u.soltouEm && batalha.efeitos.any { it is ImpactoDaUlt && it.forte && it.idade >= QUADRO && it.idade < QUADRO * 3f }) quadroDe = u.soltouEm
+        if (!u.carregando && quadroDe != u.soltouEm && batalha.efeitos.any { it is ImpactoDaUlt && it.forte && it.pisca && it.idade >= QUADRO && it.idade < QUADRO * 3f }) quadroDe = u.soltouEm
     }
 
     /** O quanto as duas metades da tela estão fora do lugar agora, e a linha do corte (y do mapa); null: a tela está inteira. */
@@ -536,7 +540,7 @@ internal class UltsNaTela(private val batalha: Batalha, private val alturaDo: (I
         if (u.trilha.isNotEmpty()) reforcos.trilha(p)
         reforcos.noChao(p)
         for (peca in u.pecas) pecas.noChao(p, peca)
-        for (e in batalha.efeitos) if (e is ImpactoDaUlt) impactos.noChao(p, e)
+        for (e in batalha.efeitos) if (e is ImpactoDaUlt) if (e.visual.daHabilidade) pecas.miudas.impactos.noChao(p, e) else impactos.noChao(p, e)
     }
 
     /** As partes da ult por cima de todos: as peças gigantes, os reforços e a cena. */
@@ -560,7 +564,7 @@ internal class UltsNaTela(private val batalha: Batalha, private val alturaDo: (I
             }
             cena.acender(l, t)
         }
-        for (e in batalha.efeitos) if (e is ImpactoDaUlt) impactos.luz(l, e)
+        for (e in batalha.efeitos) if (e is ImpactoDaUlt) if (e.visual.daHabilidade) pecas.miudas.impactos.luz(l, e) else impactos.luz(l, e)
         for (peca in u.pecas) pecas.luz(l, peca)
         reforcos.luz(l)
     }

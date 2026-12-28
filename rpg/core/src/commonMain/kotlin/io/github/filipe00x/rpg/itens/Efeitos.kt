@@ -61,14 +61,14 @@ object Efeitos {
         Conjunto.SOLAR -> EfeitosDoConjunto(
             ativa("Clarão Solar", 22, "150% de Luz em volta e recupera 15% da vida. Demônios ficam atordoados por 1,5 s."),
             p("Coroa do Sol", "Os golpes têm 10% de chance de causar mais 50% de dano de Luz."),
-            p("Passo Radiante", "Cada esquiva recupera 3% da vida."),
+            p("Passo Radiante", "Escapar de um golpe com a esquiva recupera 3% da vida."),
             p("Alvorecer", "Uma vez por luta, ao cair, o herói volta com 15% da vida."),
         )
         Conjunto.DRAGONARIO -> EfeitosDoConjunto(
             ativa("Rugido do Dragão", 24, "Os inimigos em volta fogem de medo por 2 s e causam 20% menos dano por 6 s."),
             p("Olhar do Dragão", "+20% de dano contra inimigos com medo ou atordoados."),
             p("Garras", "A esquiva rasga os inimigos por onde passa, com 60% de dano."),
-            p("Asas Rasgadas", "A esquiva tem 2 cargas: dá para usar duas vezes seguidas."),
+            p("Asas Rasgadas", "A esquiva tem 1 carga a mais: dá para usar seis vezes seguidas."),
         )
         Conjunto.BOSQUE -> EfeitosDoConjunto(
             ativa("Raízes do Bosque", 22, "Raízes prendem os inimigos em volta por 2 s, e o herói recupera 3% da vida por segundo enquanto isso."),
@@ -117,7 +117,7 @@ object Efeitos {
         Conjunto.CORSARIO -> EfeitosDoConjunto(
             ativa("Bomba de Pólvora", 18, "Joga uma bomba que explode em 1 s: 180% de fogo em área e atordoa por 1 s."),
             p("Sorte do Corsário", "Os inimigos deixam 20% a mais de ouro."),
-            p("Pernas do Mar", "A esquiva recarrega 1 s mais rápido."),
+            p("Pernas do Mar", "A esquiva recarrega 30% mais rápido."),
             p("Pilhagem", "Derrotar um inimigo recupera 4% da vida e 4% da magia."),
         )
         Conjunto.NOMADE -> EfeitosDoConjunto(
@@ -143,7 +143,7 @@ object Efeitos {
         Conjunto.SABIO -> EfeitosDoConjunto(
             ativa("Runa do Saber", 28, "Uma runa no chão por 6 s: dentro dela, as habilidades recarregam 2 vezes mais rápido e a magia volta 3% por segundo."),
             p("Sabedoria", "+15% de experiência."),
-            p("Passos Contados", "Cada esquiva tira 1 s da recarga das habilidades."),
+            p("Passos Contados", "Escapar de um golpe com a esquiva tira 1 s da recarga das habilidades."),
             p("Runas de Proteção", "A cada 8 s, tira um efeito negativo do herói."),
         )
         Conjunto.ORACULO -> EfeitosDoConjunto(

@@ -474,6 +474,9 @@ class Inimigo(
     /** Ele já começou algum golpe nesta luta? (O golpe furtivo pega melhor quem ainda não viu o perigo.) */
     var jaAtacou = false
         internal set
+
+    /** O que o herói já ganhou por esquivar do golpe de agora. */
+    internal var esquivado = Desvio.NENHUM
     var olhado = 0f
         internal set
     var confuso = 0f
@@ -547,6 +550,9 @@ class Inimigo(
 
     /** O que falta de recarga de cada golpe da espécie, na ordem de [Especie.golpes]. */
     internal val recargas = FloatArray(especie.golpes.size) { especie.golpes[it].primeira }
+
+    /** Ele não ataca mais nesta luta (os bonecos dos prints e dos testes). */
+    fun amansar() = recargas.fill(Float.MAX_VALUE)
 
     /** A mira do golpe que está preparando, onde a linha dele termina e de onde ele saiu. */
     internal var miraX = 0f
@@ -736,6 +742,9 @@ class Tiro(
 
     /** O tiro é do herói, mesmo sem golpe (a bola de fogo devolvida). */
     internal var doHeroi = false
+
+    /** O que o herói já ganhou por esquivar dele. */
+    internal var esquivado = Desvio.NENHUM
 
     /** Onde o tiro vai parar, se uma árvore, pedra ou casa estiver no caminho; null se chega. */
     internal var bloqueio: Bloqueio? = null
@@ -1098,6 +1107,7 @@ class Batalha(
         lento = max(0f, lento - dt)
         azul = max(0f, azul - dt)
         heroiPasso(dt, c)
+        if (!vitoria) encherAosPoucos(dt * Energia.POR_SEGUNDO)
         // O que a ult deixou (as ondas, as quedas, as zonas, os reforços) anda no tempo do herói.
         ults.passo(dt)
         for (m in inimigos.toList()) inimigoPasso(m, dtMundo)
@@ -1443,11 +1453,10 @@ class Batalha(
     }
 
     private var fogoNoHeroi = 0f
-    private var energiaDaVida = 0f
-    private var magiaDoAr = 0f
 
-    /** Golpes normais que acertaram e ainda não viraram energia. */
-    private var golpesSemEnergia = 0
+    /** A parte da energia que ainda não fechou um ponto (a do tempo e a da vida perdida). */
+    private var restoDaEnergia = 0f
+    private var magiaDoAr = 0f
 
     private fun beber() {
         val h = heroi
@@ -1473,20 +1482,27 @@ class Batalha(
         if (dx != 0f) h.esquerda = dx < 0f
         h.rastro += Eco(h.x, h.y, h.esquerda)
         estatisticas.esquivas++
-        // Escapou de um ataque marcado? Perto do golpe, é a esquiva perfeita.
+        // Escapou de um ataque marcado? Perto do golpe, é a esquiva perfeita. Cada golpe só vale uma vez de cada
+        // jeito: com tantas cargas, ir e voltar dentro da mesma área encheria a ult sozinho.
         var perfeita = false
         var desviou = false
         for (m in inimigos) {
             val a = m.areaDoGolpe() ?: continue
             if (!a.dentro(h.x, h.y)) continue
-            desviou = true
-            if (Esquiva.perfeita(m.faltaParaOGolpe, estavaNaArea = true)) perfeita = true
+            val agora = if (Esquiva.perfeita(m.faltaParaOGolpe, estavaNaArea = true)) Desvio.PERFEITO else Desvio.COMUM
+            if (agora <= m.esquivado) continue
+            if (agora == Desvio.PERFEITO) perfeita = true
+            if (m.esquivado == Desvio.NENHUM) desviou = true
+            m.esquivado = agora
         }
         for (t in tiros) {
             val a = t.aviso() ?: continue
             if (!a.dentro(h.x, h.y)) continue
-            desviou = true
-            if (Esquiva.perfeita(t.faltaParaCair, estavaNaArea = true)) perfeita = true
+            val agora = if (Esquiva.perfeita(t.faltaParaCair, estavaNaArea = true)) Desvio.PERFEITO else Desvio.COMUM
+            if (agora <= t.esquivado) continue
+            if (agora == Desvio.PERFEITO) perfeita = true
+            if (t.esquivado == Desvio.NENHUM) desviou = true
+            t.esquivado = agora
         }
         when {
             perfeita -> {
@@ -1639,14 +1655,8 @@ class Batalha(
     /** O crítico causa 1,5 vez o dano; o do Arqueiro, o dobro. */
     internal fun multiplicadorDoCritico() = if (heroi.tipo == TipoDeArma.ARCO) 2f else 1.5f
 
-    /** Um golpe normal acertou: a cada [Energia.GOLPES_POR_PONTO], 1 de energia. */
-    internal fun golpeQueAcertou() {
-        golpesSemEnergia++
-        if (golpesSemEnergia >= Energia.GOLPES_POR_PONTO) {
-            golpesSemEnergia = 0
-            ganharEnergia(Energia.POR_GOLPE)
-        }
-    }
+    /** Um golpe normal acertou. */
+    internal fun golpeQueAcertou() = ganharEnergia(Energia.POR_GOLPE)
 
     /** O empurrãozinho de cada golpe: o lacaio vai 10 px, o comum 4; ele só desliza, sem bater em nada. */
     internal fun empurrinho(m: Inimigo, deX: Float, deY: Float) {
@@ -1676,6 +1686,15 @@ class Batalha(
 
     internal fun ganharEnergia(quanto: Int) {
         heroi.energia = min(Energia.MAXIMA, heroi.energia + quanto)
+    }
+
+    /** Soma uma parte de ponto de energia; ela só entra na barra quando fecha pontos inteiros. */
+    private fun encherAosPoucos(quanto: Float) {
+        restoDaEnergia += quanto
+        if (restoDaEnergia < 1f) return
+        val pontos = restoDaEnergia.toInt()
+        restoDaEnergia -= pontos
+        ganharEnergia(pontos)
     }
 
     internal fun ganharMagia(quanto: Int) {
@@ -1820,12 +1839,7 @@ class Batalha(
             }
         }
         // A energia também enche apanhando: 1 a cada [Energia.VIDA_POR_PONTO]% da vida máxima perdida.
-        energiaDaVida += resto * 100f / h.vidaMax / Energia.VIDA_POR_PONTO
-        if (energiaDaVida >= 1f) {
-            val e = energiaDaVida.toInt()
-            energiaDaVida -= e
-            ganharEnergia(e)
-        }
+        encherAosPoucos(resto * 100f / h.vidaMax / Energia.VIDA_POR_PONTO)
         if (deFogo) {
             numeroQuePinga(h, h.x, h.y - 24f, resto, TipoDeNumero.FOGO, sinal = "-")
         } else {
@@ -2157,6 +2171,12 @@ class Batalha(
         return m.especie.golpes.any { it.ficha == f && !(proprio && f == FichaDeAtaque.PESADA) }
     }
 
+    /** Segundos até o pote [f] dar outra ficha: menos nas lutas de nível mais alto (veja [NivelDoMonstro.rampa]). */
+    private fun descansoDoPote(f: FichaDeAtaque): Float {
+        val comeco = DESCANSO_NO_COMECO[f.ordinal]
+        return comeco + (DESCANSO_DO_POTE[f.ordinal] - comeco) * NivelDoMonstro.rampa(nivelDaLuta)
+    }
+
     /** O nível da luta: o do monstro mais forte do começo. */
     private val nivelDaLuta: Int = inimigos.maxOfOrNull { it.nivel } ?: 1
 
@@ -2170,7 +2190,7 @@ class Batalha(
         }
         m.ficha?.let {
             fichasEmUso[it.ordinal]--
-            poteLivreEm[it.ordinal] = tempo + DESCANSO_DO_POTE[it.ordinal]
+            poteLivreEm[it.ordinal] = tempo + descansoDoPote(it)
         }
         m.ficha = null
         m.golpe = null
@@ -2181,6 +2201,7 @@ class Batalha(
     private fun comecar(m: Inimigo, g: GolpeDoMonstro, alvoX: Float, alvoY: Float) {
         m.golpe = g
         m.jaAtacou = true
+        m.esquivado = Desvio.NENHUM
         m.preparoTotal = g.preparo(ritmo, escalaDosAvisos)
         // Interrompido vezes demais seguidas, ele fica firme neste preparo.
         m.firme = m.interrupcoes >= Postura.INTERRUPCOES_ATE_FIRMAR
@@ -2369,21 +2390,7 @@ class Batalha(
         }
         val mx = ux * v
         if (abs(mx) > 0.01f) m.esquerda = mx < 0f
-        // Os monstros não saem da zona da luta: na borda, voltam para dentro.
-        val longe = distanciaNaZona(m.x, m.y)
-        val limite = zonaRaio - BORDA_DOS_MONSTROS
-        if (longe > limite && longe > distanciaNaZona(x0, y0)) {
-            val k = limite / longe
-            val x = zonaX + (m.x - zonaX) * k
-            val y = zonaY + (m.y - zonaY) * k
-            if (pisavel(m, x, y)) {
-                m.x = x
-                m.y = y
-            } else {
-                m.x = x0
-                m.y = y0
-            }
-        }
+        segurarNaBorda(m, x0, y0)
         return m.x != x0 || m.y != y0
     }
 
@@ -2397,6 +2404,31 @@ class Batalha(
             m.rumoAte = tempo + REFAZ_O_RUMO
         }
         return andarMonstro(m, m.rumoX - m.x, m.rumoY - m.y, velocidade, dt)
+    }
+
+    /** Os monstros não saem da zona da luta: quem passou da borda, vindo de ([x0], [y0]), volta para ela. */
+    private fun segurarNaBorda(m: Inimigo, x0: Float, y0: Float) {
+        val longe = distanciaNaZona(m.x, m.y)
+        val limite = zonaRaio - BORDA_DOS_MONSTROS
+        if (longe <= limite || longe <= distanciaNaZona(x0, y0)) return
+        val k = limite / longe
+        val x = zonaX + (m.x - zonaX) * k
+        val y = zonaY + (m.y - zonaY) * k
+        if (pisavel(m, x, y)) {
+            m.x = x
+            m.y = y
+        } else {
+            m.x = x0
+            m.y = y0
+        }
+    }
+
+    /** O passo de quem cede lugar a outro monstro: como o de andar, sem passar da borda da zona. */
+    private fun ceder(m: Inimigo, mx: Float, my: Float) {
+        val x0 = m.x
+        val y0 = m.y
+        passoDoMonstro(m, mx, my)
+        segurarNaBorda(m, x0, y0)
     }
 
     private fun passoDoMonstro(m: Inimigo, mx: Float, my: Float) {
@@ -2465,8 +2497,8 @@ class Batalha(
                 val ux = if (d < 0.01f) 1f else dx / d
                 val uy = if (d < 0.01f) 0f else dy / d
                 val meio = (minima - d) / 2f
-                passoDoMonstro(a, -ux * meio, -uy * meio)
-                passoDoMonstro(b, ux * meio, uy * meio)
+                ceder(a, -ux * meio, -uy * meio)
+                ceder(b, ux * meio, uy * meio)
             }
         }
         // Ninguém sobe em cima do herói: quem chegou mais perto que o corpo dele volta para fora, e o herói e o
@@ -2556,7 +2588,7 @@ class Batalha(
     private fun separacao(a: Inimigo, b: Inimigo): Float = max(SEPARACAO, (corpo(a) + corpo(b)) / 2f - 4f)
 
     /** A distância de ([x], [y]) ao herói na conta do corpo do monstro [m] (veja [achatamentoDoCorpo]). */
-    private fun noCorpo(m: Inimigo, x: Float, y: Float): Float {
+    internal fun noCorpo(m: Inimigo, x: Float, y: Float): Float {
         val dx = x - heroi.x
         val dy = (y - heroi.y) / achatamentoDoCorpo(m, y)
         return sqrt(dx * dx + dy * dy)
@@ -3172,9 +3204,11 @@ class Batalha(
 
         /**
          * Segundos que cada pote (na ordem de [FichaDeAtaque]) espera, depois de uma ficha voltar, para dar outra:
-         * com três atiradores, as bolas de fogo vinham uma atrás da outra, sem tempo de ler a próxima marca.
+         * com três atiradores, as bolas de fogo vinham uma atrás da outra, sem tempo de ler a próxima marca. Nas
+         * lutas de nível 1 a espera é a do começo; daí ela diminui até o [NivelDoMonstro.NIVEL_DA_VIDA_CHEIA].
          */
-        val DESCANSO_DO_POTE = floatArrayOf(0.7f, 0.25f, 0.9f)
+        val DESCANSO_DO_POTE = floatArrayOf(0.45f, 0.15f, 0.7f)
+        val DESCANSO_NO_COMECO = floatArrayOf(0.7f, 0.25f, 0.9f)
 
         /** Os monstros pequenos ficam pelo menos a esta distância um do outro; os grandes, mais (veja [separacao]). */
         const val SEPARACAO = 14f

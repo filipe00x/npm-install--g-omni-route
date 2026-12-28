@@ -181,6 +181,18 @@ class Piloto(
     private fun golpes(b: Batalha): List<Golpe> = buildList {
         for (m in b.inimigos) m.areaDoGolpe()?.let { add(Golpe(it, m.faltaParaOGolpe, m, m.golpe?.leve == true)) }
         for (t in b.tiros) t.aviso()?.let { add(Golpe(it, t.faltaParaCair, t, leve = false)) }
+        if (perfil != PerfilDoPiloto.PERFEITO) return@buildList
+        // Quem joga sem errar também lê o que já vem para cima dele: quem corre e o tiro no caminho até a marca.
+        val h = b.heroi
+        for (m in b.inimigos) {
+            val g = m.golpe ?: continue
+            if (!m.vivo || m.acertou || m.estado != Estado.ATACANDO || g.execucao != Execucao.CORRIDA) continue
+            add(Golpe(m.area(g, 1f, 0f), distancia(m.x, m.y, h.x, h.y) / g.velocidade, m, g.leve))
+        }
+        for (t in b.tiros) {
+            if (t.aviso() == null) continue
+            add(Golpe(Aviso.Linha(t.x, t.y, t.paraX, t.paraY, LARGO_DO_TIRO, 1f), distancia(t.x, t.y, h.x, h.y) / t.velocidade, t, leve = false))
+        }
     }
 
     /** Sorteia uma vez o que fazer com cada golpe novo e esquece os que já saíram. */
@@ -377,6 +389,9 @@ class Piloto(
 
         /** O PERFEITO não começa uma habilidade quando um golpe que o pegaria sai em até tantos segundos. */
         private const val PRESSENTE = 0.35f
+
+        /** A largura do caminho de um tiro, para quem desvia dele no ar. */
+        private const val LARGO_DO_TIRO = 16f
 
         /** O PERFEITO bebe a poção com menos que esta porcentagem da vida. */
         const val POCAO_COM = 35

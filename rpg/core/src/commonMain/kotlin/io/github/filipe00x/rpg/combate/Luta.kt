@@ -7,12 +7,12 @@ import kotlin.math.roundToInt
 
 /**
  * A esquiva: uma arrancada curta na direção em que o herói anda, sem levar dano no caminho. Tem
- * [CARGAS] cargas, e cada uma volta em [RECARGA] segundos. Ela para antes de árvores, pedras, cercas e
- * da água funda, mas atravessa os monstros.
+ * [CARGAS] cargas, que voltam uma de cada vez, uma a cada [RECARGA] segundo. Ela para antes de árvores, pedras,
+ * cercas e da água funda, mas atravessa os monstros.
  *
  * **Esquiva perfeita:** quem esquiva de dentro de um ataque marcado no chão quando faltam
  * [JANELA_PERFEITA] segundos ou menos para o golpe deixa o tempo mais lento por meio segundo, ganha
- * [ENERGIA_PERFEITA] de energia para a ult (o dobro de um desvio comum) e o próximo golpe é crítico.
+ * [ENERGIA_PERFEITA] de energia para a ult (bem mais que num desvio comum) e o próximo golpe é crítico.
  */
 class Esquiva(
     cargas: Int = CARGAS,
@@ -49,11 +49,11 @@ class Esquiva(
     }
 
     companion object {
-        const val CARGAS = 2
-        const val RECARGA = 3.5f
+        const val CARGAS = 5
+        const val RECARGA = 1f
 
         /** A recarga mais curta que o equipamento consegue. */
-        const val RECARGA_MINIMA = 2f
+        const val RECARGA_MINIMA = 0.6f
 
         /** Pixels que a arrancada percorre: dois tiles e meio. */
         const val DISTANCIA = 40f
@@ -70,6 +70,9 @@ class Esquiva(
             estavaNaArea && faltaParaOGolpe >= 0f && faltaParaOGolpe <= JANELA_PERFEITA
     }
 }
+
+/** O que a esquiva já valeu contra um golpe: cada golpe dá a energia do desvio e a da esquiva perfeita uma vez só. */
+internal enum class Desvio { NENHUM, COMUM, PERFEITO }
 
 /**
  * O combo. O ataque normal vem em sequências de 3 golpes; o terceiro é o **finalizador**, que empurra o
@@ -590,7 +593,7 @@ object NivelDoMonstro {
     /** O tempo entre os golpes (a recarga) no [nivel]: de [PRESSAO_NO_COMECO] a [PRESSAO] da recarga da tabela. */
     fun fatorDaRecarga(nivel: Int): Float = PRESSAO_NO_COMECO + (PRESSAO - PRESSAO_NO_COMECO) * rampa(nivel)
     const val PRESSAO_NO_COMECO = 0.8f
-    const val PRESSAO = 0.7f
+    const val PRESSAO = 0.55f
 
     fun vida(e: Especie, nivel: Int): Int =
         (e.papel.vidaEmG * Paridade.golpe(nivel) * e.ajuste * fatorDaVida(nivel)).roundToInt().coerceAtLeast(1)

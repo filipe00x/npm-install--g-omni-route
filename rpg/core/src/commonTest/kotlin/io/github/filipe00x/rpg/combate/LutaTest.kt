@@ -7,14 +7,15 @@ import kotlin.test.assertTrue
 
 class LutaTest {
     @Test
-    fun aEsquivaTemDuasCargasQueVoltamUmaDeCadaVez() {
+    fun aEsquivaTemCincoCargasQueVoltamUmaPorSegundo() {
+        assertEquals(5, Esquiva.CARGAS)
+        assertEquals(1f, Esquiva.RECARGA)
         val e = Esquiva()
-        assertTrue(e.usar())
-        assertTrue(e.usar())
+        repeat(Esquiva.CARGAS) { assertTrue(e.usar(), "a ${it + 1}ª seguida") }
         assertFalse(e.usar(), "sem cargas")
-        e.passo(Esquiva.RECARGA - 0.1f)
+        e.passo(Esquiva.RECARGA / 2f)
         assertEquals(0, e.cargas)
-        e.passo(0.1f)
+        e.passo(Esquiva.RECARGA / 2f)
         assertEquals(1, e.cargas)
         assertEquals(Esquiva.RECARGA, e.falta)
         e.passo(Esquiva.RECARGA * 5)
@@ -22,10 +23,11 @@ class LutaTest {
         assertEquals(0f, e.falta)
         // Gastar uma com a outra recarregando não reinicia a recarga.
         assertTrue(e.usar())
-        e.passo(1f)
+        e.passo(0.6f)
         assertTrue(e.usar())
-        e.passo(Esquiva.RECARGA - 1f)
-        assertEquals(1, e.cargas)
+        assertEquals(Esquiva.CARGAS - 2, e.cargas)
+        e.passo(Esquiva.RECARGA - 0.5f)
+        assertEquals(Esquiva.CARGAS - 1, e.cargas)
     }
 
     @Test

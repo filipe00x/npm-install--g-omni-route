@@ -113,7 +113,7 @@ internal object HabilidadesDasArmas {
                 no(80f, Visual.CRUZ, 16f + it)
             } to f("Avanço da Vanguarda", 10, FISICO, longe(INVESTIDA, ate = 80f), "Avança com o escudo na frente: 160% em quem estiver no caminho, e um escudo de 12% da vida por 4 s.", movimento = true) {
                 escudo(0.12f, 4f)
-                avancar(160f, 92f, 24f, Visual.AVANCO) { m, d -> empurrar(m, h.x, h.y, 18f, d) }
+                avancar(160f, 92f, 24f, Visual.ESCUDADA) { m, d -> empurrar(m, h.x, h.y, 18f, d) }
             }
 
         Arma.ESPADA_LONGA ->
@@ -166,7 +166,7 @@ internal object HabilidadesDasArmas {
             r("Garfada", 5, FISICO, perto(ESTOCADA, alcance = 34f), "Os três dentes de uma vez: 135% na linha, e empurra.") {
                 linha(135f, 46f, 16f, 450f, Visual.ESTOQUE) { m, d -> empurrarPara(m, angulo, 16f, d) }
             } to f("Monte de Feno", 11, FISICO, longe(ARREMESSO, ate = 72f, uso = Uso.GRUPO), "Joga um monte de feno que estoura no alvo: 150% em volta, e cega por 2 s.") {
-                cai(150f, px, py, 28f, 0.42f, Visual.FARDO, Visual.PISAO, daMao = true, forte = true) { m, _ -> cegar(m, 2f) }
+                cai(150f, px, py, 28f, 0.42f, Visual.FARDO, Visual.PALHEIRO, daMao = true, forte = true) { m, _ -> cegar(m, 2f) }
             }
 
         Arma.LANCA_DE_JAVALI ->
@@ -206,7 +206,7 @@ internal object HabilidadesDasArmas {
             r("Língua de Fogo", 5, FOGO, perto(SOPRO, alcance = 44f, avanca = 10f), "A ponta cospe fogo num leque estreito: 120%, e queima.") {
                 leque(120f, 54f, 44f, Visual.SOPRO, 0.18f) { m, _ -> queimar(m, 3f) }
             } to f("Cauda do Dragão", 11, FOGO, emVolta(GIRO, 42f), "Gira como a cauda de um dragão: 165% em volta, e joga todos longe.") {
-                roda(165f, 42f, Visual.RODA) { m, d -> empurrar(m, h.x, h.y, 26f, d) }
+                roda(165f, 42f, Visual.CAUDA) { m, d -> empurrar(m, h.x, h.y, 26f, d) }
             }
 
         Arma.TRIDENTE_DAS_MARES ->
@@ -300,7 +300,7 @@ internal object HabilidadesDasArmas {
     private fun martelo(a: Arma) = when (a) {
         Arma.MACA_E_BROQUEL ->
             r("Broquelada", 6, FISICO, perto(INVESTIDA, avanca = 30f), "Bate com o broquel no queixo: 110%, e atordoa por 1 s.") {
-                no(110f, Visual.ESTOURO_MIUDO, 15f) { m, _ -> atordoar(m, 1f) }
+                no(110f, Visual.BROQUEL, 15f) { m, _ -> atordoar(m, 1f) }
             } to f("Maça Rodopiante", 10, FISICO, emVolta(GIRO, 34f), "Duas voltas da maça: 95% cada uma, em todos em volta.") {
                 roda(95f, 34f, Visual.RODA)
                 depois(0.27f) { roda(95f, 34f, Visual.RODA) }
@@ -323,9 +323,9 @@ internal object HabilidadesDasArmas {
 
         Arma.MALHO_E_ESCUDO_DO_SOL ->
             r("Toque do Gongo", 6, LUZ, emVolta(PANCADA, 36f), "O escudo soa como um gongo: 105% em volta, e atordoa os demônios por 1 s.") {
-                roda(105f, 36f, Visual.GRITO) { m, _ -> if (m.especie.demonio) atordoar(m, 1f) }
+                roda(105f, 36f, Visual.GONGO) { m, _ -> if (m.especie.demonio) atordoar(m, 1f) }
             } to f("Carro do Sol", 11, LUZ, longe(INVESTIDA, ate = 88f), "Avança como o carro do sol: 175% em quem estiver no caminho, e queima.", movimento = true) {
-                avancar(175f, 98f, 26f, Visual.AVANCO, 360f, 16f) { m, _ -> queimar(m, 3f) }
+                avancar(175f, 98f, 26f, Visual.CARRO_DO_SOL, 360f, 16f) { m, _ -> queimar(m, 3f) }
             }
 
         Arma.MARTELO_E_ESCUDO_DE_ESCAMAS ->
@@ -480,7 +480,7 @@ internal object HabilidadesDasArmas {
 
         Arma.BESTA_DE_MAO_DO_CORSARIO ->
             r("Tiro à Queima-Roupa", 5, FOGO, perto(TIRO, alcance = 40f, avanca = 14f, uso = Uso.GRUPO), "Pólvora na cara: 135% num leque curto, e empurra.") {
-                leque(135f, 48f, 54f, Visual.SOPRO, 0.08f) { m, d -> empurrarPara(m, angulo, 20f, d) }
+                leque(135f, 48f, 54f, Visual.POLVORA, 0.08f) { m, d -> empurrarPara(m, angulo, 20f, d) }
             } to f("Três Bombinhas", 11, FOGO, longe(LANCAMENTO, ate = 85f, uso = Uso.GRUPO), "Três bombas de pavio curto: 95% cada uma, em volta de onde caem.") {
                 for (i in 0 until 3) depois(i * 0.12f) {
                     val (x, y) = lugar(i, 22f)
@@ -492,7 +492,7 @@ internal object HabilidadesDasArmas {
             r("Fisgada", 6, AGUA, longe(TIRO, ate = 100f), "O arpão pega o primeiro da linha: 125%, e o traz para perto.") {
                 linha(125f, 112f, 12f, 420f, Visual.ELO, para = true) { m, _ -> puxar(m, h.x, h.y, 70f) }
             } to f("Rede de Pesca", 12, AGUA, longe(LANCAMENTO, ate = 82f, uso = Uso.GRUPO), "Joga a rede em cima do alvo: 120% em volta, e todos presos por 2 s.") {
-                cai(120f, px, py, 34f, 0.4f, Visual.REDE, Visual.PISAO, daMao = true, forte = true) { m, _ -> prender(m, 2f) }
+                cai(120f, px, py, 34f, 0.4f, Visual.REDE, Visual.MALHA, daMao = true, forte = true) { m, _ -> prender(m, 2f) }
             }
     }
 
@@ -576,7 +576,7 @@ internal object HabilidadesDasArmas {
             r("Espinho", 4, NATUREZA, longe(LANCAR), "Um espinho comprido, que segue o alvo: 130%, e preso por 0,7 s.") {
                 tiro(130f, Visual.SETA, 300f) { m, _ -> prender(m, 0.7f) }
             } to f("Roseira", 13, NATUREZA, emVolta(CRAVAR, 40f), "Uma roseira brota em volta do herói: 130%, prende por 1 s e dá um escudo de 12% da vida.") {
-                roda(130f, 40f, Visual.BROTA, duracao = 0.22f) { m, _ -> prender(m, 1f) }
+                roda(130f, 40f, Visual.ROSEIRA, duracao = 0.22f) { m, _ -> prender(m, 1f) }
                 escudo(0.12f, 5f)
             }
 
@@ -613,7 +613,7 @@ internal object HabilidadesDasArmas {
             r("Cuspida", 5, FOGO, longe(LANCAR, ate = 85f), "Três bolas de fogo em leque: 60% cada uma, e queimam.") {
                 for (k in -1..1) linha(60f, 98f, 11f, 260f, Visual.BOLA, desvio = k * 14f, para = true) { m, _ -> queimar(m, 3f) }
             } to f("Asa de Fogo", 11, FOGO, longe(SOPRO, ate = 54f, uso = Uso.GRUPO), "Uma asa de chamas varre a frente: 170%, queima e empurra.") {
-                leque(170f, 62f, 120f, Visual.SOPRO, 0.22f) { m, d ->
+                leque(170f, 62f, 120f, Visual.ASA_DE_FOGO, 0.22f) { m, d ->
                     queimar(m, 4f)
                     empurrar(m, h.x, h.y, 24f, d)
                 }
@@ -659,7 +659,7 @@ internal object HabilidadesDasArmas {
             r("Primeiro Raio", 4, LUZ, longe(LANCAR, ate = 88f), "O primeiro raio do dia, reto e rápido: 125% em todos na linha.") {
                 linha(125f, 104f, 9f, 700f, Visual.JATO)
             } to f("Aurora", 13, LUZ, longe(ERGUER, ate = 52f, uso = Uso.GRUPO), "O sol nasce atrás do herói: 145% num leque largo, e cura 12% da vida.") {
-                leque(145f, 60f, 130f, Visual.SOPRO, 0.24f)
+                leque(145f, 60f, 130f, Visual.NASCENTE, 0.24f)
                 curar(0.12f)
                 impacto(h.x, h.y, 18f, Visual.CURA, forte = false)
             }
@@ -669,7 +669,7 @@ internal object HabilidadesDasArmas {
                 tiro(125f, Visual.PEROLA_MIUDA, 250f) { _, _ -> curar(0.04f) }
             } to f("Concha", 13, AGUA, emMim(REZA, Uso.DEFESA), "Fecha uma concha em volta: escudo de 22% da vida por 6 s, e 100% em quem está colado.") {
                 escudo(0.22f, 6f)
-                roda(100f, 34f, Visual.CLARAO)
+                roda(100f, 34f, Visual.CONCHA)
             }
 
         Arma.CETRO_DA_ESTRELA ->
@@ -683,13 +683,13 @@ internal object HabilidadesDasArmas {
             r("Penas de Luz", 4, LUZ, longe(LANCAR, ate = 88f), "Três penas em leque, que atravessam: 60% cada uma.") {
                 for (k in -1..1) linha(60f, 100f, 10f, 340f, Visual.PENA, desvio = k * 12f)
             } to f("Bater de Asas", 11, LUZ, longe(GRITO, ate = 54f, uso = Uso.GRUPO), "Um bater de asas sopra a frente: 130%, joga todos longe e cura 8% da vida.") {
-                leque(130f, 62f, 140f, Visual.SOPRO, 0.22f) { m, d -> empurrar(m, h.x, h.y, 34f, d) }
+                leque(130f, 62f, 140f, Visual.VENTO_DE_PENAS, 0.22f) { m, d -> empurrar(m, h.x, h.y, 34f, d) }
                 curar(0.08f)
             }
 
         Arma.LANTERNA_SAGRADA ->
             r("Facho", 5, LUZ, longe(SOPRO, ate = 72f), "Um facho estreito de luz: 115%, e cega por 1,5 s.") {
-                leque(115f, 84f, 32f, Visual.SOPRO, 0.16f) { m, _ -> cegar(m, 1.5f) }
+                leque(115f, 84f, 32f, Visual.FACHO, 0.16f) { m, _ -> cegar(m, 1.5f) }
             } to f("Luz que Não Apaga", 13, LUZ, longe(ERGUER, ate = 80f, uso = Uso.GRUPO), "Uma luz acesa no chão por 4 s: 50% por segundo, e nenhum demônio corre nela.") {
                 zona(px, py, 38f, 4f, 0.5f, Visual.CIRCULO) { z ->
                     for (m in dentro(z)) {
@@ -704,7 +704,7 @@ internal object HabilidadesDasArmas {
                 for ((i, m) in repartidos(5).withIndex()) depois(i * 0.06f) { tiro(30f, Visual.PETALA, 220f, m) { _, _ -> curar(0.01f) } }
             } to f("Lótus Aberta", 14, NATUREZA, emMim(REZA, Uso.CURA), "Uma flor de luz abre embaixo do herói: cura 22% da vida, e dá 105% em volta.") {
                 curar(0.22f)
-                roda(105f, 40f, Visual.BROTA, duracao = 0.24f)
+                roda(105f, 40f, Visual.LOTUS, duracao = 0.24f)
             }
     }
 
@@ -738,7 +738,7 @@ internal object HabilidadesDasArmas {
             r("Elo", 5, TREVAS, longe(LANCAR, ate = 88f), "Uma corrente sai do livro: 130% no primeiro da linha, e preso por 1,5 s.") {
                 linha(130f, 100f, 12f, 420f, Visual.ELO, para = true) { m, _ -> prender(m, 1.5f) }
             } to f("Bola e Corrente", 11, TREVAS, longe(LANCAMENTO, ate = 78f), "Uma bola de ferro enorme cai no alvo: 200% em volta, e atordoa por 1 s.") {
-                cai(200f, px, py, 28f, 0.42f, Visual.BOLA_DE_FERRO, Visual.PISAO, daMao = true, forte = true) { m, _ -> atordoar(m, 1f) }
+                cai(200f, px, py, 28f, 0.42f, Visual.BOLA_DE_FERRO, Visual.BOLA_CAIDA, daMao = true, forte = true) { m, _ -> atordoar(m, 1f) }
             }
 
         Arma.GRIMORIO_DO_ECLIPSE ->
@@ -759,7 +759,7 @@ internal object HabilidadesDasArmas {
                     if (m != null) roda(115f, 20f, Visual.ESTOURO_MIUDO, m.x, m.y, 0.1f) { o, _ -> enfraquecer(o, 4f, 0.2f) }
                 }
             } to f("Cauda de Sombra", 11, TREVAS, emVolta(GIRO, 44f), "Uma cauda de sombra varre em volta: 160%, e joga todos longe.") {
-                roda(160f, 44f, Visual.RODA, duracao = 0.2f) { m, d -> empurrar(m, h.x, h.y, 26f, d) }
+                roda(160f, 44f, Visual.CAUDA, duracao = 0.2f) { m, d -> empurrar(m, h.x, h.y, 26f, d) }
             }
 
         Arma.GRIMORIO_DO_CORVO ->

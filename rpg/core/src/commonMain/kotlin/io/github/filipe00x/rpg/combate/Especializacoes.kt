@@ -164,7 +164,7 @@ object Especializacoes {
             e(TipoDeArma.ARCO, v, "As flechas críticas viram raio e pulam para 1 inimigo perto. Cada salto deixa o herói 10% mais rápido por 2 s.",
                 s("Flecha Faísca", 4, "130% de raio, que pula para 2 inimigos perto. Se acertar os 2, volta ao primeiro e o atordoa por 0,5 s."),
                 f("Céu Carregado", 14, "Atira para o alto: por 3 s, raios de 90% caem na área e atordoam por 0,3 s. As flechas que passam por ela viram raio.")),
-            e(TipoDeArma.ARCO, n, "Cada esquiva recupera 2% da vida, e a flecha seguinte molha, empurra e deixa lento.",
+            e(TipoDeArma.ARCO, n, "Escapar de um golpe com a esquiva recupera 2% da vida, e a flecha seguinte molha, empurra e deixa lento.",
                 s("Flecha de Espuma", 5, "120% de água, que atravessa os inimigos, molha e deixa lentos. A cada inimigo atravessado, ela fica 20% mais forte."),
                 f("Chuva da Maré", 12, "Flechas de água chovem numa área por 3 s: 60% por segundo e lentidão. A chuva puxa para o meio e cura 1% por inimigo.")),
             e(TipoDeArma.ARCO, h, "Os tiros em inimigos lentos são sempre críticos, e cada crítico deixa no chão um caco de gelo que prende quem pisa.",

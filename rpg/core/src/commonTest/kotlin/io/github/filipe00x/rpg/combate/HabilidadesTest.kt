@@ -95,11 +95,11 @@ class HabilidadesTest {
     }
 
     @Test
-    fun umaLutaComumEncheABarraUmaVez() {
-        // 40 s de luta: dois golpes por segundo, 12 monstros acertados por habilidades, 6 desvios e 40% da vida perdida.
-        val ganho = Energia.ganho(golpes = 80, habilidades = 12, desvios = 6, vidaPerdidaPorCento = 40)
-        assertTrue(ganho in Energia.MAXIMA until 2 * Energia.MAXIMA, "Ganho de $ganho em 40 s")
-        // Só batendo, sem habilidades nem desvios, demora mais de um minuto e meio.
-        assertTrue(Energia.ganho(golpes = 180, habilidades = 0, desvios = 0, vidaPerdidaPorCento = 0) < Energia.MAXIMA)
+    fun umaLutaComumEncheABarraDuasVezesOuMais() {
+        // 40 s de luta: 3 golpes a cada 2 s, 12 monstros acertados por habilidades, 6 desvios e 40% da vida perdida.
+        val ganho = Energia.ganho(segundos = 40, golpes = 60, habilidades = 12, desvios = 6, vidaPerdidaPorCento = 40)
+        assertTrue(ganho in 2 * Energia.MAXIMA until 3 * Energia.MAXIMA, "Ganho de $ganho em 40 s")
+        // Só batendo, sem habilidades nem desvios, ainda demora mais de meio minuto.
+        assertTrue(Energia.ganho(segundos = 30, golpes = 45, habilidades = 0, desvios = 0, vidaPerdidaPorCento = 0) < Energia.MAXIMA)
     }
 }

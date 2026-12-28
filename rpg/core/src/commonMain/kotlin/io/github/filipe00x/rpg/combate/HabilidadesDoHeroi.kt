@@ -44,7 +44,10 @@ internal class Coreografia(
     /** Segundos parado, juntando força, antes do primeiro gesto (andar cancela). */
     val preparo: Float = 0f,
     val efeito: LancesDaHabilidade.(Int) -> Unit,
-)
+) {
+    /** Quantos golpes ela tem, em todos os gestos. */
+    val contatos: Int = gestos.sumOf { it.contatos.size }
+}
 
 /** Uma habilidade que está saindo agora. */
 internal class HabilidadeEmCurso(val habilidade: HabilidadeDeLuta, val forte: Boolean, val custo: Int, var alvo: Inimigo?, var angulo: Float) {
@@ -217,12 +220,12 @@ internal class HabilidadesDoHeroi(private val b: Batalha) {
         olhar(a)
     }
 
-    /** As de perto escorregam até o alvo antes do contato, sem passar por cima dele. */
+    /** As de perto escorregam até o alvo antes do contato, e param encostadas no corpo dele, sem entrar nele. */
     private fun escorregar(a: HabilidadeEmCurso, dt: Float, contato: Int) {
         val c = a.coreografia
         val m = a.alvo ?: return
         if (c.avanca <= 0f || a.andou >= c.avanca) return
-        val falta = distanciaNoChao(h.x, h.y, m.x, m.y) - m.raio - ENCOSTADO
+        val falta = min(distanciaNoChao(h.x, h.y, m.x, m.y) - m.raio - ENCOSTADO, b.noCorpo(m, m.x, m.y) - b.corpo(m))
         val passo = min(min(falta, c.avanca - a.andou), c.avanca * QUADROS / max(3, contato) * dt * 1.4f)
         if (passo <= 0f) return
         a.andou += passo
@@ -295,6 +298,8 @@ internal class LancesDaHabilidade(
     override val grande get() = curso.forte
     override val pisca get() = false
     override val anuncia get() = false
+    override val vez get() = max(0, curso.contatos - 1)
+    override val vezes get() = curso.coreografia.contatos
     override val umPorCento: Float get() = POR_CENTO * h.forca * (1f + h.combo.bonusDeDano)
 
     private val ate = min(curso.coreografia.alcance, max(8f, u.ateABorda(h.x, h.y, angulo) - 6f))
@@ -503,7 +508,7 @@ internal class LancesDaHabilidade(
     }
 
     /** O herói salta em cima do alvo; no pouso, o golpe. */
-    fun saltarNoAlvo(altura: Float = 20f, visual: Visual = Visual.SALTO, aoPousar: () -> Unit) {
+    fun saltarNoAlvo(altura: Float = 20f, visual: Visual = Visual.PULO, aoPousar: () -> Unit) {
         val m = alvo
         val d = distanciaNoChao(h.x, h.y, px, py)
         val chega = max(0f, d - (m?.raio ?: 0f) - 10f)

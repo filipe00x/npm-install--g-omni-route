@@ -355,7 +355,7 @@ internal class ImpactosDaUlt(private val tons: (Elemento) -> IntArray, private v
      * Os cristais (ou, com [espinhos], os espinhos; com [raizes], as raízes) que brotam em volta de ([x], [y]) quando a onda
      * passa por eles, ficam em pé e, nos últimos instantes antes de [fim], se quebram (ou voltam para a terra).
      */
-    fun brotam(p: Pincel, x: Float, y: Float, raio: Float, idade: Float, fim: Float, cs: IntArray, semente: Int, jeito: Broto, quantos: Int = (raio * 0.36f).toInt().coerceIn(6, 20)) {
+    fun brotam(p: Pincel, x: Float, y: Float, raio: Float, idade: Float, fim: Float, cs: IntArray, semente: Int, jeito: Broto, quantos: Int = (raio * 0.36f).toInt().coerceIn(6, 20), metade: Int = 0) {
         val some = Cinema.fase(idade, fim - 0.28f, fim)
         val lugares = List(quantos) { i ->
             val a = (i + 0.8f * Cinema.sorte(i, semente)) * Cinema.VOLTA * 0.618f
@@ -363,6 +363,7 @@ internal class ImpactosDaUlt(private val tons: (Elemento) -> IntArray, private v
             floatArrayOf(x + cos(a) * d, y + sin(a) * d * ACH, d, cos(a))
         }
         for ((i, l) in lugares.withIndex().sortedBy { it.value[1] }) {
+            if (metade != 0 && (l[1] < y) != (metade < 0)) continue
             val nasce = l[2] / raio * 0.13f
             val k = Cinema.fase(idade, nasce, nasce + 0.16f)
             if (k <= 0f) continue

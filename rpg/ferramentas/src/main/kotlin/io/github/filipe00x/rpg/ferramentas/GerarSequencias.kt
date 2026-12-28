@@ -163,37 +163,50 @@ internal fun gerarHabilidadesNaLuta(destino: File, pedidos: List<String>, salvar
         val quais: List<HabilidadeDeLuta> = if ("classe" in pedidos) Habilidades.daClasse(arma.tipo) else Habilidades.daArma(arma).let { listOf(it.simples, it.forte) }
         val folha = BufferedImage(NA_FILA.size * (FILA_LARGA * vezes + 4), quais.size * (FILA_ALTA * vezes + 4), BufferedImage.TYPE_INT_RGB)
         for ((n, hab) in quais.withIndex()) {
-            val simples = hab.espaco == EspacoDeHabilidade.SIMPLES
-            val tela = sequenciaDe(arma, false, if (hab !is HabilidadeDaClasse) Montagem.DA_ARMA else if (simples) Montagem(simples = hab) else Montagem(forte = hab))
-            val b = tela.batalha
-            val h = b.heroi
-            val alvo = b.inimigos.first()
-            for (m in b.inimigos) m.amansar()
-            h.vida = h.vidaMax / 2
-            val perto = h.ataque.alcance.coerceAtMost(60f) * 0.8f + alvo.raio
-            repeat(36) { passo(tela, Comando(dx = if (abs(alvo.x - h.x) > perto) 1f else 0f, alvo = alvo)) }
-            // Espera o golpe normal acabar, para a fila só ter a habilidade.
-            var espera = 0
-            while (b.golpeDoHeroi != null && espera < 40) passo(tela, Comando(dx = if (espera++ % 2 == 0) -0.01f else 0.01f, alvo = alvo))
-            val meioX = (h.x + alvo.x) / 2f + 4f
-            val meioY = h.y - 12f
-            var i = 0
-            for (q in 1..NA_FILA.last()) {
-                passo(tela, Comando(alvo = alvo, simples = simples && q <= 2, forte = !simples && q <= 2))
-                if (q != NA_FILA[i]) continue
-                val foto = tela.compor(ap)
-                val (camX, camY) = tela.noMapa(ap, 0f, 0f)
-                val e = ap.escalaDaLuta.toFloat() / vezes
-                for (y in 0 until FILA_ALTA * vezes) for (x in 0 until FILA_LARGA * vezes) {
-                    val fx = ((meioX - camX) * ap.escalaDaLuta + (x - FILA_LARGA * vezes / 2) * e).toInt()
-                    val fy = ((meioY - camY) * ap.escalaDaLuta + (y - FILA_ALTA * vezes / 2) * e).toInt()
-                    if (foto.dentro(fx, fy)) folha.setRGB(i * (FILA_LARGA * vezes + 4) + x, n * (FILA_ALTA * vezes + 4) + y, foto[fx, fy])
-                }
-                i++
+            // De longe, se ela alcança; senão, com os bonecos colados no herói.
+            val fila = filaDaHabilidade(ap, arma, hab, vezes, colado = false) ?: filaDaHabilidade(ap, arma, hab, vezes, colado = true)
+            if (fila == null) println("  ${arma.name}: ${hab.nome} não saiu") else folha.createGraphics().run {
+                drawImage(fila, 0, n * (FILA_ALTA * vezes + 4), null)
+                dispose()
             }
         }
         salvar(folha, File(destino, "hab-${if ("classe" in pedidos) "classe-" else ""}${arma.name.lowercase()}.png"))
     }
+}
+
+/** Os quadros de [NA_FILA] de uma habilidade, lado a lado; null se ela não saiu (o alvo longe demais). */
+private fun filaDaHabilidade(ap: Aparelho, arma: Arma, hab: HabilidadeDeLuta, vezes: Int, colado: Boolean): BufferedImage? {
+    val fila = BufferedImage(NA_FILA.size * (FILA_LARGA * vezes + 4), FILA_ALTA * vezes, BufferedImage.TYPE_INT_RGB)
+    val simples = hab.espaco == EspacoDeHabilidade.SIMPLES
+    val tela = sequenciaDe(arma, false, if (hab !is HabilidadeDaClasse) Montagem.DA_ARMA else if (simples) Montagem(simples = hab) else Montagem(forte = hab))
+    val b = tela.batalha
+    val h = b.heroi
+    val alvo = b.inimigos.first()
+    for (m in b.inimigos) m.amansar()
+    h.vida = h.vidaMax / 2
+    val perto = (if (colado) 14f else h.ataque.alcance.coerceAtMost(60f) * 0.8f) + alvo.raio
+    repeat(36) { passo(tela, Comando(dx = if (abs(alvo.x - h.x) > perto) 1f else 0f, alvo = alvo)) }
+    // Espera o golpe normal acabar, para a fila só ter a habilidade.
+    var espera = 0
+    while (b.golpeDoHeroi != null && espera < 40) passo(tela, Comando(dx = if (espera++ % 2 == 0) -0.01f else 0.01f, alvo = alvo))
+    val meioX = (h.x + alvo.x) / 2f + 4f
+    val meioY = h.y - 12f
+    var i = 0
+    for (q in 1..NA_FILA.last()) {
+        passo(tela, Comando(alvo = alvo, simples = simples && q <= 2, forte = !simples && q <= 2))
+        if (q == 3 && (if (simples) h.faltaSimples else h.faltaForte) <= 0f) return null
+        if (q != NA_FILA[i]) continue
+        val foto = tela.compor(ap)
+        val (camX, camY) = tela.noMapa(ap, 0f, 0f)
+        val e = ap.escalaDaLuta.toFloat() / vezes
+        for (y in 0 until FILA_ALTA * vezes) for (x in 0 until FILA_LARGA * vezes) {
+            val fx = ((meioX - camX) * ap.escalaDaLuta + (x - FILA_LARGA * vezes / 2) * e).toInt()
+            val fy = ((meioY - camY) * ap.escalaDaLuta + (y - FILA_ALTA * vezes / 2) * e).toInt()
+            if (foto.dentro(fx, fy)) fila.setRGB(i * (FILA_LARGA * vezes + 4) + x, y, foto[fx, fy])
+        }
+        i++
+    }
+    return fila
 }
 
 private fun passo(tela: TelaLuta, c: Comando) {

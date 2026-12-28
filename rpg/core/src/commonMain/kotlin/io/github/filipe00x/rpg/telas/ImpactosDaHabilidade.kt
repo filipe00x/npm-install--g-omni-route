@@ -88,6 +88,7 @@ internal class ImpactosDaHabilidade(private val m: MesaDaUlt) {
                 if (some > 0.1f) Cinema.circulo(p, e.x.roundToInt(), e.y.roundToInt(), e.raio, ACH, relogio * 1.5f, k, Cor.comAlfa(cs[4], (255 * some).toInt()), Cor.comAlfa(cs[3], (190 * some).toInt()), 5)
                 aneisQueSobem(p, e, cs, atras = true)
             }
+            Visual.VIGOR -> aneisQueSobem(p, e, cs, atras = true)
             Visual.BOCA -> boca(p, e, cs, atras = true)
             Visual.MORDIDA_MIUDA -> if (e.elemento == Elemento.FISICO) mandibula(p, e, frente = false)
             else -> Unit
@@ -150,6 +151,10 @@ internal class ImpactosDaHabilidade(private val m: MesaDaUlt) {
                 if (e.idade > 0.09f) Pedacos.voam(p, Grao.SANGUE, e.x, e.y, 14, e.raio, e.idade - 0.09f, 0.5f, cs, semente(e), alto = 10f)
             }
             Visual.CURA -> cura(p, e, cs)
+            Visual.VIGOR -> {
+                aneisQueSobem(p, e, cs, atras = false)
+                Pedacos.voam(p, grao(e), e.x, e.y, 9, 20f, e.idade - 0.02f, 0.5f, cs, semente(e), de = 8f, alto = 4f, tamanho = 0.9f)
+            }
             Visual.SUMICO -> sumico(p, e, cs)
             Visual.MORDIDA_MIUDA -> mordida(p, e, cs)
             Visual.BICADA -> {
@@ -165,7 +170,7 @@ internal class ImpactosDaHabilidade(private val m: MesaDaUlt) {
     /** O acerto do que veio voando: uma estrela curta e os pedaços do elemento. */
     private fun acertou(p: Pincel, e: ImpactoDaUlt, cs: IntArray) {
         val y = e.y - 9f
-        if (e.idade < 0.066f) Gigantes.estrelao(p, e.x, y, min(12f, e.raio * 0.85f), 6, semente(e) * 0.3f, Paleta.BRANCO, cs[3])
+        if (e.idade < 0.066f) Gigantes.estrelao(p, e.x, y, min(12f, e.raio * 0.85f) * (if (e.elemento == Elemento.RAIO) 0.66f else 1f), 6, semente(e) * 0.3f, Paleta.BRANCO, cs[3])
         val g = if (e.visual == Visual.PETALA) Grao.PETALA else if (e.visual == Visual.PENA) Grao.PENA else grao(e)
         Pedacos.voam(p, g, e.x, e.y, if (e.raio > 14f) 9 else 6, e.raio * 1.5f, e.idade, 0.4f, cs, semente(e), alto = 9f)
         val k = e.idade / 0.2f
@@ -223,11 +228,16 @@ internal class ImpactosDaHabilidade(private val m: MesaDaUlt) {
     private fun cruz(p: Pincel, e: ImpactoDaUlt, cs: IntArray) {
         val t = e.idade
         val y = e.y - 10f
-        val longo = 40f + e.raio
+        val longo = 38f + e.raio
         fun risca(lado: Float, desde: Float) {
             if (desde < 0f || desde > 0.26f) return
             val some = Cinema.fase(desde, 0.08f, 0.26f)
-            Gigantes.risco(p, e.x, y, lado * 0.78f, longo * (1f + 0.15f * some), 11f * (1f - some * some), Cinema.suave(Cinema.fase(desde, -0.02f, 0.06f)), cs)
+            val abre = Cinema.suave(Cinema.fase(desde, -0.025f, 0.06f))
+            val c = cos(lado * 0.78f) * longo
+            val s = sin(lado * 0.78f) * longo
+            val de = -0.5f + 0.5f * Cinema.acelera(some)
+            val ate = -0.5f + 1.06f * abre
+            Pedacos.fio(p, e.x + c * de, y + s * de, e.x + c * ate, y + s * ate, 9f * (1f - some * some), cs, pico = 0.6f, curva = lado * 5f)
         }
         val juntos = e.vezes == 1
         if (juntos || e.vez % 2 == 0) risca(1f, t)
@@ -315,11 +325,11 @@ internal class ImpactosDaHabilidade(private val m: MesaDaUlt) {
             m.impactos.elipse(p, e.x, e.y, r, r * ACH, Cor.comAlfa(Paleta.PRETO, (70 * vive).toInt()))
             Cinema.anel(p, e.x.roundToInt(), e.y.roundToInt(), r + 2f, (r + 2f) * ACH, 5f * vive + 1f, Cor.comAlfa(cs[2], (220 * vive).toInt()))
         }
-        val n = (e.raio * 0.46f).toInt().coerceIn(9, 26)
-        val lugares = (0 until n).map { it * Cinema.VOLTA / n + t * 0.8f }.filter { (sin(it) < 0f) == atras }.sortedBy { sin(it) }
-        for ((i, b) in lugares.withIndex()) {
-            val alto = (13f + 9f * Cinema.sorte(i, 17)) * vive * (1.3f - 0.3f * abre)
-            Colossos.chamas(p, e.x + cos(b) * r, e.y + sin(b) * r * ACH + 2f, r * Cinema.VOLTA / n * 0.82f + 1f, alto, relogio, cs, i * 5)
+        val n = (e.raio * 0.62f).toInt().coerceIn(12, 34)
+        val lugares = (0 until n).map { it to it * Cinema.VOLTA / n + t * 0.8f }.filter { (sin(it.second) < 0f) == atras }.sortedBy { sin(it.second) }
+        for ((i, b) in lugares) {
+            val alto = (12f + 10f * Cinema.sorte(i, 17)) * vive * (1.3f - 0.3f * abre)
+            Pedacos.chama(p, e.x + cos(b) * r, e.y + sin(b) * r * ACH + 2f, 6f + 2f * Cinema.sorte(i, 18), alto, relogio, cs, i)
         }
     }
 
@@ -340,12 +350,13 @@ internal class ImpactosDaHabilidade(private val m: MesaDaUlt) {
             val (ax, ay) = em(i)
             val (bx, by) = em(i + 1)
             if ((sin((i + 0.5f) * Cinema.VOLTA / n) < 0f) != atras) continue
-            p.traco(ax, ay, bx, by, (if (camada == 0) 5.4f else if (camada == 1) 3.2f else 1.4f) * vive, (if (camada == 0) 5.4f else if (camada == 1) 3.2f else 1.4f) * vive, if (camada == 0) cs[2] else if (camada == 1) cs[3] else Paleta.BRANCO)
+            val g = (if (camada == 0) 4f else if (camada == 1) 2.3f else 0.9f) * vive
+            p.traco(ax, ay, bx, by, g, g, if (camada == 0) cs[2] else if (camada == 1) cs[3] else Paleta.BRANCO)
         }
         for (i in 0 until n step 3) {
             val (ax, ay) = em(i)
             if ((sin(i * Cinema.VOLTA / n) < 0f) != atras) continue
-            Gigantes.raio(p, ax, ay, ax + (Cinema.sorte(i, q) - 0.5f) * 14f, ay - 16f * vive, 1.6f * vive, q + i, cs, 0)
+            Pedacos.relampago(p, ax, ay, ax + (Cinema.sorte(i, q) - 0.5f) * 14f, ay - 17f * vive, 1.1f * vive, q + i, cs, 0)
         }
     }
 
@@ -432,15 +443,15 @@ internal class ImpactosDaHabilidade(private val m: MesaDaUlt) {
         val s = semente(e)
         if (t < 0.066f) Gigantes.estrelao(p, e.x, e.y - 4f, min(24f, r * 0.8f), 9, s * 0.3f, Paleta.BRANCO, cs[4])
         Gigantes.poeirao(p, e.x, e.y, r * 0.95f, t, if (e.forte) 0.62f else 0.46f, Gigantes.POEIRA, s, if (r > 26f) 13 else 8)
-        Gigantes.pedras(p, e.x, e.y, r * 0.55f, t, if (e.elemento == Elemento.FISICO) Gigantes.TERRA else cs, s, if (e.forte) 10 else 5, 0.72f)
+        Gigantes.pedras(p, e.x, e.y, r * 0.75f, t, if (e.elemento == Elemento.FISICO) Gigantes.TERRA else cs, s, if (e.forte) 10 else 5, 0.72f, tamanho = 0.62f, de = 0.75f)
         when (e.elemento) {
             Elemento.LUZ, Elemento.LUA -> feixes(p, e, cs, 7, 34f)
             Elemento.FOGO -> {
                 val vive = 1f - Cinema.fase(t, 0.2f, e.duracao)
-                for (i in 0 until 7) {
-                    val b = i * Cinema.VOLTA / 7f + 0.4f
-                    val d = r * (0.4f + 0.5f * Cinema.sorte(i, s))
-                    Colossos.chamas(p, e.x + cos(b) * d, e.y + sin(b) * d * ACH + 2f, 5f, (12f + 8f * Cinema.sorte(i, 5)) * vive * Cinema.fase(t, 0f, 0.05f), relogio, cs, i * 5)
+                val n = (r * 0.36f).toInt().coerceIn(7, 14)
+                for ((i, b) in (0 until n).map { it to it * Cinema.VOLTA * 0.382f }.sortedBy { sin(it.second) * sqrt(it.first + 0.5f) }) {
+                    val d = r * 0.92f * sqrt((i + 0.5f) / n)
+                    Pedacos.chama(p, e.x + cos(b) * d, e.y + sin(b) * d * ACH + 2f, 6.5f, (12f + 9f * Cinema.sorte(i, 5)) * vive * Cinema.fase(t, 0f, 0.05f), relogio, cs, i)
                 }
                 Pedacos.voam(p, Grao.CHAMA, e.x, e.y, 12, r * 1.1f, t, 0.6f, cs, s)
             }
@@ -547,20 +558,23 @@ internal class ImpactosDaHabilidade(private val m: MesaDaUlt) {
         val abre = Cinema.suave(Cinema.fase(t, 0f, 0.1f))
         val some = Cinema.fase(t, 0.16f, 0.44f)
         if (some >= 1f) return
-        val n = (e.abertura / GRAU / 13f).toInt().coerceIn(4, 14)
+        val n = (e.abertura / GRAU / 8f).toInt().coerceIn(6, 20)
         for (camada in 0..2) for (i in 0 until n) {
-            val b = e.angulo - e.abertura / 2f + e.abertura * (i + 0.5f) / n + (Cinema.sorte(i, 3) - 0.5f) * 0.08f
-            val r1 = e.raio * (0.78f + 0.32f * Cinema.sorte(i, 4)) * (0.2f + 0.8f * abre)
+            val b = e.angulo - e.abertura / 2f + e.abertura * (i + 0.5f) / n + (Cinema.sorte(i, 3) - 0.5f) * 0.06f
+            // Um comprido e um curto, e cada um treme no tempo dele.
+            val r1 = e.raio * (if (i % 2 == 0) 1.06f else 0.78f + 0.12f * Cinema.sorte(i, 4)) * (0.2f + 0.8f * abre)
             val r0 = 10f + (r1 - 10f) * Cinema.acelera(some)
-            val g = (5f + 5f * Cinema.sorte(i, 5)) * (1f - some)
+            val g = (if (i % 2 == 0) 5f else 3f) * (1f - some) * (0.85f + 0.15f * sin(relogio * 40f + i * 2f))
+            // O miolo aceso acaba antes da ponta: o raio se desfaz na distância.
+            val ate = r0 + (r1 - r0) * (if (camada == 0) 1f else if (camada == 1) 0.82f else 0.56f)
             val x0 = e.x + cos(b) * r0
             val y0 = e.y - 9f + sin(b) * r0 * ACH
-            val x1 = e.x + cos(b) * r1
-            val y1 = e.y - 6f + sin(b) * r1 * ACH
+            val x1 = e.x + cos(b) * ate
+            val y1 = e.y - 9f + 3f * (ate - r0) / max(1f, r1 - r0) + sin(b) * ate * ACH
             when (camada) {
-                0 -> p.traco(x0, y0, x1, y1, 2.4f, g + 2.4f, Cor.comAlfa(cs[2], 150))
-                1 -> p.traco(x0, y0, x1, y1, 1.4f, g, cs[3])
-                else -> p.traco(x0, y0, x0 + (x1 - x0) * 0.9f, y0 + (y1 - y0) * 0.9f, 0.8f, g * 0.42f, if (i % 2 == 0) Paleta.BRANCO else cs[4])
+                0 -> p.traco(x0, y0, x1, y1, 1.6f, g + 1.6f, Cor.comAlfa(cs[2], (150 * (1f - some * 0.5f)).toInt()))
+                1 -> p.traco(x0, y0, x1, y1, 1f, g * 0.8f, cs[3])
+                else -> p.traco(x0, y0, x1, y1, 0.7f, max(0.8f, g * 0.36f), if (i % 4 == 0) Paleta.BRANCO else cs[4])
             }
         }
     }
@@ -641,29 +655,49 @@ internal class ImpactosDaHabilidade(private val m: MesaDaUlt) {
         val some = Cinema.fase(t, 0.24f, 0.42f)
         val meia = e.abertura / 2f
         // As chamas que ela deixa na beira do leque.
-        val n = 12
+        val n = 13
         for (i in 0 until n) {
             val q = (i + 0.5f) / n
             if (q > varre) continue
             val b = e.angulo + vira * meia * (q * 2f - 1f)
             val vive = 1f - Cinema.fase(t, 0.4f + 0.3f * q, 0.65f + 0.4f * q)
-            val d = e.raio * (0.72f + 0.26f * (i % 3) / 2f)
-            Colossos.chamas(p, e.x + cos(b) * d, e.y + sin(b) * d * ACH + 2f, 5.5f, (12f + 9f * Cinema.sorte(i, 7)) * vive, relogio, cs, i * 5)
+            val d = e.raio * (0.7f + 0.3f * (i % 3) / 2f)
+            Pedacos.chama(p, e.x + cos(b) * d, e.y + sin(b) * d * ACH + 2f, 6.5f, (12f + 9f * Cinema.sorte(i, 7)) * vive, relogio, cs, i)
         }
         if (some < 1f) {
-            massa.limpar()
-            for (pena in 0..4) {
-                val b = e.angulo + vira * meia * ((varre - pena * 0.085f).coerceAtLeast(0f) * 2f - 1f)
-                val longo = e.raio * (1.02f - pena * 0.1f)
-                for (i in 0 until 9) {
-                    val q = (i + 1f) / 9f
-                    val d = 9f + (longo - 9f) * q
-                    val r = (2.6f + 6.2f * sin(q * PI.toFloat() * 0.86f)) * (1f - pena * 0.1f) * (1f - some)
-                    massa.por(e.x + cos(b) * d, e.y - 11f + sin(b) * d * ACH - 7f * sin(q * PI.toFloat()), r, 0.95f - 0.11f * pena - 0.25f * q, min(2, pena / 2 + if (q > 0.8f) 1 else 0))
-                }
+            // O braço da asa sai do ombro, sobe e dobra; as penas nascem dele e ficam para trás no giro.
+            val frente = e.angulo + vira * meia * (varre * 2f - 1f)
+            val ox = e.x
+            val oy = e.y - 12f
+            fun braco(q: Float): Pair<Float, Float> {
+                val b = frente - vira * 0.34f * q * q
+                val d = 5f + (e.raio * 0.74f - 5f) * q
+                return (ox + cos(b) * d) to (oy + sin(b) * d * ACH - 15f * sin(q * PI.toFloat() * 0.82f))
             }
-            val fio = Cor.misturar(cs[0], cs[1], 0.6f)
-            massa.pintar(p, arrayOf(intArrayOf(cs[1], cs[2], cs[3], cs[3], cs[4], Paleta.BRANCO), intArrayOf(cs[1], cs[1], cs[2], cs[3], cs[3], cs[4]), intArrayOf(fio, cs[1], cs[1], cs[2], cs[2], cs[3])), volume = 0.24f)
+            val penas = 9
+            for (camada in 0..2) for (i in penas - 1 downTo 0) {
+                val q = 0.12f + 0.88f * i / (penas - 1f)
+                val (bx, by) = braco(q)
+                // As da ponta são as mais compridas e as mais abertas.
+                val a = naTela(frente) - vira * (0.35f + 1.35f * (1f - q)) + 0.09f * sin(relogio * 15f + i * 0.8f)
+                val longo = e.raio * (0.26f + 0.4f * q) * (1f - some) * (if (camada == 0) 1f else if (camada == 1) 0.86f else 0.6f)
+                val g = (5.4f + 2.6f * q) * (1f - 0.6f * some)
+                val mx = bx + cos(a) * longo * 0.52f
+                val my = by + sin(a) * longo * 0.52f + 2f
+                val dobra = a + vira * 0.34f
+                val fx = mx + cos(dobra) * longo * 0.52f
+                val fy = my + sin(dobra) * longo * 0.52f
+                val largo = if (camada == 0) g + 1.6f else if (camada == 1) g * 0.72f else g * 0.3f
+                val cor = if (camada == 0) (if (i % 2 == 0) cs[1] else cs[2]) else if (camada == 1) (if (i % 2 == 0) cs[2] else cs[3]) else cs[4]
+                p.traco(bx, by, mx, my, largo * 0.8f, largo, cor)
+                p.traco(mx, my, fx, fy, largo, 0.7f, cor)
+            }
+            for (camada in 0..2) for (i in 0 until 8) {
+                val (ax, ay) = braco(i / 8f)
+                val (bx, by) = braco((i + 1) / 8f)
+                val g = (7.5f - 0.55f * i) * (1f - 0.7f * some)
+                p.traco(ax, ay, bx, by, if (camada == 0) g else if (camada == 1) g * 0.62f else g * 0.26f, if (camada == 0) g - 0.5f else if (camada == 1) g * 0.56f else g * 0.22f, if (camada == 0) cs[2] else if (camada == 1) cs[3] else Paleta.BRANCO)
+            }
         }
         Pedacos.voam(p, Grao.CHAMA, e.x, e.y, 18, e.raio * 0.9f, t - 0.06f, 0.6f, cs, semente(e), e.angulo, e.abertura, de = 18f, alto = 9f)
     }
@@ -728,7 +762,7 @@ internal class ImpactosDaHabilidade(private val m: MesaDaUlt) {
             Elemento.SANGUE -> {
                 // O grito de guerra: a coragem sobe em labaredas vermelhas.
                 val vive = 1f - Cinema.fase(t, 0.24f, 0.5f)
-                for (l in -1..1) Colossos.chamas(p, e.x + l * 9f, e.y + 3f - abs(l) * 2f, 7f, (30f - 9f * abs(l)) * vive * Cinema.suave(Cinema.fase(t, 0f, 0.08f)), relogio, cs, l + 3)
+                for (l in intArrayOf(-2, 2, -1, 1, 0)) Pedacos.chama(p, e.x + l * 6f, e.y + 3f - abs(l), 8f, (28f - 6f * abs(l)) * vive * Cinema.suave(Cinema.fase(t, 0f, 0.08f)), relogio, cs, l + 3)
             }
             Elemento.AGUA -> for (i in 0 until 10) {
                 val f = Cinema.fase(t, 0.02f, 0.55f + 0.2f * Cinema.sorte(i, 3))
@@ -744,24 +778,25 @@ internal class ImpactosDaHabilidade(private val m: MesaDaUlt) {
     /** O escudo soa como um gongo: o disco dourado que treme e os círculos que saem dele. */
     private fun gongo(p: Pincel, e: ImpactoDaUlt, cs: IntArray) {
         val t = e.idade
-        val x = e.x + m.lado * 9f
-        val y = e.y - 11f
-        val vive = 1f - Cinema.fase(t, 0.26f, 0.46f)
-        for (i in 0..3) {
-            val s = t - i * 0.05f
+        val x = e.x + m.lado * 14f
+        val y = e.y - 12f
+        val vive = 1f - Cinema.fase(t, 0.16f, 0.32f)
+        for (i in 0..2) {
+            val s = t - i * 0.07f
             if (s < 0f || s > 0.3f) continue
             val k = s / 0.3f
             val r = 10f + e.raio * 0.95f * Cinema.suave(k)
-            p.arco(x, y, r, r * 0.92f, 3.6f * (1f - k) + 0.8f, 0f, 9f, cs[if (k < 0.4f) 4 else 3])
+            // O som treme: cada anel é uma volta de arcos soltos, não um círculo perfeito.
+            for (j in 0 until 5) p.arco(x, y, r, r * 0.9f, 2.4f * (1f - k) + 0.7f, j * Cinema.VOLTA / 5f + i * 0.6f + k, 0.5f, Cor.comAlfa(cs[if (k < 0.25f) 4 else 3], (255 * (1f - k * k)).toInt()))
         }
         if (vive > 0f) {
             val treme = sin(t * 95f) * 1.6f * vive
-            val r = 10.5f * (0.7f + 0.3f * vive)
+            val r = 8f * (0.6f + 0.4f * vive)
             p.circuloCheio((x + treme).roundToInt(), y.roundToInt(), r.roundToInt() + 1, cs[1])
             p.circuloCheio((x + treme).roundToInt(), y.roundToInt(), r.roundToInt(), cs[2])
             p.circuloCheio((x + treme).roundToInt(), y.roundToInt(), (r * 0.76f).roundToInt(), cs[3])
             p.circuloCheio((x + treme - 1f).roundToInt(), y.roundToInt() - 1, (r * 0.36f).roundToInt(), cs[4])
-            if (t < 0.08f) Gigantes.estrelao(p, x, y, 20f * (1f - t * 5f), 10, 0.2f, Paleta.BRANCO, cs[4])
+            if (t < 0.066f) Gigantes.estrelao(p, x, y, 15f * (1f - t * 5f), 10, 0.2f, Paleta.BRANCO, cs[4])
         }
         Pedacos.voam(p, Grao.LUZ, e.x, e.y, 10, e.raio * 0.8f, t, 0.46f, cs, semente(e), alto = 10f)
     }
@@ -847,7 +882,12 @@ internal class ImpactosDaHabilidade(private val m: MesaDaUlt) {
                 Pedacos.voam(p, Grao.CHAMA, e.x, e.y, if (r > 18f) 11 else 6, r * 1.6f, t, 0.46f, cs, s, tamanho = 0.9f)
             }
             Elemento.RAIO -> {
-                if (t < 0.09f) Gigantes.estrelao(p, e.x, e.y - 5f, r * 1.2f * (1f - t * 4f), 7, s * 0.3f, Paleta.BRANCO, cs[3])
+                if (t < 0.066f) Gigantes.estrelao(p, e.x, e.y - 5f, r * 0.78f * (1f - t * 4f), 7, s * 0.3f, Paleta.BRANCO, cs[3])
+                val q = (t * 24f).toInt()
+                if (t < 0.22f) for (i in 0 until 4) {
+                    val b = i * Cinema.VOLTA / 4f + s + q
+                    p.brilhando(Pedacos.luzDe(e.elemento) * 0.7f) { Pedacos.relampago(p, e.x, e.y - 4f, e.x + cos(b) * r * 1.2f, e.y - 4f + sin(b) * r * 0.8f, 1.2f * (1f - t * 3f), s + q * 5 + i, cs, 0) }
+                }
                 Pedacos.voam(p, Grao.RAIO, e.x, e.y, 9, r * 1.5f, t, 0.36f, cs, s, alto = 5f, tamanho = 1.2f)
             }
             Elemento.GELO -> {

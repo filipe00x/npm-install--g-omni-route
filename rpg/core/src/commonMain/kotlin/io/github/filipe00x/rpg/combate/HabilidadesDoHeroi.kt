@@ -297,6 +297,7 @@ internal class LancesDaHabilidade(
     override val nome get() = curso.habilidade.nome
     override val grande get() = curso.forte
     override val pisca get() = false
+    override val aura get() = Visual.VIGOR
     override val anuncia get() = false
     override val vez get() = max(0, curso.contatos - 1)
     override val vezes get() = curso.coreografia.contatos

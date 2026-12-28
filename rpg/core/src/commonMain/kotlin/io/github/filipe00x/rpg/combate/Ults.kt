@@ -144,7 +144,7 @@ enum class Visual(val daHabilidade: Boolean = false) {
     POCA(true), MURO(true), CHUVA(true), RODOPIO(true), BRASEIRO(true), FACAS_EM_VOLTA(true),
 
     // No herói e nos monstros
-    CURA(true), SUMICO(true), MORDIDA_MIUDA(true), BICADA(true), RETICULO(true), GRILHOES(true), RICOCHETE(true), FAISCA(true),
+    CURA(true), VIGOR(true), SUMICO(true), MORDIDA_MIUDA(true), BICADA(true), RETICULO(true), GRILHOES(true), RICOCHETE(true), FAISCA(true),
 }
 
 /** Os reforços que as ults e as habilidades deixam no herói por um tempo. */

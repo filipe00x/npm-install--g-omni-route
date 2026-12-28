@@ -168,12 +168,12 @@ internal class HabilidadesNaTela(private val m: MesaDaUlt, private val pecas: Pe
             Visual.SOL_QUE_ROLA -> {
                 val s = sobra(fx)
                 for (i in 0..(fx.frente / 4f).toInt()) p.pontoApagado(fx.xEm(i * 4f).roundToInt() + i % 2, fx.yEm(i * 4f).roundToInt(), Cor.comAlfa(Paleta.PRETO, (150 * s).toInt()))
-                var d = 12f
+                var d = 10f
                 var i = 0
                 while (d < fx.frente - 8f) {
                     val ha = (fx.frente - d) / fx.velocidade
-                    Colossos.chamas(p, fx.xEm(d), fx.yEm(d) + 1f, 5f, 13f * (1f - ha / 0.7f).coerceAtLeast(0f) * s, relogio, cs, i++ * 5)
-                    d += 11f
+                    Pedacos.chama(p, fx.xEm(d), fx.yEm(d) + 1f + (i % 2) * 2f, 6.5f, (12f + 4f * (i % 3)) * (1f - ha / 0.7f).coerceAtLeast(0f) * s, relogio, cs, i++)
+                    d += 7f
                 }
                 if (corre(fx)) sombra(p, x, y + 1f, 7f)
             }
@@ -280,33 +280,34 @@ internal class HabilidadesNaTela(private val m: MesaDaUlt, private val pecas: Pe
         if (longe < 3f || s <= 0.02f) return
         // A cauda larga a mão assim que a ponta chega.
         val larga = Cinema.suave(1f - s) * 0.62f
-        val g = fx.largura * 0.74f * s
+        val g = min(9f, fx.largura * 0.56f) * s
         fun lente(lado: Float, grosso: Float, ate: Float) {
-            val q = larga
-            val ax = ox + (tx - ox) * q - uy * lado
-            val ay = oy + (ty - oy) * q + ux * lado
-            val bx = ox + (tx - ox) * ate - uy * lado
-            val by = oy + (ty - oy) * ate + ux * lado
-            Gigantes.risco(p, (ax + bx) / 2f, (ay + by) / 2f, a, longe * (ate - q) + 6f, grosso, 1f, cs)
+            val ax = ox + (tx - ox) * larga - uy * lado
+            val ay = oy + (ty - oy) * larga + ux * lado
+            Pedacos.fio(p, ax, ay, ox + (tx - ox) * ate - uy * lado + ux * 3f, oy + (ty - oy) * ate + ux * lado + uy * 3f, grosso, cs, pico = 0.8f)
         }
         if (m.u.arma == Arma.FORCADO) {
             // Os três dentes do forcado.
-            lente(-5.5f, g * 0.42f, 0.93f)
-            lente(5.5f, g * 0.42f, 0.93f)
-            lente(0f, g * 0.5f, 1f)
-        } else lente(0f, g, 1f)
-        if (fx.elemento == Elemento.RAIO) Gigantes.raio(p, ox, oy, tx, ty, 2.2f * s, (relogio * 24f).toInt(), cs, 2)
+            lente(-5.5f, g * 0.6f, 0.93f)
+            lente(5.5f, g * 0.6f, 0.93f)
+            lente(0f, g * 0.7f, 1f)
+        } else {
+            // Dois fios de vento ao lado da lâmina.
+            for (l in -1..1 step 2) lente(l * (2f + g * 0.55f), 1.8f * s, 0.78f)
+            lente(0f, g, 1f)
+        }
+        if (fx.elemento == Elemento.RAIO) for (i in 0..1) Pedacos.relampago(p, ox, oy, tx, ty, 1.4f * s, (relogio * 24f).toInt() + i * 9, cs, 1)
         // Os anéis de ar que a ponta deixa para trás, abrindo.
         for (i in 0..2) {
             val q = 0.42f + 0.25f * i
             if (fx.frente < fx.comprimento * q) continue
             val k = 1f - s
             val r = 4f + fx.largura * (0.35f + 0.5f * k)
-            p.arco(ox + (tx - ox) * q, oy + (ty - oy) * q, r * 0.62f, r, 2.2f * s, a, 1.35f, if (i == 1) cs[4] else cs[3])
+            p.arco(ox + (tx - ox) * q, oy + (ty - oy) * q, r * 0.5f, r, 1.5f * s, a, 1.3f, Cor.comAlfa(if (i == 1) cs[4] else cs[3], 210))
         }
         if (fx.parou >= 0f || !corre(fx)) {
-            if (s > 0.72f) Gigantes.estrelao(p, tx, ty, 6f + fx.largura * 0.5f, 6, 0.3f, Paleta.BRANCO, cs[4])
-        } else Gigantes.estrelao(p, tx, ty, 5f, 4, relogio * 9f, Paleta.BRANCO, cs[4])
+            if (s > 0.78f) Gigantes.estrelao(p, tx, ty, 5f + fx.largura * 0.34f, 6, 0.3f, Paleta.BRANCO, cs[4])
+        } else Cinema.estrela(p, tx.roundToInt(), ty.roundToInt(), 3, cs[4])
         Pedacos.voam(p, m.graoDe(fx.elemento), tx, ty + ALTO, 6, 15f, (1f - s) * 0.25f, 0.25f, cs, fx.x.toInt(), fx.angulo, 2.2f, alto = ALTO)
     }
 
@@ -366,13 +367,13 @@ internal class HabilidadesNaTela(private val m: MesaDaUlt, private val pecas: Pe
                     pecas.fenda(p, fx.x, fx.y, fx.angulo, fx.frente, cs, fica * 0.8f, semente)
                     return
                 }
-                var d = 10f
+                var d = 8f
                 var i = 0
                 while (d < fx.frente) {
                     val ha = fx.idade - d / fx.velocidade
-                    val salta = 1f + 1.3f * (1f - Cinema.fase(ha, 0f, 0.25f))
-                    Colossos.chamas(p, fx.xEm(d), fx.yEm(d) + 2f, 5f, (9f + 5f * Cinema.sorte(i, 3)) * salta * fica, relogio, cs, i++ * 5)
-                    d += 12f
+                    val salta = 1f + 1.1f * (1f - Cinema.fase(ha, 0f, 0.25f))
+                    Pedacos.chama(p, fx.xEm(d), fx.yEm(d) + 2f + (i % 2) * 1.5f, 6f, (8f + 6f * Cinema.sorte(i, 3)) * salta * fica, relogio, cs, i++)
+                    d += 7f
                 }
                 Pedacos.voam(p, Grao.CHAMA, fx.xEm(fx.frente), fx.yEm(fx.frente), 5, 12f, (relogio * 2f) % 0.4f, 0.4f, cs, semente)
             }
@@ -518,7 +519,7 @@ internal class HabilidadesNaTela(private val m: MesaDaUlt, private val pecas: Pe
             return
         }
         if (q.visual == Visual.RAIO_MIUDO) {
-            if (depois in 0f..0.2f) Gigantes.raio(p, q.x + (Cinema.sorte(1, semente) - 0.5f) * 26f, max(m.vista.y0, q.y - 120f), q.x, q.y, 3.4f * (1f - depois / 0.24f), semente + (depois * 24f).toInt(), cs, 3)
+            if (depois in 0f..0.2f) Pedacos.relampago(p, q.x + (Cinema.sorte(1, semente) - 0.5f) * 26f, max(m.vista.y0, q.y - 120f), q.x, q.y, 2.8f * (1f - depois / 0.26f), semente + (depois * 24f).toInt(), cs, 4)
             return
         }
         if (daMao(q)) {
@@ -652,7 +653,20 @@ internal class HabilidadesNaTela(private val m: MesaDaUlt, private val pecas: Pe
                 }
             }
             Visual.CHUVA -> {
-                if (z.elemento == Elemento.GELO) m.impactos.elipse(p, z.x, z.y, r, r * ACH, Cor.comAlfa(cs[4], (95 * vive).toInt()))
+                if (z.elemento == Elemento.GELO) {
+                    m.impactos.elipse(p, z.x, z.y, r, r * ACH, Cor.comAlfa(cs[2], (95 * vive).toInt()))
+                    m.impactos.elipse(p, z.x, z.y, r * 0.8f, r * 0.8f * ACH, Cor.comAlfa(cs[3], (85 * vive).toInt()))
+                    // A neve que junta no chão.
+                    for (i in 0 until 46) {
+                        val b = Cinema.sorte(i, 91) * Cinema.VOLTA
+                        val d = z.raio * 0.95f * sqrt(Cinema.sorte(i, 92))
+                        if (Cinema.sorte(i, 93) > entra * z.idade * 1.4f) continue
+                        val nx = (z.x + cos(b) * d).roundToInt()
+                        val ny = (z.y + sin(b) * d * ACH).roundToInt()
+                        p.linhaH(nx, ny, 2 + i % 3, Cor.comAlfa(Paleta.BRANCO, (215 * sai).toInt()))
+                        p.linhaH(nx, ny + 1, 2 + i % 2, Cor.comAlfa(cs[2], (150 * sai).toInt()))
+                    }
+                }
                 else p.brilhando(0f) { m.impactos.elipse(p, z.x, z.y, r, r * ACH, Cor.comAlfa(Paleta.PRETO, (70 * vive).toInt())) }
                 Cinema.anel(p, x, y, r, r * ACH, 1.6f, Cor.comAlfa(cs[3], (170 * vive).toInt()))
             }
@@ -679,7 +693,7 @@ internal class HabilidadesNaTela(private val m: MesaDaUlt, private val pecas: Pe
                 val q = (relogio * 13f).toInt()
                 if (vive > 0.8f && Cinema.sorte(q, 7) > 0.55f) {
                     val bx = z.x + (Cinema.sorte(q, 8) - 0.5f) * z.raio
-                    Gigantes.raio(p, bx - 10f, alto + 5f, bx + 12f, alto + 8f, 1.8f, q, cs, 1)
+                    Pedacos.relampago(p, bx - 11f, alto + 4f, bx + 13f, alto + 8f, 1.5f, q, cs, 2)
                 }
                 // A chuva miúda debaixo dela.
                 for (i in 0 until 16) {
@@ -723,7 +737,7 @@ internal class HabilidadesNaTela(private val m: MesaDaUlt, private val pecas: Pe
                 if (cai <= 0f) for (i in 0..2) {
                     val b = Cinema.sorte(i, q) * Cinema.VOLTA
                     val d = 10f + 12f * Cinema.sorte(i, q + 1)
-                    Gigantes.raio(p, z.x, z.y - alto * (0.4f + 0.5f * i), z.x + cos(b) * d, z.y - alto * (0.4f + 0.5f * i) + sin(b) * d * 0.7f, 1.5f * sai, q + i, cs, 1)
+                    Pedacos.relampago(p, z.x, z.y - alto * (0.4f + 0.5f * i), z.x + cos(b) * d, z.y - alto * (0.4f + 0.5f * i) + sin(b) * d * 0.7f, 1.3f * sai, q + i, cs, 1)
                 }
             }
             Visual.PLANTA -> {
@@ -739,11 +753,12 @@ internal class HabilidadesNaTela(private val m: MesaDaUlt, private val pecas: Pe
                 Pedacos.um(p, Grao.GOTA, z.x + cos(b) * d, z.y + sin(b) * d * ACH - 15f * sin(f * PI.toFloat()), 0f, if (f < 0.5f) -1f else 1f, max(0.3f, 1f - vive), i, cs, 0.9f)
             }
             Visual.MURO -> {
-                val n = (z.comprimento / 9f).toInt()
-                val ordem = (0..n).sortedBy { z.y + sin(z.angulo) * it * 9f }
-                for (i in ordem) {
-                    val k = Cinema.mola(Cinema.fase(z.idade, 0.02f * i, 0.02f * i + 0.2f)) * sai
-                    Colossos.chamas(p, z.x + cos(z.angulo) * i * 9f, z.y + sin(z.angulo) * i * 9f * ACH + 4f, 7.5f, (25f + 7f * Cinema.sorte(i, 3)) * k, relogio, cs, i * 5)
+                val n = (z.comprimento / 5f).toInt()
+                val ordem = (0..n).sortedBy { z.y + sin(z.angulo) * it * 5f }
+                for (fila in 0..1) for (i in ordem) {
+                    val d = i * 5f + fila * 2.5f
+                    val k = Cinema.mola(Cinema.fase(z.idade, 0.011f * i, 0.011f * i + 0.2f)) * sai
+                    Pedacos.chama(p, z.x + cos(z.angulo) * d, z.y + sin(z.angulo) * d * ACH + fila * 5f, 9f, (if (fila == 0) 23f + 9f * Cinema.sorte(i, 3) else 13f + 7f * Cinema.sorte(i, 4)) * k, relogio, cs, i * 2 + fila)
                 }
                 for (i in 0 until 9) {
                     val f = (relogio * 1.3f + Cinema.sorte(i, 54)) % 1f
@@ -754,11 +769,15 @@ internal class HabilidadesNaTela(private val m: MesaDaUlt, private val pecas: Pe
             Visual.CHUVA -> chuva(p, z, cs, vive)
             Visual.RODOPIO -> rodopio(p, z, cs, vive, atras = false)
             Visual.BRASEIRO -> if (z.comprimento > 0f) {
-                val n = (z.comprimento / 11f).toInt()
-                for (i in 0..n) Colossos.chamas(p, z.x + cos(z.angulo) * i * 11f, z.y + sin(z.angulo) * i * 11f * ACH + 2f, 5.4f, (11f + 6f * Cinema.sorte(i, 3)) * Cinema.fase(z.idade, 0.02f * i, 0.02f * i + 0.14f) * sai, relogio, cs, i * 5)
+                val n = (z.comprimento / 8f).toInt()
+                for (i in 0..n) {
+                    val d = i * 8f
+                    Pedacos.chama(p, z.x + cos(z.angulo) * d, z.y + sin(z.angulo) * d * ACH + 2f + (i % 2) * 2f, 5.6f, (8f + 6f * Cinema.sorte(i, 3)) * Cinema.fase(z.idade, 0.015f * i, 0.015f * i + 0.14f) * sai, relogio, cs, i)
+                }
             } else {
-                val lugares = (0 until 9).map { i -> val b = i * Cinema.VOLTA * 0.382f; val d = z.raio * 0.86f * sqrt((i + 0.5f) / 9f); Triple(z.x + cos(b) * d, z.y + sin(b) * d * ACH, i) }.sortedBy { it.second }
-                for ((x, y, i) in lugares) Colossos.chamas(p, x, y + 2f, 5.4f, (11f + 7f * Cinema.sorte(i, 3)) * vive, relogio, cs, i * 5)
+                val n = 11
+                val lugares = (0 until n).map { i -> val b = i * Cinema.VOLTA * 0.382f; val d = z.raio * 0.88f * sqrt((i + 0.5f) / n); Triple(z.x + cos(b) * d, z.y + sin(b) * d * ACH, i) }.sortedBy { it.second }
+                for ((x, y, i) in lugares) Pedacos.chama(p, x, y + 2f, 6f, (9f + 6f * Cinema.sorte(i, 3)) * vive, relogio, cs, i)
             }
             Visual.FACAS_EM_VOLTA -> facas(p, z, cs, vive, atras = false)
             else -> Unit
@@ -792,13 +811,13 @@ internal class HabilidadesNaTela(private val m: MesaDaUlt, private val pecas: Pe
             p.retangulo(px - 3, py - 5, 7, 11, LATAO)
         }
         p.retangulo(px - 2, py - 3, 5, 7, cs[3])
-        Colossos.chamas(p, x + 0.5f, y + 4f, 2.6f, 7f, relogio, cs, 3)
+        Pedacos.chama(p, x + 0.5f, y + 3f, 4f, 7f, relogio, cs, 3)
     }
 
     /** A chuva de flechas, ou a nevasca: cada uma cai no lugar dela e recomeça. */
     private fun chuva(p: Pincel, z: ZonaDaUlt, cs: IntArray, vive: Float) {
         val gelo = z.elemento == Elemento.GELO
-        val n = if (gelo) 34 else 15
+        val n = if (gelo) 58 else 15
         val volta = if (gelo) 0.62f else 0.5f
         for (i in 0 until n) {
             val t = z.idade + volta * Cinema.sorte(i, 81)
@@ -812,7 +831,8 @@ internal class HabilidadesNaTela(private val m: MesaDaUlt, private val pecas: Pe
             if (gelo) {
                 val gx = x - (1f - f) * 34f + sin(f * 9f + i) * 2f
                 val gy = y - (1f - f) * 52f
-                if (i % 4 == 0) Pedacos.um(p, Grao.GELO, gx, gy, 0.6f, 0.8f, 0.2f, i, cs, 1.1f)
+                if (i % 6 == 0) Pedacos.um(p, Grao.GELO, gx, gy, 0.6f, 0.8f, 0.2f, i, cs, 1.1f)
+                else if (i % 3 == 0) p.traco(gx - 5f, gy - 7.6f, gx, gy, 0.6f, 1.6f, Cor.comAlfa(Paleta.BRANCO, 225))
                 else {
                     p.ponto(gx.roundToInt(), gy.roundToInt(), Paleta.BRANCO)
                     p.ponto(gx.roundToInt() - 1, gy.roundToInt(), cs[4])
@@ -832,11 +852,10 @@ internal class HabilidadesNaTela(private val m: MesaDaUlt, private val pecas: Pe
             }
         }
         if (gelo) for (i in 0 until 5) {
-            // As lufadas de vento.
-            val f = (relogio * 1.2f + i * 0.2f) % 1f
-            val y = z.y - 6f - i * 7f
-            val x = z.x - z.raio + 2f * z.raio * f
-            p.traco(x - 14f, y, x, y + 2f, 0.6f, 1.8f, Cor.comAlfa(Paleta.BRANCO, (150 * vive * sin(f * PI.toFloat())).toInt()))
+            // As lufadas de vento, que rodam em volta do lugar.
+            val a = relogio * (3.4f + 0.5f * i) + i * 1.9f
+            val rr = z.raio * (0.45f + 0.13f * i)
+            p.arco(z.x, z.y - 4f - i * 7f, rr, rr * ACH * 0.8f, 2.2f, a, 0.62f, Cor.comAlfa(if (i % 2 == 0) Paleta.BRANCO else cs[3], (170 * vive).toInt()))
         }
     }
 
@@ -954,12 +973,12 @@ internal class HabilidadesNaTela(private val m: MesaDaUlt, private val pecas: Pe
         val uy = sin(c.angulo) * ACH
         if (c.visual == Visual.CARRO_DO_SOL) {
             // As labaredas que ele deixa na estrada e a roda de sol que gira atrás dele.
-            var d = 8f
+            var d = 6f
             var i = 0
             while (d < c.andou) {
                 val velho = ((c.andou - d) / 110f + (1f - some) * 0.6f).coerceIn(0f, 1f)
-                Colossos.chamas(p, c.deX + ux * d, c.deY + uy * d + 2f, 5.5f, (16f + 5f * (i % 2)) * (1f - velho), relogio, cs, i++ * 5)
-                d += 11f
+                Pedacos.chama(p, c.deX + ux * d, c.deY + uy * d + 1f + (i % 2) * 2f, 7f, (15f + 6f * Cinema.sorte(i, 5)) * (1f - velho), relogio, cs, i++)
+                d += 7f
             }
             Gigantes.sol(p, h.x - ux * 4f, h.y - 12f, 14.5f * some, relogio * 5f * m.lado, cs, 12)
             return
@@ -1007,7 +1026,7 @@ internal class HabilidadesNaTela(private val m: MesaDaUlt, private val pecas: Pe
             val (bx, by) = ponto
             val ha = c.idade - c.quando[i]
             when (c.visual) {
-                Visual.FAISCA -> if (ha < 0.24f && i > 0 || ha < 0.24f && m.u.ult.elemento != Elemento.RAIO) Gigantes.raio(p, ax, ay, bx, by, 3.2f * (1f - ha / 0.28f), i * 7 + (ha * 24f).toInt(), cs, 3)
+                Visual.FAISCA -> if (ha < 0.24f && i > 0 || ha < 0.24f && m.u.ult.elemento != Elemento.RAIO) for (j in 0..1) Pedacos.relampago(p, ax, ay, bx, by, 1.7f * (1f - ha / 0.28f), i * 7 + j * 31 + (ha * 24f).toInt(), cs, 2)
                 Visual.RICOCHETE -> if (ha < 0.28f) {
                     val k = ha / 0.28f
                     val de = Cinema.acelera(k)
@@ -1020,7 +1039,11 @@ internal class HabilidadesNaTela(private val m: MesaDaUlt, private val pecas: Pe
                     // O corte que ele dá ao aparecer do lado de cada um.
                     val k = ha / 0.22f
                     val s = if (i % 2 == 0) 1f else -1f
-                    Gigantes.risco(p, bx, by - 1f, s * 0.7f, 50f * (1f + 0.2f * k), 9f * (1f - k * k), Cinema.suave(Cinema.fase(ha, -0.02f, 0.05f)), cs)
+                    val abre = -0.5f + 1.05f * Cinema.suave(Cinema.fase(ha, -0.025f, 0.055f))
+                    val de = -0.5f + 0.5f * Cinema.acelera(Cinema.fase(ha, 0.07f, 0.22f))
+                    val lx = cos(s * 0.7f) * 46f
+                    val ly = sin(s * 0.7f) * 46f
+                    Pedacos.fio(p, bx + lx * de, by - 1f + ly * de, bx + lx * abre, by - 1f + ly * abre, 7f * (1f - k * k), cs, pico = 0.6f, curva = s * 6f)
                     Pedacos.voam(p, m.graoDe(c.elemento), bx, by + 9f, 6, 18f, ha, 0.22f, cs, i * 11, alto = 9f)
                 }
             }
@@ -1097,7 +1120,7 @@ internal class HabilidadesNaTela(private val m: MesaDaUlt, private val pecas: Pe
         private const val MORDE = 0.83f
 
         private val FLORES = intArrayOf(Cor.rgb(0xF8E070), Cor.rgb(0xF8F4E8), Cor.rgb(0xF08CC0), Cor.rgb(0xE85048))
-        private val LATAO = Cor.rgb(0xC89838)
+        val LATAO = Cor.rgb(0xC89838)
         private val COURO = Cor.rgb(0x7A4A2A)
         private val COURO_CLARO = Cor.rgb(0xB07A48)
     }

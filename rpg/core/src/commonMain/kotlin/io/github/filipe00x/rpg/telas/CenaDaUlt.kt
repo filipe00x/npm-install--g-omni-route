@@ -36,6 +36,9 @@ internal class CenaDaUlt(val m: MesaDaUlt) {
     val lado: Float get() = m.lado
     val relogio: Float get() = m.relogio
 
+    /** As peças da ult que estão no mundo; as das habilidades não mexem com a cena. */
+    val pecas get() = u.pecas.filter { !it.visual.daHabilidade }
+
     /** Segundos que o mundo leva para clarear depois do disparo, e o quanto ele fica escuro (0 a 1). */
     var dura = 1.1f
     var fundo = 0.58f

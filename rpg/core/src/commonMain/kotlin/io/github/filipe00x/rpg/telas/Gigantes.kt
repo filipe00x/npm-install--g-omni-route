@@ -447,16 +447,16 @@ internal object Gigantes {
     }
 
     /** As pedras que o golpe arranca: sobem girando, com a luz da ult por baixo, e caem. */
-    fun pedras(p: Pincel, x: Float, y: Float, raio: Float, t: Float, cs: IntArray, semente: Int = 1, quantas: Int = 9, forca: Float = 1f) = p.brilhando(0f) {
+    fun pedras(p: Pincel, x: Float, y: Float, raio: Float, t: Float, cs: IntArray, semente: Int = 1, quantas: Int = 9, forca: Float = 1f, tamanho: Float = 1f, de: Float = 0.25f) = p.brilhando(0f) {
         for (i in 0 until quantas) {
             val a = Cinema.sorte(i, semente) * Cinema.VOLTA
             val v = raio * (0.6f + 1.1f * Cinema.sorte(i, semente + 1))
             val sobe = (95f + 110f * Cinema.sorte(i, semente + 2)) * forca
             val alto = sobe * t - 210f * t * t
             if (alto < 0f && t > 0.05f) continue
-            val px = x + cos(a) * (raio * 0.25f + v * t)
-            val py = y + sin(a) * (raio * 0.25f + v * t) * ACH - max(0f, alto)
-            val r = 2f + 3.4f * Cinema.sorte(i, semente + 3)
+            val px = x + cos(a) * (raio * de + v * t)
+            val py = y + sin(a) * (raio * de + v * t) * ACH - max(0f, alto)
+            val r = (2f + 3.4f * Cinema.sorte(i, semente + 3)) * tamanho
             val giro = t * (5f + 9f * Cinema.sorte(i, semente + 4)) + i
             val pts = List(6) { j ->
                 val b = giro + j * Cinema.VOLTA / 6f

@@ -887,17 +887,14 @@ class TelaLuta(
         // A parte da volta que passa por trás dele.
         if (g != null) p.brilhando(luzDoRastro) { lutador.rastro(p, x, y, atras = true) }
         val esconderijo = escondido()
-        // Apanhando, 1 quadro branco, e depois o corpo pisca avermelhado; bebendo a poção, 2 quadros verdes. Escondido, fica
-        // apagado, só com o contorno claro.
-        val tinta = when {
-            h.apanhou > Batalha.PISCADA_DO_HEROI - QUADRO -> Paleta.BRANCO
-            h.curou > 0f -> Paleta.VIDA
-            else -> null
-        }
+        // Apanhando, 1 quadro branco, e depois o corpo pisca avermelhado; curado, uma luz verde passa por ele. Escondido,
+        // fica apagado, só com o contorno claro.
+        val tinta = if (h.apanhou > Batalha.PISCADA_DO_HEROI - QUADRO) Paleta.BRANCO else null
         if (esconderijo != null || batalha.ults.sumido) {
             furtivo(p, figura, fx, fy, esquerda)
         } else {
             figura.desenhar(p, fx, fy, esquerda, tinta)
+            if (tinta == null && h.curou > 0f) figura.desenhar(p, fx, fy, esquerda, Cor.comAlfa(Paleta.VIDA, 120))
             if (h.apanhou > 0f && tinta == null && (t * 30f).toInt() % 4 < 2) figura.desenhar(p, fx, fy, esquerda, Cor.comAlfa(APANHOU, 120))
         }
         if (g != null) p.brilhando(luzDoRastro) { lutador.rastro(p, x, y, atras = false) }

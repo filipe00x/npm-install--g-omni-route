@@ -175,12 +175,7 @@ internal class ReforcosDaUlt(private val m: MesaDaUlt) {
             when (r) {
                 Reforco.RIPOSTA -> Gigantes.arma(p, u.arma, cs, hx + c * 25f * k, hy + 2f + s * 11f, c * 0.25f, 0.33f * k, c > 0f)
                 // As lanças cravadas em volta, de ponta para fora.
-                Reforco.LANCAS -> p.brilhando(0f) {
-                    val x = h.x + c * 15f
-                    val y = h.y + s * 11f
-                    Gigantes.arma(p, u.arma, cs, x, y + 2f, c * 0.95f, 0.29f * k, c > 0f)
-                    p.pontoApagado(x.roundToInt(), y.roundToInt() + 3, Cor.comAlfa(Paleta.PRETO, 130))
-                }
+                Reforco.LANCAS -> lancaCravada(p, h.x + c * 12f, h.y + s * 8f, c, s, k, (i + (relogio * 9f).toInt()) % n == 0)
                 Reforco.BASTIAO, Reforco.MURALHA -> Gigantes.escudo(p, u.arma, cs, hx + c * 25f * k, hy - 10f + s * 10f, (if (r == Reforco.BASTIAO) 0.42f else 0.4f) * k)
                 Reforco.ESPELHO, Reforco.COURACA -> Colossos.escama(
                     p, hx + c * 21f * k, hy - 12f + s * 8f + 9f * sin(i * 2.3f), 4.2f, cs, (i + (relogio * 10f).toInt()) % n == 0,
@@ -204,6 +199,27 @@ internal class ReforcosDaUlt(private val m: MesaDaUlt) {
                 }
             }
         }
+    }
+
+    /** Uma lança cravada em ([x], [y]), inclinada para fora; [luz] = o brilho está na ponta dela. */
+    private fun lancaCravada(p: Pincel, x: Float, y: Float, c: Float, s: Float, k: Float, luz: Boolean) = p.brilhando(0f) {
+        val longo = 27f * k
+        val dx = c * 0.8f
+        val dy = -0.72f + s * 0.12f
+        val n = kotlin.math.sqrt(dx * dx + dy * dy)
+        val ux = dx / n
+        val uy = dy / n
+        val px = x + ux * longo
+        val py = y + uy * longo
+        p.linhaH(x.roundToInt() - 2, y.roundToInt() + 1, 5, Cor.comAlfa(Paleta.PRETO, 90))
+        p.traco(x, y, px, py, 3.4f, 3.4f, Paleta.CONTORNO)
+        p.traco(x, y, px, py, 1.6f, 1.6f, ObjetosNoAr.HASTE)
+        // A folha de aço: larga no meio, fina na ponta, com a luz de um lado só.
+        p.traco(px - ux, py - uy, px + ux * 9f, py + uy * 9f, 6.4f, 1.6f, Paleta.CONTORNO)
+        p.traco(px, py, px + ux * 8f, py + uy * 8f, 4f, 0.7f, m.ferro[3])
+        p.traco(px - uy * 0.9f, py + ux * 0.9f, px + ux * 7f, py + uy * 7f, 1.2f, 0.6f, m.ferro[4])
+        p.traco(px - ux * 2f, py - uy * 2f, px - ux * 0.4f, py - uy * 0.4f, 3.6f, 3.6f, HabilidadesNaTela.LATAO)
+        if (luz && k > 0.9f) Cinema.estrela(p, (px + ux * 8f).roundToInt(), (py + uy * 8f).roundToInt(), 3, m.ferro[4])
     }
 
     /** A guarda alta: o arco de aço na frente do herói, com o brilho que corre por ele. */

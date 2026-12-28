@@ -146,7 +146,7 @@ private fun CenaDaUlt.cruz(p: Pincel, x: Float, y: Float, t: Float, comprimento:
 
 /** O estouro no fim de uma dança: todos os riscos do caminho brilham ao mesmo tempo no último alvo. */
 private fun CenaDaUlt.fimDaCadeia(p: Pincel, t: Float, raio: Float) {
-    val c = u.pecas.firstOrNull { it is CadeiaDaUlt } as? CadeiaDaUlt ?: return
+    val c = pecas.firstOrNull { it is CadeiaDaUlt } as? CadeiaDaUlt ?: return
     if (t < 0f || c.caminho.isEmpty()) return
     val falta = c.duracao - c.idade
     if (falta > 0.24f || c.caminho.size < 2) return
@@ -671,7 +671,7 @@ private fun CenaDaUlt.bestas() {
             }
             naFrente { p, x, y, k, t -> Colossos.mandibula(p, x, y - 4f, 46f * Cinema.suave(k), 0.12f - 0.1f * puxa + 0.03f * sin(t * 16f), frente = true, cs) }
             porCima { p, t ->
-                val fx = u.pecas.firstOrNull { it is FaixaDaUlt && it.visual == Visual.MANDIBULA } as? FaixaDaUlt
+                val fx = pecas.firstOrNull { it is FaixaDaUlt && it.visual == Visual.MANDIBULA } as? FaixaDaUlt
                 if (onde == null && fx != null && fx.parou >= 0f) {
                     onde = fx.xEm(fx.parou) to fx.yEm(fx.parou)
                     quando = t
@@ -955,7 +955,7 @@ private fun CenaDaUlt.cajados() {
             }
             // O céu em brasa pinta tudo: o chão, as árvores e quem está embaixo.
             luzes { l, _ ->
-                val vem = u.pecas.firstOrNull { it is QuedaDaUlt && !it.caiu }
+                val vem = pecas.firstOrNull { it is QuedaDaUlt && !it.caiu }
                 if (vem != null) {
                     val k = Cinema.fase(vem.idade, -0.1f, 0.2f)
                     l.escurecer(CEU_EM_BRASA) { _, y -> k * (0.92f - 0.5f * (y - v.y0) / v.altura).coerceIn(0f, 1f) }

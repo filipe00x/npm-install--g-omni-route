@@ -15,6 +15,7 @@ import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
@@ -60,6 +61,9 @@ internal object Pedacos {
         Elemento.RAIO -> 0.38f
         Elemento.FOGO -> 0.44f
     }
+
+    /** A que altura da língua de fogo, de 0 a 1, ela é mais gorda. */
+    private const val PANCA = 0.24f
 
     /** As pétalas do lótus, que são rosa em qualquer elemento. */
     val ROSA = intArrayOf(Cor.rgb(0x4A1430), Cor.rgb(0xA03A6A), Cor.rgb(0xE078A8), Cor.rgb(0xF8B4D0), Cor.rgb(0xFFF0F6))
@@ -147,10 +151,19 @@ internal object Pedacos {
             }
             Grao.LUZ -> if ((i + (k * 14f).toInt()) % 4 != 0) Cinema.estrela(p, px, py, max(1, (2.6f * vive * tamanho).roundToInt()), if (i % 3 == 0) cs[3] else cs[4])
             Grao.SOMBRA -> {
-                val r = ((0.8f + 2.6f * vive) * tamanho).roundToInt()
-                p.circuloCheio(px, py, r + 1, Cor.comAlfa(cs[2], (200 * vive).toInt()))
-                p.circuloCheio(px, py, r, if (k < 0.6f) cs[0] else cs[1])
-                if (r > 1) p.ponto(px - 1, py - 1, cs[3])
+                // Um fiapo de fumaça escura, que se enrola para trás.
+                val longo = (4f + 6f * vive) * tamanho
+                val g = (1.4f + 2.6f * vive) * tamanho
+                val v = sin(i * 1.7f + k * 8f) * 3f * tamanho
+                val mx = x - ux * longo * 0.5f - uy * v
+                val my = y - uy * longo * 0.5f + ux * v
+                val fx = x - ux * longo + uy * v * 0.6f
+                val fy = y - uy * longo - ux * v * 0.6f
+                val a = (220 * (1f - k * k)).toInt()
+                p.traco(mx, my, fx, fy, g * 0.8f, 0.6f, Cor.comAlfa(cs[2], a))
+                p.traco(x, y, mx, my, g + 0.8f, g * 0.8f, Cor.comAlfa(cs[2], a))
+                p.traco(x, y, mx, my, g * 0.6f, 0.6f, if (k < 0.55f) cs[0] else cs[1])
+                if (k < 0.4f) p.ponto(px, py, cs[3])
             }
             Grao.FOLHA -> {
                 val a = i * 1.9f + k * (if (i % 2 == 0) 8f else -8f)
@@ -187,6 +200,93 @@ internal object Pedacos {
                 p.retangulo(px - 1, py - 1, r + 1, r + 1, Gigantes.TERRA[0])
                 p.retangulo(px - 1, py - 1, r, r, Gigantes.TERRA[3])
             }
+        }
+    }
+
+    /**
+     * Uma língua de fogo em pé em ([x], [base]): gorda embaixo, fina na ponta, que balança e muda de altura. [largo] px no
+     * mais gordo e até [alto] px. A mais quente fica embaixo, no meio.
+     */
+    fun chama(p: Pincel, x: Float, base: Float, largo: Float, alto: Float, t: Float, cs: IntArray, semente: Int = 1) {
+        val h = alto * (0.82f + 0.18f * sin(t * 19f + semente * 2.3f))
+        if (h < 2f || largo < 1f) return
+        val meio = h * 0.7f
+        val quente = h * 0.4f
+        fun perfil(q: Float) = when {
+            q >= 1f -> -1f
+            q < PANCA -> sqrt(1f - (1f - q / PANCA) * (1f - q / PANCA) * 0.62f)
+            else -> ((1f - q) / (1f - PANCA)).pow(0.86f)
+        }
+        val pe = base.roundToInt()
+        for (j in 0..h.toInt()) {
+            val q = j / h
+            val fora = perfil(q) * largo / 2f
+            val dentro = perfil(j / meio) * largo * 0.33f
+            val miolo = perfil(j / quente) * largo * 0.17f
+            val cx = x + sin(t * 8.5f + semente * 1.7f - j * 0.26f) * largo * 0.34f * q
+            val x0 = (cx - fora).roundToInt()
+            val x1 = max(x0, (cx + fora).roundToInt() - 1)
+            for (xx in x0..x1) {
+                val d = abs(xx + 0.5f - cx)
+                p.ponto(xx, pe - j, if (d <= miolo) cs[4] else if (d <= dentro) cs[3] else if (q > 0.78f || largo > 5f && d > fora - 1f) cs[1] else cs[2])
+            }
+        }
+        // De vez em quando a ponta se solta.
+        val solta = (t * 2.3f + semente * 0.37f) % 1f
+        if (solta < 0.45f && alto > 8f) p.ponto((x + sin(semente + t * 6f) * largo * 0.4f).roundToInt(), pe - (h + 1f + 7f * solta).toInt(), if (solta < 0.2f) cs[3] else cs[2])
+    }
+
+    /**
+     * Um fio de luz de ([x0], [y0]) a ([x1], [y1]), fino nas duas pontas: o mais grosso, [g] px, fica em [pico] (0 é o
+     * começo e 1 o fim). [curva]: quantos pixels o meio foge da reta. Só o miolo é branco; as beiras têm a cor de [cs].
+     */
+    fun fio(p: Pincel, x0: Float, y0: Float, x1: Float, y1: Float, g: Float, cs: IntArray, pico: Float = 0.5f, curva: Float = 0f) {
+        val dx = x1 - x0
+        val dy = y1 - y0
+        val longe = sqrt(dx * dx + dy * dy)
+        if (longe < 2f || g < 0.6f) return
+        val c = dx / longe
+        val s = dy / longe
+        val folga = g / 2f + abs(curva) + 1f
+        for (yy in floor(min(y0, y1) - folga).toInt()..ceil(max(y0, y1) + folga).toInt()) for (xx in floor(min(x0, x1) - folga).toInt()..ceil(max(x0, x1) + folga).toInt()) {
+            val qx = xx + 0.5f - x0
+            val qy = yy + 0.5f - y0
+            val u = (qx * c + qy * s) / longe
+            if (u < 0f || u > 1f) continue
+            val perfil = if (u < pico) (u / pico).pow(0.85f) else ((1f - u) / (1f - pico)).pow(0.7f)
+            val d = abs(-qx * s + qy * c - curva * 4f * u * (1f - u))
+            val m = max(0.55f, g / 2f * perfil)
+            if (d > m) continue
+            p.ponto(xx, yy, if (perfil > 0.42f && d < max(0.55f, m * 0.3f)) Paleta.BRANCO else if (d < m * 0.6f) cs[4] else if (d < m * 0.84f) cs[3] else cs[2])
+        }
+    }
+
+    /** Uma faísca elétrica fina, de ([x0], [y0]) a ([x1], [y1]): quebrada, com o miolo branco. Cada [semente] é um desenho. */
+    fun relampago(p: Pincel, x0: Float, y0: Float, x1: Float, y1: Float, g: Float, semente: Int, cs: IntArray, galhos: Int = 1) {
+        val dx = x1 - x0
+        val dy = y1 - y0
+        val longe = sqrt(dx * dx + dy * dy)
+        if (longe < 2f || g < 0.4f) return
+        val n = (longe / 7f).toInt().coerceIn(2, 12)
+        val xs = FloatArray(n + 1)
+        val ys = FloatArray(n + 1)
+        for (i in 0..n) {
+            val q = i / n.toFloat()
+            val foge = if (i == 0 || i == n) 0f else (Cinema.sorte(i, semente) - 0.5f) * min(11f, longe * 0.3f) * (if (i % 2 == 0) 1f else -1f)
+            xs[i] = x0 + dx * q - dy / longe * foge
+            ys[i] = y0 + dy * q + dx / longe * foge
+        }
+        for ((largo, cor) in arrayOf(g + 1.8f to Cor.comAlfa(cs[2], 190), g + 0.5f to cs[3], g * 0.5f to Paleta.BRANCO)) {
+            for (i in 0 until n) p.traco(xs[i], ys[i], xs[i + 1], ys[i + 1], largo, largo, cor)
+        }
+        for (k in 0 until galhos) {
+            val i = 1 + (Cinema.sorte(k, semente + 5) * (n - 1)).toInt().coerceAtMost(n - 1)
+            val a = atan2(dy, dx) + (if (k % 2 == 0) 0.9f else -0.9f)
+            val r = (5f + 6f * Cinema.sorte(k, semente + 6)) * (if (longe > 80f) 1.6f else 1f)
+            val mx = xs[i] + cos(a) * r
+            val my = ys[i] + sin(a) * r
+            p.traco(xs[i], ys[i], mx, my, g * 0.8f, g * 0.5f, cs[3])
+            if (longe > 80f) p.traco(mx, my, mx + cos(a - 0.5f) * r * 0.7f, my + sin(a + 0.6f) * r * 0.7f, g * 0.5f, 0.5f, cs[3])
         }
     }
 

@@ -29,6 +29,9 @@ internal abstract class Lances(val u: UltsDoHeroi, val elemento: Elemento) {
     /** Os impactos grandes (a ult e as fortes) espalham mais; os pequenos ficam no lugar. */
     protected open val grande: Boolean get() = true
 
+    /** Como a tela mostra o herói ganhando um reforço. */
+    protected open val aura: Visual get() = Visual.AURA
+
     /** O impacto pisca a vista inteira (só o da ult). */
     protected open val pisca: Boolean get() = true
 
@@ -317,7 +320,7 @@ internal abstract class Lances(val u: UltsDoHeroi, val elemento: Elemento) {
     fun reforcar(r: Reforco, segundos: Float) {
         u.acender(r, segundos)
         if (anuncia) b.numero(h.x, h.y - 30f, UltsDoHeroi.NOMES_DOS_REFORCOS[r] ?: nome.uppercase(), TipoDeNumero.AVISO)
-        if (r != Reforco.SUMIDO && r != Reforco.SOMBRA && r != Reforco.NEVOA) impacto(h.x, h.y, UltsDoHeroi.RAIO_DA_AURA, Visual.AURA)
+        if (r != Reforco.SUMIDO && r != Reforco.SOMBRA && r != Reforco.NEVOA) impacto(h.x, h.y, UltsDoHeroi.RAIO_DA_AURA, aura)
     }
 
     companion object {

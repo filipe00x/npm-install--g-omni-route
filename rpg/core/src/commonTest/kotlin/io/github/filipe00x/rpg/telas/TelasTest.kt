@@ -32,6 +32,7 @@ import io.github.filipe00x.rpg.mundo.Regiao
 import io.github.filipe00x.rpg.mundo.ValeDoTrigo
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /** Desenha todas as telas em relógios e celulares de vários tamanhos. */
@@ -178,10 +179,20 @@ class TelasTest {
         }
     }
 
+    /** Toda habilidade e toda ult têm um símbolo, e os três botões de uma arma nunca se confundem. */
     @Test
-    fun osIconesPropriosSaoDeHabilidadesQueExistem() {
-        val nomes = TipoDeArma.entries.flatMap { t -> Habilidades.daClasse(t).map { it.nome } } +
-            Arma.entries.map { Habilidades.ultDa(it).nome }
+    fun cadaHabilidadeTemOSeuIcone() {
+        val nomes = mutableSetOf<String>()
+        for (t in TipoDeArma.entries) for (h in Habilidades.daClasse(t)) {
+            nomes += h.nome
+            assertNotNull(IconesDasHabilidades.simboloDe(h), "Sem ícone: ${h.nome}")
+        }
+        for (a in Arma.entries) {
+            val tres = listOf(Habilidades.daArma(a).simples, Habilidades.daArma(a).forte, Habilidades.ultDa(a))
+            nomes += tres.map { it.nome }
+            assertEquals(3, tres.map { assertNotNull(IconesDasHabilidades.simboloDe(it), "Sem ícone: ${it.nome}") }.toSet().size, "Ícones repetidos em ${a.nome}")
+            for (h in tres) assertTrue(IconesDasHabilidades.de(h).largura <= 15, h.nome)
+        }
         for (n in IconesDasHabilidades.comIconeProprio) assertTrue(n in nomes, "Ícone de uma habilidade que não existe: $n")
     }
 
@@ -202,7 +213,10 @@ class TelasTest {
                     val tela0 = TelaHabilidades(aparencia, eq, prof, Montagem.DA_ARMA, e, 0)
                     for (i in if (tela0.opcoes.isEmpty()) listOf(0) else tela0.opcoes.indices) {
                         val tela = TelaHabilidades(aparencia, eq, prof, Montagem.DA_ARMA, e, i)
-                        for (ap in celulares) assertTudoDesenhado(desenhar(ap) { tela.desenhar(it, ap) }, "Habilidades", ap)
+                        for (ap in celulares) {
+                            assertTudoDesenhado(desenhar(ap) { tela.desenhar(it, ap) }, "Habilidades", ap)
+                            assertTrue(tela.alturaDaCena(ap) >= 130, "A cena das habilidades ficou baixa demais em ${ap.nome}: ${tela.alturaDaCena(ap)}")
+                        }
                         for (ap in relogios) {
                             desenhar(ap) { tela.desenhar(it, ap) }
                             desenhar(ap) { TelaHabilidades(aparencia, eq, prof, Montagem.DA_ARMA, e, i, detalhes = true).desenhar(it, ap) }

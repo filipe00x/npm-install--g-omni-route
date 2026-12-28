@@ -291,57 +291,6 @@ object Interface {
         )
     }
 
-    /** Corte Duplo: dois golpes cruzados. */
-    val CORTE_DUPLO: Sprite by lazy {
-        icone(
-            """
-            w.......w
-            gw.....wg
-            .gw...wg.
-            ..gw.wg..
-            ...gwg...
-            ..wg.gw..
-            .wg...gw.
-            wg.....gw
-            g.......g
-            """,
-        )
-    }
-
-    /** Guarda Alta: a espada em pé, aparando, com faíscas dos dois lados. */
-    val GUARDA_ALTA: Sprite by lazy {
-        icone(
-            """
-            ....w....
-            ...kak...
-            ...kak...
-            y..kak..y
-            .y.kak.y.
-            ..ooooo..
-            ....m....
-            ....m....
-            ....o....
-            """,
-        )
-    }
-
-    /** Investida: seta para a frente, com riscos de velocidade. */
-    val INVESTIDA: Sprite by lazy {
-        icone(
-            """
-            .....k...
-            .....kk..
-            cc...kok.
-            ..kkkkook
-            c.koooook
-            ..kkkkook
-            cc...kok.
-            .....kk..
-            .....k...
-            """,
-        )
-    }
-
     /** Esquiva: rolar para longe do perigo. */
     val ESQUIVA: Sprite by lazy {
         icone(
@@ -353,72 +302,6 @@ object Interface {
             .kgk.kgk.
             kgk.kgk..
             kk..kk...
-            """,
-        )
-    }
-
-    /** Talho: um corte pesado na diagonal, pingando sangue. */
-    val TALHO: Sprite by lazy {
-        icone(
-            """
-            .......ww
-            ......wwg
-            .....wwg.
-            ....wwg..
-            ...wwg...
-            ..wwg..r.
-            .wwg...r.
-            wwg...rr.
-            wg.......
-            """,
-        )
-    }
-
-    /** Corte Giratório: um giro completo, com a seta mostrando o sentido. */
-    val CORTE_GIRATORIO: Sprite by lazy {
-        icone(
-            """
-            ...ww....
-            .ww...o..
-            .w....oo.
-            w.....ooo
-            w.......w
-            w.......w
-            .w.....w.
-            .ww...ww.
-            ...www...
-            """,
-        )
-    }
-
-    /** Golpe Preciso: a mira em cima do alvo. */
-    val GOLPE_PRECISO: Sprite by lazy {
-        icone(
-            """
-            ....r....
-            ..rr.rr..
-            .r..w..r.
-            .r..w..r.
-            r.wwwww.r
-            .r..w..r.
-            .r..w..r.
-            ..rr.rr..
-            ....r....
-            """,
-        )
-    }
-
-    /** Corte do Horizonte, a ult da espada longa: um corte largo em meia-lua, com um brilho. */
-    val CORTE_DO_HORIZONTE: Sprite by lazy {
-        icone(
-            """
-            .....o.....
-            ....oyo....
-            ww...o...ww
-            gww.....wwg
-            .gwww.wwwg.
-            ..ggwwwgg..
-            ....ggg....
             """,
         )
     }

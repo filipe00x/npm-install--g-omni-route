@@ -241,6 +241,9 @@ class TelaLuta(
     /** A ult quadro a quadro: a carga, a forma no chão, o disparo, o que fica depois e os reforços. */
     private val ultsNaTela = UltsNaTela(batalha) { m -> Bichos.de(m.especie).altura }
 
+    /** O nome da habilidade que acabou de sair. */
+    private val nomeDaHabilidade = NomeDaHabilidade(batalha) { ultsNaTela.tons(it) }
+
     /** A abertura da ult: a faixa com o herói gigante e o nome do golpe, na interface. */
     private val abertura = AberturaDaUlt(aparencia, equipamento, batalha.ults.ult, ultsNaTela.cores)
     private var aberturaDe = -1f
@@ -1490,6 +1493,13 @@ class TelaLuta(
     private fun numerosEAvisos(p: Pincel, ap: Aparelho, v: Vista, x0: Int, y0: Int, largura: Int, altura: Int, heroi: IntArray) {
         val hx = ondeEstaOHeroi().first
         val ocupados = mutableListOf(heroi)
+        if (ap.redondo) {
+            val pe = heroi[1] - 1
+            val meia = ap.meiaLarguraNaFaixa(pe - 14, pe) - 4
+            val teto = abaixoDoAlvo(ap)
+            nomeDaHabilidade.naCabeca(p, heroi[0] + heroi[2] / 2, pe, ap.centroX - meia, ap.centroX + meia, teto, heroi[1] + heroi[3] + 1)
+                ?.let { ocupados += it }
+        }
         val numeros = batalha.efeitos.filterIsInstance<Efeito.Numero>()
         // Um aviso por vez: entre os que acabaram de sair, o mais importante; senão, o mais novo. Ele vai primeiro,
         // no alto da zona, e os números desviam dele.
@@ -1503,9 +1513,16 @@ class TelaLuta(
         if (aviso != null) {
             val fonte = fonteDo(aviso, ap)
             val topoDaZona = v.yNaTela(v.yNoMundo(batalha.zonaY - batalha.zonaRaio * Aviso.ACHATAMENTO))
-            val y = (topoDaZona + fonte.alturaMaiuscula + 6).coerceIn(y0 + 24, y0 + altura / 3) - aviso.subiu.roundToInt() / 2
+            var y = (topoDaZona + fonte.alturaMaiuscula + 6).coerceIn(y0 + 24, y0 + altura / 3) - aviso.subiu.roundToInt() / 2
             val meia = fonte.largura(aviso.texto) / 2 + 2
-            ocupados += intArrayOf(x0 + largura / 2 - meia, y - fonte.alturaMaiuscula - 2, 2 * meia, fonte.alturaMaiuscula + 4)
+            // O nome da habilidade já está no lugar dele: o aviso fica logo acima ou, se ali não couber, logo abaixo.
+            ocupados.drop(1).firstOrNull { o ->
+                x0 + largura / 2 - meia < o[0] + o[2] && o[0] < x0 + largura / 2 + meia && y - 2 < o[1] + o[3] && o[1] < y + fonte.alturaMaiuscula + 2
+            }?.let { o ->
+                val acima = o[1] - fonte.alturaMaiuscula - 2
+                y = if (acima >= abaixoDoAlvo(ap)) acima else o[1] + o[3] + 2
+            }
+            ocupados += intArrayOf(x0 + largura / 2 - meia, y - 2, 2 * meia, fonte.alturaMaiuscula + 4)
             numero(p, aviso, x0 + largura / 2, y, fonte)
         }
         for (e in numeros.filter { !ehAviso(it) }.sortedBy { it.idade }) {
@@ -1536,6 +1553,13 @@ class TelaLuta(
             ocupados += intArrayOf(esquerda, topo, larguraDaCaixa, alturaDaCaixa)
             numero(p, e, x, topo + 1, fonte)
         }
+    }
+
+    /** No relógio, a primeira linha livre embaixo da caixa do alvo de agora. */
+    private fun abaixoDoAlvo(ap: Aparelho): Int {
+        val (nome, alvo) = nomeDoAlvo()
+        if (alvo == null || !ap.redondo) return 0
+        return caixaDoAlvo(ap, nome.uppercase(), NivelNaTela.de(alvo.nivel, h.nivel).largura(Fontes.mini, "NV")).y + ALTURA_DA_CAIXA_DO_ALVO + 2
     }
 
     /** A caixa do herói na interface (o corpo e o alcance da arma dos dois lados): x, y, largura e altura. */
@@ -1668,7 +1692,7 @@ class TelaLuta(
         else -> Fontes.normal
     }
 
-    /** Um número (ou palavra) com a linha de baixo das maiúsculas em [y]. */
+    /** Um número (ou palavra) com a linha de cima das maiúsculas em [y]. */
     private fun numero(p: Pincel, e: Efeito.Numero, x: Int, y: Int, fonte: Fonte) {
         val cor = when (e.tipo) {
             TipoDeNumero.DANO -> Paleta.BRANCO
@@ -1824,7 +1848,7 @@ class TelaLuta(
         val e = h.esquiva
         val semCarga = e.cargas == 0
         val volta = if (e.falta > 0f) 1f - e.falta / e.recarga else 0f
-        Interface.botaoRedondo(p, cx, cy, raio, Interface.ESQUIVA, if (semCarga) 1f - volta else 0f, ceil(e.falta).toInt(), destaque = true)
+        Interface.botaoRedondo(p, cx, cy, raio, IconesDasHabilidades.ESQUIVA, if (semCarga) 1f - volta else 0f, ceil(e.falta).toInt(), destaque = true)
         val longe = raio + 4f
         val passo = ESPACO_DAS_CARGAS / longe
         val acabouDeVoltar = e.falta > 0f && e.recarga - e.falta < BRILHO_DA_CARGA
@@ -1976,6 +2000,7 @@ class TelaLuta(
         Interface.botaoRedondo(p, w - 15, topo + 15, 9, Interface.PAUSA)
         p.alvoRedondo(w - 15, topo + 15, 13, BotaoDaLuta.PAUSA)
         if (!batalha.vitoria) combo(p, w - 8, topo + 46, alinharDireita = true)
+        if (!nomeDaUlt) nomeDaHabilidade.faixa(p, topo + 40, w) { if (it) forte.icone else simples.icone }
         if (batalha.vitoria) vitoria(p, w / 2, topo + (yPainel - topo) / 3)
 
         // O painel de baixo: a ficha do herói.

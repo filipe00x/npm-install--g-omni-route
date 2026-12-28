@@ -1130,7 +1130,7 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
             HabilidadeNoBotao(heroi.simples.nome, IconesDasHabilidades.de(heroi.simples)),
             HabilidadeNoBotao(heroi.forte.nome, IconesDasHabilidades.de(heroi.forte)),
             HabilidadeNoBotao(ult.nome, IconesDasHabilidades.de(ult)),
-            ativa?.let { HabilidadeNoBotao(it.nome, Interface.ARMADURA) },
+            ativa?.let { HabilidadeNoBotao(it.nome, IconesDasHabilidades.PEITO) },
         )
 
         /** O ponto do mapa para onde o herói anda (o toque no chão). */

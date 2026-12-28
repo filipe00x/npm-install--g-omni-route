@@ -32,12 +32,12 @@ internal fun conjuntoDa(t: TipoDeArma): Conjunto = when (t) {
 }
 
 /**
- * Uma luta de verdade com a [arma], do jeito que o jogador vê: ele chega perto, bate com ela por alguns segundos e, com
- * a barra cheia, solta a ult dela. Quem joga é o [Piloto].
+ * Uma luta de verdade com a [arma], do jeito que o jogador vê: ele chega perto, bate com ela, usa as duas habilidades
+ * dela e, com a barra cheia, solta a ult. Quem joga é o [Piloto].
  */
 internal fun lutaCom(arma: Arma) = CenaAnimada(
     "arma-${arma.name.lowercase().replace('_', '-')}", 8f,
-    listOf(0.5f, 0.8f, 1.0f, 1.15f, 1.3f, 1.45f, 1.6f, 1.8f, 2.0f, 2.3f, 2.6f, 3.3f, 3.6f, 3.9f, 4.2f, 4.4f, 4.6f, 4.8f, 5.1f, 5.5f),
+    listOf(0.6f, 1.0f, 1.1f, 1.2f, 1.3f, 1.4f, 1.55f, 1.7f, 1.9f, 2.1f, 2.25f, 2.4f, 2.55f, 2.7f, 2.9f, 3.2f, 4.4f, 5.2f, 5.6f, 6.0f),
 ) { ap, partida ->
     val p = partida().apply {
         nivel = NIVEL
@@ -60,25 +60,36 @@ internal fun lutaCom(arma: Arma) = CenaAnimada(
         j.quadro()
         j.atualizar(1f / 30f)
     }
-    j.autoLuta = mostrar(ultEm = 3f)
+    j.autoLuta = mostrar(simplesEm = 0.9f, forteEm = 2f, ultEm = 4f)
     FilmeDoJogo(j)
 }
 
-/** Joga como o [Piloto], sem habilidades, e aos [ultEm] segundos solta a ult no monstro mais perto. */
-private fun mostrar(ultEm: Float): (Batalha) -> Comando {
+/**
+ * Joga como o [Piloto], mas com hora marcada: a habilidade simples aos [simplesEm] segundos, a forte aos [forteEm] e a
+ * ult aos [ultEm], sempre no monstro mais perto.
+ */
+private fun mostrar(simplesEm: Float, forteEm: Float, ultEm: Float): (Batalha) -> Comando {
     val piloto = Piloto()
     var comecou = -1f
     // Quantos passos faz que ele apertou a ult: ela mira sozinha, e ele fica parado para a abertura e a cena aparecerem inteiras.
     var passos = 0
+    var simples = false
+    var forte = false
     return { b ->
         if (comecou < 0f) comecou = b.tempo
         if (passos > 0) passos++
         val h = b.heroi
         val alvo = b.inimigos.filter { it.vivo }.minByOrNull { (it.x - h.x) * (it.x - h.x) + (it.y - h.y) * (it.y - h.y) }
         val c = piloto.comando(b)
+        val agora = b.tempo - comecou
+        // Cada botão fica apertado até a habilidade sair.
+        if (h.faltaSimples > 0f) simples = true
+        if (h.faltaForte > 0f) forte = true
         when {
             passos in 1..75 -> Comando.NADA
-            b.tempo - comecou >= ultEm && h.energia >= Energia.MAXIMA -> Comando(ult = true).also { passos = 1 }
+            agora >= ultEm && h.energia >= Energia.MAXIMA -> Comando(ult = true).also { passos = 1 }
+            agora >= forteEm && !forte -> Comando(c.dx, c.dy, alvo = alvo, forte = true)
+            agora >= simplesEm && !simples -> Comando(c.dx, c.dy, alvo = alvo, simples = true)
             else -> Comando(c.dx, c.dy, c.esquivar, alvo = alvo)
         }
     }

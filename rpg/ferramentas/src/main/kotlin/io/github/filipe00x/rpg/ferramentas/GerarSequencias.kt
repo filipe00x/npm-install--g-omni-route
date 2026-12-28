@@ -233,6 +233,6 @@ private fun sequenciaDe(arma: Arma, inicial: Boolean, montagem: Montagem = Monta
     return TelaLuta(
         b, Aparencia("Teste"), eq, tipo.classe,
         HabilidadeNoBotao(h.simples.nome, IconesDasHabilidades.de(h.simples)), HabilidadeNoBotao(h.forte.nome, IconesDasHabilidades.de(h.forte)),
-        HabilidadeNoBotao(ult.nome, IconesDasHabilidades.de(ult)), HabilidadeNoBotao("", Interface.ARMADURA),
+        HabilidadeNoBotao(ult.nome, IconesDasHabilidades.de(ult)), HabilidadeNoBotao("", IconesDasHabilidades.PEITO),
     )
 }

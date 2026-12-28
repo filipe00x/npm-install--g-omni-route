@@ -91,7 +91,7 @@ internal object LutaDeExemplo {
             HabilidadeNoBotao(h.simples.nome, IconesDasHabilidades.de(h.simples)),
             HabilidadeNoBotao(h.forte.nome, IconesDasHabilidades.de(h.forte)),
             HabilidadeNoBotao(ult.nome, IconesDasHabilidades.de(ult)),
-            HabilidadeNoBotao(peito.nome, Interface.ARMADURA),
+            HabilidadeNoBotao(peito.nome, IconesDasHabilidades.PEITO),
         )
     }
 

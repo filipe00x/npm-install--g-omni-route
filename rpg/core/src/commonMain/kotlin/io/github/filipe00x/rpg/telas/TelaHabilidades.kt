@@ -118,7 +118,7 @@ class TelaHabilidades(
             ativa?.let { a ->
                 val peito = equipamento.peito!!
                 Opcao(
-                    a.nome, Interface.ARMADURA, "ATIVA · ${a.recarga} S", a.descricao, liberada = true, emUso = true,
+                    a.nome, IconesDasHabilidades.PEITO, "ATIVA · ${a.recarga} S", a.descricao, liberada = true, emUso = true,
                     origem = "DO PEITO",
                     ficha = listOf(
                         Dado("RECARGA", "${a.recarga} S"),
@@ -179,7 +179,7 @@ class TelaHabilidades(
                     Interface.botaoDaUlt(p, bx, cy, raio, IconesDasHabilidades.de(ult), 1f)
                 }
                 EspacoDaMontagem.PEITO -> if (ativa != null) {
-                    Interface.botaoRedondo(p, bx, cy, raio, Interface.ARMADURA, destaque = escolhido)
+                    Interface.botaoRedondo(p, bx, cy, raio, IconesDasHabilidades.PEITO, destaque = escolhido)
                 } else {
                     trancado()
                 }
@@ -349,10 +349,34 @@ class TelaHabilidades(
         p.sprite(heroi, xHeroi - Heroi.LARGURA / 2 + 2, pesY + 2 - Heroi.ALTURA)
     }
 
+    /** A altura de cada linha da lista do celular: cabe o ícone; nas telas altas, com folga. */
+    private fun linhaDaLista(ap: Aparelho) = if (ap.altura >= 440) 17 else 14
+
+    /**
+     * A altura da cena do celular: a de sempre ou, se a lista e a maior descrição da aba precisarem, menos. Assim o texto
+     * nunca é cortado, e a cena não muda de tamanho ao trocar de opção.
+     */
+    internal fun alturaDaCena(ap: Aparelho): Int {
+        val janela = opcoes.maxOfOrNull { alturaDaDescricao(it, ap.largura - 12) } ?: 0
+        val lista = maxOf(1, opcoes.size) * linhaDaLista(ap) + 4
+        val painel = 5 + 19 + lista + 4 + janela + 4 + ALTURA_DO_BOTAO + 4 + ap.margemBase
+        return minOf(ap.alturaDaCenaNoCelular, ap.altura - ap.margemTopo - painel)
+    }
+
+    /** A altura da janela que mostra a opção inteira, com a dica, num celular em que ela tem [largura]. */
+    private fun alturaDaDescricao(o: Opcao, largura: Int): Int {
+        val f = Fontes.normal
+        val doTexto = f.quebrar(o.descricao, largura - 14).size * 10
+        val daDica = dica?.let { 6 + f.quebrar(it, largura - 14).size * 10 } ?: 0
+        return 4 + 12 + doTexto + (if (o.ficha.isEmpty()) 0 else 7 + o.ficha.size * 8) + daDica + 4
+    }
+
     private fun celular(p: Pincel, ap: Aparelho) {
         val w = ap.largura
         val topo = ap.margemTopo
-        val alturaCena = ap.alturaDaCenaNoCelular
+        val linha = linhaDaLista(ap)
+        val alturaLista = maxOf(1, opcoes.size) * linha + 4
+        val alturaCena = alturaDaCena(ap)
         p.retangulo(0, 0, w, topo, Paleta.PRETO)
         val f = Fontes.normal
         val m = Fontes.mini
@@ -379,8 +403,6 @@ class TelaHabilidades(
         y += 19
 
         // A lista: o ícone, o nome e, à direita, se está em uso, a recarga ou o cadeado.
-        val linha = 12
-        val alturaLista = maxOf(1, opcoes.size) * linha + 4
         Interface.janela(p, 6, y, w - 12, alturaLista)
         if (opcoes.isEmpty()) p.texto("Nenhuma peça de peito", 12, y + 3, Paleta.TEXTO_APAGADO)
         for ((i, o) in opcoes.withIndex()) {
@@ -389,7 +411,7 @@ class TelaHabilidades(
             p.alvo(8, ly, w - 16, linha, Toque.Opcao(i))
             if (marcada) p.retangulo(8, ly, w - 16, linha, Paleta.JANELA_FUNDO_CLARO)
             val ic = o.icone
-            p.sprite(ic, 10 + (11 - ic.largura) / 2, ly + (linha - ic.altura) / 2)
+            p.sprite(ic, 9 + (15 - ic.largura) / 2, ly + (linha - ic.altura) / 2)
             val deLuta = espaco == EspacoDaMontagem.SIMPLES || espaco == EspacoDaMontagem.FORTE
             val (direita, corDireita) = when {
                 o.emUso -> (if (deLuta) "EM USO" else o.origem) to Paleta.DESTAQUE
@@ -403,12 +425,12 @@ class TelaHabilidades(
                 marcada -> Paleta.DESTAQUE
                 else -> Paleta.TEXTO
             }
-            p.texto(caber(o.nome, xd - 14 - 25), 25, ly + 1, corNome, f)
-            p.texto(direita, xd, ly + 4, corDireita, m)
+            p.texto(caber(o.nome, xd - 14 - 28), 28, ly + (linha - 12) / 2 + 1, corNome, f)
+            p.texto(direita, xd, ly + (linha - 12) / 2 + 4, corDireita, m)
         }
         y += alturaLista + 4
 
-        val alturaBotao = 20
+        val alturaBotao = ALTURA_DO_BOTAO
         janelaDaDescricao(p, 6, y, w - 12, (base - alturaBotao - 4) - y)
 
         // A proficiência com a arma, em 10 marcas, e o botão.
@@ -476,6 +498,11 @@ class TelaHabilidades(
                 yd += 10
             }
         }
+    }
+
+    private companion object {
+        /** A altura do botão de baixo, no celular. */
+        const val ALTURA_DO_BOTAO = 20
     }
 }
 

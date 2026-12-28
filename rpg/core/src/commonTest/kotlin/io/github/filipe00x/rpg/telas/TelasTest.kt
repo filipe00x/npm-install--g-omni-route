@@ -254,8 +254,8 @@ class TelasTest {
 
     private fun loja(
         secao: SecaoDaLoja, grupo: Int, selecionado: Int, detalhes: Boolean = false,
-        regiao: Regiao = Regiao.MONTES_DE_FERRO, nivel: Int = 13, ult: Boolean = false,
-    ) = TelaLoja(Loja(regiao), aparencia, equipamento, nivel, ouro = 2400, secao, grupo, selecionado, detalhes, ult)
+        regiao: Regiao = Regiao.MONTES_DE_FERRO, nivel: Int = 13, dom: Int = 0,
+    ) = TelaLoja(Loja(regiao), aparencia, equipamento, nivel, ouro = 2400, secao, grupo, selecionado, detalhes, dom)
 
     @Test
     fun lojaEmTodosOsAparelhos() {
@@ -282,10 +282,10 @@ class TelasTest {
                     desenhar(relogio) { loja(s, g, i).desenhar(it, relogio) }
                     desenhar(relogio) { loja(s, g, i, detalhes = true).desenhar(it, relogio) }
                     desenhar(celular) { loja(s, g, i).desenhar(it, celular) }
-                    // Nas armas, a ult: a página dela no relógio e ela em cima no celular.
-                    if (s == SecaoDaLoja.ARMAS) {
-                        desenhar(relogio) { loja(s, g, i, detalhes = true, ult = true).desenhar(it, relogio) }
-                        assertTudoDesenhado(desenhar(celular) { loja(s, g, i, ult = true).desenhar(it, celular) }, "Loja (ult)", celular)
+                    // Nas armas, as quatro coisas que ela dá: uma página para cada no relógio e um botão no celular.
+                    if (s == SecaoDaLoja.ARMAS) for (dom in 1 until TelaLoja.DONS_DA_ARMA) {
+                        desenhar(relogio) { loja(s, g, i, detalhes = true, dom = dom).desenhar(it, relogio) }
+                        assertTudoDesenhado(desenhar(celular) { loja(s, g, i, dom = dom).desenhar(it, celular) }, "Loja ($dom)", celular)
                     }
                 }
             }

@@ -2795,11 +2795,11 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
         private var grupo = p.tipo.ordinal
         private var sel = 0
         private var detalhes = false
-        private var ult = false
+        private var dom = 0
         private var guardada: TelaLoja? = null
 
         private fun tela() = guardada ?: TelaLoja(
-            loja, p.aparencia, p.equipamento, p.nivel, p.ouro, secao, grupo, sel, detalhes, ult,
+            loja, p.aparencia, p.equipamento, p.nivel, p.ouro, secao, grupo, sel, detalhes, dom,
         ).also { guardada = it }
 
         private fun grupos() =
@@ -2814,7 +2814,7 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
                     grupo = if (secao == SecaoDaLoja.ARMAS) p.tipo.ordinal else 0
                     sel = 0
                     detalhes = false
-                    ult = false
+                    dom = 0
                 }
                 is Toque.Girar -> if (chave.grupo == 1) {
                     grupo = (grupo + chave.passos).mod(grupos())
@@ -2824,20 +2824,17 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
                     return
                 }
                 is Toque.Opcao -> sel = chave.indice
-                Toque.Detalhes -> if (ap.redondo) {
-                    when {
-                        !detalhes -> {
-                            detalhes = true
-                            ult = false
-                        }
-                        tela().item is ItemDeArma && !ult -> ult = true
-                        else -> {
-                            detalhes = false
-                            ult = false
-                        }
+                is Toque.Valor -> if (chave.grupo == TelaLoja.GRUPO_DOS_DONS) dom = chave.indice
+                Toque.Detalhes -> when {
+                    !detalhes -> {
+                        detalhes = true
+                        dom = 0
                     }
-                } else {
-                    ult = !ult
+                    tela().item is ItemDeArma && dom < TelaLoja.DONS_DA_ARMA - 1 -> dom++
+                    else -> {
+                        detalhes = false
+                        dom = 0
+                    }
                 }
                 Toque.Confirmar -> comprar()
                 else -> return
@@ -2855,8 +2852,9 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
                 grupo = (grupo - 1).mod(grupos())
                 sel = n - 1
             }
+            // No relógio a página fecha; no celular a fileira fica onde está, para comparar as armas.
             detalhes = false
-            ult = false
+            if (ap.redondo) dom = 0
             guardada = null
         }
 
@@ -2889,9 +2887,9 @@ class Jogo(val ap: Aparelho, salvo: String? = null) {
         }
 
         override fun voltar(): Boolean {
-            if (detalhes || ult) {
+            if (detalhes) {
                 detalhes = false
-                ult = false
+                dom = 0
                 guardada = null
             } else {
                 irParaOMapa()

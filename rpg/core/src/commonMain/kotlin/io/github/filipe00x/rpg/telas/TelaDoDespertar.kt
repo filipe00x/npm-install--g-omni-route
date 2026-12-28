@@ -457,12 +457,16 @@ class TelaDoDespertar(val ap: Aparelho, val cena: Despertar) {
         val painel = y + (botao - 17 - altura - y) / 2
         Interface.janela(p, 10, painel, w - 20, altura)
         var ly = painel + 3
-        for ((rotulo, corpo) in linhas) {
-            for ((n, linha) in corpo.withIndex()) {
-                if (n == 0 && rotulo.isNotEmpty()) p.texto(rotulo, 18, ly + 3, l.cores[3], Fontes.mini)
-                p.texto(linha, 18 + RECUO, ly, if (rotulo.isEmpty()) Paleta.TEXTO_APAGADO else Paleta.TEXTO, f)
-                ly += PASSO + 1
+        for (linha in linhas) {
+            val meio = (linha.alto - PASSO - 1) / 2
+            p.texto(linha.rotulo, 18, ly + meio + 3, l.cores[3], Fontes.mini)
+            var x = 18 + RECUO
+            for (ic in linha.icones) {
+                p.sprite(ic, x + (15 - ic.largura) / 2, ly + (linha.alto - ic.altura) / 2)
+                x += if (linha.texto.isEmpty()) 24 else 19
             }
+            p.texto(linha.texto, x, ly + meio, Paleta.TEXTO, f)
+            ly += linha.alto
         }
         val pulsa = (cena.tempo % 1.1f) < 0.7f
         Interface.botao(p, 34, botao, w - 68, ALTURA_DO_BOTAO, "Despertar", Interface.SETA_DIREITA, selecionado = pulsa)
@@ -470,25 +474,26 @@ class TelaDoDespertar(val ap: Aparelho, val cena: Despertar) {
 
     private fun botaoY() = h - ap.margemBase - ALTURA_DO_BOTAO - (if (apertado) 6 else 12)
 
+    /** Uma linha da janela do celular: o rótulo, os desenhos e o texto. */
+    private class LinhaDoPainel(val rotulo: String, val texto: String, val alto: Int = PASSO + 1, val icones: List<Sprite> = emptyList())
+
     /**
-     * O que a janela do celular diz da classe: o jeito de lutar, a arma do baú, a ult dela e, se a tela for alta, o
-     * que a ult faz.
+     * O que a janela do celular diz da classe: o jeito de lutar, a arma do baú e os três golpes que ela dá, cada um com o
+     * seu desenho e o seu nome ou, se a tela for baixa, só os desenhos, lado a lado.
      */
-    private fun linhasDoPainel(l: Lenda): List<Pair<String, List<String>>> {
+    private fun linhasDoPainel(l: Lenda): List<LinhaDoPainel> {
         val f = Fontes.normal
-        val cabe = w - 20 - 14 - RECUO
-        val ult = Habilidades.ultDa(l.arma)
-        val curta = listOf(
-            "LUTA" to f.quebrar(Classes.resumo(l.tipo), cabe),
-            "ARMA" to f.quebrar(l.arma.nome, cabe),
-            "ULT" to f.quebrar(ult.nome, cabe),
-        )
-        val inteira = curta + ("" to f.quebrar(ult.descricao, cabe))
+        val luta = f.quebrar(Classes.resumo(l.tipo), w - 20 - 14 - RECUO).mapIndexed { i, linha -> LinhaDoPainel(if (i == 0) "LUTA" else "", linha) }
+        val inicio = luta + LinhaDoPainel("ARMA", l.arma.nome)
+        val daArma = Habilidades.daArma(l.arma)
+        val golpes = listOf("SIMPLES" to daArma.simples, "FORTE" to daArma.forte, "ULT" to Habilidades.ultDa(l.arma))
+        val inteira = inicio + golpes.map { (rotulo, h) -> LinhaDoPainel(rotulo, h.nome, 17, listOf(IconesDasHabilidades.de(h))) }
         val y = textoY + f.quebrar(l.eco, w - 36).size * (PASSO + 1)
-        return if (alturaDoPainel(inteira) + 6 <= botaoY() - 17 - y) inteira else curta
+        if (alturaDoPainel(inteira) + 6 <= botaoY() - 17 - y) return inteira
+        return inicio + LinhaDoPainel("GOLPES", "", 17, golpes.map { IconesDasHabilidades.de(it.second) })
     }
 
-    private fun alturaDoPainel(linhas: List<Pair<String, List<String>>>) = linhas.sumOf { it.second.size } * (PASSO + 1) + 7
+    private fun alturaDoPainel(linhas: List<LinhaDoPainel>) = linhas.sumOf { it.alto } + 7
 
     private fun legendaDoAlto(p: Pincel, forca: Float) {
         if (forca <= 0.02f) return
@@ -905,7 +910,7 @@ class TelaDoDespertar(val ap: Aparelho, val cena: Despertar) {
         const val PASSO_DO_ANEL = VOLTA / 10f
         const val PASSO = 10
         const val MARGEM = 5
-        const val RECUO = 26
+        const val RECUO = 32
         const val ALTURA_DO_BOTAO = 24
         const val TROCA_DO_TEXTO = 2.6f
         const val CONVITE = "TOQUE"

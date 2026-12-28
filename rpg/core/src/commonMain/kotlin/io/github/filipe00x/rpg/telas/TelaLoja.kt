@@ -35,9 +35,9 @@ enum class SecaoDaLoja(val rotulo: String, val linha: LinhaDeArmadura?) {
  * experimentando a peça escolhida. Tudo é do tier da cidade. Na aba de armas, os grupos são as
  * classes (7 armas cada); nas de armadura, os conjuntos da linha (4 peças cada). A peça mostra os
  * atributos, em verde ou vermelho comparados com o que o herói usa no mesmo espaço, e a habilidade;
- * as armas mostram também a ult que dão ao herói. No relógio, a bezel troca a peça e um toque nela
- * vira a página da habilidade ([detalhes]); nas armas, outro toque vira a página da ult ([ult]). No
- * celular, um toque na ult a põe em cima, com o texto inteiro.
+ * as armas mostram tudo o que dão ao herói: a habilidade simples, a forte, a ult e o benefício. No
+ * relógio, a bezel troca a peça e um toque nela vira a página da habilidade ([detalhes]); nas armas,
+ * cada toque passa para a próxima ([dom]). No celular, as quatro ficam numa fileira de botões.
  */
 class TelaLoja(
     val loja: Loja,
@@ -51,11 +51,8 @@ class TelaLoja(
     /** A peça escolhida na lista do grupo. */
     val selecionado: Int,
     val detalhes: Boolean = false,
-    /**
-     * Nas armas, a ult em destaque: no relógio, com [detalhes], a página dela em vez da do
-     * benefício; no celular, ela sobe para cima do benefício, com o texto inteiro.
-     */
-    val ult: Boolean = false,
+    /** Nas armas, qual das [DONS_DA_ARMA] coisas que ela dá está aberta: a simples, a forte, a ult ou o benefício. */
+    val dom: Int = 0,
 ) {
     fun desenhar(p: Pincel, ap: Aparelho) = if (ap.redondo) relogio(p, ap) else celular(p, ap)
 
@@ -116,18 +113,23 @@ class TelaLoja(
 
     // ---- Textos da peça --------------------------------------------------------------------
 
-    /** O nome da habilidade, a etiqueta (ativa, passiva ou benefício) e o que ela faz. */
-    private class Habilidade(val nome: String, val etiqueta: String, val descricao: String)
+    /** O nome da habilidade, a etiqueta (ativa, passiva ou benefício), o que ela faz e o desenho do botão dela. */
+    private class Habilidade(val nome: String, val etiqueta: String, val descricao: String, val icone: Sprite, val cor: Int = Paleta.DESTAQUE)
 
-    private val habilidade: Habilidade = when (val i = item) {
-        is ItemDeArmadura -> i.ativa?.let { Habilidade(it.nome, "ATIVA · ${it.recarga} S", it.descricao) }
-            ?: i.passiva!!.let { Habilidade(it.nome, "PASSIVA", it.descricao) }
-        is ItemDeArma -> i.passiva!!.let { Habilidade(it.nome, "BENEFÍCIO", it.descricao) }
+    /** Tudo o que a peça dá: nas armaduras, uma habilidade; nas armas, a simples, a forte, a ult e o benefício. */
+    private val dons: List<Habilidade> = when (val i = item) {
+        is ItemDeArmadura -> listOf(
+            i.ativa?.let { Habilidade(it.nome, "ATIVA · ${it.recarga} S", it.descricao, IconesDasHabilidades.PEITO) }
+                ?: i.passiva!!.let { Habilidade(it.nome, "PASSIVA", it.descricao, iconeDoEspaco(i)) },
+        )
+        is ItemDeArma -> Habilidades.daArma(i.arma).let { listOf(it.simples, it.forte) }.map {
+            Habilidade(it.nome, "${it.espaco.nome.uppercase()} · ${it.recarga} S", it.descricao, IconesDasHabilidades.de(it))
+        } + Habilidades.ultDa(i.arma).let { Habilidade(it.nome, "ULT · ENERGIA", it.descricao, IconesDasHabilidades.de(it), Paleta.ENERGIA_CLARA) } +
+            i.passiva!!.let { Habilidade(it.nome, "BENEFÍCIO", it.descricao, IconesDasHabilidades.BENEFICIO, Paleta.VIDA) }
     }
 
-    /** Nas armas, a ult que a arma dá ao herói (trocar de arma troca a ult). */
-    private val ultDaArma: Habilidade? =
-        (item as? ItemDeArma)?.let { Habilidades.ultDa(it.arma) }?.let { Habilidade(it.nome, "ULT · ENERGIA", it.descricao) }
+    /** A que está aberta agora. */
+    private val habilidade: Habilidade = dons[dom.coerceIn(dons.indices)]
 
     /** O que a peça pede: o nível e, nas armas, a proficiência com o tipo. */
     private val requisito: String
@@ -205,9 +207,7 @@ class TelaLoja(
 
         if (detalhes) {
             p.alvo(0, yGrupo + 10, w, ap.altura - yGrupo - 10, Toque.Detalhes)
-            val u = ultDaArma
-            if (ult && u != null) paginaDaHabilidade(p, ap, yGrupo + 12, u, Paleta.ENERGIA_CLARA)
-            else paginaDaHabilidade(p, ap, yGrupo + 12, habilidade, Paleta.DESTAQUE)
+            paginaDaHabilidade(p, ap, yGrupo + 12, habilidade)
             return
         }
 
@@ -240,8 +240,8 @@ class TelaLoja(
         p.alvo(cx - larguraBotao / 2, yBotao - 2, larguraBotao, 20, Toque.Confirmar)
     }
 
-    /** No relógio: a habilidade da peça (ou a ult da arma), com o texto inteiro, e o que a peça pede. */
-    private fun paginaDaHabilidade(p: Pincel, ap: Aparelho, y0: Int, h: Habilidade, corDoNome: Int) {
+    /** No relógio: uma habilidade da peça, com o desenho e o texto inteiro, e o que a peça pede. */
+    private fun paginaDaHabilidade(p: Pincel, ap: Aparelho, y0: Int, h: Habilidade) {
         val f = Fontes.normal
         val m = Fontes.mini
         val cx = ap.centroX
@@ -249,13 +249,16 @@ class TelaLoja(
         var y = y0 + 5
         p.textoCentro(item.nome, cx, y, Paleta.TEXTO_APAGADO, f)
         y += 12
-        p.textoCentro(h.nome, cx, y, corDoNome, f)
-        y += 11
+        val larguraDoNome = h.icone.largura + 4 + f.largura(h.nome)
+        p.sprite(h.icone, cx - larguraDoNome / 2, y + 6 - h.icone.altura / 2)
+        p.texto(h.nome, cx - larguraDoNome / 2 + h.icone.largura + 4, y, h.cor, f)
+        y += 14
         p.textoCentro(h.etiqueta, cx, y, Paleta.TEXTO_APAGADO, m)
         y += 9
         // O texto vai até onde o requisito ainda cabe, embaixo; no relógio menor, corta com reticências.
         y = Componentes.textoNoCirculo(p, ap, h.descricao, y, ap.ultimaLinhaComMeiaLargura(36) - 9, Paleta.TEXTO)
         y += 2
+        if (dons.size > 1) Componentes.pontos(p, cx, y0 + 1, dons.size, dom.coerceIn(dons.indices))
         p.textoCentro(requisito, cx, y, if (nivelOk) Paleta.TEXTO_APAGADO else Paleta.VIDA_INIMIGO, m)
     }
 
@@ -288,7 +291,9 @@ class TelaLoja(
     private fun celular(p: Pincel, ap: Aparelho) {
         val w = ap.largura
         val topo = ap.margemTopo
-        val alturaCena = ap.alturaDaCenaNoCelular
+        // O painel é mais alto que o das outras telas: as armas mostram quatro coisas, com o texto inteiro. A cena tem o
+        // mesmo tamanho em todas as abas, para nada pular ao trocar.
+        val alturaCena = minOf(ap.alturaDaCenaNoCelular, ap.altura - topo - ap.margemBase - PAINEL)
         p.retangulo(0, 0, w, topo, Paleta.PRETO)
 
         // A cena é desenhada na metade da resolução e ampliada 2×, como na criação do herói: o
@@ -309,11 +314,13 @@ class TelaLoja(
         Gema.desenhar(p, xGema, topo + 11, loja.tier)
         p.texto(loja.tier.nome, xGema + 7, topo + 11, Paleta.DESTAQUE, m)
 
-        // O nome do vendedor, numa etiqueta em cima da cabeça dele, como nos diálogos.
+        // O nome do vendedor, numa etiqueta em cima da cabeça dele, como nos diálogos; nas telas baixas, onde ali já está o
+        // nome da cidade, numa placa na frente do balcão.
         val nome = "${loja.vendedor}, ${loja.oficio}"
         val larguraNome = f.largura(nome) + 10
         val xNome = (lugar.vendedorX * 2 - larguraNome / 2).coerceIn(4, w - 4 - larguraNome)
-        Componentes.etiqueta(p, xNome, topo + lugar.vendedorTopo * 2 - 15, nome)
+        val yNome = (topo + lugar.vendedorTopo * 2 - 15).let { if (it >= topo + 23) it else topo + alturaCena - 24 }
+        Componentes.etiqueta(p, xNome, yNome, nome)
 
         // Painel de baixo.
         val yPainel = topo + alturaCena
@@ -372,35 +379,27 @@ class TelaLoja(
         val alturaCompra = 20
         val alturaDetalhe = (base - alturaCompra - 4) - y
         Interface.janela(p, 6, y, w - 12, alturaDetalhe)
-        if (ultDaArma != null) p.alvo(6, y, w - 12, alturaDetalhe, Toque.Detalhes)
         var dy = y + 4
         atributos(p, 12, dy, w - 24)
         dy += 8
         val fundo = y + alturaDetalhe - 4
-        // Nas armas, a ult vem embaixo do benefício, só com o nome (o texto, se couber). Um toque
-        // nela ([ult]) troca as duas de lugar: a ult fica em cima, com o texto inteiro.
-        val u = ultDaArma
-        val emCima = ult && u != null
-        val primeira = if (emCima) u!! else habilidade
-        fun corDoNome(h: Habilidade) = if (h === u) Paleta.ENERGIA_CLARA else Paleta.DESTAQUE
-        p.texto(primeira.nome, 12, dy, corDoNome(primeira), f)
-        p.texto(primeira.etiqueta, w - 12 - m.largura(primeira.etiqueta), dy + 4, Paleta.TEXTO_APAGADO, m)
-        dy += 11
-        // Com a ult em cima, o benefício sai de baixo se o texto dela não couber inteiro com ele.
-        val linhasDaPrimeira = f.quebrar(primeira.descricao, w - 26).size
-        val segunda = (if (emCima) habilidade else u)
-            ?.takeUnless { emCima && (fundo - (7 + 11) - dy) / 10 < linhasDaPrimeira }
-        val reserva = if (segunda != null) 7 + 11 else 0
-        dy = descricaoNaJanela(p, primeira.descricao, 12, dy, w - 26, ((fundo - reserva - dy) / 10).coerceAtLeast(1))
-        if (segunda != null) {
-            dy += 3
-            p.linhaH(12, dy, w - 24, Paleta.JANELA_BORDA_INTERNA)
-            dy += 4
-            p.texto(segunda.nome, 12, dy, corDoNome(segunda), f)
-            p.texto(segunda.etiqueta, w - 12 - m.largura(segunda.etiqueta), dy + 4, Paleta.TEXTO_APAGADO, m)
-            dy += 11
-            dy = descricaoNaJanela(p, segunda.descricao, 12, dy, w - 26, (fundo - dy) / 10)
+        // Nas armas, uma fileira com o que ela dá: tocar num desenho abre o texto dele.
+        if (dons.size > 1) {
+            val vao = 3
+            val lado = (w - 24 - vao * (dons.size - 1)) / dons.size
+            for ((i, d) in dons.withIndex()) {
+                val bx = 12 + i * (lado + vao)
+                Interface.janela(p, bx, dy, lado, ALTURA_DO_DOM, destaque = d === habilidade)
+                p.sprite(d.icone, bx + (lado - d.icone.largura) / 2, dy + (ALTURA_DO_DOM - d.icone.altura) / 2)
+                p.alvo(bx - 1, dy - 2, lado + 2, ALTURA_DO_DOM + 4, Toque.Valor(GRUPO_DOS_DONS, i))
+            }
+            dy += ALTURA_DO_DOM + 2
         }
+        val h = habilidade
+        p.texto(caber(h.nome, w - 28 - m.largura(h.etiqueta)), 12, dy, h.cor, f)
+        p.texto(h.etiqueta, w - 12 - m.largura(h.etiqueta), dy + 4, Paleta.TEXTO_APAGADO, m)
+        dy += 11
+        dy = descricaoNaJanela(p, h.descricao, 12, dy, w - 26, ((fundo - dy) / 10).coerceAtLeast(1))
         // No pé da janela, se sobrar lugar: a peça que o herói usa, com que as cores comparam.
         val yUsando = y + alturaDetalhe - 14
         // (A linha de cima vai até dy, com as pernas do g e do p: o traço fica 1 px abaixo disso.)
@@ -438,6 +437,18 @@ class TelaLoja(
             dy += 10
         }
         return dy
+    }
+
+    companion object {
+        /** Quantas coisas uma arma dá ao herói: a simples, a forte, a ult e o benefício. */
+        const val DONS_DA_ARMA = 4
+
+        /** O grupo dos toques nos desenhos do que a arma dá. */
+        const val GRUPO_DOS_DONS = 2
+
+        /** A altura do painel de baixo do celular: as 7 armas do grupo e o texto mais longo cabem inteiros. */
+        private const val PAINEL = 234
+        private const val ALTURA_DO_DOM = 19
     }
 }
 

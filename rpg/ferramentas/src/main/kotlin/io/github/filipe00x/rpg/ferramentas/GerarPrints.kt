@@ -147,7 +147,7 @@ private class Amostra(
  */
 private fun loja(
     detalhes: Boolean = false, regiao: Regiao = Regiao.MONTES_DE_FERRO,
-    secao: SecaoDaLoja = SecaoDaLoja.PLACAS, grupo: Int = 1, selecionado: Int = 1, ult: Boolean = false,
+    secao: SecaoDaLoja = SecaoDaLoja.PLACAS, grupo: Int = 1, selecionado: Int = 1, dom: Int = 0,
 ) = TelaLoja(
     loja = Loja(regiao),
     aparencia = APARENCIA,
@@ -158,7 +158,7 @@ private fun loja(
     ),
     nivel = 13, ouro = 2400,
     secao = secao, grupo = grupo, selecionado = selecionado,
-    detalhes = detalhes, ult = ult,
+    detalhes = detalhes, dom = dom,
 )
 
 /**
@@ -440,7 +440,10 @@ private val AMOSTRAS = listOf(
     Amostra("loja-habilidade", "Loja: a habilidade", soRelogio = true) { p, ap -> loja(detalhes = true).desenhar(p, ap) },
     Amostra("loja-armas", "Loja: as armas") { p, ap -> loja(secao = SecaoDaLoja.ARMAS, grupo = 0).desenhar(p, ap) },
     Amostra("loja-ult", "Loja: a ult da arma") { p, ap ->
-        loja(secao = SecaoDaLoja.ARMAS, grupo = 0, detalhes = true, ult = true).desenhar(p, ap)
+        loja(secao = SecaoDaLoja.ARMAS, grupo = 0, detalhes = true, dom = 2).desenhar(p, ap)
+    },
+    Amostra("loja-simples", "Loja: a habilidade da arma") { p, ap ->
+        loja(secao = SecaoDaLoja.ARMAS, grupo = 0, selecionado = 3, detalhes = true).desenhar(p, ap)
     },
     Amostra("habilidades", "Montagem para a luta") { p, ap -> habilidades().desenhar(p, ap) },
     Amostra("habilidades-ult", "A ult da arma") { p, ap -> habilidades(EspacoDaMontagem.ULT, 0).desenhar(p, ap) },
@@ -600,7 +603,8 @@ fun main(args: Array<String>) {
         val telas = listOf(
             "relogio-44mm" to Tela(Aparelho.relogio(480, "Galaxy Watch8 44 mm"), 480, 480),
             "celular" to Tela(Aparelho.celular(1080, 2400, barraDeStatusPx = 63, barraDeGestosPx = 48, nome = "Celular 1080×2400"), 1080, 2400),
-        )
+            "celular-baixo" to Tela(Aparelho.celular(1080, 1920, barraDeStatusPx = 63, barraDeGestosPx = 48, nome = "Celular 1080×1920"), 1080, 1920),
+        ).filter { it.first != "celular-baixo" || "baixo" in nomes }
         for (a in AMOSTRAS.filter { it.nome in nomes }) for ((prefixo, t) in telas) {
             salvar(fisica(a, t), File(destino, "$prefixo-${a.nome}.png"))
         }

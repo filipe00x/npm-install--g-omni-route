@@ -116,6 +116,9 @@ object IconesDasHabilidades {
     val ESQUIVA: Sprite get() = Simbolo.BOTA.pintado(CoresDaUlt.LUA)
     val PEITO: Sprite get() = Simbolo.COURACA.pintado(CoresDaUlt.FISICO)
 
+    /** As setas que sobem: o benefício que a arma dá sem apertar nada. */
+    val BENEFICIO: Sprite get() = Simbolo.MELHORA.pintado(CoresDaUlt.NATUREZA)
+
     /** Os nomes das habilidades e das ults que têm símbolo próprio. */
     val comIconeProprio: Set<String> get() = SIMBOLOS.keys
 
